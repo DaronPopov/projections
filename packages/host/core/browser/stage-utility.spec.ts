@@ -101,18 +101,27 @@ test('side by side keeps its pane chips at the top: the host content waits for a
 test("a stage drawn scaled by the page tells its frames what covers them in the frames' own px", async ({page}) => {
   await ready(page, 'mode=diff&caption')
   const html = page.locator('iframe.ph-frame').first().contentFrame().locator('html')
+  // What the frame is told, as numbers: the top and bottom insets, then each cover's x, y, width and height.
   const told = () =>
     html.evaluate(root => {
       const style = getComputedStyle(root)
-      return {
-        inset: Number.parseFloat(style.getPropertyValue('--projections-stage-inset-top')) || 0,
-        cover: style.getPropertyValue('--projections-stage-cover').trim(),
-      }
+      const inset = (name: string) => Number.parseFloat(style.getPropertyValue(name)) || 0
+      const cover = style.getPropertyValue('--projections-stage-cover').trim()
+      return [
+        inset('--projections-stage-inset-top'),
+        inset('--projections-stage-inset-bottom'),
+        ...cover
+          .split(/[\s,]+/u)
+          .filter(Boolean)
+          .map(Number),
+      ]
     })
   await page.setViewportSize({width: 1400, height: 900})
-  await expect.poll(async () => (await told()).inset).toBeGreaterThan(0)
+  await expect.poll(async () => (await told())[0]).toBeGreaterThan(0)
   const unscaled = await told()
-  expect(unscaled.cover.split(',').length, 'the utility bar and the foot').toBe(2)
+  // The utility bar and the foot: two insets and two rectangles.
+  expect(unscaled).toHaveLength(10)
+  expect(unscaled[1], 'the foot is told as a bottom inset').toBeGreaterThan(0)
   // A page that draws the stage at its own size and shows it at half that, as a carousel's picture does; the stage then
   // resizes while scaled, so the bar, the foot and what covers the frames are measured under the transform.
   await page.setViewportSize({width: 1440, height: 900})
@@ -124,5 +133,11 @@ test("a stage drawn scaled by the page tells its frames what covers them in the 
   })
   await page.setViewportSize({width: 1400, height: 900})
   await expect.poll(async () => (await page.locator('.ph-utility').boundingBox())?.height ?? Infinity).toBeLessThan(60)
-  await expect.poll(told).toEqual(unscaled)
+  // Within a pixel each: unscaled, a text-sized box's width is rounded up to a whole pixel, which a scaled one isn't.
+  await expect
+    .poll(async () => {
+      const scaled = await told()
+      return scaled.length === unscaled.length && scaled.every((value, index) => Math.abs(value - (unscaled[index] ?? 0)) <= 1)
+    })
+    .toBe(true)
 })
