@@ -59,7 +59,9 @@ const sameCovers = (a: FrameCovers, b: FrameCovers) =>
 
 /**
  * The cover of each frame: every element in `container` marked `data-stage-cover` that lies over the frame, in the
- * frame's own coordinates, measured before paint and again whenever the container, a cover or a frame resizes. The
+ * frame's own coordinates (its CSS px, which a transform on the page around the stage, such as a page that draws the
+ * stage larger and scales it down to fit, makes differ from the page's), measured before paint and again whenever the
+ * container, a cover or a frame resizes. The
  * host decides what covers the frame, never the frame's content, so the measurement can't feed back on itself. A
  * cover the stage has just shown fades in (`appear`), unless motion is reduced.
  */
@@ -89,16 +91,22 @@ export function useFrameCovers(
         const frame = frames.current[side]?.iframe
         if (!frame?.isConnected) return undefined
         const box = frame.getBoundingClientRect()
+        // The page's px per frame px, across and down: 1 unless a transform scales the stage.
+        const across = frame.offsetWidth > 0 ? box.width / frame.offsetWidth : 1
+        const down = frame.offsetHeight > 0 ? box.height / frame.offsetHeight : 1
         const rects = covering
           .filter(rect => rect.left < box.right && rect.right > box.left && rect.top < box.bottom && rect.bottom > box.top)
           .map(rect => ({
-            x: Math.round(rect.left - box.left),
-            y: Math.round(rect.top - box.top),
-            width: Math.round(rect.width),
-            height: Math.round(rect.height),
+            x: Math.round((rect.left - box.left) / across),
+            y: Math.round((rect.top - box.top) / down),
+            width: Math.round(rect.width / across),
+            height: Math.round(rect.height / down),
           }))
         if (!rects.length) return undefined
-        return {cover: rects.map(rect => `${rect.x} ${rect.y} ${rect.width} ${rect.height}`).join(', '), ...insets(rects, box.height)}
+        return {
+          cover: rects.map(rect => `${rect.x} ${rect.y} ${rect.width} ${rect.height}`).join(', '),
+          ...insets(rects, box.height / down),
+        }
       }
       const next = {before: of('before'), after: of('after')}
       setCovers(previous => (sameCovers(previous, next) ? previous : next))

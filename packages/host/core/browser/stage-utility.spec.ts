@@ -97,3 +97,32 @@ test('side by side keeps its pane chips at the top: the host content waits for a
   await ready(page, 'mode=side-by-side&utilityArea&caption')
   await expect(page.locator('.demo-caption')).toHaveCount(0)
 })
+
+test("a stage drawn scaled by the page tells its frames what covers them in the frames' own px", async ({page}) => {
+  await ready(page, 'mode=diff&caption')
+  const html = page.locator('iframe.ph-frame').first().contentFrame().locator('html')
+  const told = () =>
+    html.evaluate(root => {
+      const style = getComputedStyle(root)
+      return {
+        inset: Number.parseFloat(style.getPropertyValue('--projections-stage-inset-top')) || 0,
+        cover: style.getPropertyValue('--projections-stage-cover').trim(),
+      }
+    })
+  await page.setViewportSize({width: 1400, height: 900})
+  await expect.poll(async () => (await told()).inset).toBeGreaterThan(0)
+  const unscaled = await told()
+  expect(unscaled.cover.split(',').length, 'the utility bar and the foot').toBe(2)
+  // A page that draws the stage at its own size and shows it at half that, as a carousel's picture does; the stage then
+  // resizes while scaled, so the bar, the foot and what covers the frames are measured under the transform.
+  await page.setViewportSize({width: 1440, height: 900})
+  await page.locator('.ph').evaluate(view => {
+    const host = view.parentElement
+    if (!host) throw new Error('The view has no parent to scale')
+    host.style.transformOrigin = '0 0'
+    host.style.transform = 'scale(0.5)'
+  })
+  await page.setViewportSize({width: 1400, height: 900})
+  await expect.poll(async () => (await page.locator('.ph-utility').boundingBox())?.height ?? Infinity).toBeLessThan(60)
+  await expect.poll(told).toEqual(unscaled)
+})
