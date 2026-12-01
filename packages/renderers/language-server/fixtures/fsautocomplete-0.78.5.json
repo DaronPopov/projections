@@ -180,21 +180,6 @@
    "confidence": "authoritative"
   },
   {
-   "id": "message:fsharp/compilerLocation",
-   "kind": "request",
-   "label": "fsharp/compilerLocation",
-   "data": {
-    "method": "fsharp/compilerLocation",
-    "namespace": "fsharp",
-    "standard": false,
-    "direction": "toServer",
-    "params": "unit",
-    "result": "PlainNotification",
-    "source": "handler"
-   },
-   "confidence": "authoritative"
-  },
-  {
    "id": "message:fsharp/documentAnalyzed",
    "kind": "notification",
    "label": "fsharp/documentAnalyzed",
@@ -450,6 +435,21 @@
    "confidence": "authoritative"
   },
   {
+   "id": "message:fsharp/pipelineHint",
+   "kind": "request",
+   "label": "fsharp/pipelineHint",
+   "data": {
+    "method": "fsharp/pipelineHint",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "FSharpPipelineHintRequest",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
    "id": "message:fsharp/project",
    "kind": "request",
    "label": "fsharp/project",
@@ -474,7 +474,7 @@
     "standard": false,
     "direction": "toServer",
     "params": "TextDocumentPositionParams",
-    "result": "PlainNotification",
+    "result": "PlainNotification option",
     "source": "handler"
    },
    "confidence": "authoritative"
@@ -491,6 +491,21 @@
     "params": "TextDocumentPositionParams",
     "result": "PlainNotification option",
     "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/testDetected",
+   "kind": "notification",
+   "label": "fsharp/testDetected",
+   "data": {
+    "method": "fsharp/testDetected",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toEditor",
+    "params": "TestDetectedNotification",
+    "member": "NotifyTestDetected",
+    "source": "client"
    },
    "confidence": "authoritative"
   },
@@ -990,6 +1005,25 @@
    "confidence": "authoritative"
   },
   {
+   "id": "message:textDocument/inlineValue",
+   "kind": "request",
+   "label": "textDocument/inlineValue",
+   "data": {
+    "method": "textDocument/inlineValue",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "InlineValueParams",
+    "result": "InlineValueText | InlineValueVariableLookup | InlineValueEvaluatableExpression[] option",
+    "specParams": "InlineValueParams",
+    "specResult": "InlineValue[] | null",
+    "capability": "inlineValueProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
    "id": "message:textDocument/prepareCallHierarchy",
    "kind": "request",
    "label": "textDocument/prepareCallHierarchy",
@@ -1207,24 +1241,6 @@
     "params": "LogMessageParams",
     "specParams": "LogMessageParams",
     "member": "WindowLogMessage",
-    "source": "client"
-   },
-   "confidence": "authoritative"
-  },
-  {
-   "id": "message:window/showDocument",
-   "kind": "request",
-   "label": "window/showDocument",
-   "data": {
-    "method": "window/showDocument",
-    "namespace": "window",
-    "standard": true,
-    "direction": "toEditor",
-    "params": "ShowDocumentParams",
-    "result": "ShowDocumentResult",
-    "specParams": "ShowDocumentParams",
-    "specResult": "ShowDocumentResult",
-    "member": "WindowShowDocument",
     "source": "client"
    },
    "confidence": "authoritative"
@@ -1495,21 +1511,6 @@
      {
       "name": "assembly",
       "type": "string"
-     },
-     {
-      "name": "fileName",
-      "type": "string option",
-      "optional": true
-     },
-     {
-      "name": "line",
-      "type": "int option",
-      "optional": true
-     },
-     {
-      "name": "character",
-      "type": "int option",
-      "optional": true
      }
     ]
    },
@@ -1652,6 +1653,23 @@
    "confidence": "authoritative"
   },
   {
+   "id": "type:FsAutoComplete.LspHelpers+FSharpPipelineHintRequest",
+   "kind": "type",
+   "label": "FSharpPipelineHintRequest",
+   "data": {
+    "name": "FSharpPipelineHintRequest",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "textDocument",
+      "type": "TextDocumentIdentifier"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
    "id": "type:FsAutoComplete.LspHelpers+FsdnRequest",
    "kind": "type",
    "label": "FsdnRequest",
@@ -1703,6 +1721,27 @@
    "confidence": "authoritative"
   },
   {
+   "id": "type:FsAutoComplete.LspHelpers+TestDetectedNotification",
+   "kind": "type",
+   "label": "TestDetectedNotification",
+   "data": {
+    "name": "TestDetectedNotification",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "file",
+      "type": "string"
+     },
+     {
+      "name": "tests",
+      "type": "TestAdapterEntry<Range>[]"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
    "id": "type:FsAutoComplete.LspHelpers+WorkspaceLoadParms",
    "kind": "type",
    "label": "WorkspaceLoadParms",
@@ -1739,6 +1778,47 @@
      {
       "name": "excludedDirs",
       "type": "string[]"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.TestAdapter+TestAdapterEntry`1",
+   "kind": "type",
+   "label": "TestAdapterEntry",
+   "data": {
+    "name": "TestAdapterEntry",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "Name",
+      "type": "string"
+     },
+     {
+      "name": "Range",
+      "type": "range"
+     },
+     {
+      "name": "Childs",
+      "type": "List<TestAdapterEntry<range>>"
+     },
+     {
+      "name": "Id",
+      "type": "int"
+     },
+     {
+      "name": "List",
+      "type": "bool"
+     },
+     {
+      "name": "ModuleType",
+      "type": "string"
+     },
+     {
+      "name": "Type",
+      "type": "string"
      }
     ]
    },
@@ -2004,6 +2084,18 @@
    "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
   },
   {
+   "id": "message:fsharp/pipelineHint->params:FsAutoComplete.LspHelpers+FSharpPipelineHintRequest",
+   "kind": "params",
+   "from": "message:fsharp/pipelineHint",
+   "to": "type:FsAutoComplete.LspHelpers+FSharpPipelineHintRequest"
+  },
+  {
+   "id": "message:fsharp/pipelineHint->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/pipelineHint",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
    "id": "message:fsharp/project->params:FsAutoComplete.LspHelpers+ProjectParms",
    "kind": "params",
    "from": "message:fsharp/project",
@@ -2038,6 +2130,12 @@
    "kind": "result",
    "from": "message:fsharp/signatureData",
    "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/testDetected->params:FsAutoComplete.LspHelpers+TestDetectedNotification",
+   "kind": "params",
+   "from": "message:fsharp/testDetected",
+   "to": "type:FsAutoComplete.LspHelpers+TestDetectedNotification"
   },
   {
    "id": "message:fsharp/workspaceLoad->params:FsAutoComplete.LspHelpers+WorkspaceLoadParms",
@@ -2163,7 +2261,7 @@
  "metadata": {
   "server": {
    "name": "FsAutoComplete",
-   "version": "0.86.0"
+   "version": "0.78.5"
   },
   "lspVersion": "3.18.0",
   "client": "Every capability LSP 3.18.0 defines, default settings, an empty workspace",
@@ -2180,7 +2278,6 @@
    "textDocument/diagnostic",
    "textDocument/documentColor",
    "textDocument/documentLink",
-   "textDocument/inlineValue",
    "textDocument/linkedEditingRange",
    "textDocument/moniker",
    "textDocument/onTypeFormatting",

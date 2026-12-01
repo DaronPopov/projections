@@ -513,6 +513,7 @@ NAME`) to one of the renderers this CLI includes:
 - `dependency-injection`: Dependency injection
 - `code-statistics`: Code statistics
 - `api`: API
+- `language-server`: Language server
 - `database`: Database (also named `schema`)
 - `runtime-policy`: Runtime security policies
 - `agentic-workflows`: Agentic workflows

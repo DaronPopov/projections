@@ -67,6 +67,6 @@ Relationships from a message to the types it carries (`params`, `result`,
 
 ## Scenarios
 
-[`scenarios.json`](scenarios.json) contains a real extraction read from a
-running FsAutoComplete server, together with an illustrative earlier revision
-derived from it.
+[`scenarios.json`](scenarios.json) contains two real extractions, each read from
+a running FsAutoComplete server: today's (0.87.0), and 0.78.5 from before its
+test explorer, which the second scenario compares with it.

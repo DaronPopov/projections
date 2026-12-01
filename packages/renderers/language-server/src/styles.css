@@ -118,26 +118,32 @@
 
 /* A message. `--ls-wire` is its color at rest; a change mixes its hue in by `--emphasis`. */
 .ls-message {
+  /* At rest: the server's own methods in the accent, standard LSP quieter. */
   --ls-wire: var(--accent);
+  --ls-name-rest: var(--text);
+  --ls-reply-rest: var(--muted);
   --ls-ink: var(--ls-wire);
-  --ls-name: var(--text);
+  --ls-name: var(--ls-name-rest);
+  --ls-reply: var(--ls-reply-rest);
   --ls-weight: var(--stroke-strong);
-  --ls-reply: var(--muted);
   position: relative;
   padding-block: var(--projections-space-1);
   color: var(--ls-ink);
 }
 .ls-message[data-standard] {
   --ls-wire: var(--edge);
-  --ls-reply: var(--edge);
-  --ls-name: var(--muted);
+  --ls-name-rest: var(--muted);
+  --ls-reply-rest: var(--edge);
   --ls-weight: var(--stroke);
   padding-block: 0;
 }
 .ls-message[data-change] {
   --ls-ink: color-mix(in srgb, var(--pk-change-ink) calc(var(--emphasis) * 100%), var(--ls-wire));
-  --ls-name: color-mix(in srgb, var(--pk-change-ink) calc(var(--emphasis) * 100%), var(--text));
-  --ls-reply: color-mix(in srgb, var(--pk-change-ink) calc(var(--emphasis) * 100%), var(--muted));
+  --ls-name: color-mix(in srgb, var(--pk-change-ink) calc(var(--emphasis) * 100%), var(--ls-name-rest));
+  --ls-reply: color-mix(in srgb, var(--pk-change-ink) calc(var(--emphasis) * 100%), var(--ls-reply-rest));
+}
+/* An added or removed message is a region; a modified one marks only what changed in it (its old and new types). */
+.ls-message:is([data-change='added'], [data-change='removed']) {
   background: color-mix(in srgb, var(--pk-region-fill) calc(var(--emphasis) * 100%), transparent);
 }
 
@@ -321,13 +327,9 @@
   text-decoration: none;
 }
 
-/* A selected message's details, inside its row. */
+/* A selected message's details, inside its row, between the rails: no edge of their own, so the row's ring is theirs. */
 .ls-details {
-  margin: var(--projections-space-1) var(--projections-space-4) var(--projections-space-2);
-  padding: var(--projections-space-2) var(--projections-space-3);
-  border: var(--stroke) solid var(--divider);
-  border-radius: var(--projections-radius-sm);
-  background: var(--raised);
+  padding: var(--projections-space-1) var(--projections-space-4) var(--projections-space-2);
   color: var(--text);
   font-size: var(--projections-font-size-sm);
 }
@@ -429,6 +431,8 @@
 }
 .ls-chip {
   display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
   align-items: center;
   gap: var(--projections-space-1);
   padding-inline: var(--projections-space-2);
@@ -441,6 +445,10 @@
   background: color-mix(in srgb, var(--pk-region-fill) calc(var(--emphasis) * 100%), var(--raised));
 }
 .ls-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 0;
   border: 0;
   background: none;
@@ -452,7 +460,7 @@
 
 .ls-unadvertised,
 .ls-client {
-  padding-inline: var(--projections-space-1);
+  padding-inline: var(--projections-space-3);
   color: var(--muted);
   font-size: var(--projections-font-size-sm);
 }

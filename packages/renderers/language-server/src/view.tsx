@@ -435,10 +435,10 @@ function Ends({metadata}: {metadata: SurfaceMetadata}) {
   return (
     <header className="ls-ends">
       <div className="ls-end" data-end="editor">
-        <span className="ls-end-name">Editor</span>
+        <span className="ls-end-name pk-label">Editor</span>
       </div>
       <div className="ls-end" data-end="server">
-        <span className="ls-end-name">{metadata.server ?? 'Server'}</span>
+        <span className="ls-end-name pk-label">{metadata.server ?? 'Server'}</span>
       </div>
     </header>
   )
@@ -501,23 +501,23 @@ export function LanguageServerView(props: RendererProps<typeof accepts>) {
             ))}
           </div>
         )}
+        {metadata.unadvertised.length > 0 && (
+          <details className="ls-unadvertised">
+            <summary>{plural(metadata.unadvertised.length, 'more standard handler')} registered but not advertised</summary>
+            <p>
+              The server registers these, but its capabilities don't offer them, so an editor never sends them:{' '}
+              {metadata.unadvertised.map((method, index) => (
+                <span key={method}>
+                  {index > 0 && ', '}
+                  <code>{method}</code>
+                </span>
+              ))}
+            </p>
+          </details>
+        )}
+        {metadata.client && <p className="ls-client">Read from the running server, as an editor with {lowerFirst(metadata.client)}.</p>}
       </div>
       <Payloads frame={frame} />
-      {metadata.unadvertised.length > 0 && (
-        <details className="ls-unadvertised">
-          <summary>{plural(metadata.unadvertised.length, 'more standard handler')} registered but not advertised</summary>
-          <p>
-            The server registers these, but its capabilities don't offer them, so an editor never sends them:{' '}
-            {metadata.unadvertised.map((method, index) => (
-              <span key={method}>
-                {index > 0 && ', '}
-                <code>{method}</code>
-              </span>
-            ))}
-          </p>
-        </details>
-      )}
-      {metadata.client && <p className="ls-client">Read from the running server, as an editor with {lowerFirst(metadata.client)}.</p>}
     </div>
   )
 }
