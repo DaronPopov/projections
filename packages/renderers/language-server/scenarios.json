@@ -1,0 +1,21 @@
+{
+  "format": "projections.scenarios",
+  "version": 0,
+  "title": "Language server",
+  "renderer": "language-server",
+  "scenarios": [
+    {
+      "id": "fsautocomplete",
+      "title": "FsAutoComplete",
+      "description": "FsAutoComplete's real extraction, read from the running server: its own fsharp/, fsproj/ and test/ protocol, then the standard LSP it advertises to an editor that supports everything.",
+      "extraction": "fixtures/fsautocomplete.json"
+    },
+    {
+      "id": "fsautocomplete-test-explorer",
+      "title": "FsAutoComplete gains a test explorer",
+      "description": "An illustrative earlier server, derived from the real extraction: it had no test/ protocol and no pipeline hints, still answered fsharp/compilerLocation, and answered fsharp/signature with a plain notification rather than an optional one.",
+      "before": "fixtures/fsautocomplete-before.json",
+      "after": "fixtures/fsautocomplete.json"
+    }
+  ]
+}

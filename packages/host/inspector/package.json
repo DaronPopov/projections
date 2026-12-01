@@ -50,6 +50,7 @@
     "@githubnext/projections-renderer-file-packing": "0.3.0",
     "@githubnext/projections-renderer-gallery": "0.3.0",
     "@githubnext/projections-renderer-graph": "0.3.0",
+    "@githubnext/projections-renderer-language-server": "0.3.0",
     "@githubnext/projections-renderer-runtime-policy": "0.3.0",
     "@githubnext/projections-renderer-agentic-workflows": "0.3.0",
     "@githubnext/projections-renderer-text-diff": "0.3.0",

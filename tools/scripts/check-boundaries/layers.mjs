@@ -12,6 +12,7 @@ const builtInRenderers = [
   'packages/renderers/file-packing',
   'packages/renderers/gallery',
   'packages/renderers/graph',
+  'packages/renderers/language-server',
   'packages/renderers/runtime-policy',
   'packages/renderers/agentic-workflows',
   'packages/renderers/text-diff',

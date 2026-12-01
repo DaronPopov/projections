@@ -12,6 +12,7 @@ const rendererPackages = [
   '@githubnext/projections-renderer-dependency-injection',
   '@githubnext/projections-renderer-code-statistics',
   '@githubnext/projections-renderer-api',
+  '@githubnext/projections-renderer-language-server',
   '@githubnext/projections-renderer-database',
   '@githubnext/projections-renderer-runtime-policy',
   '@githubnext/projections-renderer-agentic-workflows',

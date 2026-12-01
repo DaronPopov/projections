@@ -1,0 +1,477 @@
+/*
+ * Two lanes: the editor's rail on the left, the server's on the right, and every message a wire between them. A wire
+ * leaves its sender's rail from a dot, with the method's name beside it, and lands on the receiver's rail in an
+ * arrowhead, the payload's type just before it. A request's reply runs back beneath it, dotted, in an open head.
+ * The server's own methods are drawn in the accent, standard LSP in the quiet connector color.
+ */
+.ls-view {
+  --ls-rail: var(--projections-space-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--projections-space-3);
+}
+
+.ls-lanes {
+  position: relative;
+  container-type: inline-size;
+  padding-inline: var(--ls-rail);
+  padding-block-end: var(--projections-space-2);
+}
+/* The rails, from under the ends to the last band. */
+.ls-lanes::before,
+.ls-lanes::after {
+  content: '';
+  position: absolute;
+  inset-block: var(--projections-space-3) 0;
+  width: var(--ls-rail);
+  border-radius: var(--projections-radius-full);
+  background: var(--subtle);
+}
+.ls-lanes::before {
+  inset-inline-start: 0;
+}
+.ls-lanes::after {
+  inset-inline-end: 0;
+}
+
+/* The ends: a post capping each rail, naming the editor and the server. */
+.ls-ends {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--projections-space-2);
+  margin-inline: calc(-1 * var(--ls-rail));
+}
+.ls-end {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: var(--projections-space-1) var(--projections-space-3);
+  border: var(--stroke) solid var(--border-strong);
+  border-radius: var(--projections-radius-sm);
+  background: var(--raised);
+  font-weight: var(--projections-font-weight-semibold);
+}
+.ls-end-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ls-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--projections-space-2);
+  padding: var(--projections-space-4) var(--projections-space-3) var(--projections-space-1);
+  color: var(--text);
+  font-size: var(--projections-font-size-sm);
+  font-weight: var(--projections-font-weight-semibold);
+}
+.ls-section-count {
+  color: var(--muted);
+  font-weight: var(--projections-font-weight-normal);
+}
+
+/* A band: one namespace's messages, between the rails. The server's own are on a tint, standard LSP on the stage. */
+.ls-band {
+  --ls-fill: var(--stage);
+  margin-block-start: var(--projections-space-2);
+  background: var(--ls-fill);
+}
+.ls-band[data-custom] {
+  --ls-fill: var(--canvas);
+  padding-block-end: var(--projections-space-1);
+}
+.ls-band-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--projections-space-2);
+  padding: var(--projections-space-1) var(--projections-space-3);
+}
+.ls-band-title {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--projections-font-size-sm);
+  font-weight: var(--projections-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-band:not([data-custom]) .ls-band-title {
+  color: var(--muted);
+  font-weight: var(--projections-font-weight-normal);
+}
+.ls-band-flow {
+  display: flex;
+  flex: none;
+  gap: var(--projections-space-2);
+  color: var(--muted);
+  font-size: var(--projections-font-size-xs);
+}
+
+.ls-messages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A message. `--ls-wire` is its color at rest; a change mixes its hue in by `--emphasis`. */
+.ls-message {
+  --ls-wire: var(--accent);
+  --ls-ink: var(--ls-wire);
+  --ls-name: var(--text);
+  --ls-weight: var(--stroke-strong);
+  --ls-reply: var(--muted);
+  position: relative;
+  padding-block: var(--projections-space-1);
+  color: var(--ls-ink);
+}
+.ls-message[data-standard] {
+  --ls-wire: var(--edge);
+  --ls-reply: var(--edge);
+  --ls-name: var(--muted);
+  --ls-weight: var(--stroke);
+  padding-block: 0;
+}
+.ls-message[data-change] {
+  --ls-ink: color-mix(in srgb, var(--pk-change-ink) calc(var(--emphasis) * 100%), var(--ls-wire));
+  --ls-name: color-mix(in srgb, var(--pk-change-ink) calc(var(--emphasis) * 100%), var(--text));
+  --ls-reply: color-mix(in srgb, var(--pk-change-ink) calc(var(--emphasis) * 100%), var(--muted));
+  background: color-mix(in srgb, var(--pk-region-fill) calc(var(--emphasis) * 100%), transparent);
+}
+
+.ls-wire {
+  display: flex;
+  align-items: center;
+  gap: var(--projections-space-1);
+  min-width: 0;
+  min-height: var(--projections-space-5);
+}
+.ls-message[data-standard] .ls-wire {
+  min-height: var(--projections-space-4);
+}
+.ls-wire[data-leg='reply'] {
+  min-height: var(--projections-space-4);
+  margin-block-start: calc(-1 * var(--projections-space-1));
+}
+/* Toward the editor, a wire runs from the server's rail on the right. */
+.ls-wire[data-toward='editor'] {
+  flex-direction: row-reverse;
+}
+
+.ls-origin {
+  flex: none;
+  width: var(--projections-space-2);
+  height: var(--projections-space-2);
+  border-radius: var(--projections-radius-full);
+  background: currentColor;
+}
+.ls-wire[data-toward='server'] .ls-origin {
+  margin-inline-start: calc(-1 * var(--ls-rail) / 2);
+}
+.ls-wire[data-toward='editor'] .ls-origin {
+  margin-inline-end: calc(-1 * var(--ls-rail) / 2);
+}
+.ls-message[data-standard] .ls-origin {
+  width: var(--projections-space-1);
+  height: var(--projections-space-1);
+}
+
+/* The name comes before its payload: the payload's type gives way first. */
+.ls-name {
+  display: flex;
+  flex: 0 0 auto;
+  max-width: 70%;
+  align-items: center;
+  gap: var(--projections-space-1);
+  min-width: 0;
+}
+.ls-method {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ls-name);
+  font-family: var(--font-mono);
+  font-size: var(--projections-font-size-sm);
+  font-weight: var(--projections-font-weight-semibold);
+  text-align: start;
+  cursor: pointer;
+}
+.ls-message[data-standard] .ls-method {
+  font-size: var(--projections-font-size-xs);
+  font-weight: var(--projections-font-weight-normal);
+}
+.ls-message[data-change='removed'][data-emphasized] .ls-method {
+  text-decoration: line-through;
+}
+.ls-flag {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+}
+.ls-status {
+  flex: none;
+}
+
+.ls-shaft {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: var(--projections-space-5);
+}
+.ls-line {
+  flex: 1;
+  border-block-start: var(--ls-weight) solid currentColor;
+}
+.ls-wire[data-leg='reply'] {
+  color: var(--ls-reply);
+}
+.ls-wire[data-leg='reply'] .ls-line {
+  border-block-start-width: var(--stroke-strong);
+  border-block-start-style: dotted;
+}
+/* A compact request: the call over its dotted return, in one wire. */
+.ls-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.ls-line[data-return] {
+  border-block-start-style: dotted;
+  color: var(--ls-reply);
+}
+.ls-wire[data-answered] > .ls-head:first-child {
+  color: var(--ls-reply);
+  translate: 0 2px;
+}
+.ls-wire[data-answered] > .ls-head:last-child {
+  translate: 0 -2px;
+}
+/* A removal is dashed, its reply too: dashed means removed, and only that. */
+.ls-message[data-change='removed'][data-emphasized] .ls-line {
+  border-block-start-style: dashed;
+}
+/* An addition draws in from its sender's rail. */
+.ls-message[data-change='added'][data-emphasized][data-motion] .ls-shaft {
+  animation: ls-draw-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ls-message[data-change='added'][data-emphasized][data-motion] .ls-wire[data-toward='editor'] .ls-shaft {
+  animation-name: ls-draw-in-left;
+}
+.ls-message[data-change='added'][data-emphasized][data-motion] .ls-wire[data-leg='reply'] .ls-shaft {
+  animation-delay: 250ms;
+}
+@keyframes ls-draw-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes ls-draw-in-left {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-message .ls-shaft {
+    animation: none !important;
+  }
+}
+
+.ls-head {
+  flex: none;
+  width: var(--projections-space-2);
+  height: 10px;
+  fill: currentColor;
+}
+.ls-head[data-flip] {
+  transform: scaleX(-1);
+}
+.ls-head path[data-open] {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.ls-message[data-standard] .ls-head {
+  width: 6px;
+  height: 8px;
+}
+
+.ls-payload {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--projections-font-size-xs);
+}
+.ls-payload del,
+.ls-payload ins {
+  color: var(--pk-change-ink);
+  text-decoration-thickness: var(--stroke);
+}
+.ls-payload ins {
+  text-decoration: none;
+}
+
+/* A selected message's details, inside its row. */
+.ls-details {
+  margin: var(--projections-space-1) var(--projections-space-4) var(--projections-space-2);
+  padding: var(--projections-space-2) var(--projections-space-3);
+  border: var(--stroke) solid var(--divider);
+  border-radius: var(--projections-radius-sm);
+  background: var(--raised);
+  color: var(--text);
+  font-size: var(--projections-font-size-sm);
+}
+.ls-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--projections-space-1);
+  margin: 0 0 var(--projections-space-2);
+  padding: 0;
+  color: var(--muted);
+  list-style: none;
+}
+.ls-mismatch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--projections-space-1);
+  color: var(--text);
+}
+.ls-payloads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--projections-space-3);
+}
+.ls-payloads h4 {
+  margin: 0 0 var(--projections-space-1);
+  color: var(--muted);
+  font-size: var(--projections-font-size-xs);
+  font-weight: var(--projections-font-weight-semibold);
+}
+.ls-tree {
+  min-width: 0;
+}
+.ls-tree-type {
+  overflow-wrap: anywhere;
+}
+.ls-shape {
+  margin-block-start: var(--projections-space-1);
+  padding-inline-start: var(--projections-space-2);
+  border-inline-start: var(--stroke) solid var(--divider);
+}
+.ls-shape-name {
+  color: var(--muted);
+  font-size: var(--projections-font-size-xs);
+}
+.ls-shape-form {
+  color: var(--subtle);
+}
+.ls-fields {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--projections-space-2);
+  margin: 0;
+}
+.ls-field {
+  display: contents;
+}
+.ls-fields dt {
+  color: var(--text);
+  font-size: var(--projections-font-size-xs);
+}
+.ls-fields dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+}
+.ls-cases {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ls-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--projections-space-1);
+}
+.ls-spec,
+.ls-carriers {
+  margin-block-start: var(--projections-space-2);
+  color: var(--muted);
+  font-size: var(--projections-font-size-xs);
+}
+
+/* Payload types, as chips. */
+.ls-types {
+  padding-inline: var(--projections-space-1);
+}
+.ls-types-title {
+  margin-block-end: var(--projections-space-2);
+  font-size: var(--projections-font-size-sm);
+  font-weight: var(--projections-font-weight-semibold);
+}
+.ls-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--projections-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ls-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--projections-space-1);
+  padding-inline: var(--projections-space-2);
+  border: var(--stroke) solid var(--divider);
+  border-radius: var(--projections-radius-full);
+  background: var(--raised);
+}
+.ls-chip[data-change] {
+  border-color: color-mix(in srgb, var(--pk-region-edge) calc(var(--emphasis) * 100%), var(--divider));
+  background: color-mix(in srgb, var(--pk-region-fill) calc(var(--emphasis) * 100%), var(--raised));
+}
+.ls-chip-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--projections-font-size-xs);
+  cursor: pointer;
+}
+
+.ls-unadvertised,
+.ls-client {
+  padding-inline: var(--projections-space-1);
+  color: var(--muted);
+  font-size: var(--projections-font-size-sm);
+}
+.ls-unadvertised summary {
+  cursor: pointer;
+}
+.ls-unadvertised p {
+  margin-block-start: var(--projections-space-1);
+}
+
+@container (max-width: 34rem) {
+  .ls-band-flow {
+    display: none;
+  }
+  .ls-details {
+    margin-inline: var(--projections-space-2);
+  }
+}
+
+.ls-fold {
+  padding-inline: var(--projections-space-3);
+}

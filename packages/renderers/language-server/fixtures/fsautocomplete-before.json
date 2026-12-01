@@ -1,0 +1,2210 @@
+{
+ "protocolVersion": 0,
+ "schema": "graph/v0",
+ "entities": [
+  {
+   "id": "message:$/cancelRequest",
+   "kind": "notification",
+   "label": "$/cancelRequest",
+   "data": {
+    "method": "$/cancelRequest",
+    "namespace": "$",
+    "standard": true,
+    "direction": "toServer",
+    "params": "RequestId",
+    "specParams": "CancelParams",
+    "registration": "always",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:$/progress",
+   "kind": "notification",
+   "label": "$/progress",
+   "data": {
+    "method": "$/progress",
+    "namespace": "$",
+    "standard": true,
+    "direction": "both",
+    "params": "ProgressParams",
+    "specParams": "ProgressParams",
+    "registration": "always",
+    "source": "handler",
+    "member": "Progress"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:$/setTrace",
+   "kind": "notification",
+   "label": "$/setTrace",
+   "data": {
+    "method": "$/setTrace",
+    "namespace": "$",
+    "standard": true,
+    "direction": "toServer",
+    "params": "SetTraceParams",
+    "specParams": "SetTraceParams",
+    "registration": "always",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:callHierarchy/incomingCalls",
+   "kind": "request",
+   "label": "callHierarchy/incomingCalls",
+   "data": {
+    "method": "callHierarchy/incomingCalls",
+    "namespace": "callHierarchy",
+    "standard": true,
+    "direction": "toServer",
+    "params": "CallHierarchyIncomingCallsParams",
+    "result": "CallHierarchyIncomingCall[] option",
+    "specParams": "CallHierarchyIncomingCallsParams",
+    "specResult": "CallHierarchyIncomingCall[] | null",
+    "capability": "callHierarchyProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:callHierarchy/outgoingCalls",
+   "kind": "request",
+   "label": "callHierarchy/outgoingCalls",
+   "data": {
+    "method": "callHierarchy/outgoingCalls",
+    "namespace": "callHierarchy",
+    "standard": true,
+    "direction": "toServer",
+    "params": "CallHierarchyOutgoingCallsParams",
+    "result": "CallHierarchyOutgoingCall[] option",
+    "specParams": "CallHierarchyOutgoingCallsParams",
+    "specResult": "CallHierarchyOutgoingCall[] | null",
+    "capability": "callHierarchyProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:client/registerCapability",
+   "kind": "request",
+   "label": "client/registerCapability",
+   "data": {
+    "method": "client/registerCapability",
+    "namespace": "client",
+    "standard": true,
+    "direction": "toEditor",
+    "params": "RegistrationParams",
+    "result": "unit",
+    "specParams": "RegistrationParams",
+    "specResult": "null",
+    "member": "ClientRegisterCapability",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:client/unregisterCapability",
+   "kind": "request",
+   "label": "client/unregisterCapability",
+   "data": {
+    "method": "client/unregisterCapability",
+    "namespace": "client",
+    "standard": true,
+    "direction": "toEditor",
+    "params": "UnregistrationParams",
+    "result": "unit",
+    "specParams": "UnregistrationParams",
+    "specResult": "null",
+    "member": "ClientUnregisterCapability",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:codeLens/resolve",
+   "kind": "request",
+   "label": "codeLens/resolve",
+   "data": {
+    "method": "codeLens/resolve",
+    "namespace": "codeLens",
+    "standard": true,
+    "direction": "toServer",
+    "params": "CodeLens",
+    "result": "CodeLens",
+    "specParams": "CodeLens",
+    "specResult": "CodeLens",
+    "capability": "codeLensProvider.resolveProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:completionItem/resolve",
+   "kind": "request",
+   "label": "completionItem/resolve",
+   "data": {
+    "method": "completionItem/resolve",
+    "namespace": "completionItem",
+    "standard": true,
+    "direction": "toServer",
+    "params": "CompletionItem",
+    "result": "CompletionItem",
+    "specParams": "CompletionItem",
+    "specResult": "CompletionItem",
+    "capability": "completionProvider.resolveProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:exit",
+   "kind": "notification",
+   "label": "exit",
+   "data": {
+    "method": "exit",
+    "namespace": null,
+    "standard": true,
+    "direction": "toServer",
+    "params": "unit",
+    "specParams": "unit",
+    "registration": "always",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/compilerLocation",
+   "kind": "request",
+   "label": "fsharp/compilerLocation",
+   "data": {
+    "method": "fsharp/compilerLocation",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "unit",
+    "result": "PlainNotification",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/documentAnalyzed",
+   "kind": "notification",
+   "label": "fsharp/documentAnalyzed",
+   "data": {
+    "method": "fsharp/documentAnalyzed",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toEditor",
+    "params": "DocumentAnalyzedNotification",
+    "member": "NotifyDocumentAnalyzed",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/documentation",
+   "kind": "request",
+   "label": "fsharp/documentation",
+   "data": {
+    "method": "fsharp/documentation",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "TextDocumentPositionParams",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/documentationGenerator",
+   "kind": "request",
+   "label": "fsharp/documentationGenerator",
+   "data": {
+    "method": "fsharp/documentationGenerator",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "OptionallyVersionedTextDocumentPositionParams",
+    "result": "unit",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/documentationSymbol",
+   "kind": "request",
+   "label": "fsharp/documentationSymbol",
+   "data": {
+    "method": "fsharp/documentationSymbol",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "DocumentationForSymbolRequest",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/dotnetaddproject",
+   "kind": "request",
+   "label": "fsharp/dotnetaddproject",
+   "data": {
+    "method": "fsharp/dotnetaddproject",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "DotnetProjectRequest",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/dotnetaddsln",
+   "kind": "request",
+   "label": "fsharp/dotnetaddsln",
+   "data": {
+    "method": "fsharp/dotnetaddsln",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "DotnetProjectRequest",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/dotnetnewlist",
+   "kind": "request",
+   "label": "fsharp/dotnetnewlist",
+   "data": {
+    "method": "fsharp/dotnetnewlist",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "DotnetNewListRequest",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/dotnetnewrun",
+   "kind": "request",
+   "label": "fsharp/dotnetnewrun",
+   "data": {
+    "method": "fsharp/dotnetnewrun",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "DotnetNewRunRequest",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/dotnetremoveproject",
+   "kind": "request",
+   "label": "fsharp/dotnetremoveproject",
+   "data": {
+    "method": "fsharp/dotnetremoveproject",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "DotnetProjectRequest",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/f1Help",
+   "kind": "request",
+   "label": "fsharp/f1Help",
+   "data": {
+    "method": "fsharp/f1Help",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "TextDocumentPositionParams",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/fileParsed",
+   "kind": "notification",
+   "label": "fsharp/fileParsed",
+   "data": {
+    "method": "fsharp/fileParsed",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toEditor",
+    "params": "PlainNotification",
+    "member": "NotifyFileParsed",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/fsdn",
+   "kind": "request",
+   "label": "fsharp/fsdn",
+   "data": {
+    "method": "fsharp/fsdn",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "FsdnRequest",
+    "result": "PlainNotification",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/lineLens",
+   "kind": "request",
+   "label": "fsharp/lineLens",
+   "data": {
+    "method": "fsharp/lineLens",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "ProjectParms",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/loadAnalyzers",
+   "kind": "request",
+   "label": "fsharp/loadAnalyzers",
+   "data": {
+    "method": "fsharp/loadAnalyzers",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "obj",
+    "result": "unit",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/notifyCancel",
+   "kind": "notification",
+   "label": "fsharp/notifyCancel",
+   "data": {
+    "method": "fsharp/notifyCancel",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toEditor",
+    "params": "PlainNotification",
+    "member": "NotifyCancelledRequest",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/notifyWorkspace",
+   "kind": "notification",
+   "label": "fsharp/notifyWorkspace",
+   "data": {
+    "method": "fsharp/notifyWorkspace",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toEditor",
+    "params": "PlainNotification",
+    "member": "NotifyWorkspace",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/notifyWorkspacePeek",
+   "kind": "notification",
+   "label": "fsharp/notifyWorkspacePeek",
+   "data": {
+    "method": "fsharp/notifyWorkspacePeek",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toEditor",
+    "params": "PlainNotification",
+    "member": "NotifyWorkspacePeek",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/project",
+   "kind": "request",
+   "label": "fsharp/project",
+   "data": {
+    "method": "fsharp/project",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "ProjectParms",
+    "result": "PlainNotification",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/signature",
+   "kind": "request",
+   "label": "fsharp/signature",
+   "data": {
+    "method": "fsharp/signature",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "TextDocumentPositionParams",
+    "result": "PlainNotification",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/signatureData",
+   "kind": "request",
+   "label": "fsharp/signatureData",
+   "data": {
+    "method": "fsharp/signatureData",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "TextDocumentPositionParams",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/workspaceLoad",
+   "kind": "request",
+   "label": "fsharp/workspaceLoad",
+   "data": {
+    "method": "fsharp/workspaceLoad",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "WorkspaceLoadParms",
+    "result": "PlainNotification",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsharp/workspacePeek",
+   "kind": "request",
+   "label": "fsharp/workspacePeek",
+   "data": {
+    "method": "fsharp/workspacePeek",
+    "namespace": "fsharp",
+    "standard": false,
+    "direction": "toServer",
+    "params": "WorkspacePeekRequest",
+    "result": "PlainNotification",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsproj/addExistingFile",
+   "kind": "request",
+   "label": "fsproj/addExistingFile",
+   "data": {
+    "method": "fsproj/addExistingFile",
+    "namespace": "fsproj",
+    "standard": false,
+    "direction": "toServer",
+    "params": "DotnetFileRequest",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsproj/addFile",
+   "kind": "request",
+   "label": "fsproj/addFile",
+   "data": {
+    "method": "fsproj/addFile",
+    "namespace": "fsproj",
+    "standard": false,
+    "direction": "toServer",
+    "params": "DotnetFileRequest",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsproj/addFileAbove",
+   "kind": "request",
+   "label": "fsproj/addFileAbove",
+   "data": {
+    "method": "fsproj/addFileAbove",
+    "namespace": "fsproj",
+    "standard": false,
+    "direction": "toServer",
+    "params": "DotnetFile2Request",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsproj/addFileBelow",
+   "kind": "request",
+   "label": "fsproj/addFileBelow",
+   "data": {
+    "method": "fsproj/addFileBelow",
+    "namespace": "fsproj",
+    "standard": false,
+    "direction": "toServer",
+    "params": "DotnetFile2Request",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsproj/moveFileDown",
+   "kind": "request",
+   "label": "fsproj/moveFileDown",
+   "data": {
+    "method": "fsproj/moveFileDown",
+    "namespace": "fsproj",
+    "standard": false,
+    "direction": "toServer",
+    "params": "DotnetFileRequest",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsproj/moveFileUp",
+   "kind": "request",
+   "label": "fsproj/moveFileUp",
+   "data": {
+    "method": "fsproj/moveFileUp",
+    "namespace": "fsproj",
+    "standard": false,
+    "direction": "toServer",
+    "params": "DotnetFileRequest",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsproj/removeFile",
+   "kind": "request",
+   "label": "fsproj/removeFile",
+   "data": {
+    "method": "fsproj/removeFile",
+    "namespace": "fsproj",
+    "standard": false,
+    "direction": "toServer",
+    "params": "DotnetFileRequest",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:fsproj/renameFile",
+   "kind": "request",
+   "label": "fsproj/renameFile",
+   "data": {
+    "method": "fsproj/renameFile",
+    "namespace": "fsproj",
+    "standard": false,
+    "direction": "toServer",
+    "params": "DotnetRenameFileRequest",
+    "result": "PlainNotification option",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:initialize",
+   "kind": "request",
+   "label": "initialize",
+   "data": {
+    "method": "initialize",
+    "namespace": null,
+    "standard": true,
+    "direction": "toServer",
+    "params": "InitializeParams",
+    "result": "InitializeResult",
+    "specParams": "InitializeParams",
+    "specResult": "InitializeResult",
+    "registration": "always",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:initialized",
+   "kind": "notification",
+   "label": "initialized",
+   "data": {
+    "method": "initialized",
+    "namespace": null,
+    "standard": true,
+    "direction": "toServer",
+    "params": "obj",
+    "specParams": "InitializedParams",
+    "registration": "always",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:shutdown",
+   "kind": "request",
+   "label": "shutdown",
+   "data": {
+    "method": "shutdown",
+    "namespace": null,
+    "standard": true,
+    "direction": "toServer",
+    "params": "unit",
+    "result": "unit",
+    "specParams": "unit",
+    "specResult": "null",
+    "registration": "always",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:telemetry/event",
+   "kind": "notification",
+   "label": "telemetry/event",
+   "data": {
+    "method": "telemetry/event",
+    "namespace": "telemetry",
+    "standard": true,
+    "direction": "toEditor",
+    "params": "json",
+    "specParams": "json",
+    "member": "TelemetryEvent",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/codeAction",
+   "kind": "request",
+   "label": "textDocument/codeAction",
+   "data": {
+    "method": "textDocument/codeAction",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "CodeActionParams",
+    "result": "Command | CodeAction[] option",
+    "specParams": "CodeActionParams",
+    "specResult": "Command | CodeAction[] | null",
+    "capability": "codeActionProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/codeLens",
+   "kind": "request",
+   "label": "textDocument/codeLens",
+   "data": {
+    "method": "textDocument/codeLens",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "CodeLensParams",
+    "result": "CodeLens[] option",
+    "specParams": "CodeLensParams",
+    "specResult": "CodeLens[] | null",
+    "capability": "codeLensProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/completion",
+   "kind": "request",
+   "label": "textDocument/completion",
+   "data": {
+    "method": "textDocument/completion",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "CompletionParams",
+    "result": "CompletionItem[] | CompletionList option",
+    "specParams": "CompletionParams",
+    "specResult": "CompletionItem[] | CompletionList | null",
+    "capability": "completionProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/definition",
+   "kind": "request",
+   "label": "textDocument/definition",
+   "data": {
+    "method": "textDocument/definition",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "DefinitionParams",
+    "result": "Location | Location[] | LocationLink[] option",
+    "specParams": "DefinitionParams",
+    "specResult": "Definition | DefinitionLink[] | null",
+    "capability": "definitionProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/didChange",
+   "kind": "notification",
+   "label": "textDocument/didChange",
+   "data": {
+    "method": "textDocument/didChange",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "DidChangeTextDocumentParams",
+    "specParams": "DidChangeTextDocumentParams",
+    "capability": "textDocumentSync",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/didClose",
+   "kind": "notification",
+   "label": "textDocument/didClose",
+   "data": {
+    "method": "textDocument/didClose",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "DidCloseTextDocumentParams",
+    "specParams": "DidCloseTextDocumentParams",
+    "capability": "textDocumentSync.openClose",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/didOpen",
+   "kind": "notification",
+   "label": "textDocument/didOpen",
+   "data": {
+    "method": "textDocument/didOpen",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "DidOpenTextDocumentParams",
+    "specParams": "DidOpenTextDocumentParams",
+    "capability": "textDocumentSync.openClose",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/didSave",
+   "kind": "notification",
+   "label": "textDocument/didSave",
+   "data": {
+    "method": "textDocument/didSave",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "DidSaveTextDocumentParams",
+    "specParams": "DidSaveTextDocumentParams",
+    "capability": "textDocumentSync.save",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/documentHighlight",
+   "kind": "request",
+   "label": "textDocument/documentHighlight",
+   "data": {
+    "method": "textDocument/documentHighlight",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "DocumentHighlightParams",
+    "result": "DocumentHighlight[] option",
+    "specParams": "DocumentHighlightParams",
+    "specResult": "DocumentHighlight[] | null",
+    "capability": "documentHighlightProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/documentSymbol",
+   "kind": "request",
+   "label": "textDocument/documentSymbol",
+   "data": {
+    "method": "textDocument/documentSymbol",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "DocumentSymbolParams",
+    "result": "SymbolInformation[] | DocumentSymbol[] option",
+    "specParams": "DocumentSymbolParams",
+    "specResult": "SymbolInformation[] | DocumentSymbol[] | null",
+    "capability": "documentSymbolProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/foldingRange",
+   "kind": "request",
+   "label": "textDocument/foldingRange",
+   "data": {
+    "method": "textDocument/foldingRange",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "FoldingRangeParams",
+    "result": "FoldingRange[] option",
+    "specParams": "FoldingRangeParams",
+    "specResult": "FoldingRange[] | null",
+    "capability": "foldingRangeProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/formatting",
+   "kind": "request",
+   "label": "textDocument/formatting",
+   "data": {
+    "method": "textDocument/formatting",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "DocumentFormattingParams",
+    "result": "TextEdit[] option",
+    "specParams": "DocumentFormattingParams",
+    "specResult": "TextEdit[] | null",
+    "capability": "documentFormattingProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/hover",
+   "kind": "request",
+   "label": "textDocument/hover",
+   "data": {
+    "method": "textDocument/hover",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "HoverParams",
+    "result": "Hover option",
+    "specParams": "HoverParams",
+    "specResult": "Hover | null",
+    "capability": "hoverProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/implementation",
+   "kind": "request",
+   "label": "textDocument/implementation",
+   "data": {
+    "method": "textDocument/implementation",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "ImplementationParams",
+    "result": "Location | Location[] | LocationLink[] option",
+    "specParams": "ImplementationParams",
+    "specResult": "Definition | DefinitionLink[] | null",
+    "capability": "implementationProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/inlayHint",
+   "kind": "request",
+   "label": "textDocument/inlayHint",
+   "data": {
+    "method": "textDocument/inlayHint",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "InlayHintParams",
+    "result": "InlayHint[] option",
+    "specParams": "InlayHintParams",
+    "specResult": "InlayHint[] | null",
+    "capability": "inlayHintProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/prepareCallHierarchy",
+   "kind": "request",
+   "label": "textDocument/prepareCallHierarchy",
+   "data": {
+    "method": "textDocument/prepareCallHierarchy",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "CallHierarchyPrepareParams",
+    "result": "CallHierarchyItem[] option",
+    "specParams": "CallHierarchyPrepareParams",
+    "specResult": "CallHierarchyItem[] | null",
+    "capability": "callHierarchyProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/prepareRename",
+   "kind": "request",
+   "label": "textDocument/prepareRename",
+   "data": {
+    "method": "textDocument/prepareRename",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "PrepareRenameParams",
+    "result": "Range | PrepareRenameResultC2 | PrepareRenameResultC3 option",
+    "specParams": "PrepareRenameParams",
+    "specResult": "PrepareRenameResult | null",
+    "capability": "renameProvider.prepareProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/publishDiagnostics",
+   "kind": "notification",
+   "label": "textDocument/publishDiagnostics",
+   "data": {
+    "method": "textDocument/publishDiagnostics",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toEditor",
+    "params": "PublishDiagnosticsParams",
+    "specParams": "PublishDiagnosticsParams",
+    "member": "TextDocumentPublishDiagnostics",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/rangeFormatting",
+   "kind": "request",
+   "label": "textDocument/rangeFormatting",
+   "data": {
+    "method": "textDocument/rangeFormatting",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "DocumentRangeFormattingParams",
+    "result": "TextEdit[] option",
+    "specParams": "DocumentRangeFormattingParams",
+    "specResult": "TextEdit[] | null",
+    "capability": "documentRangeFormattingProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/references",
+   "kind": "request",
+   "label": "textDocument/references",
+   "data": {
+    "method": "textDocument/references",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "ReferenceParams",
+    "result": "Location[] option",
+    "specParams": "ReferenceParams",
+    "specResult": "Location[] | null",
+    "capability": "referencesProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/rename",
+   "kind": "request",
+   "label": "textDocument/rename",
+   "data": {
+    "method": "textDocument/rename",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "RenameParams",
+    "result": "WorkspaceEdit option",
+    "specParams": "RenameParams",
+    "specResult": "WorkspaceEdit | null",
+    "capability": "renameProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/selectionRange",
+   "kind": "request",
+   "label": "textDocument/selectionRange",
+   "data": {
+    "method": "textDocument/selectionRange",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "SelectionRangeParams",
+    "result": "SelectionRange[] option",
+    "specParams": "SelectionRangeParams",
+    "specResult": "SelectionRange[] | null",
+    "capability": "selectionRangeProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/semanticTokens/full",
+   "kind": "request",
+   "label": "textDocument/semanticTokens/full",
+   "data": {
+    "method": "textDocument/semanticTokens/full",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "SemanticTokensParams",
+    "result": "SemanticTokens option",
+    "specParams": "SemanticTokensParams",
+    "specResult": "SemanticTokens | null",
+    "capability": "semanticTokensProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/semanticTokens/range",
+   "kind": "request",
+   "label": "textDocument/semanticTokens/range",
+   "data": {
+    "method": "textDocument/semanticTokens/range",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "SemanticTokensRangeParams",
+    "result": "SemanticTokens option",
+    "specParams": "SemanticTokensRangeParams",
+    "specResult": "SemanticTokens | null",
+    "capability": "semanticTokensProvider.range",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/signatureHelp",
+   "kind": "request",
+   "label": "textDocument/signatureHelp",
+   "data": {
+    "method": "textDocument/signatureHelp",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "SignatureHelpParams",
+    "result": "SignatureHelp option",
+    "specParams": "SignatureHelpParams",
+    "specResult": "SignatureHelp | null",
+    "capability": "signatureHelpProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:textDocument/typeDefinition",
+   "kind": "request",
+   "label": "textDocument/typeDefinition",
+   "data": {
+    "method": "textDocument/typeDefinition",
+    "namespace": "textDocument",
+    "standard": true,
+    "direction": "toServer",
+    "params": "TypeDefinitionParams",
+    "result": "Location | Location[] | LocationLink[] option",
+    "specParams": "TypeDefinitionParams",
+    "specResult": "Definition | DefinitionLink[] | null",
+    "capability": "typeDefinitionProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:window/logMessage",
+   "kind": "notification",
+   "label": "window/logMessage",
+   "data": {
+    "method": "window/logMessage",
+    "namespace": "window",
+    "standard": true,
+    "direction": "toEditor",
+    "params": "LogMessageParams",
+    "specParams": "LogMessageParams",
+    "member": "WindowLogMessage",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:window/showDocument",
+   "kind": "request",
+   "label": "window/showDocument",
+   "data": {
+    "method": "window/showDocument",
+    "namespace": "window",
+    "standard": true,
+    "direction": "toEditor",
+    "params": "ShowDocumentParams",
+    "result": "ShowDocumentResult",
+    "specParams": "ShowDocumentParams",
+    "specResult": "ShowDocumentResult",
+    "member": "WindowShowDocument",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:window/showMessage",
+   "kind": "notification",
+   "label": "window/showMessage",
+   "data": {
+    "method": "window/showMessage",
+    "namespace": "window",
+    "standard": true,
+    "direction": "toEditor",
+    "params": "ShowMessageParams",
+    "specParams": "ShowMessageParams",
+    "member": "WindowShowMessage",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:window/showMessageRequest",
+   "kind": "request",
+   "label": "window/showMessageRequest",
+   "data": {
+    "method": "window/showMessageRequest",
+    "namespace": "window",
+    "standard": true,
+    "direction": "toEditor",
+    "params": "ShowMessageRequestParams",
+    "result": "MessageActionItem option",
+    "specParams": "ShowMessageRequestParams",
+    "specResult": "MessageActionItem | null",
+    "member": "WindowShowMessageRequest",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:window/workDoneProgress/cancel",
+   "kind": "notification",
+   "label": "window/workDoneProgress/cancel",
+   "data": {
+    "method": "window/workDoneProgress/cancel",
+    "namespace": "window",
+    "standard": true,
+    "direction": "toServer",
+    "params": "WorkDoneProgressCancelParams",
+    "specParams": "WorkDoneProgressCancelParams",
+    "registration": "always",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:window/workDoneProgress/create",
+   "kind": "request",
+   "label": "window/workDoneProgress/create",
+   "data": {
+    "method": "window/workDoneProgress/create",
+    "namespace": "window",
+    "standard": true,
+    "direction": "toEditor",
+    "params": "WorkDoneProgressCreateParams",
+    "result": "unit",
+    "specParams": "WorkDoneProgressCreateParams",
+    "specResult": "null",
+    "member": "WindowWorkDoneProgressCreate",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:workspace/applyEdit",
+   "kind": "request",
+   "label": "workspace/applyEdit",
+   "data": {
+    "method": "workspace/applyEdit",
+    "namespace": "workspace",
+    "standard": true,
+    "direction": "toEditor",
+    "params": "ApplyWorkspaceEditParams",
+    "result": "ApplyWorkspaceEditResult",
+    "specParams": "ApplyWorkspaceEditParams",
+    "specResult": "ApplyWorkspaceEditResult",
+    "member": "WorkspaceApplyEdit",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:workspace/codeLens/refresh",
+   "kind": "notification",
+   "label": "workspace/codeLens/refresh",
+   "data": {
+    "method": "workspace/codeLens/refresh",
+    "namespace": "workspace",
+    "standard": true,
+    "direction": "toEditor",
+    "params": "unit",
+    "specParams": "unit",
+    "specResult": "null",
+    "member": "CodeLensRefresh",
+    "specKind": "request",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:workspace/configuration",
+   "kind": "request",
+   "label": "workspace/configuration",
+   "data": {
+    "method": "workspace/configuration",
+    "namespace": "workspace",
+    "standard": true,
+    "direction": "toEditor",
+    "params": "ConfigurationParams",
+    "result": "json[]",
+    "specParams": "ConfigurationParams",
+    "specResult": "json[]",
+    "member": "WorkspaceConfiguration",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:workspace/didChangeConfiguration",
+   "kind": "notification",
+   "label": "workspace/didChangeConfiguration",
+   "data": {
+    "method": "workspace/didChangeConfiguration",
+    "namespace": "workspace",
+    "standard": true,
+    "direction": "toServer",
+    "params": "DidChangeConfigurationParams",
+    "specParams": "DidChangeConfigurationParams",
+    "registration": "always",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:workspace/semanticTokens/refresh",
+   "kind": "request",
+   "label": "workspace/semanticTokens/refresh",
+   "data": {
+    "method": "workspace/semanticTokens/refresh",
+    "namespace": "workspace",
+    "standard": true,
+    "direction": "toEditor",
+    "params": "unit",
+    "result": "unit",
+    "specParams": "unit",
+    "specResult": "null",
+    "member": "WorkspaceSemanticTokensRefresh",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:workspace/symbol",
+   "kind": "request",
+   "label": "workspace/symbol",
+   "data": {
+    "method": "workspace/symbol",
+    "namespace": "workspace",
+    "standard": true,
+    "direction": "toServer",
+    "params": "WorkspaceSymbolParams",
+    "result": "SymbolInformation[] | WorkspaceSymbol[] option",
+    "specParams": "WorkspaceSymbolParams",
+    "specResult": "SymbolInformation[] | WorkspaceSymbol[] | null",
+    "capability": "workspaceSymbolProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:workspace/workspaceFolders",
+   "kind": "request",
+   "label": "workspace/workspaceFolders",
+   "data": {
+    "method": "workspace/workspaceFolders",
+    "namespace": "workspace",
+    "standard": true,
+    "direction": "toEditor",
+    "params": "unit",
+    "result": "WorkspaceFolder[] option",
+    "specParams": "unit",
+    "specResult": "WorkspaceFolder[] | null",
+    "member": "WorkspaceWorkspaceFolders",
+    "source": "client"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "message:workspaceSymbol/resolve",
+   "kind": "request",
+   "label": "workspaceSymbol/resolve",
+   "data": {
+    "method": "workspaceSymbol/resolve",
+    "namespace": "workspaceSymbol",
+    "standard": true,
+    "direction": "toServer",
+    "params": "WorkspaceSymbol",
+    "result": "WorkspaceSymbol",
+    "specParams": "WorkspaceSymbol",
+    "specResult": "WorkspaceSymbol",
+    "capability": "workspaceSymbolProvider.resolveProvider",
+    "registration": "static",
+    "source": "handler"
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.Lsp.OptionallyVersionedTextDocumentPositionParams",
+   "kind": "type",
+   "label": "OptionallyVersionedTextDocumentPositionParams",
+   "data": {
+    "name": "OptionallyVersionedTextDocumentPositionParams",
+    "namespace": "FsAutoComplete.Lsp",
+    "form": "record",
+    "fields": [
+     {
+      "name": "textDocument",
+      "type": "VersionedTextDocumentIdentifier"
+     },
+     {
+      "name": "position",
+      "type": "Position"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.LspHelpers+DocumentAnalyzedNotification",
+   "kind": "type",
+   "label": "DocumentAnalyzedNotification",
+   "data": {
+    "name": "DocumentAnalyzedNotification",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "textDocument",
+      "type": "VersionedTextDocumentIdentifier"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.LspHelpers+DocumentationForSymbolRequest",
+   "kind": "type",
+   "label": "DocumentationForSymbolRequest",
+   "data": {
+    "name": "DocumentationForSymbolRequest",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "xmlSig",
+      "type": "string"
+     },
+     {
+      "name": "assembly",
+      "type": "string"
+     },
+     {
+      "name": "fileName",
+      "type": "string option",
+      "optional": true
+     },
+     {
+      "name": "line",
+      "type": "int option",
+      "optional": true
+     },
+     {
+      "name": "character",
+      "type": "int option",
+      "optional": true
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.LspHelpers+DotnetFile2Request",
+   "kind": "type",
+   "label": "DotnetFile2Request",
+   "data": {
+    "name": "DotnetFile2Request",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "fsProj",
+      "type": "string"
+     },
+     {
+      "name": "fileVirtualPath",
+      "type": "string"
+     },
+     {
+      "name": "newFile",
+      "type": "string"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.LspHelpers+DotnetFileRequest",
+   "kind": "type",
+   "label": "DotnetFileRequest",
+   "data": {
+    "name": "DotnetFileRequest",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "fsProj",
+      "type": "string"
+     },
+     {
+      "name": "fileVirtualPath",
+      "type": "string"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.LspHelpers+DotnetNewListRequest",
+   "kind": "type",
+   "label": "DotnetNewListRequest",
+   "data": {
+    "name": "DotnetNewListRequest",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "query",
+      "type": "string"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.LspHelpers+DotnetNewRunRequest",
+   "kind": "type",
+   "label": "DotnetNewRunRequest",
+   "data": {
+    "name": "DotnetNewRunRequest",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "template",
+      "type": "string"
+     },
+     {
+      "name": "output",
+      "type": "string option",
+      "optional": true
+     },
+     {
+      "name": "name",
+      "type": "string option",
+      "optional": true
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.LspHelpers+DotnetProjectRequest",
+   "kind": "type",
+   "label": "DotnetProjectRequest",
+   "data": {
+    "name": "DotnetProjectRequest",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "target",
+      "type": "string"
+     },
+     {
+      "name": "reference",
+      "type": "string"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.LspHelpers+DotnetRenameFileRequest",
+   "kind": "type",
+   "label": "DotnetRenameFileRequest",
+   "data": {
+    "name": "DotnetRenameFileRequest",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "fsProj",
+      "type": "string"
+     },
+     {
+      "name": "oldFileVirtualPath",
+      "type": "string"
+     },
+     {
+      "name": "newFileName",
+      "type": "string"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.LspHelpers+FsdnRequest",
+   "kind": "type",
+   "label": "FsdnRequest",
+   "data": {
+    "name": "FsdnRequest",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "query",
+      "type": "string"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "type",
+   "label": "PlainNotification",
+   "data": {
+    "name": "PlainNotification",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "content",
+      "type": "string"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.LspHelpers+ProjectParms",
+   "kind": "type",
+   "label": "ProjectParms",
+   "data": {
+    "name": "ProjectParms",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "project",
+      "type": "TextDocumentIdentifier"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.LspHelpers+WorkspaceLoadParms",
+   "kind": "type",
+   "label": "WorkspaceLoadParms",
+   "data": {
+    "name": "WorkspaceLoadParms",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "textDocuments",
+      "type": "TextDocumentIdentifier[]"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:FsAutoComplete.LspHelpers+WorkspacePeekRequest",
+   "kind": "type",
+   "label": "WorkspacePeekRequest",
+   "data": {
+    "name": "WorkspacePeekRequest",
+    "namespace": "FsAutoComplete",
+    "form": "record",
+    "fields": [
+     {
+      "name": "directory",
+      "type": "string"
+     },
+     {
+      "name": "deep",
+      "type": "int"
+     },
+     {
+      "name": "excludedDirs",
+      "type": "string[]"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:Ionide.LanguageServerProtocol.Types.Position",
+   "kind": "type",
+   "label": "Position",
+   "data": {
+    "name": "Position",
+    "namespace": "Ionide.LanguageServerProtocol.Types",
+    "form": "record",
+    "fields": [
+     {
+      "name": "line",
+      "type": "uint32"
+     },
+     {
+      "name": "character",
+      "type": "uint32"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:Ionide.LanguageServerProtocol.Types.Range",
+   "kind": "type",
+   "label": "Range",
+   "data": {
+    "name": "Range",
+    "namespace": "Ionide.LanguageServerProtocol.Types",
+    "form": "record",
+    "fields": [
+     {
+      "name": "start",
+      "type": "Position"
+     },
+     {
+      "name": "end",
+      "type": "Position"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:Ionide.LanguageServerProtocol.Types.TextDocumentIdentifier",
+   "kind": "type",
+   "label": "TextDocumentIdentifier",
+   "data": {
+    "name": "TextDocumentIdentifier",
+    "namespace": "Ionide.LanguageServerProtocol.Types",
+    "form": "record",
+    "fields": [
+     {
+      "name": "uri",
+      "type": "string"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:Ionide.LanguageServerProtocol.Types.TextDocumentPositionParams",
+   "kind": "type",
+   "label": "TextDocumentPositionParams",
+   "data": {
+    "name": "TextDocumentPositionParams",
+    "namespace": "Ionide.LanguageServerProtocol.Types",
+    "form": "record",
+    "fields": [
+     {
+      "name": "textDocument",
+      "type": "TextDocumentIdentifier"
+     },
+     {
+      "name": "position",
+      "type": "Position"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  },
+  {
+   "id": "type:Ionide.LanguageServerProtocol.Types.VersionedTextDocumentIdentifier",
+   "kind": "type",
+   "label": "VersionedTextDocumentIdentifier",
+   "data": {
+    "name": "VersionedTextDocumentIdentifier",
+    "namespace": "Ionide.LanguageServerProtocol.Types",
+    "form": "record",
+    "fields": [
+     {
+      "name": "uri",
+      "type": "string"
+     },
+     {
+      "name": "version",
+      "type": "int"
+     }
+    ]
+   },
+   "confidence": "authoritative"
+  }
+ ],
+ "relationships": [
+  {
+   "id": "message:fsharp/documentAnalyzed->params:FsAutoComplete.LspHelpers+DocumentAnalyzedNotification",
+   "kind": "params",
+   "from": "message:fsharp/documentAnalyzed",
+   "to": "type:FsAutoComplete.LspHelpers+DocumentAnalyzedNotification"
+  },
+  {
+   "id": "message:fsharp/documentation->params:Ionide.LanguageServerProtocol.Types.TextDocumentPositionParams",
+   "kind": "params",
+   "from": "message:fsharp/documentation",
+   "to": "type:Ionide.LanguageServerProtocol.Types.TextDocumentPositionParams"
+  },
+  {
+   "id": "message:fsharp/documentation->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/documentation",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/documentationGenerator->params:FsAutoComplete.Lsp.OptionallyVersionedTextDocumentPositionParams",
+   "kind": "params",
+   "from": "message:fsharp/documentationGenerator",
+   "to": "type:FsAutoComplete.Lsp.OptionallyVersionedTextDocumentPositionParams"
+  },
+  {
+   "id": "message:fsharp/documentationSymbol->params:FsAutoComplete.LspHelpers+DocumentationForSymbolRequest",
+   "kind": "params",
+   "from": "message:fsharp/documentationSymbol",
+   "to": "type:FsAutoComplete.LspHelpers+DocumentationForSymbolRequest"
+  },
+  {
+   "id": "message:fsharp/documentationSymbol->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/documentationSymbol",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/dotnetaddproject->params:FsAutoComplete.LspHelpers+DotnetProjectRequest",
+   "kind": "params",
+   "from": "message:fsharp/dotnetaddproject",
+   "to": "type:FsAutoComplete.LspHelpers+DotnetProjectRequest"
+  },
+  {
+   "id": "message:fsharp/dotnetaddproject->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/dotnetaddproject",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/dotnetaddsln->params:FsAutoComplete.LspHelpers+DotnetProjectRequest",
+   "kind": "params",
+   "from": "message:fsharp/dotnetaddsln",
+   "to": "type:FsAutoComplete.LspHelpers+DotnetProjectRequest"
+  },
+  {
+   "id": "message:fsharp/dotnetaddsln->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/dotnetaddsln",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/dotnetnewlist->params:FsAutoComplete.LspHelpers+DotnetNewListRequest",
+   "kind": "params",
+   "from": "message:fsharp/dotnetnewlist",
+   "to": "type:FsAutoComplete.LspHelpers+DotnetNewListRequest"
+  },
+  {
+   "id": "message:fsharp/dotnetnewlist->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/dotnetnewlist",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/dotnetnewrun->params:FsAutoComplete.LspHelpers+DotnetNewRunRequest",
+   "kind": "params",
+   "from": "message:fsharp/dotnetnewrun",
+   "to": "type:FsAutoComplete.LspHelpers+DotnetNewRunRequest"
+  },
+  {
+   "id": "message:fsharp/dotnetnewrun->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/dotnetnewrun",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/dotnetremoveproject->params:FsAutoComplete.LspHelpers+DotnetProjectRequest",
+   "kind": "params",
+   "from": "message:fsharp/dotnetremoveproject",
+   "to": "type:FsAutoComplete.LspHelpers+DotnetProjectRequest"
+  },
+  {
+   "id": "message:fsharp/dotnetremoveproject->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/dotnetremoveproject",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/f1Help->params:Ionide.LanguageServerProtocol.Types.TextDocumentPositionParams",
+   "kind": "params",
+   "from": "message:fsharp/f1Help",
+   "to": "type:Ionide.LanguageServerProtocol.Types.TextDocumentPositionParams"
+  },
+  {
+   "id": "message:fsharp/f1Help->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/f1Help",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/fileParsed->params:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "params",
+   "from": "message:fsharp/fileParsed",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/fsdn->params:FsAutoComplete.LspHelpers+FsdnRequest",
+   "kind": "params",
+   "from": "message:fsharp/fsdn",
+   "to": "type:FsAutoComplete.LspHelpers+FsdnRequest"
+  },
+  {
+   "id": "message:fsharp/fsdn->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/fsdn",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/lineLens->params:FsAutoComplete.LspHelpers+ProjectParms",
+   "kind": "params",
+   "from": "message:fsharp/lineLens",
+   "to": "type:FsAutoComplete.LspHelpers+ProjectParms"
+  },
+  {
+   "id": "message:fsharp/lineLens->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/lineLens",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/notifyCancel->params:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "params",
+   "from": "message:fsharp/notifyCancel",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/notifyWorkspace->params:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "params",
+   "from": "message:fsharp/notifyWorkspace",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/notifyWorkspacePeek->params:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "params",
+   "from": "message:fsharp/notifyWorkspacePeek",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/project->params:FsAutoComplete.LspHelpers+ProjectParms",
+   "kind": "params",
+   "from": "message:fsharp/project",
+   "to": "type:FsAutoComplete.LspHelpers+ProjectParms"
+  },
+  {
+   "id": "message:fsharp/project->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/project",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/signature->params:Ionide.LanguageServerProtocol.Types.TextDocumentPositionParams",
+   "kind": "params",
+   "from": "message:fsharp/signature",
+   "to": "type:Ionide.LanguageServerProtocol.Types.TextDocumentPositionParams"
+  },
+  {
+   "id": "message:fsharp/signature->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/signature",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/signatureData->params:Ionide.LanguageServerProtocol.Types.TextDocumentPositionParams",
+   "kind": "params",
+   "from": "message:fsharp/signatureData",
+   "to": "type:Ionide.LanguageServerProtocol.Types.TextDocumentPositionParams"
+  },
+  {
+   "id": "message:fsharp/signatureData->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/signatureData",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/workspaceLoad->params:FsAutoComplete.LspHelpers+WorkspaceLoadParms",
+   "kind": "params",
+   "from": "message:fsharp/workspaceLoad",
+   "to": "type:FsAutoComplete.LspHelpers+WorkspaceLoadParms"
+  },
+  {
+   "id": "message:fsharp/workspaceLoad->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/workspaceLoad",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsharp/workspacePeek->params:FsAutoComplete.LspHelpers+WorkspacePeekRequest",
+   "kind": "params",
+   "from": "message:fsharp/workspacePeek",
+   "to": "type:FsAutoComplete.LspHelpers+WorkspacePeekRequest"
+  },
+  {
+   "id": "message:fsharp/workspacePeek->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsharp/workspacePeek",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsproj/addExistingFile->params:FsAutoComplete.LspHelpers+DotnetFileRequest",
+   "kind": "params",
+   "from": "message:fsproj/addExistingFile",
+   "to": "type:FsAutoComplete.LspHelpers+DotnetFileRequest"
+  },
+  {
+   "id": "message:fsproj/addExistingFile->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsproj/addExistingFile",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsproj/addFile->params:FsAutoComplete.LspHelpers+DotnetFileRequest",
+   "kind": "params",
+   "from": "message:fsproj/addFile",
+   "to": "type:FsAutoComplete.LspHelpers+DotnetFileRequest"
+  },
+  {
+   "id": "message:fsproj/addFile->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsproj/addFile",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsproj/addFileAbove->params:FsAutoComplete.LspHelpers+DotnetFile2Request",
+   "kind": "params",
+   "from": "message:fsproj/addFileAbove",
+   "to": "type:FsAutoComplete.LspHelpers+DotnetFile2Request"
+  },
+  {
+   "id": "message:fsproj/addFileAbove->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsproj/addFileAbove",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsproj/addFileBelow->params:FsAutoComplete.LspHelpers+DotnetFile2Request",
+   "kind": "params",
+   "from": "message:fsproj/addFileBelow",
+   "to": "type:FsAutoComplete.LspHelpers+DotnetFile2Request"
+  },
+  {
+   "id": "message:fsproj/addFileBelow->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsproj/addFileBelow",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsproj/moveFileDown->params:FsAutoComplete.LspHelpers+DotnetFileRequest",
+   "kind": "params",
+   "from": "message:fsproj/moveFileDown",
+   "to": "type:FsAutoComplete.LspHelpers+DotnetFileRequest"
+  },
+  {
+   "id": "message:fsproj/moveFileDown->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsproj/moveFileDown",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsproj/moveFileUp->params:FsAutoComplete.LspHelpers+DotnetFileRequest",
+   "kind": "params",
+   "from": "message:fsproj/moveFileUp",
+   "to": "type:FsAutoComplete.LspHelpers+DotnetFileRequest"
+  },
+  {
+   "id": "message:fsproj/moveFileUp->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsproj/moveFileUp",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsproj/removeFile->params:FsAutoComplete.LspHelpers+DotnetFileRequest",
+   "kind": "params",
+   "from": "message:fsproj/removeFile",
+   "to": "type:FsAutoComplete.LspHelpers+DotnetFileRequest"
+  },
+  {
+   "id": "message:fsproj/removeFile->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsproj/removeFile",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  },
+  {
+   "id": "message:fsproj/renameFile->params:FsAutoComplete.LspHelpers+DotnetRenameFileRequest",
+   "kind": "params",
+   "from": "message:fsproj/renameFile",
+   "to": "type:FsAutoComplete.LspHelpers+DotnetRenameFileRequest"
+  },
+  {
+   "id": "message:fsproj/renameFile->result:FsAutoComplete.LspHelpers+PlainNotification",
+   "kind": "result",
+   "from": "message:fsproj/renameFile",
+   "to": "type:FsAutoComplete.LspHelpers+PlainNotification"
+  }
+ ],
+ "metadata": {
+  "server": {
+   "name": "FsAutoComplete",
+   "version": "0.86.0"
+  },
+  "lspVersion": "3.18.0",
+  "client": "Every capability LSP 3.18.0 defines, default settings, an empty workspace",
+  "unadvertised": [
+   "codeAction/resolve",
+   "documentLink/resolve",
+   "inlayHint/resolve",
+   "notebookDocument/didChange",
+   "notebookDocument/didClose",
+   "notebookDocument/didOpen",
+   "notebookDocument/didSave",
+   "textDocument/colorPresentation",
+   "textDocument/declaration",
+   "textDocument/diagnostic",
+   "textDocument/documentColor",
+   "textDocument/documentLink",
+   "textDocument/inlineValue",
+   "textDocument/linkedEditingRange",
+   "textDocument/moniker",
+   "textDocument/onTypeFormatting",
+   "textDocument/prepareTypeHierarchy",
+   "textDocument/semanticTokens/full/delta",
+   "textDocument/willSave",
+   "textDocument/willSaveWaitUntil",
+   "typeHierarchy/subtypes",
+   "typeHierarchy/supertypes",
+   "workspace/diagnostic",
+   "workspace/didChangeWatchedFiles",
+   "workspace/didChangeWorkspaceFolders",
+   "workspace/didCreateFiles",
+   "workspace/didDeleteFiles",
+   "workspace/didRenameFiles",
+   "workspace/executeCommand",
+   "workspace/willCreateFiles",
+   "workspace/willDeleteFiles",
+   "workspace/willRenameFiles"
+  ],
+  "framework": [
+   "$/enumerator/abort",
+   "$/enumerator/next",
+   "$/releaseMarshaledObject"
+  ]
+ }
+}
