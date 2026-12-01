@@ -64,7 +64,7 @@ export function KitRenderer({component: Renderer, options}: {component: Componen
   const {controls, declareControls, setControl} = useDeclaredControls(client, options.controls, renderer.options)
   const hold = usePaintAcknowledgement(client, init, renderer.progress)
   const root = useRef<HTMLDivElement>(null)
-  const {filling, fill} = useFrameFillReport(client, root)
+  const {filling, fill} = useFrameFillReport(client, root, hold, (renderer.environment ?? init)?.sizing)
   const reportAspect = useAspectReport(client)
   const model = useDocumentModel(init)
   const resolved = model && !(model.model instanceof Error) ? model.model : undefined

@@ -100,3 +100,21 @@ test('a measurement waits for the frame to arrive at its height however late, ne
   expect(asked).toBeGreaterThan(0)
   expect(Math.abs(inner - asked!)).toBeLessThanOrEqual(1)
 })
+
+/**
+ * A renderer that fills its frame lays its content out for the frame's height, which the host changes only once it has
+ * the renderer's report: its first paint, at the frame's first height, isn't what it shows. Its acknowledgement waits
+ * for the frame to take the height it asked for, so a host that captures at the acknowledgement (`projections compare
+ * --png`) never draws the stage laid out for a frame of another height, however late the resize.
+ */
+test('a renderer that fills its frame acknowledges its first paint only at the height it asked for, however late the resize', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'chromium-desktop', 'One host timing case, in desktop Chromium.')
+  await delayResizes(page, 1500)
+  const stage = await openStage(page, harnessInspector(), {scenario: 'file-packing/opensource-tree', comparisonMode: 'diff'})
+  // No settling: the load resolved at the first acknowledged paint, so the frame must have its height by then.
+  const [{height: inner}, {height: asked}] = await Promise.all([stage.measure<{height: number}>('viewport'), stage.state()])
+  expect(asked).toBeGreaterThan(0)
+  expect(Math.abs(inner - asked!)).toBeLessThanOrEqual(1)
+})

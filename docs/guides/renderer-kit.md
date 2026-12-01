@@ -399,10 +399,10 @@ Hosts size renderer frames in two ways: either sizing the frame to the height
 your renderer reports, or sizing the frame themselves (for example, filling a
 tall tab). These hooks let spatial renderers handle both cleanly:
 
-- `useFrameFill(preferredHeight)` makes the root fill the frame height while
-  mounted (`.pk[data-fill]`, a flex column whose child stretches to fill
-  remaining space) and reports `preferredHeight` as the preferred content height
-  for content-sized hosts.
+- `useFrameFill(preferredHeight)` makes the root fill the frame
+  (`.pk[data-fill]`, a flex column whose child stretches) and reports
+  `preferredHeight` to content-sized hosts, acknowledging paint once the frame
+  has that height.
 - `useFrameSizing()` returns the host's `sizing` mode: `content` when the host
   adopts your reported height, `fill` when the host sizes the frame itself, or
   undefined when unspecified.

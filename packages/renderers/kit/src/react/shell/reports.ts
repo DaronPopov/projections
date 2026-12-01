@@ -3,9 +3,11 @@
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject} from 'react'
 import {
   controlValues,
+  rendererLimits,
   type ControlValue,
   type InitPayload,
   type RendererControl,
+  type RendererEnvironment,
   type RendererLegend,
   type RendererOptions,
 } from '@githubnext/projections-renderer-sdk/protocol'
@@ -85,13 +87,26 @@ export function usePaintAcknowledgement(
   return hold
 }
 
+/** How far a frame may be from the height asked for and count as at it: a host may draw a border inside its height. */
+const heightSlack = 4
+/** The longest a filling renderer waits for its frame to take the height it asked for before it acknowledges anyway. */
+const fillArrivalMs = 2000
+
 /**
  * The renderer's height report: its content height as laid out, or while a component fills the frame (see
  * `useFrameFill`) the height that component prefers. `filling` is set while any does.
+ *
+ * Content that fills the frame is laid out for the frame's height, which the host changes only once it has the report:
+ * a sandboxed frame is out of process, so the change reaches it some time later, and on a loaded machine after the paint
+ * it would acknowledge, laid out for the height before (a host's minimum, say). So while it fills a frame the host sizes
+ * to it (`sizing: 'content'`), the renderer `hold`s its acknowledgement until the frame has the height it asked for (as
+ * the host clamps it) and has painted at it, or `fillArrivalMs` has passed (a host that gives it another).
  */
 export function useFrameFillReport(
   client: RendererClient | undefined,
   root: RefObject<HTMLDivElement | null>,
+  hold: () => () => void = () => () => undefined,
+  sizing?: RendererEnvironment['sizing'],
 ): {filling: boolean; fill: FrameFillControl} {
   const [filling, setFilling] = useState(0)
   const [preferredHeight, setPreferredHeight] = useState<number>()
@@ -113,6 +128,29 @@ export function useFrameFillReport(
     if (preferredHeight !== undefined) client.height(preferredHeight)
     return undefined
   }, [client, filling, preferredHeight, root])
+  useLayoutEffect(() => {
+    const view = root.current?.ownerDocument.defaultView
+    if (!client || !filling || preferredHeight === undefined || sizing !== 'content' || !view) return undefined
+    const asked = Math.min(rendererLimits.maxHeight, Math.max(rendererLimits.minHeight, preferredHeight))
+    const arrived = () => Math.abs(view.innerHeight - asked) <= heightSlack
+    if (arrived()) return undefined
+    const release = hold()
+    let frame = 0
+    const done = () => {
+      view.removeEventListener('resize', resized)
+      view.clearTimeout(timer)
+      view.cancelAnimationFrame(frame)
+      release()
+    }
+    // A frame later, so what lays itself out for the new height (its resize observers) has painted at it.
+    const resized = () => {
+      view.cancelAnimationFrame(frame)
+      if (arrived()) frame = view.requestAnimationFrame(done)
+    }
+    view.addEventListener('resize', resized)
+    const timer = view.setTimeout(done, fillArrivalMs)
+    return done
+  }, [client, filling, preferredHeight, sizing, root, hold])
   return {filling: filling > 0, fill}
 }
 
