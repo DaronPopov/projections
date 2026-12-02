@@ -16,6 +16,13 @@
       "description": "Two real extractions, each read from the running server: FsAutoComplete before its test explorer (#1383) and today. The test/ protocol arrives, the server starts asking the editor to show documents, it stops advertising inline values, and a payload type changes.",
       "before": "fixtures/fsautocomplete-0.78.5.json",
       "after": "fixtures/fsautocomplete.json"
+    },
+    {
+      "id": "fsautocomplete-pr-1486",
+      "title": "FsAutoComplete #1486: pull diagnostics",
+      "description": "Two real extractions, each read from the running server: ionide/FsAutoComplete#1486 (\"Better OTel and use Pull Diagnostics\") at 92a257a4 against its merge base on main, a540e8b1. The server starts advertising textDocument/diagnostic, which it had registered but answered as unimplemented.",
+      "before": "fixtures/fsautocomplete-pr-1486-base.json",
+      "after": "fixtures/fsautocomplete-pr-1486-head.json"
     }
   ]
 }

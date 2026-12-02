@@ -125,6 +125,18 @@ Adjacent rows, cards, and panels share a single boundary line—never two parall
 lines sitting side by side—and wherever a change region meets a neutral rule,
 the change color owns that line.
 
+To mark changed rows in a list, pass each row's change in list order to
+`regionRuns(marks)` (`undefined` for any row outside a run). It returns the
+props for each row (`pk-region pk-region-run`, `data-change`, `data-run-start`,
+and `data-run-end`), so adjacent rows with the same change join into a single
+run with one edge. Spread those props onto rows that meet edge to edge and reach
+their container's sides. If a row builds its own class names, `changeRuns` and
+`runAttributes` return the run boundaries alone. The harness's `change-runs`
+suite checks every built-in renderer: no two adjacent changed rows may both draw
+the line between them, and a tinted changed row that spans its card must reach
+the card's sides (`changeEdges` in
+`packages/renderers/kit/browser/invariants/runs.ts`).
+
 The kit's `pk-region-run` helper (for contiguous rows) draws its border on the
 surrounding lines, painting one stroke outside the run over a neighbor's rule, a
 header's bottom edge, or the container border. When two runs touch, the later

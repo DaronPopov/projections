@@ -1,6 +1,14 @@
 import {useMemo, type CSSProperties} from 'react'
 import {identifier, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
-import {changeMark, isChanged, presentedEmphasis, type ScopeView} from '@githubnext/projections-renderer-kit'
+import {
+  changeMark,
+  classifyChange,
+  isChanged,
+  presentedEmphasis,
+  regionRuns,
+  type RegionRunProps,
+  type ScopeView,
+} from '@githubnext/projections-renderer-kit'
 import {ChangeStatus, EmptyDomain, Fold, Group, Icon, useFolds, type RendererProps} from '@githubnext/projections-renderer-kit/react'
 import type {Entity} from '@githubnext/projections-schemas'
 import type {accepts} from './accepts.js'
@@ -19,11 +27,27 @@ const inScope = (band: Band, scope: ScopeView | undefined) => !scope || band.mes
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
 
+/**
+ * The change an item marks as a kit region in the diff: an added or removed one, and nothing in a held pane. A modified item marks only what
+ * changed in it (its old and new types), so it is no region.
+ */
+function regionMark(frame: Pick<Frame, 'diff'>, row: EntityChange<Entity>): 'added' | 'removed' | undefined {
+  if (!frame.diff) return undefined
+  const change = classifyChange(row)
+  return change === 'added' || change === 'removed' ? change : undefined
+}
+
+/** A list's rows as kit change runs: neighbouring added (or removed) rows join into one region with one edge. */
+const runsOf = (messages: readonly Message[], frame: Pick<Frame, 'diff'>) =>
+  regionRuns(messages.map(message => regionMark(frame, message.row)))
+
 const lowerFirst = (value: string) => value.charAt(0).toLowerCase() + value.slice(1)
 
 /** What every item of a frame needs from the view. */
 interface Frame {
   comparing: boolean
+  /** Whether this is the diff: change regions are drawn only there, so a held pane's endpoints stay plain. */
+  diff: boolean
   surface: Surface
   selectedId: string | null
   onSelect: (id: string | null) => void
@@ -116,18 +140,23 @@ function useItem(frame: Frame, row: EntityChange<Entity>) {
       'data-emphasized': emphasis > 0.01 ? '' : undefined,
       'data-carrier': frame.carriers.has(row.id) ? '' : undefined,
       style: emphasisStyle(emphasis),
-      ...(frame.comparing && isChanged(row) ? changeMark(row) : {}),
     },
   }
 }
 
 /** One of the server's own methods: its flow, its name within the area, what it carries, and its change. */
-function MethodRow({message, band, frame}: {message: Message; band: Band; frame: Frame}) {
+function MethodRow({message, band, frame, run}: {message: Message; band: Band; frame: Frame; run: RegionRunProps}) {
   const {row} = message
   const {emphasis, selected, attributes} = useItem(frame, row)
+  const {className: region, ...marks} = run
   const specKind = text(dataOf(message.entity).specKind)
   return (
-    <li className="lsf-method" {...attributes}>
+    <li
+      className={region ? `lsf-method ${region}` : 'lsf-method'}
+      {...attributes}
+      {...(frame.comparing && isChanged(row) ? changeMark(row) : {})}
+      {...marks}
+    >
       <Glyph flow={flowOf(message)} />
       <span className="lsf-name">
         <button
@@ -171,12 +200,13 @@ function AreaCard({band, frame}: {band: Band; frame: Frame}) {
         {flowGroups(band).map(group => {
           const listed = group.messages.filter(message => shown.has(message.row.id))
           if (!listed.length) return null
+          const runs = runsOf(listed, frame)
           return (
             <section key={group.flow} className="lsf-flow" aria-label={flowWords[group.flow]}>
               <h4 className="lsf-flow-title">{flowWords[group.flow]}</h4>
               <ul className="lsf-methods">
-                {listed.map(message => (
-                  <MethodRow key={message.row.id} message={message} band={band} frame={frame} />
+                {listed.map((message, index) => (
+                  <MethodRow key={message.row.id} message={message} band={band} frame={frame} run={runs[index] ?? {}} />
                 ))}
               </ul>
             </section>
@@ -213,6 +243,7 @@ function SharedTypes({frame, bands}: {frame: Frame; bands: readonly Band[]}) {
     .toSorted((a, b) => b.carriers.length - a.carriers.length || a.type.name.localeCompare(b.type.name))
   if (!shared.length) return null
   const selected = shared.find(({type}) => type.row.id === frame.selectedId)
+  const typeRuns = regionRuns(shared.map(({type}) => regionMark(frame, type.row)))
   return (
     <Group
       className="lsf-shared"
@@ -221,8 +252,8 @@ function SharedTypes({frame, bands}: {frame: Frame; bands: readonly Band[]}) {
       level={3}
     >
       <ul className="lsf-types">
-        {shared.map(({type, carriers}) => (
-          <TypeRow key={type.row.id} type={type} carriers={carriers} areaOf={areaOf} frame={frame} />
+        {shared.map(({type, carriers}, index) => (
+          <TypeRow key={type.row.id} type={type} carriers={carriers} areaOf={areaOf} frame={frame} run={typeRuns[index] ?? {}} />
         ))}
       </ul>
       {selected && (
@@ -239,13 +270,16 @@ function TypeRow({
   carriers,
   areaOf,
   frame,
+  run,
 }: {
   type: PayloadType
   carriers: string[]
   areaOf: ReadonlyMap<string, string>
   frame: Frame
+  run: RegionRunProps
 }) {
   const {emphasis, selected, attributes} = useItem(frame, type.row)
+  const {className: region, ...marks} = run
   const areas = [...new Set(carriers.map(method => areaOf.get(method)).filter(area => area !== undefined))]
   // A type no method carries directly is a field of other payloads: name them instead.
   const parents = carriers.length
@@ -257,7 +291,12 @@ function TypeRow({
         })
         .map(other => other.name)
   return (
-    <li className="lsf-type" {...attributes}>
+    <li
+      className={region ? `lsf-type ${region}` : 'lsf-type'}
+      {...attributes}
+      {...(frame.comparing && isChanged(type.row) ? changeMark(type.row) : {})}
+      {...marks}
+    >
       <button
         type="button"
         className="lsf-type-name pk-truncate"
@@ -290,7 +329,11 @@ function StandardItem({message, band, frame}: {message: Message; band: Band; fra
   const {emphasis, selected, attributes} = useItem(frame, row)
   const specKind = text(dataOf(message.entity).specKind)
   return (
-    <li className="lsf-capability" {...attributes}>
+    <li
+      className={regionMark(frame, row) ? 'lsf-capability pk-region' : 'lsf-capability'}
+      {...attributes}
+      {...(frame.comparing && isChanged(row) ? changeMark(row) : {})}
+    >
       <Glyph flow={flowOf(message)} />
       <button
         type="button"
@@ -408,6 +451,7 @@ export function LanguageServerView(props: RendererProps<typeof accepts>) {
   }
   const frame: Frame = {
     comparing,
+    diff,
     surface,
     selectedId,
     onSelect: props.onSelect,
@@ -416,14 +460,15 @@ export function LanguageServerView(props: RendererProps<typeof accepts>) {
     emphasis: row => (!comparing || !isChanged(row) ? 0 : diff ? props.emphasis(row, row.id) : presentedEmphasis(row, props.highlighting)),
   }
   return (
-    <div className="lsf-view pk-stage" data-projections-content="">
-      <div className="lsf-areas">
+    <div className="lsf-view pk-stage" data-projections-content="" data-comparing={comparing ? '' : undefined}>
+      {/* Every panel takes the same column width: cards side by side where they fit, one column on a phone. */}
+      <div className="lsf-panels">
         {surface.custom.map(band => (
           <AreaCard key={band.id} band={band} frame={frame} />
         ))}
+        <SharedTypes frame={frame} bands={surface.custom} />
+        <StandardPanel bands={surface.standard} frame={frame} metadata={metadata} />
       </div>
-      <SharedTypes frame={frame} bands={surface.custom} />
-      <StandardPanel bands={surface.standard} frame={frame} metadata={metadata} />
     </div>
   )
 }

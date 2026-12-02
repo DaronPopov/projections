@@ -24,20 +24,10 @@ export const markOf = (item: Item, frame: Frame, inherited = false) =>
   frame.side === 'diff' && isChanged(item.row) && !inherited ? classifyChange(item.row) : undefined
 
 /**
- * Where a marked row sits in its run of neighbours marked the same way. A run is one kit change region
- * (`pk-region-run`), as text diff marks a run of changed lines: edged on its leading side throughout, and above and
- * below where it starts and ends.
+ * Where a marked row sits in its run of neighbours marked the same way, as the kit computes it: a run is one kit change
+ * region (`pk-region-run`), as text diff marks a run of changed lines.
  */
-export interface Run {
-  start: boolean
-  end: boolean
-}
-export const runs = (marks: readonly (string | undefined)[]): Run[] =>
-  marks.map((mark, index) => ({start: marks[index - 1] !== mark, end: marks[index + 1] !== mark}))
-export const runAttributes = (run: Run = {start: true, end: true}) => ({
-  'data-run-start': run.start ? '' : undefined,
-  'data-run-end': run.end ? '' : undefined,
-})
+export {changeRuns as runs, runAttributes, type ChangeRun as Run} from '@githubnext/projections-renderer-kit'
 
 /** Whether a row's status cell shows a status: it changed, and states that itself rather than inheriting its region's mark. */
 export const showsStatus = (item: Item, inherited = false) => !inherited && isChanged(item.row)
