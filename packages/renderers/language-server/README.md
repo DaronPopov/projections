@@ -11,46 +11,46 @@ is built with the [renderer kit](../kit/README.md).
 
 ## What it shows
 
-- **Two lanes.** The editor rail sits on the left and the server rail on the
-  right, each topped with a label naming it (the server's name and version come
-  from the extraction's `metadata.server`).
-- **Messages as wires between the rails.** Each wire starts from a dot on the
-  sender's rail with the method name beside it, and ends on the receiver's rail
-  with an arrowhead preceded by the payload type. A request's reply runs back
-  underneath as a dotted line to an open arrowhead, with the result type at its
-  starting end so both types stack on the answering side. A notification is a
-  single wire pointing in its direction of travel; `$/progress`, which travels
-  both ways, has an arrowhead at each end.
-- **Bands by namespace.** Messages are grouped into namespace bands (`fsharp/`,
-  `test/`, `textDocument/`) in flow order: requests to the server, notifications
-  to the server, bidirectional messages, and then messages from the server. The
-  server's own protocol comes first on a tinted surface in the accent color;
-  standard LSP follows in quieter styling, drawing each request as a compact
-  wire with its dotted return underneath.
-- **Specification mismatches.** A message whose kind differs from the LSP
-  specification (such as a server sending a notification where LSP defines a
-  request) carries a warning glyph and notes the mismatch when selected.
-- **Message details.** Selecting a message opens its details inline: how it is
-  advertised (`ServerCapabilities.hoverProvider`, a dynamic registration, or in
-  every session), the client member that sends it, and its payload types
-  expanded two levels deep, with each field shown by its JSON name.
-- **Payload types.** Types appear as chips below the lanes; selecting one opens
-  its shape and the methods that carry it.
-- **Unadvertised handlers and extraction metadata.** Standard handlers the
-  server registers without advertising (`metadata.unadvertised`) appear in a
-  collapsed disclosure, along with how the extraction was read
-  (`metadata.client`).
+- **A card per feature area.** The server's own methods are grouped by the
+  feature declared in the extraction (`data.feature`), or by their namespace
+  (`fsharp/`, `fsproj/`, `test/`) when no feature is declared. The renderer
+  never guesses grouping from method names, and cards appear largest area first.
+- **Methods by who starts them.** Within a card, methods are grouped under
+  _Editor requests_, _Editor notifies_, _Both ways_, _Server notifies_, and
+  _Server requests_. Each row shows a small flow glyph (an arrow toward the
+  receiver, with a lighter return arrow beneath it when the sender waits for an
+  answer), the method name without the card's namespace, and what it carries:
+  its params and, for a request, `→` followed by its result. Because each card
+  is a single grid, names, params, and results line up down the card.
+- **Payload types** carried by more than one method (the vocabulary the editor
+  and server share), showing how many methods use each type and in which areas.
+  Selecting a type opens its shape and highlights the methods that carry it.
+- **Standard LSP**, shown in a muted panel with one line per namespace and a
+  flow glyph on each method. If the server sends a method as a different kind
+  than LSP defines (such as a notification where the specification has a
+  request), it is called out at the top of the panel and flagged where it is
+  listed. Standard handlers the server registers without advertising
+  (`metadata.unadvertised`) sit in a closed disclosure, followed by the server's
+  name and how the extraction was read (`metadata.server`, `metadata.client`).
+- **Selecting a method** opens its details in its row: what advertises it (a
+  `ServerCapabilities` field, a dynamic registration, or every session), the
+  client member that sends it, and its payload types two levels deep by their
+  JSON field names.
+
+Only method names, types, and field names use monospace; headings, counts, and
+explanations use the UI font.
 
 ## Comparisons
 
-The renderer supports diff and side-by-side comparisons. Each changed message is
-tinted with its change's region fill and drawn in the matching hue according to
-the host's emphasis, with its status shown after its name. Removed messages use
-**dashed** wires, and dashed styling is reserved for removals. When the host
-highlights an added message, its wires draw in from the sender's rail unless
-reduced motion is enabled. A changed payload type appears as `old → new` on its
-wire. In the Changes scope, runs of unchanged messages fold within their band,
-and bands without changes are omitted.
+Comparisons support Diff and Side by side. An added or removed method, standard
+method, or payload type appears as a tinted region in its change color, with its
+status at the end of the row. Removed items have a **dashed** edge, and dashed
+means removed and nothing else. A modified method marks only what changed,
+showing its old and new params or result as `old → new` in their hues. The
+payload types panel also lists every type that changed, so a change to a type
+carried by a single method still appears. In the Changes scope, unchanged
+methods fold inside their cards, and areas and namespaces without changes are
+omitted.
 
 ## The extraction it reads
 

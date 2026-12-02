@@ -1,9 +1,11 @@
-import {useMemo, type CSSProperties, type ReactNode} from 'react'
+import {useMemo, type CSSProperties} from 'react'
 import {identifier, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {changeMark, isChanged, presentedEmphasis, type ScopeView} from '@githubnext/projections-renderer-kit'
-import {ChangeStatus, EmptyDomain, Fold, Icon, useFolds, type RendererProps} from '@githubnext/projections-renderer-kit/react'
+import {ChangeStatus, EmptyDomain, Fold, Group, Icon, useFolds, type RendererProps} from '@githubnext/projections-renderer-kit/react'
 import type {Entity} from '@githubnext/projections-schemas'
 import type {accepts} from './accepts.js'
+import {flowGroups, flowOf, shortName, type Flow} from './bands.js'
+import {Details, Shape} from './details.js'
 import {buildSurface, dataOf, text, typeNames, type Band, type Message, type PayloadType, type Side, type Surface} from './model.js'
 import {metadataOf, type SurfaceMetadata} from './metadata.js'
 import {shapeOf} from './shapes.js'
@@ -11,436 +13,366 @@ import {shapeOf} from './shapes.js'
 /** Inline style with the custom properties the stylesheet reads (`--emphasis`). */
 type Style = CSSProperties & Record<`--${string}`, string | number>
 
+const emphasisStyle = (emphasis: number): Style => ({'--emphasis': emphasis})
+
 const inScope = (band: Band, scope: ScopeView | undefined) => !scope || band.messages.some(message => scope.shown.has(message.row.id))
 
-const emphasisStyle = (emphasis: number): Style => ({'--emphasis': emphasis})
+const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
 
 const lowerFirst = (value: string) => value.charAt(0).toLowerCase() + value.slice(1)
 
-/** What every row of a frame needs from the view. */
+/** What every item of a frame needs from the view. */
 interface Frame {
   comparing: boolean
-  diff: boolean
-  reducedMotion: boolean
   surface: Surface
   selectedId: string | null
   onSelect: (id: string | null) => void
   emphasis: (row: EntityChange<Entity>) => number
   /** The Changes scope, while the host shows only a comparison's changes and their context. */
   scope: ScopeView | undefined
+  /** The methods that carry the selected payload type, if a type is selected. */
+  carriers: ReadonlySet<string>
 }
 
-const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
+/** Who starts a message and whether it waits, in words: a run's heading and a glyph's accessible name. */
+const flowWords: Record<Flow, string> = {
+  editorAsks: 'Editor requests',
+  editorTells: 'Editor notifies',
+  both: 'Both ways',
+  serverTells: 'Server notifies',
+  serverAsks: 'Server requests',
+}
 
-/** An arrowhead pointing along the line it ends: right, or left when `flip`. */
-function Head({flip = false, open = false}: {flip?: boolean; open?: boolean}) {
+/**
+ * A message's flow as a glyph: an arrow toward whoever receives it (right for the server, left for the editor), with a
+ * lighter return arrow beneath when the sender waits for an answer, and a head at each end when it travels both ways.
+ */
+function Glyph({flow}: {flow: Flow}) {
+  const right = 'M2 6h10M9 3l3 3-3 3'
+  const left = 'M14 6H4M7 3L4 6l3 3'
+  const returnLeft = 'M13 12H6M8 10.5L6 12l2 1.5'
+  const returnRight = 'M3 12h7M8 10.5l2 1.5-2 1.5'
+  const paths: Record<Flow, [string, string?]> = {
+    editorAsks: [right, returnLeft],
+    editorTells: ['M2 8h10M9 5l3 3-3 3'],
+    both: ['M2 8h12M5 5L2 8l3 3M11 5l3 3-3 3'],
+    serverTells: ['M14 8H4M7 5L4 8l3 3'],
+    serverAsks: [left, returnRight],
+  }
+  const [main, back] = paths[flow]
   return (
-    <svg className="ls-head" viewBox="0 0 8 10" aria-hidden="true" data-flip={flip ? '' : undefined}>
-      <path d="M0 0 L8 5 L0 10 Z" data-open={open ? '' : undefined} />
+    <svg className="lsf-glyph" viewBox="0 0 16 16" role="img" aria-label={flowWords[flow]} data-flow={flow}>
+      <path d={main} />
+      {back !== undefined && <path d={back} data-return="" />}
     </svg>
   )
 }
 
-/**
- * One wire between the lanes. It runs from the sender's rail, where the method's name sits, to the receiver's, where
- * its arrowhead lands, the payload's type just before the head. A reply runs back underneath, dotted, its result's type
- * at the end it leaves from, so a request's two types stack at the end that answers it.
- */
-function Wire({
-  leg,
-  toward,
-  label,
-  payload,
-  previousPayload,
-  both = false,
-  answered = false,
-}: {
-  leg: 'call' | 'reply'
-  toward: 'server' | 'editor'
-  label?: ReactNode
-  payload?: string | undefined
-  previousPayload?: string | undefined
-  both?: boolean
-  /** A compact request: its reply runs dotted beneath the call in the same wire, back to an open head at the start. */
-  answered?: boolean
-}) {
-  const flip = toward === 'editor'
-  const changed = previousPayload !== undefined && previousPayload !== payload
-  const shaft = (
-    <span className="ls-shaft" aria-hidden="true">
-      {both && <Head flip={!flip} />}
-      {answered ? (
-        <span className="ls-lines">
-          <span className="ls-line" />
-          <span className="ls-line" data-return="" />
+/** A payload expression, its old version struck through before the new one where it changed. */
+function Payload({value, previous}: {value: string | undefined; previous: string | undefined}) {
+  const shown = value ?? 'unit'
+  if (previous === undefined || previous === value) return <>{shown}</>
+  return (
+    <>
+      <del data-change-hue="removed">{previous}</del>
+      <span aria-hidden="true"> → </span>
+      <ins data-change-hue="added">{shown}</ins>
+    </>
+  )
+}
+
+/** What a message carries at a glance, in the card's columns: its params, and for a request what comes back. */
+function Signature({message}: {message: Message}) {
+  const previous = message.previous ? dataOf(message.previous) : undefined
+  const previousParams = previous ? text(previous.params) : undefined
+  const previousResult = previous ? text(previous.result) : undefined
+  const request = message.kind === 'request'
+  return (
+    <span className="lsf-signature" {...identifier} data-kind={message.kind}>
+      <span className="lsf-params pk-truncate" title={message.params ?? 'unit'}>
+        <Payload value={message.params} previous={previousParams} />
+      </span>
+      {request && (
+        <span className="lsf-result pk-truncate" title={message.result ?? 'unit'}>
+          <span className="lsf-yields" aria-label="returns">
+            {'→ '}
+          </span>
+          <Payload value={message.result} previous={previousResult} />
         </span>
-      ) : (
-        <span className="ls-line" />
       )}
     </span>
   )
-  return (
-    <div className="ls-wire" data-leg={leg} data-toward={toward} data-answered={answered ? '' : undefined}>
-      {leg === 'call' && (answered ? <Head flip={!flip} open /> : <span className="ls-origin" aria-hidden="true" />)}
-      {label}
-      {leg === 'call' && shaft}
-      {payload !== undefined && (
-        <span className="ls-payload pk-truncate" {...identifier} title={changed ? `${previousPayload} → ${payload}` : payload}>
-          {changed ? (
-            <>
-              <del data-change-hue="removed">{previousPayload}</del>
-              <span aria-hidden="true"> → </span>
-              <ins data-change-hue="added">{payload}</ins>
-            </>
-          ) : (
-            payload
-          )}
-        </span>
-      )}
-      {leg === 'reply' && shaft}
-      <Head flip={flip} open={leg === 'reply'} />
-    </div>
-  )
 }
 
-/** A type expression with each payload type it names opened below it, to `depth` levels. */
-function TypeTree({expression, surface, depth, seen}: {expression: string; surface: Surface; depth: number; seen: ReadonlySet<string>}) {
-  const named = typeNames(expression)
-    .map(name => surface.typesByName.get(name))
-    .filter((type): type is PayloadType => type !== undefined && !seen.has(type.row.id))
-  return (
-    <div className="ls-tree">
-      <code className="ls-tree-type">{expression}</code>
-      {depth > 0 &&
-        named.map(type => (
-          <Shape key={type.row.id} type={type} surface={surface} depth={depth - 1} seen={new Set([...seen, type.row.id])} />
-        ))}
-    </div>
-  )
-}
-
-/** A payload type's fields (or cases, or values), each field's own type opened beneath it while depth remains. */
-function Shape({type, surface, depth, seen}: {type: PayloadType; surface: Surface; depth: number; seen: ReadonlySet<string>}) {
-  const {form, fields, cases, values} = shapeOf(type.entity)
-  const fieldList = (list: typeof fields) => (
-    <dl className="ls-fields">
-      {list.map(field => (
-        <div key={field.name} className="ls-field">
-          <dt {...identifier}>
-            {field.name}
-            {field.optional ? '?' : ''}
-          </dt>
-          <dd>
-            <TypeTree expression={field.type} surface={surface} depth={depth} seen={seen} />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  )
-  return (
-    <div className="ls-shape">
-      <p className="ls-shape-name">
-        <code>{type.name}</code> <span className="ls-shape-form">{form}</span>
-      </p>
-      {fields.length > 0 && fieldList(fields)}
-      {cases.length > 0 && (
-        <ul className="ls-cases">
-          {cases.map(item => (
-            <li key={item.name}>
-              <code>| {item.name}</code>
-              {item.fields.length > 0 && fieldList(item.fields)}
-            </li>
-          ))}
-        </ul>
-      )}
-      {values.length > 0 && (
-        <p className="ls-values">
-          {values.map(value => (
-            <code key={value}>{value}</code>
-          ))}
-        </p>
-      )}
-    </div>
-  )
-}
-
-/** What a selected message says about itself: where it comes from, and its payloads opened. */
-function Details({message, surface}: {message: Message; surface: Surface}) {
-  const data = dataOf(message.entity)
-  const facts: {key: string; fact: ReactNode}[] = []
-  const capability = text(data.capability),
-    member = text(data.member),
-    carries = text(data.carries),
-    specKind = text(data.specKind)
-  if (message.standard && message.direction !== 'toEditor') {
-    const fact =
-      data.registration === 'dynamic' ? (
-        <>
-          Registered at run time with <code>client/registerCapability</code>
-        </>
-      ) : capability !== undefined ? (
-        <>
-          Advertised in <code>ServerCapabilities.{capability}</code>
-        </>
-      ) : (
-        <>Part of every LSP session</>
-      )
-    facts.push({key: 'advertised', fact})
-  }
-  if (!message.standard && message.direction === 'toServer') {
-    facts.push({key: 'handler', fact: <>A handler the server registers; LSP doesn't define it</>})
-  }
-  if (member !== undefined) {
-    facts.push({
-      key: 'member',
-      fact: (
-        <>
-          Sent by the client member <code>{member}</code>
-        </>
-      ),
-    })
-  }
-  if (carries !== undefined) {
-    facts.push({
-      key: 'carries',
-      fact: (
-        <>
-          Carries <code>{carries}</code> as JSON text
-        </>
-      ),
-    })
-  }
-  if (specKind !== undefined) {
-    facts.push({
-      key: 'spec-kind',
-      fact: (
-        <span className="ls-mismatch">
-          <Icon name="warning" /> LSP defines it as a {specKind}; this server sends a {message.kind}
-        </span>
-      ),
-    })
-  }
-  const specParams = text(data.specParams),
-    specResult = text(data.specResult)
-  return (
-    <div className="ls-details">
-      {facts.length > 0 && (
-        <ul className="ls-facts">
-          {facts.map(({key, fact}) => (
-            <li key={key}>{fact}</li>
-          ))}
-        </ul>
-      )}
-      <div className="ls-payloads">
-        {message.params !== undefined && (
-          <section>
-            <h4>{message.direction === 'toEditor' ? 'The server sends' : 'The editor sends'}</h4>
-            <TypeTree expression={message.params} surface={surface} depth={2} seen={new Set()} />
-          </section>
-        )}
-        {message.result !== undefined && (
-          <section>
-            <h4>{message.direction === 'toEditor' ? 'The editor answers' : 'The server answers'}</h4>
-            <TypeTree expression={message.result} surface={surface} depth={2} seen={new Set()} />
-          </section>
-        )}
-      </div>
-      {specParams !== undefined && (
-        <p className="ls-spec">
-          LSP <code>{specParams}</code>
-          {specResult !== undefined && (
-            <>
-              {' '}
-              → <code>{specResult}</code>
-            </>
-          )}
-        </p>
-      )}
-    </div>
-  )
-}
-
-/** One message as wires between the lanes: a call and, for a request, its reply. */
-function MessageRow({message, frame}: {message: Message; frame: Frame}) {
-  const {row} = message
+/** Marks and status shared by a method row and a standard method. */
+function useItem(frame: Frame, row: EntityChange<Entity>) {
   const emphasis = frame.emphasis(row)
-  const selected = frame.selectedId === row.id
-  const toward = message.direction === 'toEditor' ? 'editor' : 'server'
-  const back = toward === 'server' ? 'editor' : 'server'
-  const previous = message.previous
-  const previousData = previous ? dataOf(previous) : undefined
-  const previousParams = text(previousData?.params)
-  const previousResult = text(previousData?.result)
+  return {
+    emphasis,
+    selected: frame.selectedId === row.id,
+    attributes: {
+      'data-entity-id': row.id,
+      'data-projections-unit': '',
+      'data-emphasized': emphasis > 0.01 ? '' : undefined,
+      'data-carrier': frame.carriers.has(row.id) ? '' : undefined,
+      style: emphasisStyle(emphasis),
+      ...(frame.comparing && isChanged(row) ? changeMark(row) : {}),
+    },
+  }
+}
+
+/** One of the server's own methods: its flow, its name within the area, what it carries, and its change. */
+function MethodRow({message, band, frame}: {message: Message; band: Band; frame: Frame}) {
+  const {row} = message
+  const {emphasis, selected, attributes} = useItem(frame, row)
   const specKind = text(dataOf(message.entity).specKind)
-  const name = (
-    <span className="ls-name">
-      <button
-        type="button"
-        className="ls-method pk-truncate"
-        {...identifier}
-        title={message.method}
-        aria-pressed={selected}
-        onClick={() => frame.onSelect(row.id)}
-      >
-        {message.method}
-      </button>
-      {specKind !== undefined && (
-        <span className="ls-flag" title={`LSP defines it as a ${specKind}`}>
-          <Icon name="warning" />
-        </span>
-      )}
-      {frame.comparing && <ChangeStatus className="ls-status" change={row} emphasis={emphasis} />}
-    </span>
-  )
-  const marks = frame.comparing && isChanged(row) ? changeMark(row) : {}
   return (
-    <li
-      className="ls-message"
-      data-entity-id={row.id}
-      data-projections-unit=""
-      data-kind={message.kind}
-      data-direction={message.direction}
-      data-standard={message.standard ? '' : undefined}
-      data-selected={selected ? '' : undefined}
-      data-emphasized={emphasis > 0.01 ? '' : undefined}
-      data-motion={frame.reducedMotion ? undefined : ''}
-      style={emphasisStyle(emphasis)}
-      {...marks}
-    >
-      <Wire
-        leg="call"
-        toward={toward}
-        label={name}
-        payload={message.standard ? undefined : message.params}
-        previousPayload={message.standard ? undefined : previousParams}
-        both={message.direction === 'both'}
-        answered={message.standard && message.kind === 'request'}
-      />
-      {message.kind === 'request' && !message.standard && (
-        <Wire leg="reply" toward={back} payload={message.result} previousPayload={previousResult} />
-      )}
+    <li className="lsf-method" {...attributes}>
+      <Glyph flow={flowOf(message)} />
+      <span className="lsf-name">
+        <button
+          type="button"
+          className="lsf-method-name pk-truncate"
+          {...identifier}
+          title={message.method}
+          aria-pressed={selected}
+          onClick={() => frame.onSelect(row.id)}
+        >
+          {shortName(band, message.method)}
+        </button>
+        {specKind !== undefined && (
+          <span className="lsf-flag" title={`LSP defines it as a ${specKind}`}>
+            <Icon name="warning" />
+          </span>
+        )}
+      </span>
+      <Signature message={message} />
+      {frame.comparing && <ChangeStatus className="lsf-status" change={row} emphasis={emphasis} />}
       {selected && <Details message={message} surface={frame.surface} />}
     </li>
   )
 }
 
-/** A namespace's band: its name and what flows each way, then its messages. */
-function BandView({band, frame}: {band: Band; frame: Frame}) {
+/** A feature area: its methods by who starts them, unchanged runs folded in the Changes scope. */
+function AreaCard({band, frame}: {band: Band; frame: Frame}) {
   const {entries, expand, collapse} = useFolds(band.messages, message => message.row.id, frame.scope)
   if (!inScope(band, frame.scope)) return null
-  const toServer = band.messages.filter(message => message.direction !== 'toEditor').length
-  const toEditor = band.messages.filter(message => message.direction !== 'toServer').length
+  const shown = new Set(entries.flatMap(entry => (entry.type === 'item' ? [entry.item.row.id] : [])))
+  const folds = entries.filter(entry => entry.type === 'fold')
   return (
-    <section className="ls-band" data-custom={band.custom ? '' : undefined} aria-label={band.title}>
-      <header className="ls-band-header">
-        <h3 className="ls-band-title" {...identifier}>
-          {band.title}
-        </h3>
-        <span className="ls-band-flow">
-          {toServer > 0 && (
-            <span>
-              {toServer} <span aria-label="to the server">→</span>
-            </span>
-          )}
-          {toEditor > 0 && (
-            <span>
-              <span aria-label="to the editor">←</span> {toEditor}
-            </span>
-          )}
-        </span>
-      </header>
-      <ul className="ls-messages">
-        {entries.map(entry =>
-          entry.type === 'item' ? (
-            <MessageRow key={entry.item.row.id} message={entry.item} frame={frame} />
-          ) : (
-            <Fold
-              key={`fold:${entry.key}`}
-              as="li"
-              className="ls-fold"
-              count={entry.items.length}
-              noun="methods"
-              open={entry.open}
-              onToggle={() => (entry.open ? collapse(entry.key) : expand(entry.key))}
-            />
-          ),
-        )}
-      </ul>
-    </section>
-  )
-}
-
-/** The payload types the server's own messages carry, as chips; a selected one opens its shape and its carriers. */
-function Payloads({frame}: {frame: Frame}) {
-  const {surface} = frame
-  const selected = surface.types.find(type => type.row.id === frame.selectedId)
-  const {scope} = frame
-  const listed = scope ? surface.types.filter(type => scope.shown.has(type.row.id)) : surface.types
-  const carriers = selected ? (surface.carriers.get(selected.row.id) ?? []) : []
-  if (!listed.length) return null
-  return (
-    <section className="ls-types" aria-label="Payload types">
-      <h3 className="ls-types-title">Payload types</h3>
-      <ul className="ls-chips">
-        {listed.map(type => {
-          const emphasis = frame.emphasis(type.row)
-          const marks = frame.comparing && isChanged(type.row) ? changeMark(type.row) : {}
+    <Group
+      className="lsf-area"
+      title={band.title}
+      titleFont={band.declared ? 'text' : 'code'}
+      meta={plural(band.messages.length, 'method')}
+      level={3}
+    >
+      <div className="lsf-flows">
+        {flowGroups(band).map(group => {
+          const listed = group.messages.filter(message => shown.has(message.row.id))
+          if (!listed.length) return null
           return (
-            <li
-              key={type.row.id}
-              className="ls-chip"
-              data-entity-id={type.row.id}
-              data-projections-unit=""
-              data-selected={type.row.id === frame.selectedId ? '' : undefined}
-              data-emphasized={emphasis > 0.01 ? '' : undefined}
-              style={emphasisStyle(emphasis)}
-              {...marks}
-            >
-              <button
-                type="button"
-                className="ls-chip-name pk-label"
-                {...identifier}
-                aria-pressed={type.row.id === frame.selectedId}
-                onClick={() => frame.onSelect(type.row.id)}
-              >
-                {type.name}
-              </button>
-              {frame.comparing && <ChangeStatus className="ls-status" change={type.row} emphasis={emphasis} />}
-            </li>
+            <section key={group.flow} className="lsf-flow" aria-label={flowWords[group.flow]}>
+              <h4 className="lsf-flow-title">{flowWords[group.flow]}</h4>
+              <ul className="lsf-methods">
+                {listed.map(message => (
+                  <MethodRow key={message.row.id} message={message} band={band} frame={frame} />
+                ))}
+              </ul>
+            </section>
           )
         })}
-      </ul>
-      {selected && (
-        <div className="ls-details">
-          <Shape type={selected} surface={surface} depth={2} seen={new Set([selected.row.id])} />
-          {carriers.length > 0 && (
-            <p className="ls-carriers">
-              Carried by{' '}
-              {carriers.map((method, index) => (
-                <span key={method}>
-                  {index > 0 && ', '}
-                  <code>{method}</code>
-                </span>
-              ))}
-            </p>
-          )}
-        </div>
-      )}
-    </section>
+        {folds.map(entry => (
+          <Fold
+            key={`fold:${entry.key}`}
+            className="lsf-fold"
+            count={entry.items.length}
+            noun="methods"
+            open={entry.open}
+            onToggle={() => (entry.open ? collapse(entry.key) : expand(entry.key))}
+          />
+        ))}
+      </div>
+    </Group>
   )
 }
 
-/** The two ends of every wire: the editor's lane and the server's. */
-function Ends({metadata}: {metadata: SurfaceMetadata}) {
+/**
+ * The payload types more than one method carries, the editor and server's shared vocabulary, and who uses each; in a
+ * comparison, also every type that changed.
+ */
+function SharedTypes({frame, bands}: {frame: Frame; bands: readonly Band[]}) {
+  const {surface, scope} = frame
+  const areaOf = new Map(bands.flatMap(band => band.messages.map(message => [message.method, band.title] as const)))
+  const shared = surface.types
+    .map(type => ({type, carriers: surface.carriers.get(type.row.id) ?? []}))
+    // Shared by more than one method, or changed: a payload's change shows here even when one method carries it.
+    .filter(
+      ({type, carriers}) => (carriers.length > 1 || (frame.comparing && isChanged(type.row))) && (!scope || scope.shown.has(type.row.id)),
+    )
+    .toSorted((a, b) => b.carriers.length - a.carriers.length || a.type.name.localeCompare(b.type.name))
+  if (!shared.length) return null
+  const selected = shared.find(({type}) => type.row.id === frame.selectedId)
   return (
-    <header className="ls-ends">
-      <div className="ls-end" data-end="editor">
-        <span className="ls-end-name pk-label">Editor</span>
-      </div>
-      <div className="ls-end" data-end="server">
-        <span className="ls-end-name pk-label">{metadata.server ?? 'Server'}</span>
-      </div>
-    </header>
+    <Group
+      className="lsf-shared"
+      title="Payload types"
+      meta={`${plural(shared.length, 'type')} ${frame.comparing ? 'shared or changed' : 'shared'}`}
+      level={3}
+    >
+      <ul className="lsf-types">
+        {shared.map(({type, carriers}) => (
+          <TypeRow key={type.row.id} type={type} carriers={carriers} areaOf={areaOf} frame={frame} />
+        ))}
+      </ul>
+      {selected && (
+        <div className="lsf-type-shape">
+          <Shape type={selected.type} surface={surface} depth={2} seen={new Set([selected.type.row.id])} />
+        </div>
+      )}
+    </Group>
+  )
+}
+
+function TypeRow({
+  type,
+  carriers,
+  areaOf,
+  frame,
+}: {
+  type: PayloadType
+  carriers: string[]
+  areaOf: ReadonlyMap<string, string>
+  frame: Frame
+}) {
+  const {emphasis, selected, attributes} = useItem(frame, type.row)
+  const areas = [...new Set(carriers.map(method => areaOf.get(method)).filter(area => area !== undefined))]
+  // A type no method carries directly is a field of other payloads: name them instead.
+  const parents = carriers.length
+    ? []
+    : frame.surface.types
+        .filter(other => {
+          const shape = shapeOf(other.entity)
+          return [...shape.fields, ...shape.cases.flatMap(item => item.fields)].some(field => typeNames(field.type).includes(type.name))
+        })
+        .map(other => other.name)
+  return (
+    <li className="lsf-type" {...attributes}>
+      <button
+        type="button"
+        className="lsf-type-name pk-truncate"
+        {...identifier}
+        aria-pressed={selected}
+        onClick={() => frame.onSelect(type.row.id)}
+      >
+        {type.name}
+      </button>
+      <span className="lsf-type-use">
+        {carriers.length > 0 ? (
+          <>
+            {plural(carriers.length, 'method')}
+            {areas.length > 0 && <span className="lsf-type-areas"> in {areas.join(', ')}</span>}
+          </>
+        ) : (
+          <>
+            A field of <span className="lsf-type-areas">{parents.length ? parents.join(', ') : 'another payload'}</span>
+          </>
+        )}
+      </span>
+      {frame.comparing && <ChangeStatus className="lsf-status" change={type.row} emphasis={emphasis} />}
+    </li>
+  )
+}
+
+/** A standard method in the capability strip: its flow and its name within its namespace. */
+function StandardItem({message, band, frame}: {message: Message; band: Band; frame: Frame}) {
+  const {row} = message
+  const {emphasis, selected, attributes} = useItem(frame, row)
+  const specKind = text(dataOf(message.entity).specKind)
+  return (
+    <li className="lsf-capability" {...attributes}>
+      <Glyph flow={flowOf(message)} />
+      <button
+        type="button"
+        className="lsf-capability-name"
+        {...identifier}
+        title={message.method}
+        aria-pressed={selected}
+        onClick={() => frame.onSelect(row.id)}
+      >
+        {shortName(band, message.method)}
+      </button>
+      {specKind !== undefined && (
+        <span className="lsf-flag" title={`LSP defines it as a ${specKind}`}>
+          <Icon name="warning" />
+        </span>
+      )}
+      {frame.comparing && <ChangeStatus className="lsf-status" change={row} emphasis={emphasis} />}
+    </li>
+  )
+}
+
+/** Standard LSP, quieter: one line per namespace, what the server advertises and what it sends, then what it doesn't. */
+function StandardPanel({bands, frame, metadata}: {bands: readonly Band[]; frame: Frame; metadata: SurfaceMetadata}) {
+  const listed = bands.filter(band => inScope(band, frame.scope))
+  const all = bands.flatMap(band => band.messages)
+  const mismatches = all.filter(message => text(dataOf(message.entity).specKind) !== undefined)
+  const selected = all.find(message => message.row.id === frame.selectedId)
+  if (!listed.length && !metadata.unadvertised.length) return null
+  const title = `Standard LSP${metadata.lspVersion ? ` ${metadata.lspVersion}` : ''}`
+  return (
+    <Group className="lsf-standard" title={title} meta={plural(all.length, 'method')} level={3} padded>
+      {mismatches.map(message => (
+        <p key={message.row.id} className="lsf-mismatch">
+          <Icon name="warning" />
+          <span>
+            <code>{message.method}</code> is sent as a {message.kind}; LSP defines a {text(dataOf(message.entity).specKind)}.
+          </span>
+        </p>
+      ))}
+      <dl className="lsf-namespaces">
+        {listed.map(band => (
+          <div key={band.id} className="lsf-namespace">
+            <dt {...identifier}>{band.title}</dt>
+            <dd>
+              <ul className="lsf-capabilities">
+                {band.messages
+                  .filter(message => !frame.scope || frame.scope.shown.has(message.row.id))
+                  .map(message => (
+                    <StandardItem key={message.row.id} message={message} band={band} frame={frame} />
+                  ))}
+              </ul>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {selected && (
+        <div className="lsf-standard-details">
+          <p className="lsf-standard-name">
+            <code>{selected.method}</code>
+          </p>
+          <Details message={selected} surface={frame.surface} />
+        </div>
+      )}
+      {metadata.unadvertised.length > 0 && (
+        <details className="lsf-unadvertised">
+          <summary>{plural(metadata.unadvertised.length, 'more handler')} registered but not advertised</summary>
+          <p>
+            The server registers these, but its capabilities don't offer them, so an editor never sends them:{' '}
+            {metadata.unadvertised.map((method, index) => (
+              <span key={method}>
+                {index > 0 && ', '}
+                <code>{method}</code>
+              </span>
+            ))}
+          </p>
+        </details>
+      )}
+      <p className="lsf-provenance">
+        {metadata.server ?? 'The server'}, read from the running server
+        {metadata.client && <> as an editor with {lowerFirst(metadata.client)}</>}.
+      </p>
+    </Group>
   )
 }
 
@@ -451,73 +383,47 @@ function extractionMetadata(props: RendererProps<typeof accepts>, side: Side): u
 }
 
 /**
- * A language server's conversation with its editor: the editor's lane on one side, the server's on the other, and
- * every message an arrow between them. A request crosses and its reply comes back dotted beneath it; a notification
- * is one arrow, drawn the way it travels. Messages are banded by namespace, the server's own protocol first and
- * standard LSP after it, quieter. Selecting a message opens its payload types.
+ * A language server as a feature map: what it does for an editor beyond standard LSP, one card per feature area (a
+ * declared feature, else a method namespace), each listing its methods by who starts them, with a glyph for the flow
+ * and what each carries; the payload types the areas share; then standard LSP, quieter, as one line per namespace.
  */
 export function LanguageServerView(props: RendererProps<typeof accepts>) {
-  const {comparing, diff, model} = props
+  const {comparing, diff, model, selectedId} = props
   const side: Side = !comparing ? 'after' : diff ? 'diff' : props.progress < 0.5 ? 'before' : 'after'
   const surface = useMemo(() => buildSurface(model, side), [model, side])
   const metadata = metadataOf(extractionMetadata(props, side))
+  const carriers = useMemo(() => {
+    const type = surface.types.find(item => item.row.id === selectedId)
+    if (!type) return new Set<string>()
+    return new Set(
+      surface.messages
+        .filter(message =>
+          [message.params, message.result, text(dataOf(message.entity).carries)].some(value => typeNames(value).includes(type.name)),
+        )
+        .map(message => message.row.id),
+    )
+  }, [surface, selectedId])
   if (!surface.messages.length) {
     return <EmptyDomain title="No messages">This revision's server registers no methods.</EmptyDomain>
   }
   const frame: Frame = {
     comparing,
-    diff,
-    reducedMotion: props.reducedMotion,
     surface,
-    selectedId: props.selectedId,
+    selectedId,
     onSelect: props.onSelect,
     scope: props.scope,
+    carriers,
     emphasis: row => (!comparing || !isChanged(row) ? 0 : diff ? props.emphasis(row, row.id) : presentedEmphasis(row, props.highlighting)),
   }
-  const customCount = surface.custom.reduce((sum, band) => sum + band.messages.filter(message => !message.standard).length, 0)
-  const standardCount = surface.messages.length - customCount
   return (
-    <div className="ls-view pk-stage" data-projections-content="">
-      <div className="ls-lanes" data-projections-scroll="lanes">
-        <Ends metadata={metadata} />
-        {surface.custom.some(band => inScope(band, frame.scope)) && (
-          <div className="ls-section" data-section="custom">
-            <h2 className="ls-section-title">
-              Its own protocol <span className="ls-section-count">{plural(customCount, 'method')}</span>
-            </h2>
-            {surface.custom.map(band => (
-              <BandView key={band.id} band={band} frame={frame} />
-            ))}
-          </div>
-        )}
-        {surface.standard.some(band => inScope(band, frame.scope)) && (
-          <div className="ls-section" data-section="standard">
-            <h2 className="ls-section-title">
-              Standard LSP{metadata.lspVersion ? ` ${metadata.lspVersion}` : ''}{' '}
-              <span className="ls-section-count">{plural(standardCount, 'method')}</span>
-            </h2>
-            {surface.standard.map(band => (
-              <BandView key={band.id} band={band} frame={frame} />
-            ))}
-          </div>
-        )}
-        {metadata.unadvertised.length > 0 && (
-          <details className="ls-unadvertised">
-            <summary>{plural(metadata.unadvertised.length, 'more standard handler')} registered but not advertised</summary>
-            <p>
-              The server registers these, but its capabilities don't offer them, so an editor never sends them:{' '}
-              {metadata.unadvertised.map((method, index) => (
-                <span key={method}>
-                  {index > 0 && ', '}
-                  <code>{method}</code>
-                </span>
-              ))}
-            </p>
-          </details>
-        )}
-        {metadata.client && <p className="ls-client">Read from the running server, as an editor with {lowerFirst(metadata.client)}.</p>}
+    <div className="lsf-view pk-stage" data-projections-content="">
+      <div className="lsf-areas">
+        {surface.custom.map(band => (
+          <AreaCard key={band.id} band={band} frame={frame} />
+        ))}
       </div>
-      <Payloads frame={frame} />
+      <SharedTypes frame={frame} bands={surface.custom} />
+      <StandardPanel bands={surface.standard} frame={frame} metadata={metadata} />
     </div>
   )
 }

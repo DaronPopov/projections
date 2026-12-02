@@ -1,335 +1,313 @@
 /*
- * Two lanes: the editor's rail on the left, the server's on the right, and every message a wire between them. A wire
- * leaves its sender's rail from a dot, with the method's name beside it, and lands on the receiver's rail in an
- * arrowhead, the payload's type just before it. A request's reply runs back beneath it, dotted, in an open head.
- * The server's own methods are drawn in the accent, standard LSP in the quiet connector color.
+ * A feature map. The server's own feature areas are cards (the kit's Group), each listing its methods by who starts
+ * them: a glyph for the flow, the method's name within the area, and what it carries in quieter type. The payload
+ * types the areas share follow, then standard LSP as one muted line per namespace. Type steps: the card's title, then
+ * a method's name, then its types; monospace only for identifiers and types.
  */
-.ls-view {
-  --ls-rail: var(--projections-space-1);
+.lsf-view {
+  container: lsf-view / inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--projections-space-3);
+  gap: var(--projections-space-4);
 }
 
-.ls-lanes {
-  position: relative;
-  container-type: inline-size;
-  padding-inline: var(--ls-rail);
-  padding-block-end: var(--projections-space-2);
-}
-/* The rails, from under the ends to the last band. */
-.ls-lanes::before,
-.ls-lanes::after {
-  content: '';
-  position: absolute;
-  inset-block: var(--projections-space-3) 0;
-  width: var(--ls-rail);
-  border-radius: var(--projections-radius-full);
-  background: var(--subtle);
-}
-.ls-lanes::before {
-  inset-inline-start: 0;
-}
-.ls-lanes::after {
-  inset-inline-end: 0;
-}
-
-/* The ends: a post capping each rail, naming the editor and the server. */
-.ls-ends {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  gap: var(--projections-space-2);
-  margin-inline: calc(-1 * var(--ls-rail));
-}
-.ls-end {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  padding: var(--projections-space-1) var(--projections-space-3);
-  border: var(--stroke) solid var(--border-strong);
-  border-radius: var(--projections-radius-sm);
-  background: var(--raised);
-  font-weight: var(--projections-font-weight-semibold);
-}
-.ls-end-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ls-section-title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--projections-space-2);
-  padding: var(--projections-space-4) var(--projections-space-3) var(--projections-space-1);
-  color: var(--text);
-  font-size: var(--projections-font-size-sm);
-  font-weight: var(--projections-font-weight-semibold);
-}
-.ls-section-count {
+.lsf-provenance {
+  margin-block-start: var(--projections-space-3);
   color: var(--muted);
-  font-weight: var(--projections-font-weight-normal);
+  font-size: var(--projections-font-size-sm);
 }
 
-/* A band: one namespace's messages, between the rails. The server's own are on a tint, standard LSP on the stage. */
-.ls-band {
-  --ls-fill: var(--stage);
-  margin-block-start: var(--projections-space-2);
-  background: var(--ls-fill);
+/* The areas flow in columns as wide as a method and its types need, one on a phone. */
+.lsf-areas {
+  columns: 2 36rem;
+  column-gap: var(--projections-space-3);
 }
-.ls-band[data-custom] {
-  --ls-fill: var(--canvas);
-  padding-block-end: var(--projections-space-1);
+.lsf-areas > .lsf-area {
+  break-inside: avoid;
+  margin-block-end: var(--projections-space-3);
 }
-.ls-band-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--projections-space-2);
-  padding: var(--projections-space-1) var(--projections-space-3);
+.lsf-areas > .lsf-area:last-child {
+  margin-block-end: 0;
 }
-.ls-band-title {
-  margin: 0;
-  overflow: hidden;
-  font-size: var(--projections-font-size-sm);
-  font-weight: var(--projections-font-weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+
+/*
+ * A card is one grid: inset, glyph, name, params, result, room, status, inset. Every method's row takes the columns
+ * (subgrid), so names, params and results each line up down the card, across its runs, and a repeated type reads as a
+ * column. The insets are tracks, not padding, so a changed row's tint reaches the card's sides.
+ */
+.lsf-flows {
+  --lsf-inset: calc(var(--projections-space-3) - var(--projections-space-2));
+  display: grid;
+  /* Params and result share what room is short; the room then pushes the status to the end. */
+  grid-template-columns:
+    var(--lsf-inset) var(--projections-space-4) minmax(0, max-content) minmax(0, max-content) minmax(0, max-content)
+    minmax(0, 1fr) auto var(--lsf-inset);
+  column-gap: var(--projections-space-2);
+  padding-block: var(--projections-space-1) var(--projections-space-2);
 }
-.ls-band:not([data-custom]) .ls-band-title {
-  color: var(--muted);
-  font-weight: var(--projections-font-weight-normal);
+.lsf-flow,
+.lsf-methods {
+  display: contents;
 }
-.ls-band-flow {
-  display: flex;
-  flex: none;
-  gap: var(--projections-space-2);
+.lsf-flow-title,
+.lsf-flows > .lsf-fold {
+  grid-column: 2 / -2;
+}
+.lsf-flow-title {
+  padding-block-start: var(--projections-space-2);
   color: var(--muted);
   font-size: var(--projections-font-size-xs);
+  font-weight: var(--projections-font-weight-semibold);
 }
-
-.ls-messages {
+.lsf-flow:first-child .lsf-flow-title {
+  padding-block-start: var(--projections-space-1);
+}
+.lsf-methods,
+.lsf-types,
+.lsf-capabilities {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* A message. `--ls-wire` is its color at rest; a change mixes its hue in by `--emphasis`. */
-.ls-message {
-  /* At rest: the server's own methods in the accent, standard LSP quieter. */
-  --ls-wire: var(--accent);
-  --ls-name-rest: var(--text);
-  --ls-reply-rest: var(--muted);
-  --ls-ink: var(--ls-wire);
-  --ls-name: var(--ls-name-rest);
-  --ls-reply: var(--ls-reply-rest);
-  --ls-weight: var(--stroke-strong);
-  position: relative;
-  padding-block: var(--projections-space-1);
-  color: var(--ls-ink);
+/* A method: its row spans the card's columns; its details open beneath, across them. */
+.lsf-method {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding-block: 2px;
+  border-block: var(--stroke) solid transparent;
 }
-.ls-message[data-standard] {
-  --ls-wire: var(--edge);
-  --ls-name-rest: var(--muted);
-  --ls-reply-rest: var(--edge);
-  --ls-weight: var(--stroke);
-  padding-block: 0;
+.lsf-method > .lsf-glyph {
+  grid-column: 2;
 }
-.ls-message[data-change] {
-  --ls-ink: color-mix(in srgb, var(--pk-change-ink) calc(var(--emphasis) * 100%), var(--ls-wire));
-  --ls-name: color-mix(in srgb, var(--pk-change-ink) calc(var(--emphasis) * 100%), var(--ls-name-rest));
-  --ls-reply: color-mix(in srgb, var(--pk-change-ink) calc(var(--emphasis) * 100%), var(--ls-reply-rest));
+.lsf-method > .lsf-name {
+  grid-column: 3;
 }
-/* An added or removed message is a region; a modified one marks only what changed in it (its old and new types). */
-.ls-message:is([data-change='added'], [data-change='removed']) {
-  background: color-mix(in srgb, var(--pk-region-fill) calc(var(--emphasis) * 100%), transparent);
+.lsf-signature {
+  display: contents;
+}
+.lsf-params {
+  grid-column: 4;
+}
+.lsf-signature[data-kind='notification'] .lsf-params {
+  grid-column: 4 / 6;
+}
+.lsf-result {
+  grid-column: 5;
+}
+.lsf-method > .lsf-status {
+  grid-column: 7;
+}
+.lsf-method > .ls-details {
+  grid-column: 2 / -2;
 }
 
-.ls-wire {
+.lsf-glyph {
+  align-self: center;
+  width: var(--projections-space-4);
+  height: var(--projections-space-4);
+  fill: none;
+  stroke: var(--muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+.lsf-glyph path[data-return] {
+  stroke: var(--subtle);
+  stroke-width: 1.25;
+}
+
+.lsf-name {
   display: flex;
   align-items: center;
   gap: var(--projections-space-1);
   min-width: 0;
-  min-height: var(--projections-space-5);
 }
-.ls-message[data-standard] .ls-wire {
-  min-height: var(--projections-space-4);
-}
-.ls-wire[data-leg='reply'] {
-  min-height: var(--projections-space-4);
-  margin-block-start: calc(-1 * var(--projections-space-1));
-}
-/* Toward the editor, a wire runs from the server's rail on the right. */
-.ls-wire[data-toward='editor'] {
-  flex-direction: row-reverse;
-}
-
-.ls-origin {
-  flex: none;
-  width: var(--projections-space-2);
-  height: var(--projections-space-2);
-  border-radius: var(--projections-radius-full);
-  background: currentColor;
-}
-.ls-wire[data-toward='server'] .ls-origin {
-  margin-inline-start: calc(-1 * var(--ls-rail) / 2);
-}
-.ls-wire[data-toward='editor'] .ls-origin {
-  margin-inline-end: calc(-1 * var(--ls-rail) / 2);
-}
-.ls-message[data-standard] .ls-origin {
-  width: var(--projections-space-1);
-  height: var(--projections-space-1);
-}
-
-/* The name comes before its payload: the payload's type gives way first. */
-.ls-name {
-  display: flex;
-  flex: 0 0 auto;
-  max-width: 70%;
-  align-items: center;
-  gap: var(--projections-space-1);
-  min-width: 0;
-}
-.ls-method {
+.lsf-method-name,
+.lsf-capability-name,
+.lsf-type-name {
   min-width: 0;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ls-name);
+  color: var(--text);
   font-family: var(--font-mono);
   font-size: var(--projections-font-size-sm);
-  font-weight: var(--projections-font-weight-semibold);
   text-align: start;
   cursor: pointer;
 }
-.ls-message[data-standard] .ls-method {
-  font-size: var(--projections-font-size-xs);
-  font-weight: var(--projections-font-weight-normal);
-}
-.ls-message[data-change='removed'][data-emphasized] .ls-method {
-  text-decoration: line-through;
-}
-.ls-flag {
+.lsf-flag {
   display: inline-flex;
-  flex: none;
-  color: var(--muted);
+  align-self: center;
+  color: var(--text);
 }
-.ls-status {
-  flex: none;
-}
-
-.ls-shaft {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  min-width: var(--projections-space-5);
-}
-.ls-line {
-  flex: 1;
-  border-block-start: var(--ls-weight) solid currentColor;
-}
-.ls-wire[data-leg='reply'] {
-  color: var(--ls-reply);
-}
-.ls-wire[data-leg='reply'] .ls-line {
-  border-block-start-width: var(--stroke-strong);
-  border-block-start-style: dotted;
-}
-/* A compact request: the call over its dotted return, in one wire. */
-.ls-lines {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-}
-.ls-line[data-return] {
-  border-block-start-style: dotted;
-  color: var(--ls-reply);
-}
-.ls-wire[data-answered] > .ls-head:first-child {
-  color: var(--ls-reply);
-  translate: 0 2px;
-}
-.ls-wire[data-answered] > .ls-head:last-child {
-  translate: 0 -2px;
-}
-/* A removal is dashed, its reply too: dashed means removed, and only that. */
-.ls-message[data-change='removed'][data-emphasized] .ls-line {
-  border-block-start-style: dashed;
-}
-/* An addition draws in from its sender's rail. */
-.ls-message[data-change='added'][data-emphasized][data-motion] .ls-shaft {
-  animation: ls-draw-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.ls-message[data-change='added'][data-emphasized][data-motion] .ls-wire[data-toward='editor'] .ls-shaft {
-  animation-name: ls-draw-in-left;
-}
-.ls-message[data-change='added'][data-emphasized][data-motion] .ls-wire[data-leg='reply'] .ls-shaft {
-  animation-delay: 250ms;
-}
-@keyframes ls-draw-in {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes ls-draw-in-left {
-  from {
-    clip-path: inset(0 0 0 100%);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ls-message .ls-shaft {
-    animation: none !important;
-  }
-}
-
-.ls-head {
-  flex: none;
-  width: var(--projections-space-2);
-  height: 10px;
-  fill: currentColor;
-}
-.ls-head[data-flip] {
-  transform: scaleX(-1);
-}
-.ls-head path[data-open] {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-}
-.ls-message[data-standard] .ls-head {
-  width: 6px;
-  height: 8px;
-}
-
-.ls-payload {
-  flex: 0 1 auto;
+.lsf-params,
+.lsf-result {
   min-width: 0;
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: var(--projections-font-size-xs);
 }
-.ls-payload del,
-.ls-payload ins {
+.lsf-yields {
+  color: var(--subtle);
+  font-size: var(--projections-font-size-xs);
+}
+.lsf-status {
+  justify-self: end;
+}
+
+/* Changes: an addition and a removal are regions, a removal's edge dashed (dashed means removed, and only that); a
+ * modified method marks only what changed in it, its old and new types. */
+.lsf-method,
+.lsf-type {
+  --lsf-name-rest: var(--text);
+}
+.lsf-capability {
+  --lsf-name-rest: var(--muted);
+}
+:is(.lsf-method, .lsf-type, .lsf-capability)[data-change] :is(.lsf-method-name, .lsf-type-name, .lsf-capability-name) {
+  color: color-mix(in srgb, var(--pk-change-ink) calc(var(--emphasis) * 100%), var(--lsf-name-rest));
+}
+:is(.lsf-method, .lsf-type):is([data-change='added'], [data-change='removed']) {
+  border-block-color: color-mix(in srgb, var(--pk-region-edge) calc(var(--emphasis) * 100%), transparent);
+}
+.lsf-capability:is([data-change='added'], [data-change='removed']) {
+  border-color: color-mix(in srgb, var(--pk-region-edge) calc(var(--emphasis) * 100%), transparent);
+}
+:is(.lsf-method, .lsf-type, .lsf-capability):is([data-change='added'], [data-change='removed']) {
+  background: color-mix(in srgb, var(--pk-region-fill) calc(var(--emphasis) * 100%), transparent);
+}
+:is(.lsf-method, .lsf-type, .lsf-capability)[data-change='removed'][data-emphasized] {
+  border-style: dashed;
+}
+:is(.lsf-method, .lsf-type, .lsf-capability)[data-change='removed'][data-emphasized]
+  :is(.lsf-method-name, .lsf-type-name, .lsf-capability-name) {
+  text-decoration: line-through;
+}
+.lsf-signature :is(del, ins) {
   color: var(--pk-change-ink);
   text-decoration-thickness: var(--stroke);
 }
-.ls-payload ins {
+.lsf-signature ins {
   text-decoration: none;
 }
 
-/* A selected message's details, inside its row, between the rails: no edge of their own, so the row's ring is theirs. */
+/* The methods that carry the selected payload type. */
+:is(.lsf-method, .lsf-capability)[data-carrier] {
+  background: var(--accent-soft);
+}
+
+/* Shared payload types: a type, then how many methods use it and in which areas. */
+.lsf-shared .lsf-types {
+  padding-block: var(--projections-space-1);
+}
+.lsf-type {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--projections-space-3);
+  padding: 2px var(--projections-space-3);
+  border-block: var(--stroke) solid transparent;
+}
+.lsf-type-use {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--projections-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lsf-type-areas {
+  color: var(--subtle);
+}
+.lsf-type-shape {
+  padding: 0 var(--projections-space-3) var(--projections-space-2);
+}
+
+/* Standard LSP: muted, one line per namespace. */
+.lsf-standard {
+  color: var(--muted);
+}
+.lsf-mismatch {
+  display: flex;
+  align-items: baseline;
+  gap: var(--projections-space-2);
+  margin-block-end: var(--projections-space-3);
+  color: var(--text);
+  font-size: var(--projections-font-size-sm);
+}
+.lsf-mismatch svg {
+  flex: none;
+  align-self: center;
+  color: var(--text);
+}
+.lsf-namespaces {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--projections-space-1) var(--projections-space-3);
+  margin: 0;
+}
+.lsf-namespace {
+  display: contents;
+}
+.lsf-namespace dt {
+  color: var(--muted);
+  font-size: var(--projections-font-size-xs);
+  line-height: var(--projections-line-height);
+}
+.lsf-namespace dd {
+  min-width: 0;
+  margin: 0;
+}
+.lsf-capabilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--projections-space-3);
+}
+.lsf-capability {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--projections-space-1);
+  min-width: 0;
+  max-width: 100%;
+  border: var(--stroke) solid transparent;
+  border-radius: var(--projections-radius-sm);
+}
+.lsf-capability .lsf-glyph {
+  width: var(--projections-space-3);
+  height: var(--projections-space-3);
+  stroke: var(--subtle);
+}
+.lsf-capability-name {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--projections-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lsf-standard-details {
+  margin-block-start: var(--projections-space-3);
+  color: var(--text);
+}
+.lsf-standard-name {
+  font-size: var(--projections-font-size-sm);
+}
+.lsf-unadvertised {
+  margin-block-start: var(--projections-space-3);
+  font-size: var(--projections-font-size-sm);
+}
+.lsf-unadvertised summary {
+  cursor: pointer;
+}
+.lsf-unadvertised p {
+  margin-block-start: var(--projections-space-1);
+}
+
+/* A selected method's details, inside its row: no edge of their own, so the row's ring is theirs. */
 .ls-details {
-  padding: var(--projections-space-1) var(--projections-space-4) var(--projections-space-2);
+  padding: var(--projections-space-1) 0 var(--projections-space-2) var(--projections-space-5);
   color: var(--text);
   font-size: var(--projections-font-size-sm);
 }
@@ -350,7 +328,7 @@
 }
 .ls-payloads {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: var(--projections-space-3);
 }
 .ls-payloads h4 {
@@ -405,81 +383,35 @@
   flex-wrap: wrap;
   gap: var(--projections-space-1);
 }
-.ls-spec,
-.ls-carriers {
+.ls-spec {
   margin-block-start: var(--projections-space-2);
   color: var(--muted);
   font-size: var(--projections-font-size-xs);
 }
 
-/* Payload types, as chips. */
-.ls-types {
-  padding-inline: var(--projections-space-1);
-}
-.ls-types-title {
-  margin-block-end: var(--projections-space-2);
-  font-size: var(--projections-font-size-sm);
-  font-weight: var(--projections-font-weight-semibold);
-}
-.ls-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--projections-space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ls-chip {
-  display: inline-flex;
-  max-width: 100%;
-  min-width: 0;
-  align-items: center;
-  gap: var(--projections-space-1);
-  padding-inline: var(--projections-space-2);
-  border: var(--stroke) solid var(--divider);
-  border-radius: var(--projections-radius-full);
-  background: var(--raised);
-}
-.ls-chip[data-change] {
-  border-color: color-mix(in srgb, var(--pk-region-edge) calc(var(--emphasis) * 100%), var(--divider));
-  background: color-mix(in srgb, var(--pk-region-fill) calc(var(--emphasis) * 100%), var(--raised));
-}
-.ls-chip-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: var(--projections-font-size-xs);
-  cursor: pointer;
-}
-
-.ls-unadvertised,
-.ls-client {
+.lsf-fold {
   padding-inline: var(--projections-space-3);
-  color: var(--muted);
-  font-size: var(--projections-font-size-sm);
-}
-.ls-unadvertised summary {
-  cursor: pointer;
-}
-.ls-unadvertised p {
-  margin-block-start: var(--projections-space-1);
 }
 
-@container (max-width: 34rem) {
-  .ls-band-flow {
-    display: none;
+/* On a phone a method's types go beneath its name, and a namespace's methods beneath its name. */
+@container lsf-view (max-width: 30rem) {
+  .lsf-flows {
+    grid-template-columns: var(--lsf-inset) var(--projections-space-4) minmax(0, 1fr) auto var(--lsf-inset);
+  }
+  .lsf-method > .lsf-status {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .lsf-signature {
+    display: flex;
+    grid-column: 3 / -2;
+    gap: var(--projections-space-1);
+    min-width: 0;
+  }
+  .lsf-namespaces {
+    grid-template-columns: minmax(0, 1fr);
   }
   .ls-details {
-    margin-inline: var(--projections-space-2);
+    padding-inline-start: 0;
   }
-}
-
-.ls-fold {
-  padding-inline: var(--projections-space-3);
 }

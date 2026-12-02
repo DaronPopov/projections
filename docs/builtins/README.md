@@ -66,7 +66,7 @@ When you need domain-specific rules, a comparator file layers them on top of it.
 | [File packing](renderers/file-packing.md) | Files as circles sized by their bytes, packed inside their folders. | `treemap` |
 | [Gallery](renderers/gallery.md) | Renderer scenarios, each drawn by its own built-in renderer, nested. | — |
 | [Graph](renderers/graph.md) | Staged, identity-stable graph transitions (graph, graph-horizontal, dag, architecture, infrastructure and dependencies). | `graph-horizontal`, `dag`, `architecture`, `infrastructure`, `dependencies` |
-| [Language server](renderers/language-server.md) | What an editor and a language server say to each other, as arrows between two lanes. | — |
+| [Language server](renderers/language-server.md) | A feature map of what a language server does for an editor beyond standard LSP, and the standard LSP it advertises. | — |
 | [Runtime security policies](renderers/runtime-policy.md) | Hooks, the rules that act there, their effect and who they apply to. | — |
 | [Text diff](renderers/text-diff.md) | Captured text outputs compared line by line. | — |
 

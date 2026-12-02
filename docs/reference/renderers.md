@@ -94,7 +94,7 @@ Built-in Projections graph renderer: staged, identity-stable graph transitions (
 
 ## `language-server`
 
-Built-in Projections language server renderer: what an editor and a language server say to each other, as arrows between two lanes. See [its page](../builtins/renderers/language-server.md).
+Built-in Projections language server renderer: a feature map of what a language server does for an editor beyond standard LSP, and the standard LSP it advertises. See [its page](../builtins/renderers/language-server.md).
 
 - Handles: `language-server`
 - Comparison modes: `diff`, `side-by-side`

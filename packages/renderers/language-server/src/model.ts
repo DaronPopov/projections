@@ -26,13 +26,18 @@ export interface Message {
   standard: boolean
   params: string | undefined
   result: string | undefined
+  /** The feature area the projection declares for the method, if any. */
+  feature: string | undefined
 }
 
 /** The messages of one method namespace (`fsharp/`, `textDocument/`), in flow order. */
 export interface Band {
   id: string
+  /** The method namespace (`fsharp`), or the feature the projection declares for these methods. */
   namespace: string
   title: string
+  /** Whether the projection declared this grouping (a feature's name) rather than it being the methods' namespace. */
+  declared: boolean
   /** Whether the band holds any of the server's own methods. */
   custom: boolean
   messages: Message[]
@@ -100,6 +105,7 @@ function messageOf(row: EntityChange<Entity>, entity: Entity, side: Side): Messa
     standard: data.standard === true,
     params: text(data.params),
     result: kind === 'request' ? text(data.result) : undefined,
+    feature: text(data.feature),
   }
 }
 
