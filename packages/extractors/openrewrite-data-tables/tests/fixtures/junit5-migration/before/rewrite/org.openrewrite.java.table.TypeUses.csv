@@ -1,0 +1,27 @@
+# @name org.openrewrite.java.table.TypeUses
+# @instanceName Type uses
+# @group 
+sourceFile,code,concreteType
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,ArgumentMatchers,org.mockito.ArgumentMatchers
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,Assert,org.junit.Assert
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,Before,org.junit.Before
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,Mockito,org.mockito.Mockito
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,Test,org.junit.Test
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,Assert,org.junit.Assert
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,Builder,org.junit.rules.TemporaryFolder$Builder
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,Rule,org.junit.Rule
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,TemporaryFolder,org.junit.rules.TemporaryFolder
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,Test,org.junit.Test
+larkspur-core/src/test/java/com/example/larkspur/sensor/SensorReadingParserTest.java,Assert,org.junit.Assert
+larkspur-core/src/test/java/com/example/larkspur/sensor/SensorReadingParserTest.java,Parameterized,org.junit.runners.Parameterized
+larkspur-core/src/test/java/com/example/larkspur/sensor/SensorReadingParserTest.java,Parameters,org.junit.runners.Parameterized$Parameters
+larkspur-core/src/test/java/com/example/larkspur/sensor/SensorReadingParserTest.java,RunWith,org.junit.runner.RunWith
+larkspur-core/src/test/java/com/example/larkspur/sensor/SensorReadingParserTest.java,Test,org.junit.Test
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,Assert,org.junit.Assert
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,Before,org.junit.Before
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,Mockito,org.mockito.Mockito
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,Test,org.junit.Test
+larkspur-core/src/test/java/com/example/larkspur/units/UnitConverterTest.java,Assert,org.junit.Assert
+larkspur-core/src/test/java/com/example/larkspur/units/UnitConverterTest.java,MatcherAssert,org.hamcrest.MatcherAssert
+larkspur-core/src/test/java/com/example/larkspur/units/UnitConverterTest.java,Matchers,org.hamcrest.Matchers
+larkspur-core/src/test/java/com/example/larkspur/units/UnitConverterTest.java,Test,org.junit.Test

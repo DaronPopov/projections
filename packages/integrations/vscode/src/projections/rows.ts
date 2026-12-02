@@ -45,6 +45,7 @@ export function rendererIcon(renderer: ProjectionDefinition['renderer'] | undefi
     'text-diff': 'diff',
     'runtime-policy': 'shield',
     'agentic-workflows': 'robot',
+    'github-actions': 'github-action',
   }
   return icons[renderer] ?? 'symbol-structure'
 }

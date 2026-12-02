@@ -46,7 +46,8 @@ async function scenarioGraphs() {
       for (const side of ['before', 'after', 'extraction']) {
         if (!scenario[side]) continue
         const revision = await load(scenario[side])
-        const junctions = side === 'extraction' && revision.schema === 'dag/v0' && revision.entities.every(node => node.kind === 'job')
+        const junctions =
+          side === 'extraction' && revision.schema === 'dag/v0' && revision.entities.every(node => ['job', 'trigger'].includes(node.kind))
         graphs.push({
           name: `${bundle}/${scenario.id} ${side}`,
           scenario,

@@ -17,6 +17,19 @@ impl std::fmt::Display for TrustRequired {
 
 impl std::error::Error for TrustRequired {}
 
+/// The working tree changed while it was being captured: something else wrote
+/// to it, so what was read may be neither version. Running again reads it whole.
+#[derive(Debug)]
+pub struct WorkingTreeChanged(pub String);
+
+impl std::fmt::Display for WorkingTreeChanged {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for WorkingTreeChanged {}
+
 /// A process that could not start at all, such as an extractor command that
 /// doesn't exist where it runs, as opposed to one that ran and failed.
 #[derive(Debug)]

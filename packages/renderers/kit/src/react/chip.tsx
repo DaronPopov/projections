@@ -29,10 +29,23 @@ export interface ChipProps {
    * out, the chip follows the `--emphasis` of the item around it (fully shown when there is none).
    */
   emphasis?: number | undefined
-  /** A status tab hanging under the chip (`StatusTab`), for its change in words; keep its room with `<Chips tabs>`. */
+  /**
+   * A status tab hanging under the chip (`StatusTab`), for its change in words; keep its room with `<Chips tabs>`. The
+   * chip reserves the tab's width from `status`, so the chip's width doesn't change as the tab fades in or out. Pass
+   * `status` to every chip in a comparison at every progress, including the endpoints: either the item's change row
+   * or `{status: 'unchanged'}` (which reserves nothing and shows no tab). Passing `status` only while a change is
+   * visible makes the chip narrow when the tab disappears.
+   */
   status?: StatusChange | undefined
   /** A category's color (a CSS color, such as `useCategories`' `color(key)`), as a dot before the label. */
   dot?: string | undefined
+  /**
+   * The dot's category key, set as `data-projections-category` (as `Swatch` does) so renderer checks treat the dot as
+   * a category color rather than change paint. Pass it whenever the dot's color comes from a palette ranked over both
+   * revisions (`useCategories`, `categoriesOf`): the checks compare the key, not the color, which re-ranking changes.
+   * When omitted, the key is the `dot` color itself, which holds only for a color fixed per category.
+   */
+  category?: string | undefined
   /** How much the chip asks for attention apart from its change (`Tone`). */
   tone?: Tone | undefined
   /** What follows the label: a count, a note. */
@@ -69,6 +82,7 @@ export function Chip({
   emphasis,
   status,
   dot,
+  category,
   tone,
   children,
   id,
@@ -103,7 +117,9 @@ export function Chip({
         </span>
       )}
       <span className="pk-chip-body">
-        {dot !== undefined && <span className="pk-chip-dot" style={{background: dot}} aria-hidden="true" />}
+        {dot !== undefined && (
+          <span className="pk-chip-dot" data-projections-category={category ?? dot} style={{background: dot}} aria-hidden="true" />
+        )}
         {sign && signs[change] && (
           <span className="pk-chip-sign pk-label" aria-hidden="true">
             {signs[change]}
@@ -113,7 +129,7 @@ export function Chip({
         <span className="pk-chip-label pk-label" {...(font === 'code' ? identifierAttributes : {})} {...toneAttributes(tone)}>
           {label}
         </span>
-        {children !== undefined && children !== null && children !== false && <span className="pk-chip-trailing pk-label">{children}</span>}
+        {Children.toArray(children).some(child => child !== '') && <span className="pk-chip-trailing pk-label">{children}</span>}
         {description && <span className="sr-only">, {description}</span>}
       </span>
       {status && <StatusTab change={status} emphasis={emphasis ?? 1} />}

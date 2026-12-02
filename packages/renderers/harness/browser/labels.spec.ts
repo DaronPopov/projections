@@ -66,7 +66,17 @@ test("a label's box is its line height, or whole pixels when it wraps, in every 
         const lineHeight = Number.parseFloat(style.lineHeight)
         // Its line height and inset, resolved: the least it may be (the floor of a `calc-size()` that rounds it up).
         const expected = Number.parseFloat(/([\d.]+)px\)\)$/u.exec(style.minHeight)?.[1] ?? style.minHeight)
-        const height = label.getBoundingClientRect().height
+        // Measured as laid out: a renderer that fits its drawing with a transform (database, github-actions) draws its
+        // labels scaled, as the label-centring probe allows.
+        let scale = 1
+        for (let node = label.parentElement; node; node = node.parentElement) {
+          const transform = getComputedStyle(node).transform
+          if (transform !== 'none') {
+            const matrix = new DOMMatrixReadOnly(transform)
+            scale *= Math.hypot(matrix.a, matrix.b)
+          }
+        }
+        const height = label.getBoundingClientRect().height / scale
         if (!lineHeight || !expected) return []
         const name = `${label.getAttribute('class') ?? ''} (${style.fontFamily.split(',')[0]} ${style.fontSize})`
         // One line: less than a line taller than that, and exactly it.

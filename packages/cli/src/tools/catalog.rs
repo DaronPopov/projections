@@ -247,7 +247,7 @@ pub fn catalog() -> Vec<Tool> {
             description: "Adopt explore candidates the person chose: write each one's definition to .github/projections/<id>.json (never over a file) and bookmark the recent changes it showed most on when recent changes were last checked. Never adopt on your own. The first call previews the files; nothing is written until the write is confirmed. Writing needs trust once the repository defines projections of its own.",
             input_schema: object(
                 json!({
-                    "projections": projection_ids("The candidates to adopt (explore lists them)"),
+                    "projections": projection_ids("The candidates to adopt (explore lists them), or built-in extractor IDs the person named"),
                     "bookmarks": {"type": "integer", "minimum": 0, "maximum": 20, "description": "Bookmark each projection's N most-changed changes from the latest check of recent changes (default 3; 0 for none)"},
                     "confirm": confirm(),
                 }),

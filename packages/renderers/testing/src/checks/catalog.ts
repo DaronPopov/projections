@@ -84,6 +84,7 @@ export const checkTitles: Record<CheckId, string> = {
   'type-scale': 'Text on the type scale',
   spacing: 'Spacing, radii and borders on the scale',
   'nested-accents': 'No change colors inside change colors',
+  'dashes-removed': 'Dashes mean removed',
   'frame-edges': 'Rounded edges drawn over what fills their corners',
   'label-centring': 'Labels centred on their capitals',
   'centred-pixels': 'Centred on whole pixels',
@@ -138,6 +139,8 @@ export const checkDescriptions: Record<CheckId, string> = {
     "Text uses the theme's type: a font-size token (or the 11px floor, never smaller), the text or monospace font family, and a font-weight token.",
   spacing:
     'Padding, margins and gaps are on the space scale (or a 1–2px hairline); corner radii are radius tokens (or a token less a 1–2px border, or fully rounded); border widths are border-width tokens.',
+  'dashes-removed':
+    'A dashed line or edge marks a removed item only: every SVG stroke whose dashes are longer than 2px, and every dashed border or outline, is drawn on or inside something marked removed (`data-change="removed"`, or a `removed` class) or in the removed hue. Dotted lines (dashes of 2px or less) may mean anything else: a grouping, a view, a fold. Focus rings are exempt. Checked in the extraction, the diff and the animation after each step.',
   'nested-accents':
     "Change and accent colors never nest: an element that contains changed elements stays neutral, and only the innermost changed elements are drawn in a change color (added, removed, modified, moved) or the accent. No element whose background (its color or a gradient's), border or box shadow, its own or its ::before's or ::after's (an SVG shape's fill or outline), is one of those hues contains, or has drawn over it inside its box, another element painted in one, including text and lines. Checked in the diff and after the animation's steps, with the host's highlighting on.",
   'frame-edges':

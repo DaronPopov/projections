@@ -910,7 +910,7 @@ fn pure_built_ins_give_identical_reruns() {
     let definitions = [
         json!({"id":"map","extractor":"repository-map","renderer":"file-packing","inputs":{"lines":true}}),
         json!({"id":"lines","extractor":"code-statistics","renderer":"bar-chart"}),
-        json!({"id":"packages","extractor":"workspace-dependencies","renderer":"graph"}),
+        json!({"id":"packages","extractor":"workspace-dependencies","renderer":"dependencies"}),
         json!({"id":"schema","extractor":"prisma-schema","renderer":"entity-relationship"}),
         json!({"id":"jobs","extractor":"github-actions-jobs","renderer":"graph","inputs":{"workflowPath":".github/workflows/ci.yml"}}),
     ];
@@ -1258,19 +1258,25 @@ fn an_extractor_out_of_time_is_told_about_execution_timeout_ms() {
 #[test]
 fn built_in_defaults_stay_addressable_by_id_beside_authored_definitions() {
     let repository = Repository::new("");
+    fs::write(repository.path().join("package.json"), r#"{"name":"fixture"}"#).unwrap();
     let runner = repository.runner();
     let listed = runner.discover("working-tree").unwrap();
-    assert!(listed.iter().all(|definition| definition["id"] != "repository-map"));
-    let document = runner.show("repository-map", "working-tree", None).unwrap();
-    assert_eq!(document["projection"]["id"], "repository-map");
+    assert!(listed.iter().all(|definition| definition["id"] != "workspace-dependencies"));
+    let document = runner.show("workspace-dependencies", "working-tree", None).unwrap();
+    assert_eq!(document["projection"]["id"], "workspace-dependencies");
     // A definition of the repository's own with that ID shadows the default.
     fs::write(
-        repository.path().join(".projections/repository-map.json"),
-        serde_json::to_vec(&json!({"id":"repository-map","title":"Mine","extractor":"repository-map","renderer":"file-packing"})).unwrap(),
+        repository.path().join(".projections/workspace-dependencies.json"),
+        serde_json::to_vec(
+            &json!({"id":"workspace-dependencies","title":"Mine","extractor":"workspace-dependencies","renderer":"dependencies"}),
+        )
+        .unwrap(),
     )
     .unwrap();
-    let document = runner.show("repository-map", "working-tree", None).unwrap();
+    let document = runner.show("workspace-dependencies", "working-tree", None).unwrap();
     assert_eq!(document["projection"]["title"], "Mine");
+    // The repository map is no default: only a definition makes it addressable.
+    assert!(runner.show("repository-map", "working-tree", None).is_err());
     assert!(runner.show("nothing", "working-tree", None).is_err());
 }
 

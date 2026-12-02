@@ -216,10 +216,9 @@ impl Runner {
     }
 }
 
-/// The built-in default definition `id` (`workspace-dependencies`,
-/// `repository-map`). A repository that defines its own projections no longer
-/// lists them, but they stay addressable by ID until a definition of its own
-/// uses that ID.
+/// The built-in default definition `id` (`workspace-dependencies`). A
+/// repository that defines its own projections no longer lists it, but it
+/// stays addressable by ID until a definition of its own uses that ID.
 fn builtin_default(id: &str) -> Option<Value> {
     collectors::default_definitions()
         .into_iter()

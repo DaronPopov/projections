@@ -115,7 +115,11 @@ async fn adopting_previews_then_writes_with_trust() {
                 .await
         }
     };
-    // The fixture repository's files suggest the file map, among others.
+    // The fixture repository's workflow suggests its jobs.
+    let workflows = repo.join(".github/workflows");
+    fs::create_dir_all(&workflows).unwrap();
+    fs::write(workflows.join("ci.yml"), "on: push\njobs: {}\n").unwrap();
+    let id = "github-actions-jobs-ci";
     let candidates = fixture.get("/api/explore").await.json();
     conforms("explore", &candidates);
     assert_eq!(candidates["session"], false);
@@ -124,36 +128,32 @@ async fn adopting_previews_then_writes_with_trust() {
             .as_array()
             .unwrap()
             .iter()
-            .any(|candidate| candidate["id"] == "repository-map")
+            .any(|candidate| candidate["id"] == id)
     );
-    let preview = write("/api/adopt", json!({"projections": ["repository-map"], "dryRun": true})).await;
+    let preview = write("/api/adopt", json!({"projections": [id], "dryRun": true})).await;
     assert_eq!(preview.status, 200);
     let preview = preview.json();
     conforms("adopt", &preview);
     // The definitions directory the repository already uses.
-    assert_eq!(preview["files"][0]["path"], ".projections/repository-map.json");
-    assert!(!repo.join(".projections/repository-map.json").exists());
-    assert_eq!(write("/api/adopt", json!({"projections": ["repository-map"]})).await.status, 400);
-    let stale = write("/api/adopt", json!({"projections": ["repository-map"], "digest": "sha256:00"})).await;
+    assert_eq!(preview["files"][0]["path"], format!(".projections/{id}.json"));
+    assert!(!repo.join(format!(".projections/{id}.json")).exists());
+    assert_eq!(write("/api/adopt", json!({"projections": [id]})).await.status, 400);
+    let stale = write("/api/adopt", json!({"projections": [id], "digest": "sha256:00"})).await;
     assert_eq!(stale.status, 409);
-    let written = write(
-        "/api/adopt",
-        json!({"projections": ["repository-map"], "digest": preview["digest"]}),
-    )
-    .await;
+    let written = write("/api/adopt", json!({"projections": [id], "digest": preview["digest"]})).await;
     assert_eq!(written.status, 200);
     conforms("adopt", &written.json());
-    assert!(repo.join(".projections/repository-map.json").is_file());
+    assert!(repo.join(format!(".projections/{id}.json")).is_file());
     let candidates = fixture.get("/api/explore").await.json();
     conforms("explore", &candidates);
-    let map = candidates["candidates"]
+    let jobs = candidates["candidates"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|candidate| candidate["id"] == "repository-map")
+        .find(|candidate| candidate["id"] == id)
         .unwrap()
         .clone();
-    assert_eq!(map["adopted"], "repository-map");
+    assert_eq!(jobs["adopted"], id);
     // Nothing writes a CI workflow: where the step goes is the person's decision.
     assert_eq!(write("/api/publish", json!({"dryRun": true})).await.status, 404);
     assert!(!repo.join(".github/workflows/projections.yml").exists());
@@ -165,7 +165,7 @@ async fn onboarding_writes_need_an_explore_session_or_trust() {
     let body = serde_json::to_vec(&json!({"projections": ["repository-map"], "digest": "sha256:00"})).unwrap();
     let refused = fixture.request("POST", "/api/adopt", fixture.auth(), &body).await;
     assert_eq!(refused.status, 403);
-    // Previews are always allowed.
+    // Previews are always allowed, of a built-in extractor explore doesn't propose too.
     let body = serde_json::to_vec(&json!({"projections": ["repository-map"], "dryRun": true})).unwrap();
     assert_eq!(fixture.request("POST", "/api/adopt", fixture.auth(), &body).await.status, 200);
 }

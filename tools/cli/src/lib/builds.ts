@@ -234,3 +234,42 @@ export function dependenciesOf(units: readonly Unit[], unit: Unit): Unit[] {
   visit(unit.path)
   return ordered
 }
+
+export const builds = (unit: Unit | undefined): boolean => Boolean(unit?.kinds.includes('npm') && unit.scripts.includes('build'))
+
+/** Why a workspace that builds Rust always runs its build. */
+export const cargoDecides = 'builds Rust, which Cargo keeps current'
+
+/** Why `unit` needs building, or undefined when its dist is current. `rebuilt` holds the workspaces built this run. */
+export function staleness(root: string, units: readonly Unit[], unit: Unit, rebuilt: ReadonlySet<string>): string | undefined {
+  const records = buildRecords(root)
+  const status = buildStatus(root, unit, records)
+  // Output known to be out of date says so; otherwise Cargo decides for itself what a Rust build needs, outside the
+  // workspace's directory too.
+  if (status !== undefined && status.state !== 'current') return status.reason
+  if (unit.kinds.includes('crate') || unit.dependsOn.some(path => units.find(entry => entry.path === path)?.kinds.includes('crate'))) {
+    return cargoDecides
+  }
+  if (status === undefined) return 'has no src and dist to compare'
+  const changed = unit.dependsOn.find(path => rebuilt.has(path))
+  if (changed) return `${changed} was rebuilt`
+  const output = outputTime(root, unit, records) ?? 0
+  const newer = unit.dependsOn.find(path => builds(units.find(entry => entry.path === path)) && changeTime(root, path, records) > output)
+  return newer ? `${newer} was built after it` : undefined
+}
+
+/**
+ * Why a workspace in a build's plan is built, or undefined when it isn't: every one when forced, a target when asked
+ * for (unless only what is out of date is built, `stale`), else when it is out of date (`staleness`).
+ */
+export function buildReason(
+  root: string,
+  units: readonly Unit[],
+  unit: Unit,
+  rebuilt: ReadonlySet<string>,
+  options: {force?: boolean | undefined; stale?: boolean | undefined; target: boolean},
+): string | undefined {
+  if (options.force) return 'forced'
+  if (options.target && !options.stale) return 'asked for'
+  return staleness(root, units, unit, rebuilt)
+}

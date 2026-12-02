@@ -22,7 +22,7 @@ npm run tools -- context           # start here: a one-screen briefing
 npm run tools -- check --fast      # first: the cheap gates over what changed; builds and tests nothing
 npm run tools -- build <workspace> # a workspace and what it needs, rebuilding only what is out of date
 npm run tools -- check --affected  # the gates, for what the change touches
-npm run tools -- test --affected   # the tests, likewise
+npm run tools -- test --affected   # the tests, likewise, after building any out-of-date output they read
 npm run tools -- --help            # every command; tools <command> --help for one
 ```
 
@@ -64,7 +64,7 @@ launcher's absolute path.
 | `docs search <words>`, `docs read <path or title>` | Local Markdown search and reading, by section |
 | `doctor` | Toolchains, the npm registry, installed dependencies, stale builds, Playwright browsers, memory |
 | `affected` | Changed workspaces and crates, their dependants, generated files to regenerate |
-| `check [--affected] [--fast] [--only …]` | boundaries, casing, portability, icons, considered, lockfile, readmes, links, versions, format, cargo-fmt, build, comparators, typecheck, lint, docs (and clippy, cargo-check); `--fast` runs only the cheap ones over what changed, with `cargo check`, typecheck and lint of just the changed crates, workspaces and files |
+| `check [--affected] [--fast] [--only …]` | boundaries, casing, portability, icons, considered, lockfile, readmes, links, versions, changelog, format, cargo-fmt, build, comparators, typecheck, lint, docs (and clippy, cargo-check); `--fast` runs only the cheap ones over what changed, with `cargo check`, typecheck and lint of just the changed crates, workspaces and files |
 | `build [target] [--affected] [--force] [--dry-run]` | Builds a workspace (or the changed ones) and the workspaces it depends on, rebuilding a dependency only when it is unbuilt, a file its build may read changed (not tests, fixtures or docs), an output went missing, or its dependencies are newer; a rebuild whose outputs come out the same keeps their times, so nothing above it rebuilds |
 | `test [target] [--affected] [--rust] [--browser <project>] [--filter <name>]` | Unit and Rust tests; one browser project at a time, at most 2 workers; `--filter` runs only the tests whose name matches |
 | `generated [check]` | The generated files, their generators, and whether they are current |
@@ -73,7 +73,8 @@ launcher's absolute path.
 | `fix` | Formatters and offline regenerators, then what changed |
 | `update shadcn [components…] [--check\|--dry-run]` | Three-way merges the vendored shadcn/ui components with an upstream release (`--version`, `--unreleased`); needs the network, so `fix` never runs it |
 | `install [--only cli,vscode,npm] [--project <dir>]` | Builds the checkout and installs it for early access: links `projections` into `~/.local/bin`, packages and installs the VS Code extension (`--editor code\|code-insiders\|none`), packs `@githubnext/projections` to `dist/dogfood/githubnext-projections.tgz` and points a renderer package at it; `--dry-run` prints the plan |
-| `version [version] [--tag v…]` | Checks that every shipped manifest, their dependencies on each other and both lockfiles carry the release version (and the tag's), or sets them all ([releasing](../../docs/maintainers/releasing.md)) |
+| `version [version] [--tag v…]` | Checks that every shipped manifest, their dependencies on each other and both lockfiles carry the release version (and the tag's), or sets them all and assembles the changelog fragments into that version's notes ([releasing](../../docs/maintainers/releasing.md)) |
+| `changelog [version]` | Checks the changelog fragments in `changelog.d/` and previews the release notes they assemble into ([changelog.d](../../changelog.d/README.md)) |
 | `link`, `unlink` | Puts the optional `projections-tools` command on `PATH`, or removes it (below) |
 | `feedback "<summary>"` | Drafts a GitHub issue about friction; files it only with `--submit` |
 

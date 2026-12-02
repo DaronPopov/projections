@@ -14,11 +14,14 @@
   padding: 0;
   list-style: none;
 }
-/* Room for a tab under every line (`<Chips tabs>`): under each line, and under the last. */
+/*
+ * Room for a status tab under each line (`<Chips tabs>`), including the last. A tab is one line of `font-size-xs`
+ * (18px); `space-5` (24px) is the next step up on the space scale, so it fits the tab and passes the spacing check.
+ */
 .pk-chips[data-tabs] {
-  row-gap: calc(var(--pk-tab-height) + var(--projections-space-1));
+  row-gap: var(--projections-space-5);
   column-gap: var(--projections-space-2);
-  padding-bottom: var(--pk-tab-height);
+  padding-bottom: var(--projections-space-5);
 }
 .pk-chip-item {
   display: contents;

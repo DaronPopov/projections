@@ -16,6 +16,7 @@ const rendererPackages = [
   '@githubnext/projections-renderer-database',
   '@githubnext/projections-renderer-runtime-policy',
   '@githubnext/projections-renderer-agentic-workflows',
+  '@githubnext/projections-renderer-github-actions',
   '@githubnext/projections-renderer-text-diff',
   '@githubnext/projections-renderer-gallery',
 ]

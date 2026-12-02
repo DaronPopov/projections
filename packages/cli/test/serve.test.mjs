@@ -8,7 +8,7 @@ import {createInterface} from 'node:readline'
 import {fileURLToPath} from 'node:url'
 import test from 'node:test'
 import {executionEnvironment, runBounded} from './process.mjs'
-import {commit, fixture, legacyDefinition} from './repository.mjs'
+import {commit, fixture, git, legacyDefinition} from './repository.mjs'
 
 const executable = fileURLToPath(new URL(`../dist/projections${process.platform === 'win32' ? '.exe' : ''}`, import.meta.url))
 
@@ -102,13 +102,19 @@ async function poll(read, done, timeoutMs = 60_000) {
 }
 
 test('serve --stdio answers the Inspector API as JSON-RPC, notifies changes and exits when stdin closes', async t => {
-  const {root, before} = await fixture(t)
+  const {root} = await fixture(t)
+  // A Prisma schema, which explore proposes.
+  const schema = 'model Service {\n  id Int @id\n}\n'
+  await writeFile(path.join(root, 'schema.prisma'), schema)
+  git(root, 'add', '--all')
+  git(root, 'commit', '-q', '--amend', '--no-edit')
+  const before = git(root, 'rev-parse', 'HEAD').trim()
   // No projections of its own: an explore session, whose candidates are trial definitions.
   for (const directory of ['.projections', '.github']) await rm(path.join(root, directory), {recursive: true})
   const services = JSON.parse(await readFile(path.join(root, 'services.json'), 'utf8'))
   services.services.push({name: 'queue', language: 'Go', dependencies: []})
   await writeFile(path.join(root, 'services.json'), JSON.stringify(services))
-  await writeFile(path.join(root, 'queue.go'), 'package queue\n')
+  await writeFile(path.join(root, 'schema.prisma'), `${schema}model Queue {\n  id Int @id\n}\n`)
   const after = commit(root)
   const backend = serve(t, root)
 
@@ -126,14 +132,14 @@ test('serve --stdio answers the Inspector API as JSON-RPC, notifies changes and 
   assert.equal(definitions.status, 200)
   assert.match(definitions.contentType, /^application\/json/u)
   const ids = definitions.body.definitions.map(definition => definition.id)
-  assert.ok(ids.includes('repository-map') && !ids.includes('services-node'), ids.join(','))
+  assert.ok(ids.includes('prisma-schema') && !ids.includes('services-node'), ids.join(','))
   assert.equal(definitions.body.executionAuthorized, false)
   const revisions = await backend.request('GET', '/api/revisions?limit=5')
   assert.deepEqual(
     revisions.body.revisions.map(revision => revision.commit),
     [after, after, before],
   )
-  const pairs = await backend.request('GET', '/api/pairs?projection=repository-map')
+  const pairs = await backend.request('GET', '/api/pairs?projection=prisma-schema')
   assert.equal(pairs.body.head.commit, after)
   // HTTP-level refusals are results, not JSON-RPC errors.
   const missing = await backend.request('GET', '/api/nothing')
@@ -148,7 +154,7 @@ test('serve --stdio answers the Inspector API as JSON-RPC, notifies changes and 
   assert.equal(failed.body.status, 'failed')
 
   // A built-in projection's extraction job, polled to completion.
-  const started = await backend.request('POST', '/api/jobs', {projectionId: 'repository-map', before: 'working-tree'})
+  const started = await backend.request('POST', '/api/jobs', {projectionId: 'prisma-schema', before: 'working-tree'})
   assert.equal(started.status, 202)
   const job = await poll(
     () => backend.request('GET', `/api/jobs/${started.body.id}`),
@@ -156,23 +162,23 @@ test('serve --stdio answers the Inspector API as JSON-RPC, notifies changes and 
   )
   assert.equal(job.body.status, 'completed', JSON.stringify(job.body.diagnostics))
   assert.equal(job.body.extraction.format, 'projections.extraction')
-  assert.ok(job.body.extraction.extraction.entities.some(entity => entity.label === 'queue.go'))
+  assert.ok(job.body.extraction.extraction.entities.some(entity => entity.id === 'table:/Queue'))
 
   const explore = await backend.request('GET', '/api/explore')
   assert.equal(explore.body.session, true)
-  assert.ok(explore.body.candidates.some(candidate => candidate.id === 'repository-map'))
+  assert.ok(explore.body.candidates.some(candidate => candidate.id === 'prisma-schema'))
 
   // A sweep of the last change, and its Diff thumbnail as PNG base64.
-  const sweep = await backend.request('POST', '/api/sweep', {projections: ['repository-map'], last: 1})
+  const sweep = await backend.request('POST', '/api/sweep', {projections: ['prisma-schema'], last: 1})
   assert.equal(sweep.status, 202)
   const swept = await poll(
     () => backend.request('GET', '/api/sweep'),
     result => result.body.sweep.status !== 'running',
   )
   assert.equal(swept.body.sweep.status, 'completed', swept.body.sweep.error)
-  const cell = swept.body.sweep.cells.find(candidate => candidate.projection === 'repository-map' && candidate.before === before)
+  const cell = swept.body.sweep.cells.find(candidate => candidate.projection === 'prisma-schema' && candidate.before === before)
   assert.ok(cell, JSON.stringify(swept.body.sweep.cells))
-  const query = new URLSearchParams({projection: 'repository-map', before: cell.before, after: cell.after})
+  const query = new URLSearchParams({projection: 'prisma-schema', before: cell.before, after: cell.after})
   const thumbnail = await backend.request('GET', `/api/sweep/thumbnail?${query}`)
   if (thumbnail.status === 400 && /browser/iu.test(JSON.stringify(thumbnail.body))) {
     t.diagnostic(`No browser for thumbnails: ${JSON.stringify(thumbnail.body)}`)
@@ -183,14 +189,14 @@ test('serve --stdio answers the Inspector API as JSON-RPC, notifies changes and 
   }
 
   // Adopting previews without writing; writing needs the preview's digest.
-  const preview = await backend.request('POST', '/api/adopt', {projections: ['repository-map'], dryRun: true, bookmarks: 0})
+  const preview = await backend.request('POST', '/api/adopt', {projections: ['prisma-schema'], dryRun: true, bookmarks: 0})
   assert.equal(preview.status, 200, JSON.stringify(preview.body))
   assert.match(preview.body.digest, /^sha256:/u)
-  await assert.rejects(access(path.join(root, '.github/projections/repository-map.json')))
-  const stale = await backend.request('POST', '/api/adopt', {projections: ['repository-map'], digest: 'sha256:0', bookmarks: 0})
+  await assert.rejects(access(path.join(root, '.github/projections/prisma-schema.json')))
+  const stale = await backend.request('POST', '/api/adopt', {projections: ['prisma-schema'], digest: 'sha256:0', bookmarks: 0})
   assert.equal(stale.status, 409)
   // Saving a definition still needs --trust.
-  const save = await backend.request('POST', '/api/definition', {projectionId: 'repository-map', parts: {}, digest: 'x'})
+  const save = await backend.request('POST', '/api/definition', {projectionId: 'prisma-schema', parts: {}, digest: 'x'})
   assert.equal(save.status, 403)
 
   // A long poll of /api/changes is cancelled at once.
@@ -231,6 +237,8 @@ test('serve --stdio answers the Inspector API as JSON-RPC, notifies changes and 
 
 test('serve --stdio stops on shutdown and exit, honors --trust, and requires --stdio', async t => {
   const {root} = await fixture(t)
+  // A Prisma schema, which explore proposes.
+  await writeFile(path.join(root, 'schema.prisma'), 'model Service {\n  id Int @id\n}\n')
   const backend = serve(t, root, ['--trust'])
   // The repository defines projections: not an explore session, and only they are listed.
   assert.deepEqual((await backend.call('initialize').reply).result, {
@@ -249,16 +257,16 @@ test('serve --stdio stops on shutdown and exit, honors --trust, and requires --s
   )
   const explore = (await backend.request('GET', '/api/explore')).body
   assert.equal(explore.session, false)
-  assert.ok(explore.candidates.some(candidate => candidate.id === 'repository-map'))
+  assert.ok(explore.candidates.some(candidate => candidate.id === 'prisma-schema'))
   // The Explore view opens a candidate: listed when asked for, and it extracts.
-  const included = (await backend.request('GET', '/api/definitions?ref=working-tree&include=repository-map')).body
+  const included = (await backend.request('GET', '/api/definitions?ref=working-tree&include=prisma-schema')).body
   assert.deepEqual(
     included.definitions.map(definition => definition.id),
-    ['services-node', 'services-python', 'repository-map'],
+    ['services-node', 'services-python', 'prisma-schema'],
   )
   assert.equal(included.policies.length, 3)
   assert.equal((await backend.request('GET', '/api/definitions?include=..')).status, 400)
-  const candidate = await backend.request('POST', '/api/jobs', {projectionId: 'repository-map', before: 'working-tree'})
+  const candidate = await backend.request('POST', '/api/jobs', {projectionId: 'prisma-schema', before: 'working-tree'})
   const candidateJob = await poll(
     () => backend.request('GET', `/api/jobs/${candidate.body.id}`),
     job => job.body.status !== 'running',

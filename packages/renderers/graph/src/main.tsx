@@ -91,7 +91,7 @@ function InfrastructureRenderer(props: RendererProps) {
         compound={boundaryKinds}
         kindLine={kindLine}
         describeStatus={comparing ? infrastructureStatus : undefined}
-        focus={focus}
+        {...(props.controls.dependents === false ? {} : {focus})}
       />
     </div>
   )

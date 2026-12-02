@@ -53,6 +53,7 @@ registry!(
     projections_extractor_dotnet_di,
     projections_extractor_nestjs_di,
     projections_extractor_spring_di,
+    projections_extractor_openrewrite_data_tables,
     projections_extractor_efcore_schema,
     projections_extractor_django_schema,
     projections_extractor_code_statistics,
@@ -97,7 +98,7 @@ pub fn catalog() -> Value {
 }
 
 pub fn default_definitions() -> Vec<Value> {
-    ["workspace-dependencies", "repository-map"]
+    ["workspace-dependencies"]
         .iter()
         .map(|id| template(&(find(id).unwrap().descriptor)()))
         .collect()
@@ -155,6 +156,7 @@ pub fn scope(id: &str, inputs: &Value) -> Option<Vec<String>> {
             .iter()
             .find_map(|name| inputs.get(*name).and_then(paths)),
         "nuget-dependencies" => paths(&inputs["assetsPaths"]),
+        "openrewrite-data-tables" => paths(&inputs["tables"]),
         _ => None,
     }
 }

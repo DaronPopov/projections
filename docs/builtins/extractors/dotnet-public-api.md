@@ -17,6 +17,9 @@ and whether those changes break downstream callers.
 
 <!-- end generated: facts -->
 
+When you run `projections explore`, it proposes one projection for each
+`.csproj` file it finds, with `inputs.project` set to that `.csproj`.
+
 ## When to use it
 
 Use this extractor for class libraries and NuGet packages when you want to

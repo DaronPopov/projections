@@ -113,7 +113,7 @@ fn definitions_directory(root: &Path) -> String {
     }
 }
 
-/// Adopts `ids`, each a candidate explore proposes: writes its definition to
+/// Adopts `ids`, each one of `candidates` (see `explore::adoptable`): writes its definition to
 /// `<definitions>/<id>.json` and merges `highlights` into the bookmarks file.
 /// Returns `{files: [{path, before, after, created, changed}], digest, written, adopted, bookmarked}`.
 pub fn adopt(
@@ -147,7 +147,7 @@ fn definition_change(root: &Path, directory: &str, candidates: &[Value], id: &st
     let Some(candidate) = candidates.iter().find(|candidate| candidate["id"] == id) else {
         let proposed: Vec<&str> = candidates.iter().filter_map(|candidate| candidate["id"].as_str()).collect();
         bail!(
-            "{id} is not a projection explore proposes for this repository{}",
+            "{id} is neither a projection explore proposes for this repository nor a built-in extractor{}",
             if proposed.is_empty() {
                 String::new()
             } else {

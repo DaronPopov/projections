@@ -113,6 +113,7 @@ jobs:
           npm run --silent check:casing
           npm run --silent check:readmes
           npm run --silent check:links
+          npm run --silent check:changelog
   public-product:
     needs: changes
     if: needs.changes.outputs.public-product != '[]'

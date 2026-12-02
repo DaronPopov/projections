@@ -247,8 +247,8 @@ pub fn init(directory: &Path, args: Init) -> Result<()> {
             .is_some_and(|definition| crate::runtime::effective_scope(definition).is_none())
         {
             steps.push((
-                "Read only what it needs, so each revision extracts fast (--workspace sparse checks out only that): list those paths in its execution.scope",
-                "\"execution\": {\"scope\": [\"src/api\", \"package.json\"]}".to_owned(),
+                "Read only what it needs, so each revision extracts fast (--workspace sparse checks out only that): list those paths in execution.scope, a top-level field of the definition beside \"extractor\", not inside it",
+                format!("{{\"id\": \"{id}\", \"extractor\": …, \"execution\": {{\"scope\": [\"src/api\", \"package.json\"]}}}}"),
             ));
         }
         steps.push(("Extract the working tree and print it", format!("projections show -p {id}{trust}")));

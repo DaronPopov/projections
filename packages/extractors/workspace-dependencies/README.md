@@ -14,9 +14,8 @@ Yarn `workspaces` and pnpm's `pnpm-workspace.yaml`, and reads
 from Yarn classic and Yarn Berry.
 
 Reading manifests and lockfiles executes nothing and does not require `--trust`.
-This is one of the two default projections the CLI uses when a revision has no
-authored definitions; it is only applied to revisions with a root
-`package.json`.
+This is the default projection the CLI uses when a revision has no authored
+definitions; it is only applied to revisions with a root `package.json`.
 
 ## Inputs
 

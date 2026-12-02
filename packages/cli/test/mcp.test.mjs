@@ -233,7 +233,8 @@ test('serve --stdio offers the same tools, and the view actions, as tools/list a
   await mcp.exited
   const explored = await backend.tool('explore')
   assert.equal(explored.isError, false)
-  assert.match(explored.text, /- repository-map: /u)
+  // The repository map is never proposed, so nothing applies here; it is still adopted by name.
+  assert.match(explored.text, /^No built-in projection applies to this repository/u)
   // An editor confirms writes itself: the preview carries the token, not instructions to call again.
   const adopt = {projections: ['repository-map'], bookmarks: 0}
   const preview = await backend.tool('adopt', adopt)

@@ -17,13 +17,13 @@ import {generatedCheck, generatedList} from './commands/work/generated.ts'
 import {split} from './commands/work/change-set.ts'
 import {testReport} from './commands/work/test.ts'
 import {verifyReport} from './commands/verify.ts'
-import {versionReport} from './commands/version.ts'
 import {gates} from './lib/gates.ts'
 import {generators} from './lib/generated.ts'
 import {cliName, linkedBin} from './lib/invocation.ts'
 import {workspaceRoot} from './lib/repo.ts'
 import {exitCodes, guard, next, progress, settle} from './outcome.ts'
 import {ciCommands} from './ci.ts'
+import {releaseCommands} from './release.ts'
 import {setupCommands} from './setup.ts'
 
 const root = process.env.TOOLS_ROOT ?? workspaceRoot
@@ -281,12 +281,13 @@ cli.command('build', {
 
 cli.command('test', {
   description:
-    'Run workspace unit tests and Rust tests, summarising failures. Browser suites run only with --browser: one project, at most 2 workers',
+    'Run workspace unit tests and Rust tests, summarising failures, first building what each workspace tests that is out of date. Browser suites run only with --browser: one project, at most 2 workers',
   args: z.object({target: z.string().optional().describe('A workspace or crate: path, npm name or crate name')}),
   options: z.object({
     affected: z.boolean().default(false).describe("The changed workspaces and crates and their dependants (crates' Rust tests included)"),
     since,
     rust: z.boolean().default(false).describe('Include Rust tests (cargo test) for the target, or the whole workspace'),
+    build: z.boolean().default(true).describe("Build each tested workspace's out-of-date output first (--no-build tests it as it is)"),
     browser: z.string().optional().describe('Run this Playwright project of the selected browser suites instead, e.g. chromium-desktop'),
     filter: z
       .string()
@@ -466,28 +467,9 @@ cli.command('install', setup.install)
 cli.command('link', setup.link)
 cli.command('unlink', setup.unlink)
 
-cli.command('version', {
-  description:
-    'The release version every shipped manifest carries (Cargo, the npm workspaces in packages/, their dependencies on each other, both lockfiles): check them, against a release tag with --tag, or set them all',
-  hint: 'Everything in packages/ releases at one version; tools/ and examples/ stay private at 0.0.0. Reads files only, so it is cheap; the release workflow runs it with --tag. See docs/maintainers/releasing.md.',
-  args: z.object({set: z.string().optional().describe('Set every shipped manifest to this version, such as 0.2.0, then check')}),
-  options: z.object({tag: z.string().optional().describe('Also fail unless this release tag, such as v0.1.0, names the release version')}),
-  examples: [
-    {description: 'Check that every shipped manifest agrees'},
-    {options: {tag: 'v0.1.0'}, description: 'Check them against a release tag'},
-    {args: {set: '0.2.0'}, description: 'Bump every shipped manifest and both lockfiles'},
-  ],
-  output: z.object({
-    status: z.enum(['pass', 'fail']),
-    version: z.string().describe("The release version: the Cargo workspace's"),
-    tag: z.string().optional(),
-    released: z.object({crates: z.number(), workspaces: z.number()}),
-    changed: z.array(z.string()).optional().describe('Files the bump changed'),
-    problems: z.array(problem),
-    next,
-  }),
-  run: c => guard(() => settle(versionReport(root, {set: c.args.set, tag: c.options.tag}))),
-})
+const release = releaseCommands(root)
+cli.command('version', release.version)
+cli.command('changelog', release.changelog)
 
 cli.command('feedback', {
   description:

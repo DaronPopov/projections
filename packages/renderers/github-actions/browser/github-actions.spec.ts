@@ -1,0 +1,179 @@
+import {readFileSync} from 'node:fs'
+import {expect, test, type Page} from '@playwright/test'
+import type {Extraction} from '@githubnext/projections-schemas'
+import {compare, openRenderer, type RendererHandle} from '@githubnext/projections-renderer-harness/playwright'
+
+const isExtraction = (value: unknown): value is Extraction =>
+  typeof value === 'object' && value !== null && 'entities' in value && 'relationships' in value
+
+/** The extractor's golden extraction of a fixture. */
+function fixture(name: string): Extraction {
+  const url = new URL(`../../../extractors/github-actions-jobs/tests/fixtures/${name}.expected.json`, import.meta.url)
+  const value: unknown = JSON.parse(readFileSync(url, 'utf8'))
+  if (!isExtraction(value)) throw new Error(`${name} is not an extraction`)
+  return value
+}
+
+async function open(page: Page, before: Extraction, after: Extraction, mode: 'diff' | 'before' | 'after' | 'one') {
+  if (mode === 'one') return openRenderer(page, {renderer: 'github-actions', extraction: after})
+  const comparison = await compare(before, after)
+  return openRenderer(page, {
+    renderer: 'github-actions',
+    before,
+    after,
+    comparison,
+    ...(mode === 'diff'
+      ? {comparisonMode: 'diff' as const}
+      : {comparisonMode: 'side-by-side' as const, progress: mode === 'before' ? 0 : 1}),
+  })
+}
+
+/** Every card's box: none overlaps another, and every arrow is drawn. */
+async function layout(renderer: RendererHandle) {
+  const read = await renderer.frame.locator('.gha-canvas').evaluate(canvas => ({
+    cards: [...canvas.querySelectorAll<HTMLElement>('.gha-node')].map(node => {
+      const box = node.getBoundingClientRect()
+      return {
+        id: node.dataset.ghaNode ?? '',
+        top: box.top,
+        bottom: box.bottom,
+        left: box.left,
+        right: box.right,
+        hidden: getComputedStyle(node).visibility === 'hidden',
+      }
+    }),
+    arrows: canvas.querySelectorAll('.gha-arrow').length,
+  }))
+  for (const [index, card] of read.cards.entries()) {
+    expect(card.hidden, `${card.id} is placed`).toBe(false)
+    for (const other of read.cards.slice(index + 1)) {
+      const apart =
+        card.right <= other.left + 0.5 || other.right <= card.left + 0.5 || card.bottom <= other.top + 0.5 || other.bottom <= card.top + 0.5
+      expect(apart, `${card.id} overlaps ${other.id}`).toBe(true)
+    }
+  }
+  return read
+}
+
+test('one revision draws the start, every job and the matrix as a grid of named runs', async ({page}) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  const extraction = fixture('matrix/after')
+  const renderer = await open(page, extraction, extraction, 'one')
+  const read = await layout(renderer)
+  expect(read.cards.map(card => card.id).toSorted()).toEqual(['job:analyze', 'job:build', 'trigger:on'])
+  expect(read.arrows).toBe(2)
+  const runs = renderer.frame.locator('[data-entity-id="job:build"] .gha-run')
+  await expect(runs).toHaveCount(6)
+  await expect(runs.first()).toHaveAttribute('title', 'Build on windows-latest for 10.0 TransparentCompiler')
+  await expect(renderer.frame.locator('[data-entity-id="trigger:on"]')).toContainText('nightly')
+  expect(errors).toEqual([])
+})
+
+test('the diff reads a matrix losing a dimension’s values as columns leaving, dashed', async ({page}) => {
+  const renderer = await open(page, fixture('matrix/before'), fixture('matrix/after'), 'diff')
+  await layout(renderer)
+  const build = renderer.frame.locator('[data-entity-id="job:build"]')
+  await expect(build.locator('thead .gha-axis-value[data-change="removed"]')).toHaveCount(4)
+  await expect(build.locator('.gha-run[data-change="removed"]')).toHaveCount(12)
+  await expect(build.locator('.gha-run:not([data-change])')).toHaveCount(6)
+  const outline = await build
+    .locator('.gha-run[data-change="removed"]')
+    .first()
+    .evaluate(cell => getComputedStyle(cell).outlineStyle)
+  expect(outline).toBe('dashed')
+  // Only removal is dashed: what stays, and an excluded gap, never is.
+  const kept = await build
+    .locator('.gha-run:not([data-change])')
+    .first()
+    .evaluate(cell => getComputedStyle(cell).outlineStyle)
+  expect(kept).not.toBe('dashed')
+})
+
+test('a pipeline’s needs are arrows, and its diff marks the jobs and needs that arrive and leave', async ({page}) => {
+  const renderer = await open(page, fixture('pipeline/before'), fixture('pipeline/after'), 'diff')
+  const read = await layout(renderer)
+  expect(read.cards).toHaveLength(10)
+  await expect(renderer.frame.locator('[data-entity-id="job:sign"][data-change="added"]')).toHaveCount(1)
+  await expect(renderer.frame.locator('.gha-arrow[data-change="removed"]')).toHaveCount(2)
+  await expect(renderer.frame.locator('[data-entity-id="job:test"] .gha-vacant')).toHaveCount(1)
+  await expect(renderer.frame.locator('[data-entity-id="job:build"] .gha-expression')).toContainText('fromJSON')
+})
+
+test('each side-by-side pane draws its own revision', async ({page}) => {
+  const before = await open(page, fixture('pipeline/before'), fixture('pipeline/after'), 'before')
+  expect((await layout(before)).cards).toHaveLength(8)
+  const after = await open(page, fixture('pipeline/before'), fixture('pipeline/after'), 'after')
+  expect((await layout(after)).cards).toHaveLength(10)
+})
+
+test('every card keeps its surface whatever its change, in light and dark', async ({page}) => {
+  const states = new Set<string>()
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({colorScheme: scheme})
+    for (const [before, after] of [
+      ['matrix/before', 'matrix/after'],
+      ['pipeline/before', 'pipeline/after'],
+      // Reversed, its added cards are removed ones.
+      ['pipeline/after', 'pipeline/before'],
+    ] as const) {
+      const renderer = await open(page, fixture(before), fixture(after), 'diff')
+      const cards = await renderer.frame.locator('.gha-node > .pk-entity-card').evaluateAll(nodes =>
+        nodes.map(node => ({
+          id: node.getAttribute('data-entity-id'),
+          change: node.getAttribute('data-change') ?? 'unchanged',
+          background: getComputedStyle(node).backgroundColor,
+        })),
+      )
+      const surfaces = new Set(cards.map(card => card.background))
+      // One surface under every card (a change layers its tint over it), and an opaque one: the stage never shows through.
+      expect([...surfaces], `${scheme} ${before}: ${JSON.stringify(cards)}`).toHaveLength(1)
+      expect([...surfaces][0]).not.toMatch(/rgba\(.*, 0\)|transparent/u)
+      for (const card of cards) states.add(card.change)
+      // Only a changed card reserves its status footer in the diff.
+      await expect(renderer.frame.locator('.gha-node > .pk-entity-card:not([data-change]) > .pk-change-footer')).toHaveCount(0)
+    }
+  }
+  expect([...states].toSorted(), 'the fixtures cover every change state').toEqual(['added', 'modified', 'removed', 'unchanged'])
+})
+
+test('the diff draws a need rewired between other jobs as its old link leaving and its new one arriving', async ({page}) => {
+  const after = fixture('pipeline/after')
+  const before = structuredClone(after)
+  // A need from a job nothing precedes, reaching another job before: rewiring it can't close a cycle.
+  const preceded = new Set(before.relationships.map(item => item.to))
+  const need = before.relationships.find(item => !preceded.has(item.from))
+  if (!need) throw new Error('the pipeline has a first job')
+  const other = before.entities.find(item => item.kind === 'job' && ![need.from, need.to].includes(item.id))
+  if (!other) throw new Error('the pipeline has another job')
+  need.to = other.id
+  const renderer = await open(page, before, after, 'diff')
+  await layout(renderer)
+  const parts = renderer.frame.locator(`.gha-arrow[data-entity-id="${need.id}"]`)
+  await expect(parts).toHaveCount(2)
+  await expect(parts.and(renderer.frame.locator('[data-change="removed"]'))).toHaveCount(1)
+  await expect(parts.and(renderer.frame.locator('[data-change="added"]'))).toHaveCount(1)
+})
+
+test('a view opens on the job the host asks it to focus', async ({page}) => {
+  await page.setViewportSize({width: 420, height: 480})
+  const extraction = fixture('pipeline/after')
+  const plain = await openRenderer(page, {renderer: 'github-actions', extraction})
+  const lowest = await plain.frame.locator('.gha-node').evaluateAll(nodes =>
+    nodes
+      .map(node => ({
+        id: node.querySelector('[data-entity-id]')?.getAttribute('data-entity-id') ?? '',
+        top: node.getBoundingClientRect().top,
+      }))
+      .reduce((low, item) => (item.top > low.top ? item : low)),
+  )
+  const visible = async (renderer: RendererHandle) =>
+    renderer.frame.locator('.gha-scroll').evaluate((scroller, id) => {
+      const card = scroller.querySelector(`[data-entity-id="${id}"]`)?.getBoundingClientRect()
+      const view = scroller.getBoundingClientRect()
+      return card !== undefined && card.bottom > view.top && card.top < view.bottom && card.right > view.left && card.left < view.right
+    }, lowest.id)
+  expect(await visible(plain), `${lowest.id} starts below the opening view`).toBe(false)
+  const focused = await openRenderer(page, {renderer: 'github-actions', extraction, focus: {id: lowest.id}})
+  expect(await visible(focused), `${lowest.id} is in the opening view`).toBe(true)
+})

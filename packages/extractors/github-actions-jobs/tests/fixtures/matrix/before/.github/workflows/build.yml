@@ -1,0 +1,50 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: [".github", "docs"]
+  pull_request:
+    paths-ignore: [".github", "docs"]
+
+jobs:
+  build:
+    name: Build on ${{ matrix.os }} for ${{ matrix.label }} ${{ matrix.compiler }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15, ubuntu-latest]
+        runtime: ["8.x", "9.x", "10.x"]
+        compiler: [TransparentCompiler, BackgroundCompiler]
+        include:
+          - runtime: "8.x"
+            label: "8.0"
+          - runtime: "9.x"
+            label: "9.0"
+          - runtime: "10.x"
+            label: "10.0"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ matrix.runtime }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.x"
+      - run: dotnet tool restore
+      - run: dotnet build -c Release
+      - run: dotnet test --framework net${{ matrix.label }}
+        env:
+          COMPILER: ${{ matrix.compiler }}
+
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.x"
+      - run: dotnet tool restore
+      - run: dotnet build -t:Analyze

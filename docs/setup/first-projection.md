@@ -33,12 +33,14 @@ A projection has three parts that you can customize independently:
 | Part | Usually | Built with |
 |---|---|---|
 | **Extractor** | Custom: it is how Projections learns your codebase | Your project's own toolchain and language. Projections never needs Node for it |
-| **Renderer** | Built-in, chosen to fit the extraction's schema | When custom: web development, a TypeScript, Vite and React package using the renderer SDK and kit |
+| **Renderer** | Custom for your codebase's own systems; built-in for standard ones like workflows, schemas, and dependencies | When custom: web development, a TypeScript, Vite and React package using the renderer SDK and kit |
 | **Comparator** | Default, perhaps configured | When custom: a comparator file of declarative rules (YAML and CEL), with its tests |
 
-The best starting point is a custom extractor that emits a standard schema
-paired with a built-in renderer. Reach for a custom renderer only when none of
-the built-ins can draw the view your system needs.
+Start with a custom extractor that emits a standard schema so a built-in
+renderer can draw it while you iterate. Then give a system specific to your
+codebase its own renderer—the renderer kit makes that straightforward, and a
+picture shaped like the system itself is what maintainers recognize. Treat the
+built-in renderers as starting points and inspiration.
 
 ## 1. Scaffold it
 
@@ -125,7 +127,7 @@ comparison, and renderer in one go. You can also run `projections doctor` to
 check what's missing in the checkout without executing anything, or
 `projections help authoring` to print the same guide contained in the skill.
 
-## 3. Write a renderer, if no built-in one fits
+## 3. Write its renderer
 
 ```sh
 projections init service-map --renderer custom

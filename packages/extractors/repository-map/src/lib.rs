@@ -20,7 +20,7 @@ pub fn descriptor() -> Descriptor {
         inputs: json!({"include":"Array of globs to map; default every file","exclude":"Array of globs to skip","lines":"Boolean; also count the lines of each text file (default false)"}),
         template_inputs: None,
         template_execution: None,
-        detects: &["*", "**/*"],
+        detects: &[],
     }
 }
 

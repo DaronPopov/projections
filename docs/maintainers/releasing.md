@@ -41,16 +41,19 @@ bump.
 
 A single command updates the release version across all manifests and both
 lockfiles, matching what `cargo update --workspace` and
-`npm install --package-lock-only` produce:
+`npm install --package-lock-only` produce. It also assembles the changelog
+fragments into the version's [release notes](#release-notes):
 
 ```sh
 npm run tools -- version 0.2.0
 npm ci && cargo check --workspace --locked   # confirm both lockfiles
 ```
 
-It prints every file it touched. Commit those files on their own (for example,
-"Release 0.2.0") and merge through the normal PR flow. For a prerelease, use a
-tag like `0.2.0-beta.1`.
+It prints every file it touched, including `CHANGELOG.md` and the fragments it
+deleted. If a fragment is invalid, the command lists the problem and changes
+nothing. Review the release notes, commit everything together (for example,
+"Release 0.2.0"), and merge through the normal PR flow with the `no changelog`
+label. For a prerelease, use a tag like `0.2.0-beta.1`.
 
 ## Checking the version
 
@@ -82,13 +85,28 @@ without its own section falls back to its base version's section
 candidates and the final release share one set of notes. If no section exists,
 the release shows only dist's install instructions.
 
-Add entries to the changelog as changes merge (in the same PR or right after)
-and lead with **Behaviour changes** — anything that might make a previously
-passing check, command, or workflow fail or behave differently, along with what
-users need to adjust. Keep each paragraph and list item on a single line
-(`.oxfmtrc.json` leaves this file unwrapped) because GitHub can treat hard line
-breaks as visible line breaks. dist also bundles `CHANGELOG.md` into every CLI
-archive next to the README and license.
+Pull requests don't edit `CHANGELOG.md`. Instead, each adds a fragment in
+[`changelog.d/`](../../changelog.d/README.md), a file named after the pull
+request with its section and entries. Separate files let pull requests merge
+without conflicting. A pull request that users won't notice carries the
+`no changelog` label instead, and the Changelog workflow
+(`.github/workflows/changelog.yml`) checks for one or the other. Call out
+**Behaviour changes**: anything that might make a previously passing check,
+command, or workflow fail or behave differently, along with what users need to
+adjust. Keep each paragraph and list item on a single line because GitHub can
+treat hard line breaks as visible line breaks (`.oxfmtrc.json` leaves fragments
+and `CHANGELOG.md` unwrapped).
+
+`npm run tools -- version <version>` assembles the fragments into that version's
+section, using a fixed section order and fragment order within each section,
+then deletes them. Prerelease notes go under the base version (`0.2.0-beta.1`
+writes `## v0.2.0`), and the final release adds any newer fragments to that
+section and points its renderer authors' upgrade line at the final release.
+Before bumping, preview the release notes with
+`npm run tools -- changelog <version>`. Add an intro with a `section: intro`
+fragment (or write it directly in `CHANGELOG.md` after the bump), and edit the
+assembled release notes so they read well as a whole. dist also bundles
+`CHANGELOG.md` into every CLI archive next to the README and license.
 
 To preview the title and body before tagging, run the dist version pinned in
 `dist-workspace.toml` (its default output only lists artifacts):
@@ -135,9 +153,10 @@ first release:
 
 ## Cutting a release
 
-1. Merge the version bump (above) with the release's
-   [release notes](#release-notes) already on `main`. The release is cut from
-   that commit.
+1. Merge the version bump (above), which writes the
+   [release notes](#release-notes). The release is cut from that commit. If any
+   fragments merge after the bump, run `npm run tools -- version <version>`
+   again to add them to the same section and merge the update before tagging.
 2. Create and push the tag. Tag rulesets restrict `v*.*.*` creation to
    maintainers and prevent moving or deleting tags afterward:
 

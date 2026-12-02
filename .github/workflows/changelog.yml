@@ -1,0 +1,47 @@
+name: Changelog
+# Every pull request adds a changelog fragment (changelog.d/README.md) or carries the `no changelog` label. It reads
+# the pull request's files and labels through the API, so it needs no checkout and finishes in seconds. It runs again
+# when a label is added or removed, so adding the label is enough to pass.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+permissions: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  fragment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          NO_CHANGELOG: ${{ contains(github.event.pull_request.labels.*.name, 'no changelog') }}
+        run: |
+          if [ "$NO_CHANGELOG" = true ]; then
+            echo "Labelled \"no changelog\": no fragment needed."
+            exit 0
+          fi
+          # Each file the pull request changes, with its status: added, modified, removed, renamed…
+          files=$(gh api --paginate "repos/$REPOSITORY/pulls/$NUMBER/files" --jq '.[] | "\(.status) \(.filename)"')
+          fragments=$(grep -E '^[a-z]+ changelog\.d/[^/]+\.md$' <<< "$files" | grep -v ' changelog\.d/README\.md$' || true)
+          if grep -qE '^(added|modified|renamed|changed) ' <<< "$fragments"; then
+            echo "Adds or edits a changelog fragment:"
+            echo "$fragments"
+            exit 0
+          fi
+          # A release pull request assembles the fragments into CHANGELOG.md (npm run tools -- version <version>).
+          if grep -q '^removed ' <<< "$fragments" && grep -q ' CHANGELOG\.md$' <<< "$files"; then
+            echo "Assembles the changelog fragments into CHANGELOG.md: a release."
+            exit 0
+          fi
+          if grep -q ' CHANGELOG\.md$' <<< "$files"; then
+            echo "::warning file=CHANGELOG.md::Add unreleased changes as a fragment in changelog.d/ rather than editing CHANGELOG.md, so pull requests don't conflict over it (changelog.d/README.md)."
+          fi
+          echo "::error::Add a changelog fragment, changelog.d/$NUMBER.md (see changelog.d/README.md), or the \"no changelog\" label if users won't notice this change."
+          exit 1

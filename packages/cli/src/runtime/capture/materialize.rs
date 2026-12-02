@@ -8,7 +8,7 @@ use serde_json::json;
 
 use super::{Listing, names, pathspec, read::batch_contents, skip_nested};
 use crate::runtime::{
-    MAX_BYTES, MAX_FILES, Runner, read_regular,
+    MAX_BYTES, MAX_FILES, Runner, WorkingTreeChanged, read_regular,
     revision::{Revision, Storage, mode, safe_path, windows_symlink, write_entry},
 };
 
@@ -38,7 +38,7 @@ impl Runner {
             self.copy_working(&repository, &pathspec, temporary.path(), &mut listing)?;
             ensure!(
                 status == self.git(&repository, &STATUS, None, 16 * 1024 * 1024)? && commit == self.resolve(&repository, "HEAD")?,
-                "Working tree changed during capture"
+                WorkingTreeChanged("Working tree changed during capture".into())
             );
         } else {
             self.copy_commit(&repository, &commit, &pathspec, temporary.path(), &mut listing)?;
@@ -254,14 +254,14 @@ fn read_unchanged(source: &Path, before: &fs::Metadata, filename: &str) -> Resul
     let after = fs::symlink_metadata(source)?;
     ensure!(
         before.len() == after.len() && before.modified()? == after.modified()? && bytes.len() as u64 == before.len(),
-        "Working file changed during capture: {filename}"
+        WorkingTreeChanged(format!("Working file changed during capture: {filename}"))
     );
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
         ensure!(
             before.ino() == after.ino() && before.ctime() == after.ctime() && before.ctime_nsec() == after.ctime_nsec(),
-            "Working file replaced during capture"
+            WorkingTreeChanged("Working file replaced during capture".into())
         );
     }
     Ok(bytes)

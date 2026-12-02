@@ -22,7 +22,7 @@ mod upstream;
 pub use batch::{DefinitionChoice, batch_document};
 pub use compare::{Compared, DefinitionSource, Sides, changed, parse_range, short};
 pub use definitions::invalid_summary;
-pub use diagnostics::{StartFailure, TrustRequired, code, diagnostic, diagnostic_code};
+pub use diagnostics::{StartFailure, TrustRequired, WorkingTreeChanged, code, diagnostic, diagnostic_code};
 pub use extract::{definition_scope, determinism, effective_scope};
 pub use process::{ProcessFailure, which, which_in};
 pub use revision::read_regular;

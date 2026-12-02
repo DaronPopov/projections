@@ -1,0 +1,38 @@
+{
+  "name": "@githubnext/projections-renderer-github-actions",
+  "version": "0.3.1",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Built-in Projections GitHub Actions renderer: a workflow's triggers, its jobs and their needs, each job's runner, timeout and actions, and its matrix as a grid of runs",
+  "files": [
+    "dist",
+    "README.md",
+    "scenarios.json"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    "./dist/*": "./dist/*"
+  },
+  "projections": {
+    "renderer": "dist"
+  },
+  "dependencies": {
+    "@githubnext/projections-renderer-kit": "0.3.1",
+    "@githubnext/projections-renderer-sdk": "0.3.1",
+    "@githubnext/projections-schemas": "0.3.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@githubnext/projections-engine": "0.3.1",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "vite": "^7.1.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && vite build",
+    "typecheck": "tsc -p tsconfig.json && tsc -p browser/tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && node --test test/*.test.mjs"
+  }
+}

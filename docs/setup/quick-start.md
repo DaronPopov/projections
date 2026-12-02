@@ -56,8 +56,7 @@ projections explore
 This inspects your files without writing anything and proposes matching
 projections along with why each one fits—workspace dependencies if it finds
 package manifests, a database schema if it spots a Prisma schema or a Rails
-`db/schema.rb`, Rails routes, your GitHub Actions job graph, a file map, and so
-on.
+`db/schema.rb`, Rails routes, your GitHub Actions job graph, and so on.
 
 Next, test those candidates against real history by sweeping the last 20 merges
 into your branch (or your most recent commits if you squash or rebase):
@@ -100,10 +99,13 @@ browser (or in the Copilot canvas if you've installed it). You can also view a
 saved bookmark with `--choice bookmark:<bookmark>`—run
 `projections bookmark list` to see the bookmarks `adopt` created.
 
-Need a view that no built-in covers, like services defined in a custom config
-format? Head to [Build your first projection](first-projection.md), where a
-coding agent writes a small extractor tailored to your codebase and shows you
-the result in the viewer.
+Built-in projections cover systems that most repositories share—workflows,
+schemas, and dependencies. For the systems specific to your codebase, like its
+registries, extension points, protocols, and pipelines, you'll want dedicated
+projections, usually with custom renderers built on the renderer kit. Head to
+[Build your first projection](first-projection.md), where a coding agent writes
+an extractor and renderer tailored to your codebase and shows you the result in
+the viewer.
 
 ## Step 4: Add to CI
 

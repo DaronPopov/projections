@@ -13,10 +13,10 @@ module.exports = async function explore({folder}) {
     const found = await elements('[data-candidate]', 'data-candidate')
     return found.length ? found.map(item => item.value) : undefined
   })
-  assert.ok(candidates.includes('repository-map'), candidates.join(','))
+  assert.ok(candidates.includes('prisma-schema'), candidates.join(','))
   // A sweep of the recent changes, and a candidate's cell opened in the Inspector on that change.
   await control({op: 'click', selector: 'section[aria-labelledby="pi-sweep-title"] form button[type="submit"]'})
-  const cell = 'td.pi-sweep-cell[data-projection="repository-map"] a'
+  const cell = 'td.pi-sweep-cell[data-projection="prisma-schema"] a'
   const [link] = await until(
     'the swept candidate',
     async () => {
@@ -29,22 +29,22 @@ module.exports = async function explore({folder}) {
   await control({op: 'click', selector: cell})
   const candidate = await until('the candidate in the Inspector', async () => {
     const summary = await control({op: 'summary'})
-    return summary.projection?.id === 'repository-map' && summary.pair.after === opened.get('after') ? summary : undefined
+    return summary.projection?.id === 'prisma-schema' && summary.pair.after === opened.get('after') ? summary : undefined
   })
-  assert.deepEqual(candidate.projections.map(item => item.id).toSorted(), ['packages', 'repository-map'])
+  assert.deepEqual(candidate.projections.map(item => item.id).toSorted(), ['packages', 'prisma-schema'])
   assert.equal(candidate.pair.before, opened.get('before'))
 
   // Adopt with a dry run: the preview of the definition it would write, writing nothing.
-  const preview = await vscode.commands.executeCommand('projections.adopt', {projections: ['repository-map'], write: false})
+  const preview = await vscode.commands.executeCommand('projections.adopt', {projections: ['prisma-schema'], write: false})
   assert.equal(preview.written, false)
   assert.ok(
-    preview.files.some(file => file.path === '.github/projections/repository-map.json' && file.created),
+    preview.files.some(file => file.path === '.github/projections/prisma-schema.json' && file.created),
     JSON.stringify(preview.files),
   )
-  await assert.rejects(fs.stat(path.join(folder.fsPath, '.github/projections/repository-map.json')))
+  await assert.rejects(fs.stat(path.join(folder.fsPath, '.github/projections/prisma-schema.json')))
   const tabs = vscode.window.tabGroups.all.flatMap(group => group.tabs).map(tab => tab.label)
   assert.ok(
-    tabs.some(label => /Adopt repository-map \(preview\)/u.test(label)),
+    tabs.some(label => /Adopt prisma-schema \(preview\)/u.test(label)),
     tabs.join(', '),
   )
 }

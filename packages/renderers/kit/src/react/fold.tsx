@@ -47,7 +47,10 @@ export function Fold({
   className,
 }: {
   count: number
-  /** The plural noun of the folded items, for example `declarations`. */
+  /**
+   * The bare plural noun for the folded items, for example `declarations`. The fold adds "unchanged" itself: passing
+   * `unchanged declarations` would read "12 unchanged unchanged declarations".
+   */
   noun: string
   /** Whether the run is open, its items listed after the fold. */
   open?: boolean | undefined
@@ -56,6 +59,7 @@ export function Fold({
   columns?: number
   className?: string
 }) {
+  warnUnchangedNoun(noun)
   const label = `${open ? 'Hide ' : ''}${count.toLocaleString()} unchanged ${noun}`
   const button = (
     <button type="button" className="pk-fold-button" onClick={onToggle} aria-expanded={open} title={open ? label : `Show ${label}`}>
@@ -93,4 +97,13 @@ function FoldGlyph({open}: {open: boolean}) {
       )}
     </svg>
   )
+}
+
+const warned = new Set<string>()
+/** Warns once per noun that already starts with "unchanged", since the fold adds it itself. */
+function warnUnchangedNoun(noun: string) {
+  if (!/^unchanged\b/iu.test(noun.trim()) || warned.has(noun)) return
+  warned.add(noun)
+  // eslint-disable-next-line no-console -- a renderer author's mistake the page would otherwise only show as doubled words
+  console.warn(`Fold: noun "${noun}" starts with "unchanged", which the fold adds itself; pass the bare noun.`)
 }

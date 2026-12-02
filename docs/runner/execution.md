@@ -12,11 +12,11 @@ definitions. Projection IDs and renderer names must be filename-safe, while
 entity IDs can be any valid Unicode string allowed by the engine.
 
 When a repository has no definitions of its own, Projections falls back to the
-built-in defaults: `workspace-dependencies` (if the root has a `package.json`)
-and `repository-map`. Once you add your own definitions, those defaults no
-longer appear in listings, though you can still target them explicitly by ID
-(for example `show -p repository-map`) unless one of your definitions reuses
-that ID.
+built-in default `workspace-dependencies` with a root `package.json`; otherwise
+there are no projections. Once you add your own definitions, the default no
+longer appears in listings, though you can still target it explicitly by ID
+(`show -p workspace-dependencies`) unless one of your definitions reuses that
+ID.
 
 ### Nested projects
 

@@ -1,0 +1,196 @@
+// A job card: its kind above its name, a line that sums it up (its runs, its policy, its timeout), its facts in one
+// list whose names share a column (what it calls, runs on, its steps, what every run shares, how each run is named,
+// its condition, environment, container and services), then its matrix's runs.
+import type {ReactNode} from 'react'
+import {classifyChange, isChanged} from '@githubnext/projections-renderer-kit'
+import {EntityCard} from '@githubnext/projections-renderer-kit/react'
+import type {Entity} from '@githubnext/projections-schemas'
+import {identifier, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
+import {entries, hasExpression, jobData, revision, shortRef, type JobData} from './model.js'
+import {matrixView, type MatrixView} from './grid.js'
+import {runnerKey} from './runs.js'
+import {Row, Single, Values, type Frame} from './values.js'
+import {Spelled, Template} from './text.js'
+import {Runs} from './matrix.js'
+import {Subtitle, Title} from './header.js'
+import {MatrixFacts, plural, summary} from './summary-line.js'
+
+interface Item {
+  key: string
+  text: string
+}
+
+const template = (job: JobData) => (job.name !== undefined && hasExpression(job.name) ? job.name : undefined)
+
+/**
+ * The actions a job's steps use, each with its version and how many steps use it. An action used at one version in each
+ * revision is one entry, so a new version reads old → new; one used at several versions in either revision is an entry
+ * per version, so none hides another.
+ */
+function actionItems(before: JobData, after: JobData): [Item[], Item[]] {
+  const versions = (job: JobData, name: string) => job.actions.filter(use => use.action === name).length
+  const several = new Set(
+    [...before.actions, ...after.actions].map(use => use.action).filter(name => versions(before, name) > 1 || versions(after, name) > 1),
+  )
+  const items = (job: JobData) =>
+    job.actions.map(use => ({
+      key: several.has(use.action) ? `${use.action}@${use.ref ?? ''}` : use.action,
+      text: `${use.action}${use.ref !== undefined ? `@${shortRef(use.ref)}` : ''}${use.count > 1 ? ` ×${use.count}` : ''}`,
+    }))
+  return [items(before), items(after)]
+}
+
+/** An action as it reads: its name, then its version and count, quieter. */
+function action(text: string) {
+  const times = text.lastIndexOf(' ×')
+  const count = times >= 0 ? text.slice(times) : ''
+  const rest = times >= 0 ? text.slice(0, times) : text
+  const at = rest.lastIndexOf('@')
+  const name = at > 0 ? rest.slice(0, at) : rest
+  const ref = at > 0 ? rest.slice(at) : ''
+  return (
+    <code {...identifier} className="gha-code">
+      {name}
+      {ref && <span className="gha-quiet">{ref}</span>}
+      {count && <span className="gha-quiet">{count}</span>}
+    </code>
+  )
+}
+
+/** The runner labels; one a run reads from its matrix says so, as the grid's rows or cells show each. */
+function runnerItems(job: JobData): Item[] {
+  const key = job.matrix?.runs ? runnerKey(job) : undefined
+  return [
+    ...job.runsOn.map(label => ({key: label, text: key !== undefined ? `each run's ${key}` : label})),
+    ...(job.runnerGroup !== undefined ? [{key: '#group', text: `group ${job.runnerGroup}`}] : []),
+  ]
+}
+
+const spelled = (text: string) => (
+  <code {...identifier} className="gha-code">
+    <Spelled text={text} />
+  </code>
+)
+const runner = (text: string) => (text.startsWith("each run's ") ? <span>{text}</span> : spelled(text))
+/** The actions on one line, then how many steps run a command, as a muted note: counted, never listed. */
+function Steps({before, after, frame, strength}: {before: JobData; after: JobData; frame: Frame; strength: number}) {
+  const items = entries(...actionItems(before, after), frame.side)
+  const was = before.commands,
+    is = after.commands
+  // The diff shows a count either revision has; a pane only its own.
+  const counts = frame.side === 'diff' ? was > 0 || is > 0 : (frame.side === 'before' ? was : is) > 0
+  if (!items.length && !counts) return null
+  const words = (count: number) => (count > 0 ? `${items.length ? 'and ' : ''}${plural(count, 'run step', 'run steps')}` : undefined)
+  return (
+    <Row title="Steps">
+      {items.length > 0 && <Values items={items} frame={frame} strength={strength} render={action} />}
+      {counts && (
+        <span className="gha-note">
+          <Single before={words(was)} after={words(is)} frame={frame} strength={strength} render={text => text} />
+        </span>
+      )}
+    </Row>
+  )
+}
+
+/** The facts either revision has, in one list whose names share a column. */
+function Facts({
+  before,
+  after,
+  view,
+  frame,
+  strength,
+}: {
+  before: JobData
+  after: JobData
+  view: MatrixView | undefined
+  frame: Frame
+  strength: number
+}) {
+  const shown = frame.side === 'before' ? before : after
+  const list = (title: string, read: (job: JobData) => Item[], render?: (text: string) => ReactNode) => {
+    const items = entries(read(before), read(after), frame.side)
+    return items.length ? (
+      <Row key={title} title={title}>
+        <Values items={items} frame={frame} strength={strength} {...(render ? {render} : {})} />
+      </Row>
+    ) : null
+  }
+  const single = (title: string, read: (job: JobData) => string | undefined, render: (text: string) => ReactNode) => {
+    const present = frame.side === 'diff' ? read(before) !== undefined || read(after) !== undefined : read(shown) !== undefined
+    return present ? (
+      <Row key={title} title={title}>
+        <Single before={read(before)} after={read(after)} frame={frame} strength={strength} render={render} />
+      </Row>
+    ) : null
+  }
+  return (
+    <dl className="gha-facts">
+      {single('Calls', job => job.uses, spelled)}
+      {list('Runs on', runnerItems, runner)}
+      <Steps before={before} after={after} frame={frame} strength={strength} />
+      <MatrixFacts view={view} frame={frame} strength={strength} />
+      {single('Run name', template, text => (
+        <Template text={text} />
+      ))}
+      {single('If', job => job.condition, spelled)}
+      {single('Environment', job => job.environment, spelled)}
+      {single('Container', job => job.container, spelled)}
+      {list('Services', job => job.services.map(name => ({key: name, text: name})))}
+    </dl>
+  )
+}
+
+/** A job's key from its entity ID (`job:<key>`, percent-encoded). */
+function jobKey(id: string): string {
+  const key = id.replace(/^job:/u, '')
+  try {
+    return decodeURIComponent(key)
+  } catch {
+    return key
+  }
+}
+
+const kind = (job: JobData) => (job.uses !== undefined ? 'Reusable workflow' : job.matrix ? 'Matrix job' : 'Job')
+
+/** One job: its kind and name, what sums it up, its facts, and its matrix's runs. */
+export function JobCard({row, frame}: {row: EntityChange<Entity>; frame: Frame}) {
+  const strength = frame.strength(row)
+  // A job that arrives or leaves is marked as a whole: what it holds is read from its one revision on both sides.
+  const before = jobData(row.before ?? row.after),
+    after = jobData(row.after ?? row.before)
+  const entity = revision(row, frame.side)
+  const shown = frame.side === 'before' ? before : after
+  const changed = frame.comparing && isChanged(row)
+  const mark = frame.side === 'diff' && changed ? classifyChange(row) : undefined
+  // The job's key is its revision's entity ID: the row's ID is the comparison's change ID, kept for selection.
+  const key = jobKey(entity.id)
+  const view = matrixView(before, after, frame.side)
+  const marked = changed ? strength : 0
+  // A name both revisions have reads old → new when it changed; a job that arrives or leaves is marked as a whole.
+  const name =
+    row.before && row.after ? (
+      <Single before={row.before.label} after={row.after.label} frame={frame} strength={marked} render={text => text} />
+    ) : (
+      entity.label
+    )
+  return (
+    <EntityCard
+      id={row.id}
+      label={<Title kind={kind(shown)}>{name}</Title>}
+      {...(entity.label !== key ? {identifier: key} : {})}
+      selected={frame.props.selectedId === row.id}
+      onSelect={frame.props.onSelect}
+      // In the diff only a changed card reserves the status footer it shows; an unchanged one hugs its content. A pane
+      // reserves it on every card, as it would with nothing to compare.
+      {...(frame.comparing && (frame.side !== 'diff' || isChanged(row)) ? {change: row, emphasis: strength} : {})}
+      {...(mark ? {mark} : {})}
+      // A modified job says what changed inside it; while it shows, the card stays neutral so change colors never nest.
+      holdsChanges={changed && row.status === 'modified' && (frame.side === 'diff' || strength > 0.01)}
+    >
+      <Subtitle parts={summary(view, before, after, frame, marked)} />
+      <Facts before={before} after={after} view={view} frame={frame} strength={marked} />
+      {view?.kind === 'grid' && <Runs view={view} frame={frame} strength={marked} job={key} />}
+    </EntityCard>
+  )
+}

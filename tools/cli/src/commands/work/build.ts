@@ -8,13 +8,13 @@ import {join, relative, sep} from 'node:path'
 import {bound, TOOLS} from '../../lib/gates.ts'
 import {
   buildInputs,
+  buildReason,
   buildRecords,
-  buildStatus,
-  changeTime,
+  builds,
+  cargoDecides,
   dependenciesOf,
   inputsChanged,
   inputSignature,
-  outputTime,
   recordBuild,
 } from '../../lib/builds.ts'
 import {findUnit, inDependencyOrder, loadUnits, type Unit} from '../../lib/packages.ts'
@@ -29,6 +29,8 @@ export interface BuildOptions {
   force?: boolean | undefined
   dryRun?: boolean | undefined
   limit?: number | undefined
+  /** Build the targets too only when they are out of date, as their dependencies are (`tools test` before it tests). */
+  stale?: boolean | undefined
 }
 
 export interface BuildStep {
@@ -110,25 +112,6 @@ export function recordSuccess(root: string, unit: Unit, inputs: string, before: 
   return unchanged
 }
 
-const builds = (unit: Unit | undefined): boolean => Boolean(unit?.kinds.includes('npm') && unit.scripts.includes('build'))
-
-/** Why `unit` needs building, or undefined when its dist is current. `rebuilt` holds the workspaces built this run. */
-export function staleness(root: string, units: readonly Unit[], unit: Unit, rebuilt: ReadonlySet<string>): string | undefined {
-  // Cargo decides for itself what a Rust build needs; outside the workspace's directory, too.
-  if (unit.kinds.includes('crate') || unit.dependsOn.some(path => units.find(entry => entry.path === path)?.kinds.includes('crate'))) {
-    return 'builds Rust, which Cargo keeps current'
-  }
-  const records = buildRecords(root)
-  const status = buildStatus(root, unit, records)
-  if (status === undefined) return 'has no src and dist to compare'
-  if (status.state !== 'current') return status.reason
-  const changed = unit.dependsOn.find(path => rebuilt.has(path))
-  if (changed) return `${changed} was rebuilt`
-  const output = outputTime(root, unit, records) ?? 0
-  const newer = unit.dependsOn.find(path => builds(units.find(entry => entry.path === path)) && changeTime(root, path, records) > output)
-  return newer ? `${newer} was built after it` : undefined
-}
-
 export async function buildReport(root: string, options: BuildOptions, progress?: (line: string) => void) {
   const units = loadUnits(root)
   let targets: Unit[]
@@ -160,16 +143,11 @@ export async function buildReport(root: string, options: BuildOptions, progress?
       steps.push({workspace: unit.path, status: 'skip', reason: 'an earlier build failed'})
       continue
     }
-    const reason = options.force
-      ? 'forced'
-      : wanted.has(unit.path)
-        ? 'asked for'
-        : staleness(
-            root,
-            units,
-            unit,
-            options.dryRun ? new Set(steps.filter(step => step.status === 'planned').map(step => step.workspace)) : rebuilt,
-          )
+    // A Rust build that runs only for Cargo to decide is no reason to rebuild what depends on it.
+    const planned = options.dryRun
+      ? new Set(steps.filter(step => step.status === 'planned' && step.reason !== cargoDecides).map(step => step.workspace))
+      : rebuilt
+    const reason = buildReason(root, units, unit, planned, {force: options.force, stale: options.stale, target: wanted.has(unit.path)})
     if (!reason) {
       steps.push({workspace: unit.path, status: 'current', reason: 'dist is current with its inputs and dependencies'})
       continue

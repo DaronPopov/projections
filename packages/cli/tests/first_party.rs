@@ -65,6 +65,10 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
     copy(&fixtures("swift-package-dependencies").join("harbor"), &root.join("swift"));
     copy(&fixtures("xcode-modules").join("harbor-app"), &root.join("xcode"));
     copy(
+        &fixtures("openrewrite-data-tables").join("junit5-migration/after/rewrite"),
+        &root.join("openrewrite"),
+    );
+    copy(
         &fixtures("swift-public-api").join("compatibility/after.symbols"),
         &root.join("swift-api"),
     );
@@ -123,6 +127,7 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
         ("cargo-dependencies", json!({"metadataPath": "cargo/cargo-metadata.json"})),
         ("swift-package-dependencies", json!({"root": "swift"})),
         ("xcode-modules", json!({"projects": ["xcode/Harbor.xcodeproj"]})),
+        ("openrewrite-data-tables", json!({"tables": "openrewrite"})),
         ("swift-public-api", json!({"symbolGraphPath": "swift-api", "modules": ["Ledger"]})),
         ("nuget-dependencies", json!({"assetsPaths": ["nuget/nuget/project.assets.json"]})),
         ("terraform-infrastructure", json!({"planJsonPath": "terraform/plan.json"})),

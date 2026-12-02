@@ -1,0 +1,425 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "events": [
+          {
+            "event": "push",
+            "filters": [
+              {
+                "key": "tags",
+                "values": [
+                  "v*"
+                ]
+              }
+            ]
+          },
+          {
+            "event": "workflow_dispatch",
+            "filters": [
+              {
+                "key": "inputs",
+                "values": [
+                  "dry-run"
+                ]
+              }
+            ]
+          }
+        ],
+        "workflow": "Release"
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "id": "trigger:on",
+      "kind": "trigger",
+      "label": "push, workflow_dispatch"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "matrix": {
+          "dimensions": [
+            {
+              "expression": "${{ fromJSON(needs.plan.outputs.targets) }}",
+              "key": "target"
+            }
+          ]
+        },
+        "name": "Build ${{ matrix.target }}",
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v5"
+            },
+            {
+              "action": "actions/setup-node",
+              "count": 1,
+              "ref": "v5"
+            },
+            {
+              "action": "actions/upload-artifact",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 2,
+          "total": 5
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "id": "job:build",
+      "kind": "job",
+      "label": "build"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "uses": "example/workflows/.github/workflows/docs.yml@v2"
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "id": "job:docs",
+      "kind": "job",
+      "label": "docs"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v5"
+            },
+            {
+              "action": "actions/setup-node",
+              "count": 1,
+              "ref": "v5"
+            }
+          ],
+          "run": 2,
+          "total": 4
+        },
+        "timeoutMinutes": 10
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "id": "job:lint",
+      "kind": "job",
+      "label": "lint"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/download-artifact",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 1,
+          "total": 2
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "id": "job:package",
+      "kind": "job",
+      "label": "package"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v5"
+            }
+          ],
+          "run": 1,
+          "total": 2
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "id": "job:plan",
+      "kind": "job",
+      "label": "plan"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "environment": "production",
+        "if": "${{ !inputs.dry-run }}",
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/download-artifact",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 1,
+          "total": 2
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "id": "job:publish",
+      "kind": "job",
+      "label": "publish"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "container": "node:22",
+        "matrix": {
+          "dimensions": [
+            {
+              "key": "shard",
+              "values": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "runs": [
+            {
+              "values": {
+                "shard": 1
+              }
+            },
+            {
+              "values": {
+                "shard": 2
+              }
+            },
+            {
+              "values": {
+                "shard": 3
+              }
+            },
+            {
+              "values": {
+                "shard": 4
+              }
+            }
+          ]
+        },
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "services": [
+          "postgres"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v5"
+            },
+            {
+              "action": "actions/download-artifact",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 1,
+          "total": 3
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "id": "job:test",
+      "kind": "job",
+      "label": "test"
+    }
+  ],
+  "metadata": {
+    "limitations": [
+      "Declaration graph only: a matrix expands and its values fill names and runners, but other expressions, reusable workflows' own jobs, conditions and runtime scheduling are not evaluated."
+    ],
+    "source": "GitHub Actions workflow declaration",
+    "workflow": ".github/workflows/release.yml"
+  },
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "from": "job:plan",
+      "id": "precedes:job%3Aplan:job%3Abuild",
+      "kind": "precedes",
+      "to": "job:build"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "from": "job:package",
+      "id": "precedes:job%3Apackage:job%3Adocs",
+      "kind": "precedes",
+      "to": "job:docs"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Alint",
+      "kind": "triggers",
+      "to": "job:lint"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "from": "job:build",
+      "id": "precedes:job%3Abuild:job%3Apackage",
+      "kind": "precedes",
+      "to": "job:package"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "from": "job:test",
+      "id": "precedes:job%3Atest:job%3Apackage",
+      "kind": "precedes",
+      "to": "job:package"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Aplan",
+      "kind": "triggers",
+      "to": "job:plan"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "from": "job:package",
+      "id": "precedes:job%3Apackage:job%3Apublish",
+      "kind": "precedes",
+      "to": "job:publish"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "from": "job:lint",
+      "id": "precedes:job%3Alint:job%3Apublish",
+      "kind": "precedes",
+      "to": "job:publish"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "from": "job:build",
+      "id": "precedes:job%3Abuild:job%3Atest",
+      "kind": "precedes",
+      "to": "job:test"
+    }
+  ],
+  "schema": "dag/v0"
+}

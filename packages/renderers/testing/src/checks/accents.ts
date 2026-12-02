@@ -5,7 +5,7 @@ import type {CheckDriver} from './catalog.js'
 import {limit, progressModes, type Checks} from './support.js'
 
 /** Where the check looks: the diff, and the animation after each step (or midway through a progress mode). */
-async function presentations(
+export async function presentations(
   driver: CheckDriver,
   subject: StageSubject,
   modes: readonly ComparisonMode[],

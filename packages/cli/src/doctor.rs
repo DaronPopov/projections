@@ -228,7 +228,7 @@ pub fn doctor(runner: &Runner, ids: &[String]) -> Value {
                 items.push(item(
                     "warn",
                     "Definitions",
-                    "This repository defines no projections; the built-in defaults apply. Create one with projections init <id>",
+                    "This repository defines no projections yet. Find the built-in ones that apply with projections explore, or create one with projections init <id>",
                 ));
             }
             let catalog = collectors::catalog();

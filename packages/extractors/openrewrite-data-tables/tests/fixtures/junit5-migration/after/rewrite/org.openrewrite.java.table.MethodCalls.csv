@@ -1,0 +1,21 @@
+# @name org.openrewrite.java.table.MethodCalls
+# @instanceName Method calls
+# @group 
+sourceFile,method,className,methodName,argumentTypes
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,any(...),org.mockito.ArgumentMatchers,any,java.lang.Class
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,assertEquals(...),org.junit.jupiter.api.Assertions,assertEquals,"int, int"
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,mock(...),org.mockito.Mockito,mock,java.lang.Class
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,never(...),org.mockito.Mockito,never,
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,verify(...),org.mockito.Mockito,verify,java.lang.Object
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,assertEquals(...),org.junit.jupiter.api.Assertions,assertEquals,"int, int"
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,assertFalse(...),org.junit.jupiter.api.Assertions,assertFalse,boolean
+larkspur-core/src/test/java/com/example/larkspur/sensor/SensorReadingParserTest.java,assertEquals(...),org.junit.jupiter.api.Assertions,assertEquals,"com.example.larkspur.sensor.SensorReading, com.example.larkspur.sensor.SensorReading"
+larkspur-core/src/test/java/com/example/larkspur/sensor/SensorReadingParserTest.java,assertThrows(...),org.junit.jupiter.api.Assertions,assertThrows,"java.lang.Class, org.junit.jupiter.api.function.Executable"
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,assertEquals(...),org.junit.jupiter.api.Assertions,assertEquals,"com.example.larkspur.station.Station, com.example.larkspur.station.Station"
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,assertNull(...),org.junit.jupiter.api.Assertions,assertNull,java.lang.Object
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,assertTrue(...),org.junit.jupiter.api.Assertions,assertTrue,boolean
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,mock(...),org.mockito.Mockito,mock,java.lang.Class
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,when(...),org.mockito.Mockito,when,java.util.Optional
+larkspur-core/src/test/java/com/example/larkspur/units/UnitConverterTest.java,assertEquals(...),org.junit.jupiter.api.Assertions,assertEquals,"double, double, double"
+larkspur-core/src/test/java/com/example/larkspur/units/UnitConverterTest.java,assertThat(...),org.hamcrest.MatcherAssert,assertThat,"double, org.hamcrest.Matcher"
+larkspur-core/src/test/java/com/example/larkspur/units/UnitConverterTest.java,closeTo(...),org.hamcrest.Matchers,closeTo,"double, double"

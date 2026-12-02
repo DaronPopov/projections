@@ -10,9 +10,9 @@ This file guides you, a coding agent, to find the projections that apply to this
 2. Check the CLI: `projections --version`. If it is missing, install it by following https://github.com/githubnext/projections/blob/main/docs/agents/install.md.
 3. Propose: the `explore` tool, or `projections explore --list --json`, lists the projections whose built-in extractors apply here, each with the files that suggested it and what it `needs` first (configuration, or an install such as the repository's own TypeScript): do that, or leave it out.
 4. Sweep: the `sweep` tool, or `projections explore --sweep --json`, runs each one on the last 20 merges into this branch (`--last N` for more). Projections that run repository code are skipped unless you pass `--trust`; ask the person first.
-5. Report, per projection, the pull requests it changed on and how (for example `#12: 3 added, 1 removed`), why it failed when it did (the sweep gives the extractor's own words), and its `signal`, which ranks the sweep: `rare` (only on structural work: worth a look), `noisy` (on nearly every change: likely noise, so don’t recommend it) or `quiet` (never changed here); and the pull requests where several changed. To look at one yourself, draw it: `projections compare <before>..<after> -p <id> --png FILE` (a new file outside the repository).
+5. Report, per projection, the pull requests it changed on and how (for example `#12: 3 added, 1 removed`), why it failed when it did (the sweep gives the extractor's own words), and its `signal`, which ranks the sweep: `rare` (only on structural work: worth a look), `noisy` (on nearly every change: likely noise, so don’t recommend it) or `quiet` (never changed here); and the pull requests where several changed. Recommend projections that show something characteristic of this codebase (the picture a long-time maintainer would recognize as theirs), not just the ones that change least. Don’t add `repository-map` or `code-statistics`, which explore no longer proposes: they only show what Projections can draw, not this codebase. To look at one yourself, draw it: `projections compare <before>..<after> -p <id> --png FILE` (a new file outside the repository).
 6. Ask the person which projections to keep. Never adopt or change CI on your own; a request to set projections up for them is their go-ahead to adopt the few the sweep shows are worth having, so you can show them. Say which you adopted and why.
-7. Adopt what they chose: `projections adopt <id>... --dry-run`, then `projections adopt <id>...`. If they want something no built-in projection shows, build it: run `projections help agents create-projection` and follow what it prints.
+7. Adopt what they chose: `projections adopt <id>... --dry-run`, then `projections adopt <id>...`. Built-in projections fit standard systems like Actions workflows, database schemas and package dependencies, but rarely cover what’s distinctive about a codebase. Name the characteristic systems they missed (its own registries, extension points, protocols, pipelines) and offer to build projections for them, usually with custom renderers. To build one, run `projections help agents create-projection` and follow what it prints.
 8. Show them each adopted projection yourself: `projections view show -p <id> --choice bookmark:<bookmark>` (or the `open_projection` tool) shows it in the Projections viewer on a pull request it changed on (`projections bookmark list` lists the ones adopt saved) and prints the viewer’s URL. When the person asks to “open it in the inspector” or to “show” a projection, they mean this viewer.
 9. Open that page for them the first time: in your own browser if you have one (Codex’s, for example), else in the system browser by adding `--open`. Give them the bare link only when you can open neither. Later `projections view show` calls change what the open page shows; to show several projections side by side, give each its own page with `--viewer <name>` (the `viewer` input), and open each. In the GitHub Copilot app, use the Projections canvas instead of a browser tab: run `projections canvas install` once, then open the `projections` canvas, which shows the same viewer in the app’s theme (one canvas per viewer name).
 10. Talk them through what each one shows, and remove the definitions of any they don’t want. People who want an editor-integrated experience closer to the code can also use the VS Code extension (**Projections: Explore Repository**, under “Alternate path: the VS Code extension” below).
@@ -70,8 +70,7 @@ projections explore
 This inspects your files without writing anything and proposes matching
 projections along with why each one fits—workspace dependencies if it finds
 package manifests, a database schema if it spots a Prisma schema or a Rails
-`db/schema.rb`, Rails routes, your GitHub Actions job graph, a file map, and so
-on.
+`db/schema.rb`, Rails routes, your GitHub Actions job graph, and so on.
 
 Next, test those candidates against real history by sweeping the last 20 merges
 into your branch (or your most recent commits if you squash or rebase):
@@ -114,10 +113,13 @@ browser (or in the Copilot canvas if you've installed it). You can also view a
 saved bookmark with `--choice bookmark:<bookmark>`—run
 `projections bookmark list` to see the bookmarks `adopt` created.
 
-Need a view that no built-in covers, like services defined in a custom config
-format? Head to [Build your first projection](https://github.com/githubnext/projections/blob/main/docs/setup/first-projection.md), where a
-coding agent writes a small extractor tailored to your codebase and shows you
-the result in the viewer.
+Built-in projections cover systems that most repositories share—workflows,
+schemas, and dependencies. For the systems specific to your codebase, like its
+registries, extension points, protocols, and pipelines, you'll want dedicated
+projections, usually with custom renderers built on the renderer kit. Head to
+[Build your first projection](https://github.com/githubnext/projections/blob/main/docs/setup/first-projection.md), where a coding agent writes
+an extractor and renderer tailored to your codebase and shows you the result in
+the viewer.
 
 ## Step 4: Add to CI
 

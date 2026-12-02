@@ -315,7 +315,10 @@ export function summaryMarkdown(manifest, documents, {hostedUrl, artifactName = 
             ({entry, result}) => `| ${code(entry.id)} | ${statusText[entry.status]}${entry.status === 'error' ? '' : `: ${result}`} |`,
           ),
         ]
-      : []),
+      : [
+          '',
+          `Find the built-in projections that apply to this repository with ${code('projections explore')}, or make one with ${code('projections init <id>')}.`,
+        ]),
   ]
   const review =
     subject.kind === 'pull-request'

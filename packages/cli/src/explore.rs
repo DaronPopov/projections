@@ -6,10 +6,13 @@
 
 use crate::{collectors, runtime::Runner};
 use anyhow::{Context, Result};
+pub use named::adoptable;
 use serde_json::{Value, json};
 use std::path::Path;
 
 mod django;
+mod dotnet;
+mod named;
 mod typescript;
 mod vendored;
 
@@ -113,9 +116,8 @@ pub fn candidates(runner: &Runner, root: &Path) -> Result<Vec<Value>> {
     let marked: std::collections::BTreeSet<String> = marked.iter().map(project).collect();
     let exclusions = vendored::exclusions(&listed, &marked);
     let files: Vec<String> = listed.into_iter().filter(|file| !marked.contains(file)).collect();
-    // Only what the repository defines, never a session's trials.
-    let authored = runner.without_trials().discover("working-tree").unwrap_or_default();
-    let authored: Vec<&Value> = authored.iter().filter(|_| crate::workspace::authored(root)).collect();
+    let definitions = authored(runner, root);
+    let authored: Vec<&Value> = definitions.iter().collect();
     let mut specific = Vec::new();
     let mut general = Vec::new();
     for descriptor in collectors::catalog()["extractors"].as_array().into_iter().flatten() {
@@ -152,6 +154,10 @@ pub fn candidates(runner: &Runner, root: &Path) -> Result<Vec<Value>> {
             specific.extend(per_file(descriptor, input, &matched, &authored));
             continue;
         }
+        if let Some(found) = dotnet::candidates(descriptor, &matched, &files, &authored) {
+            specific.extend(found);
+            continue;
+        }
         let mut basis = json!({
             "pattern": pattern,
             "count": matched.len(),
@@ -176,7 +182,17 @@ pub fn candidates(runner: &Runner, root: &Path) -> Result<Vec<Value>> {
         }
     }
     specific.extend(general);
+    // Each proposal guessed adoption its own way (some by extractor alone); count them all by what they read.
+    named::recount(&mut specific, &definitions);
     Ok(specific)
+}
+
+/// The definitions the repository authors, never a session's trials.
+fn authored(runner: &Runner, root: &Path) -> Vec<Value> {
+    if !crate::workspace::authored(root) {
+        return Vec::new();
+    }
+    runner.without_trials().discover("working-tree").unwrap_or_default()
 }
 
 fn candidate(descriptor: &Value, id: &str, basis: Value, adopted: Option<&str>, definition: Value) -> Value {
@@ -204,10 +220,13 @@ fn per_file(descriptor: &Value, input: &str, matched: &[(&str, &String)], author
         .map(|(pattern, file)| {
             let name = file.rsplit('/').next().unwrap_or(file);
             let stem = name.split_once('.').map_or(name, |(stem, _)| stem);
-            let mut id = format!("{extractor}-{}", slug(stem));
-            if !seen.insert(id.clone()) {
-                id = format!("{extractor}-{}", slug(name));
-            }
+            // The file's stem, else its name, else its path, else its path numbered: never an ID already given.
+            let id = [slug(stem), slug(name), slug(file)]
+                .into_iter()
+                .chain((2..).map(|number| format!("{}-{number}", slug(file))))
+                .map(|suffix| format!("{extractor}-{suffix}"))
+                .find(|id| seen.insert(id.clone()))
+                .unwrap_or_default();
             let mut definition = descriptor["template"].clone();
             definition["id"] = json!(id);
             definition["title"] = json!(format!("{}: {name}", descriptor["title"].as_str().unwrap_or(extractor)));

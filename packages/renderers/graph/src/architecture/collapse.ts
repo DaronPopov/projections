@@ -2,8 +2,9 @@
 // relationships joined to it.
 import type {Entity, Relationship} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
-import {compareIds, isChanged, type ComparisonModel} from '@githubnext/projections-renderer-kit'
+import {compareIds, isChanged, moduleGroups, type ComparisonModel} from '@githubnext/projections-renderer-kit'
 import {collapseLimit} from './limits.js'
+import {containersOf, restMembers, unionGraph} from './union.js'
 
 export {collapseAbove, oneRevisionCollapseAbove} from './limits.js'
 
@@ -12,6 +13,9 @@ export const summaryPrefix = 'boundary:'
 export const restPrefix = 'boundary-rest:'
 export const collapsePrefix = 'boundary-collapse:'
 const linkPrefix = 'boundary-link:'
+
+/** The entity kinds drawn as boundaries round what they contain, when containment is all they take part in. */
+export const architectureBoundaryKinds: readonly string[] = ['module', 'package']
 
 /** Which boundaries the person expanded: every one, or these. */
 export type Expansion = 'all' | ReadonlySet<string>
@@ -68,19 +72,14 @@ export function architectureView(
   pinned: ReadonlySet<string>,
   limit = collapseLimit(model.mode),
 ): ArchitectureView {
-  const children = new Map<string, string[]>()
+  // The boundaries, and what each holds, are exactly those the canvas draws: `moduleGroups` over the union of both
+  // revisions it lays out (see `unionGraph`). Containment-only entities of the boundary kinds become boundaries, none
+  // sharing a child with another or holding a cycle, and a descendant two of them reach stays outside both.
+  const union = unionGraph(model)
+  const children = moduleGroups(union.nodes, union.edges, architectureBoundaryKinds)
+  const boundaries = new Set(children.keys())
   const parent = new Map<string, string>()
-  for (const row of model.relationships) {
-    if (shown(row).kind !== 'contains') continue
-    const [source, target] = ends(model, row)
-    if (!source || !target) continue
-    children.set(source, [...(children.get(source) ?? []), target])
-    parent.set(target, source)
-  }
-  const linked = new Set(model.relationships.filter(row => shown(row).kind !== 'contains').flatMap(row => ends(model, row)))
-  const boundaries = new Set(
-    model.entities.filter(row => shown(row).kind === 'module' && children.has(row.id) && !linked.has(row.id)).map(row => row.id),
-  )
+  for (const [boundary, members] of children) for (const member of members) if (!parent.has(member)) parent.set(member, boundary)
   const collapsible = model.entities.filter(row => !boundaries.has(row.id)).length > limit
   const none: ArchitectureView = {model, collapsible, cards: new Map(), links: new Map(), hidden: new Map()}
   if (!collapsible || expansion === 'all') return none
@@ -101,11 +100,22 @@ export function architectureView(
   // A boundary that stays open for its changes shows them, and its unchanged components (two or more, outside any
   // boundary of their own) as one card beside them, unless the person opened it.
   const hiddenIn = new Set(outermost.flatMap(id => [id, ...descendants(id)]))
+  const containers = containersOf(union.edges)
   const rests = new Map(
     [...boundaries]
       .toSorted(compareIds)
       .filter(id => !hiddenIn.has(id))
-      .map(id => [id, (children.get(id) ?? []).filter(child => !boundaries.has(child) && quiet(child)).toSorted(compareIds)] as const)
+      .map(
+        id =>
+          [
+            id,
+            restMembers(
+              id,
+              (children.get(id) ?? []).filter(child => !boundaries.has(child) && quiet(child)),
+              containers,
+            ),
+          ] as const,
+      )
       .filter(([, members]) => members.length >= 2),
   )
   const partial = [...rests.keys()].filter(id => !expansion.has(id))
@@ -124,8 +134,16 @@ export function architectureView(
     for (const member of [id, ...descendants(id)]) cardOf.set(member, card)
     for (const member of descendants(id)) hidden.set(member, id)
     cards.set(card, {boundary: id, count: count(id), open: false})
-    // The card stands for the boundary, so it carries the boundary's own facts (what it is for, its size).
-    extra.push(unchanged({id: card, kind: 'module', label: label(id), data: {...boundary(id).data, count: count(id), collapsed: true}}))
+    // The card stands for the boundary, so it carries the boundary's own facts (what it is for, its size); its kind line
+    // shows the boundary's kind (see the view), but its own kind is none the canvas draws as a boundary round others.
+    extra.push(
+      unchanged({
+        id: card,
+        kind: 'collapsed',
+        label: label(id),
+        data: {...boundary(id).data, count: count(id), collapsed: true, boundaryKind: boundary(id).kind},
+      }),
+    )
   }
   for (const id of partial) {
     const card = `${restPrefix}${id}`

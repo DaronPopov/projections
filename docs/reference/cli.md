@@ -79,7 +79,7 @@ projections adopt [OPTIONS] <ID>...
 
 | Argument | Description |
 |---|---|
-| `<ID>...` | The candidates to adopt (see projections explore --list). Required. |
+| `<ID>...` | The candidates to adopt (see projections explore --list), or built-in extractor IDs. Required. |
 | `--bookmarks <N>` | Bookmark each projection's N most-changed recent changes (0 sweeps nothing). Default: `3`. |
 | `--last <N>` | The recent changes to look for them in (1-100). Default: `20`. |
 | `--dry-run` | Print what would be written, writing nothing. |

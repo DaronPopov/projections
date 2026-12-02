@@ -1,0 +1,268 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "events": [
+          {
+            "event": "pull_request",
+            "filters": [
+              {
+                "key": "paths-ignore",
+                "values": [
+                  ".github",
+                  "docs"
+                ]
+              }
+            ]
+          },
+          {
+            "event": "push",
+            "filters": [
+              {
+                "key": "branches",
+                "values": [
+                  "main",
+                  "nightly"
+                ]
+              },
+              {
+                "key": "paths-ignore",
+                "values": [
+                  ".github",
+                  "docs"
+                ]
+              }
+            ]
+          }
+        ],
+        "workflow": "Build and test"
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/build.yml"
+        }
+      ],
+      "id": "trigger:on",
+      "kind": "trigger",
+      "label": "pull_request, push"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v5"
+            },
+            {
+              "action": "actions/setup-dotnet",
+              "count": 1,
+              "ref": "v5"
+            }
+          ],
+          "run": 2,
+          "total": 4
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/build.yml"
+        }
+      ],
+      "id": "job:analyze",
+      "kind": "job",
+      "label": "analyze"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "matrix": {
+          "dimensions": [
+            {
+              "key": "compiler",
+              "values": [
+                "TransparentCompiler",
+                "BackgroundCompiler"
+              ]
+            },
+            {
+              "key": "os",
+              "values": [
+                "windows-latest",
+                "macos-15",
+                "ubuntu-latest"
+              ]
+            },
+            {
+              "key": "runtime",
+              "values": [
+                "10.x"
+              ]
+            }
+          ],
+          "failFast": false,
+          "include": [
+            {
+              "label": "10.0",
+              "runtime": "10.x"
+            }
+          ],
+          "named": [
+            "os",
+            "label",
+            "compiler"
+          ],
+          "runs": [
+            {
+              "name": "Build on windows-latest for 10.0 TransparentCompiler",
+              "runsOn": [
+                "windows-latest"
+              ],
+              "values": {
+                "compiler": "TransparentCompiler",
+                "label": "10.0",
+                "os": "windows-latest",
+                "runtime": "10.x"
+              }
+            },
+            {
+              "name": "Build on macos-15 for 10.0 TransparentCompiler",
+              "runsOn": [
+                "macos-15"
+              ],
+              "values": {
+                "compiler": "TransparentCompiler",
+                "label": "10.0",
+                "os": "macos-15",
+                "runtime": "10.x"
+              }
+            },
+            {
+              "name": "Build on ubuntu-latest for 10.0 TransparentCompiler",
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "compiler": "TransparentCompiler",
+                "label": "10.0",
+                "os": "ubuntu-latest",
+                "runtime": "10.x"
+              }
+            },
+            {
+              "name": "Build on windows-latest for 10.0 BackgroundCompiler",
+              "runsOn": [
+                "windows-latest"
+              ],
+              "values": {
+                "compiler": "BackgroundCompiler",
+                "label": "10.0",
+                "os": "windows-latest",
+                "runtime": "10.x"
+              }
+            },
+            {
+              "name": "Build on macos-15 for 10.0 BackgroundCompiler",
+              "runsOn": [
+                "macos-15"
+              ],
+              "values": {
+                "compiler": "BackgroundCompiler",
+                "label": "10.0",
+                "os": "macos-15",
+                "runtime": "10.x"
+              }
+            },
+            {
+              "name": "Build on ubuntu-latest for 10.0 BackgroundCompiler",
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "compiler": "BackgroundCompiler",
+                "label": "10.0",
+                "os": "ubuntu-latest",
+                "runtime": "10.x"
+              }
+            }
+          ]
+        },
+        "name": "Build on ${{ matrix.os }} for ${{ matrix.label }} ${{ matrix.compiler }}",
+        "runsOn": [
+          "${{ matrix.os }}"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v5"
+            },
+            {
+              "action": "actions/setup-dotnet",
+              "count": 2,
+              "ref": "v5"
+            }
+          ],
+          "run": 3,
+          "total": 6
+        },
+        "timeoutMinutes": 40
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/build.yml"
+        }
+      ],
+      "id": "job:build",
+      "kind": "job",
+      "label": "build"
+    }
+  ],
+  "metadata": {
+    "limitations": [
+      "Declaration graph only: a matrix expands and its values fill names and runners, but other expressions, reusable workflows' own jobs, conditions and runtime scheduling are not evaluated."
+    ],
+    "source": "GitHub Actions workflow declaration",
+    "workflow": ".github/workflows/build.yml"
+  },
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/build.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Aanalyze",
+      "kind": "triggers",
+      "to": "job:analyze"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/build.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Abuild",
+      "kind": "triggers",
+      "to": "job:build"
+    }
+  ],
+  "schema": "dag/v0"
+}

@@ -1,5 +1,6 @@
 // A small repository for the smoke test and screenshots: npm workspaces whose dependencies change between commits,
-// with a workspace-dependencies projection (a built-in extractor, so it runs without trust).
+// with a workspace-dependencies projection (a built-in extractor, so it runs without trust) and a Prisma schema that
+// explore proposes.
 import {execFileSync} from 'node:child_process'
 import {mkdir, mkdtemp, readFile, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
@@ -10,6 +11,18 @@ const write = async (root, path, value) => {
   await writeFile(join(root, path), typeof value === 'string' ? value : `${JSON.stringify(value, null, 2)}\n`)
 }
 const pkg = (name, dependencies = {}) => ({name: `@demo/${name}`, version: '1.0.0', private: true, dependencies})
+
+const prisma = `model User {
+  id    Int    @id @default(autoincrement())
+  email String @unique
+}
+`
+const session = `
+model Session {
+  id    Int    @id @default(autoincrement())
+  token String @unique
+}
+`
 
 const comparatorTests = `format: projections.comparator-tests
 version: 0
@@ -51,6 +64,7 @@ export async function createDemoRepository(cli, {acme = false} = {}) {
   await write(root, 'packages/api/package.json', pkg('api', {'@demo/shared': '1.0.0'}))
   await write(root, 'packages/web/package.json', pkg('web', {'@demo/api': '1.0.0', '@demo/shared': '1.0.0'}))
   await write(root, 'packages/api/src/index.ts', 'export const api = 1\n')
+  await write(root, 'packages/api/prisma/schema.prisma', prisma)
   execFileSync(cli, ['init', 'packages', '--extractor', 'workspace-dependencies', '--title', 'Packages'], {cwd: root, stdio: 'pipe'})
   // A comparator file the Inspector's Comparator part offers to try.
   await write(
@@ -72,6 +86,7 @@ export async function createDemoRepository(cli, {acme = false} = {}) {
   await write(root, 'packages/auth/package.json', pkg('auth', {'@demo/shared': '1.0.0'}))
   await write(root, 'packages/api/package.json', pkg('api', {'@demo/shared': '1.0.0', '@demo/auth': '1.0.0'}))
   await write(root, 'packages/billing/package.json', pkg('billing', {'@demo/api': '1.0.0'}))
+  await write(root, 'packages/api/prisma/schema.prisma', `${prisma}${session}`)
   await write(root, 'packages/web/package.json', pkg('web', {'@demo/api': '1.0.0', '@demo/billing': '1.0.0'}))
   git('add', '-A')
   if (acme) date = daysAgo(2)

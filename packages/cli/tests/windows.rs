@@ -271,6 +271,12 @@ fn junctions_are_not_followed_by_artifact_reads() {
 #[test]
 fn symlinks_in_revisions_are_skipped_like_special_entries() {
     let root = fixture();
+    assert!(
+        cli(root.path(), &["init", "repository-map", "--extractor", "repository-map"])
+            .status
+            .success()
+    );
+    commit(root.path());
     let mut hash = Command::new("git")
         .args(["hash-object", "-w", "--stdin"])
         .current_dir(root.path())

@@ -36,12 +36,19 @@ that runs the same commands from anywhere, using the checkout you are in.
      Storybook included.
   3. The narrowest tests: `tools test <workspace or crate>`, with
      `--filter <name>` for the tests you touched (and `--browser <project>` for
-     one browser project).
+     one browser project). It first builds what a workspace's unit tests read
+     that is out of date, so they never run against old output (`--no-build`
+     tests the output as it is, and says what is out of date).
   4. `tools check --affected` and `tools test --affected`, then the full
      `tools check` before handing off.
 
   Each reports `{file, line, message}` problems and what to run next.
 
+- For any pull request users would notice, add a changelog fragment at
+  `changelog.d/<pull request number>.md` instead of editing `CHANGELOG.md` (see
+  [changelog.d/README.md](changelog.d/README.md)) and check it with
+  `tools changelog`. For pull requests users won't notice, apply the
+  `no changelog` label instead.
 - Run `npm ci` only in a fresh checkout or when `tools doctor` says
   `node_modules` doesn't match the lockfile.
 - Model a lifecycle (anything with more than two states, a timer, a poll or a

@@ -156,8 +156,8 @@ host's table.
 
 ## Related
 
-- [`repository-map`](../extractors/repository-map.md) — the default extractor;
-  enabling its `lines` input unlocks **Size by** Lines.
+- [`repository-map`](../extractors/repository-map.md) — uses this renderer by
+  default; enabling its `lines` input unlocks **Size by** Lines.
 - [`code-statistics`](code-statistics.md) — shares the same language colors.
 - [`graph`](graph.md) — draws the same `graph/v0` extractions as cards and
   arrows.

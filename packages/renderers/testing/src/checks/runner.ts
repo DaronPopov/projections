@@ -8,6 +8,7 @@ import {comparisonChecks} from './comparison.js'
 import {frameChecks} from './frame.js'
 import {interactionChecks} from './interaction.js'
 import {accentChecks} from './accents.js'
+import {dashChecks} from './dashes.js'
 import {edgeChecks} from './edges.js'
 import {labelChecks} from './labels.js'
 
@@ -23,6 +24,7 @@ const run: Checks = {
   ...interactionChecks,
   ...frameChecks,
   ...accentChecks,
+  ...dashChecks,
   ...edgeChecks,
   ...labelChecks,
 }

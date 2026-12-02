@@ -1,4 +1,9 @@
-//! The job graph a GitHub Actions workflow declares: its jobs and their `needs`.
+//! The job graph a GitHub Actions workflow declares: what starts it, its jobs and their `needs`, and what each job runs
+//! on, how long it may take, the actions it uses and the runs its matrix expands to.
+
+mod expression;
+mod job;
+mod matrix;
 
 use anyhow::{Result, bail, ensure};
 use projections_extractor_sdk::{Context, Descriptor, Trust, extraction, input, key, object, parse_yaml, relationship, strings};
@@ -11,9 +16,9 @@ pub fn descriptor() -> Descriptor {
     Descriptor {
         id: ID,
         title: "GitHub Actions jobs",
-        description: "Jobs and needs declared by a GitHub Actions workflow",
+        description: "Triggers, jobs, needs and matrices declared by a GitHub Actions workflow",
         schema: "dag/v0",
-        renderer: "dag",
+        renderer: "github-actions",
         trust: Trust::None,
         access: projections_extractor_sdk::Access::Files,
         determinism: projections_extractor_sdk::Determinism::Pure,
@@ -33,7 +38,7 @@ pub fn collect(cx: &Context) -> Result<Value> {
     let path = input(definition, "workflowPath", None)?;
     let metadata = json!({
         "source":"GitHub Actions workflow declaration","workflow":path,
-        "limitations":["Declaration graph only: matrix expansion, reusable workflows, expressions, conditions and runtime scheduling are not evaluated."]
+        "limitations":["Declaration graph only: a matrix expands and its values fill names and runners, but other expressions, reusable workflows' own jobs, conditions and runtime scheduling are not evaluated."]
     });
     // A revision without the workflow (before it was added) has no jobs.
     if !cx.input_exists(path)? {
@@ -69,9 +74,39 @@ pub fn collect(cx: &Context) -> Result<Value> {
     let evidence = json!([{"kind":"github-actions-workflow","source":path}]);
     let mut entities = vec![];
     let mut relationships = vec![];
+    // What starts the workflow: one entity for its events, which starts every job that waits on none.
+    let trigger = key(&["trigger", "on"]);
+    let events = job::events(workflow.get("on").unwrap_or(&Value::Null));
+    if !events.is_empty() {
+        let label = events
+            .iter()
+            .map(|event| event["event"].as_str().unwrap())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut data = json!({"events": events});
+        if let Some(name) = workflow.get("name").and_then(Value::as_str) {
+            data["workflow"] = json!(name);
+        }
+        entities.push(json!({"id":trigger,"kind":"trigger","label":label,"confidence":"authoritative","evidence":evidence,"data":data}));
+    }
     for (id, job) in jobs {
-        let name = job.get("name").and_then(Value::as_str).unwrap_or(id);
-        entities.push(json!({"id":key(&["job",id]),"kind":"job","label":name,"confidence":"authoritative","evidence":evidence}));
+        let job = job.as_object().unwrap();
+        // A name that only a run can spell (`Build on ${{ matrix.os }}`) leaves the job's key as its label, as Actions does.
+        let label = match job.get("name").and_then(Value::as_str) {
+            Some(name) if !expression::has_expression(name) => name,
+            _ => id,
+        };
+        let data = job::details(job);
+        let mut entity = json!({"id":key(&["job",id]),"kind":"job","label":label,"confidence":"authoritative","evidence":evidence});
+        if !data.is_empty() {
+            entity["data"] = Value::Object(data);
+        }
+        entities.push(entity);
+        if needs[id.as_str()].is_empty() && !events.is_empty() {
+            let mut edge = relationship("triggers", &trigger, &key(&["job", id]));
+            edge["evidence"] = evidence.clone();
+            relationships.push(edge);
+        }
         for dependency in &needs[id.as_str()] {
             let mut edge = relationship("precedes", &key(&["job", dependency]), &key(&["job", id]));
             edge["evidence"] = evidence.clone();

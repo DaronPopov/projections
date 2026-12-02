@@ -5,14 +5,17 @@ import type {Entity} from '@githubnext/projections-schemas'
 import {defineControls} from '@githubnext/projections-renderer-sdk/protocol'
 import {FactGraph} from '../fact-graph.js'
 import {drawnKinds, withRelationships} from '../facts.js'
-import {architectureView, isSynthetic} from './collapse.js'
+import {architectureBoundaryKinds, architectureView, isSynthetic} from './collapse.js'
 import {replacement} from './replacement.js'
 
 /**
  * Containment is drawn as boundaries, so it is no figure of the summary bar, which counts the components by kind; nor
- * are modules that are only boundaries round them (see `boundaryNouns`).
+ * are modules and packages that are only boundaries round them (see `boundaryNouns`).
  */
-const architectureNouns = (model: RendererProps['model']): SummaryNouns => ({contains: false, ...boundaryNouns(model, true)})
+const architectureNouns = (model: RendererProps['model']): SummaryNouns => ({
+  contains: false,
+  ...boundaryNouns(model, architectureBoundaryKinds),
+})
 
 /** For an architecture large enough to collapse its unchanged boundaries, whether to show them all. */
 const componentsControls = defineControls([
@@ -84,11 +87,11 @@ export function ArchitectureRenderer(props: RendererProps) {
       const card = view.cards.get(entity.id)
       if (!card) return undefined
       if (card.rest && !card.open) return entityKindLine('unchanged')
-      return card.open
-        ? entityKindLine('module')
-        : {...entityKindLine('module'), note: countText(card.count, 'component', 'components', locale)}
+      const boundary = view.model.entities.find(row => row.id === card.boundary) ?? model.entities.find(row => row.id === card.boundary)
+      const kind = (boundary?.after ?? boundary?.before)?.kind ?? 'module'
+      return card.open ? entityKindLine(kind) : {...entityKindLine(kind), note: countText(card.count, 'component', 'components', locale)}
     },
-    [view.cards, locale],
+    [view.cards, view.model, model, locale],
   )
   const syntheticAction = (entity: Entity) => {
     const card = view.cards.get(entity.id)
@@ -112,7 +115,7 @@ export function ArchitectureRenderer(props: RendererProps) {
         model={view.model}
         anchor={anchor}
         onSelect={select}
-        compound
+        compound={architectureBoundaryKinds}
         kindLine={kindLine}
         prose={entity => (entity.kind === 'collapse' || entity.kind === 'unchanged') && isSynthetic(entity.id)}
         synthetic={isSynthetic}

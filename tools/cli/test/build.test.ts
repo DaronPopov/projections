@@ -1,18 +1,18 @@
 // `check --fast`, `build` and `test --filter`: the cheap steps before a full check, and when a dependency needs rebuilding.
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync} from 'node:fs'
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, unlinkSync, utimesSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import test from 'node:test'
 import type {Affected} from '../src/lib/affected.ts'
-import {buildInputs, buildState, inputSignature, recordBuild} from '../src/lib/builds.ts'
+import {buildInputs, buildReason, buildState, inputSignature, recordBuild, staleness} from '../src/lib/builds.ts'
 import {gates, type GateContext} from '../src/lib/gates.ts'
 import type {Unit} from '../src/lib/packages.ts'
 import {readJson, workspaceRoot} from '../src/lib/repo.ts'
-import {recordSuccess, restoreIfUnchanged, snapshot, staleness} from '../src/commands/work/build.ts'
-import {nodeTestPattern, testPlan} from '../src/commands/work/test.ts'
+import {recordSuccess, restoreIfUnchanged, snapshot} from '../src/commands/work/build.ts'
+import {nodeTestPattern, testPlan, testReport} from '../src/commands/work/test.ts'
 
 const unit = (path: string, overrides: Partial<Unit> = {}): Unit => ({
   path,
@@ -166,6 +166,30 @@ test('build: a dependency is current until its src, or a dependency of its own, 
   workspace(root, 'new', {src: 100})
   assert.equal(staleness(root, units, unit('new'), new Set()), 'not built')
   assert.equal(staleness(root, units, unit('wasm', {dependsOn: ['core']}), new Set()), 'builds Rust, which Cargo keeps current')
+  // A Rust-backed workspace's output known to be out of date says so; current, Cargo decides.
+  workspace(root, 'wasm', {src: 100, dist: 200})
+  assert.equal(staleness(root, units, unit('wasm', {dependsOn: ['core']}), new Set()), 'builds Rust, which Cargo keeps current')
+  workspace(root, 'wasm', {src: 300, dist: 200})
+  assert.equal(staleness(root, units, unit('wasm', {dependsOn: ['core']}), new Set()), 'src is newer than dist')
+})
+
+test('build: a target is always built; before tests, only when it or a dependency is out of date', () => {
+  const root = mkdtempSync(join(tmpdir(), 'tools-build-'))
+  const lib = unit('lib')
+  const app = unit('app', {dependsOn: ['lib']})
+  const units = [lib, app]
+  workspace(root, 'lib', {src: 100, dist: 200})
+  workspace(root, 'app', {src: 100, dist: 300})
+  assert.equal(buildReason(root, units, app, new Set(), {target: true}), 'asked for')
+  assert.equal(buildReason(root, units, app, new Set(), {target: true, force: true}), 'forced')
+  // Before tests, a current target is no more built than a current dependency is.
+  assert.equal(buildReason(root, units, app, new Set(), {target: true, stale: true}), undefined)
+  assert.equal(buildReason(root, units, lib, new Set(), {target: false, stale: true}), undefined)
+  // An edited source makes the target's tests wait for its build, and a rebuilt dependency its dependant's.
+  workspace(root, 'app', {src: 400, dist: 300})
+  assert.equal(buildReason(root, units, app, new Set(), {target: true, stale: true}), 'src is newer than dist')
+  workspace(root, 'app', {src: 100, dist: 300})
+  assert.equal(buildReason(root, units, app, new Set(['lib']), {target: true, stale: true}), 'lib was rebuilt')
 })
 
 test('build: a deleted source file, or a build that did not finish, makes a workspace stale', () => {
@@ -407,6 +431,24 @@ test('test --filter narrows each runner to the matching tests, and needs a targe
   )
   assert.match(runs[0]?.env?.NODE_OPTIONS ?? '', /--test-name-pattern="parses"/u)
   assert.throws(() => testPlan(fixture, {filter: 'parses'}), /needs a target/u)
+})
+
+test("test: a failed build of out-of-date output fails the run with the build's problems, and the tests never run", async () => {
+  const root = mkdtempSync(join(tmpdir(), 'tools-test-build-'))
+  writeFileSync(join(root, 'package.json'), JSON.stringify({name: 'fixture', private: true, workspaces: ['lib']}))
+  mkdirSync(join(root, 'lib'))
+  const fail = "console.error('src/index.ts(1,1): error TS2304: Cannot find name broken.');process.exit(1)"
+  const scripts = {build: `node -e "${fail}"`, test: `node -e "require('fs').writeFileSync('ran', '')"`}
+  writeFileSync(join(root, 'lib/package.json'), JSON.stringify({name: '@fixture/lib', scripts}))
+  workspace(root, 'lib', {src: 300, dist: 200})
+  const report = await testReport(root, {target: 'lib'})
+  assert.equal(report.status, 'fail')
+  const [failed] = report.runs
+  assert.ok(failed)
+  assert.equal(failed.status, 'fail')
+  assert.match(JSON.stringify(failed), /TS2304/u)
+  assert.match(failed.tail?.[0] ?? '', /lib failed to build, so lib's tests didn't run/u)
+  assert.equal(existsSync(join(root, 'lib/ran')), false)
 })
 
 test('test --filter: node --test with named files runs only the matching tests', () => {

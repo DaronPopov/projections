@@ -118,6 +118,9 @@ pub(super) fn projection(runner: &Runner, named: Option<String>, reference: &str
     let ids: Vec<&str> = definitions.iter().filter_map(|definition| definition["id"].as_str()).collect();
     match ids[..] {
         [id] => Ok(id.to_owned()),
+        [] => bail!(
+            "{reference} defines no projections. Find the built-in ones that apply with projections explore, or make one with projections init <id>"
+        ),
         _ => bail!("Choose a projection with -p: {} defines {}", reference, ids.join(", ")),
     }
 }
@@ -260,6 +263,13 @@ pub fn list(directory: &Path, args: List) -> Result<()> {
     if args.json {
         output(&value, None, 32 * 1024 * 1024)?;
         return reported(invalid.is_empty(), failure);
+    }
+    let empty = value["projections"].as_array().is_none_or(Vec::is_empty) && invalid.is_empty();
+    if defaults && empty {
+        io::stdout().lock().write_all(
+            b"This repository defines no projections yet. Find the built-in ones that apply with projections explore, or make one with projections init <id>.\n",
+        )?;
+        return Ok(());
     }
     let mut text = if defaults {
         "This repository defines no projections yet, so the built-in defaults apply. Make one with projections init <id>.\n".to_owned()

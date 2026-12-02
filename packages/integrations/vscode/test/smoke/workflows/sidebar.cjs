@@ -65,13 +65,13 @@ module.exports = async function sidebar({folder, api}) {
   )
   assert.match(rows.invalid[0].messages[0], /^Module comparators were removed; name a comparator file instead/u)
   assert.ok(
-    rows.candidates.some(candidate => candidate.id === 'repository-map' && /match/u.test(candidate.reason)),
+    rows.candidates.some(candidate => candidate.id === 'prisma-schema' && /match/u.test(candidate.reason)),
     JSON.stringify(rows.candidates),
   )
   // Suggested: the candidates not adopted, each with Adopt inline.
   const suggested = await api.suggested()
   assert.ok(
-    suggested.some(row => row.label && row.contextValue === 'candidate' && row.description === 'repository-map'),
+    suggested.some(row => row.label && row.contextValue === 'candidate' && row.description === 'prisma-schema'),
     JSON.stringify(suggested),
   )
   const legacy = vscode.Uri.joinPath(folder, '.github', 'projections', 'legacy.json')

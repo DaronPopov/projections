@@ -63,8 +63,8 @@ cases:
 ";
 
 /// A repository with `map` (the built-in repository map) and `deps`
-/// (repository code, with the priority-order comparator and its tests), and two
-/// commits: the second adds a file.
+/// (repository code, with the priority-order comparator and its tests), a
+/// Prisma schema that explore proposes, and two commits: the second adds a file.
 fn repository(root: &Path) {
     git(root, &["init", "--template=", "--quiet"]);
     fs::create_dir_all(root.join(".projections")).unwrap();
@@ -93,6 +93,7 @@ fn repository(root: &Path) {
     )
     .unwrap();
     fs::write(root.join("src/a.txt"), "a\n").unwrap();
+    fs::write(root.join("schema.prisma"), "model User {\n  id Int @id\n}\n").unwrap();
     git(root, &["add", "."]);
     git(root, &["commit", "--quiet", "-m", "Start"]);
     fs::write(root.join("src/b.txt"), "b\n").unwrap();
@@ -197,7 +198,8 @@ async fn read_only_tools_answer_from_the_repository() {
     assert!(editor.error && editor.text.contains("view action"));
 
     let explored = call(&service, "explore", json!({})).await;
-    assert!(explored.text.contains("- repository-map: "), "{}", explored.text);
+    assert!(explored.text.contains("- prisma-schema: "), "{}", explored.text);
+    assert!(!explored.text.contains("repository-map"), "{}", explored.text);
     assert!(explored.text.contains("Why: "), "{}", explored.text);
 
     let swept = call(&service, "sweep", json!({"projections": ["map", "deps"], "last": 2})).await;

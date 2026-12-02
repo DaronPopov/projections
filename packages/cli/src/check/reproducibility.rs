@@ -118,6 +118,7 @@ pub(super) fn scope_step(runner: &Runner, id: &str) -> Option<Value> {
                 variation.describe(5)
             ),
         )),
+        Err(error) if changed_during_capture(&error) => Some(rerun("scope", TITLE, &error)),
         Err(error) => {
             let mut value = failed("scope", TITLE, &error);
             value["status"] = json!("warn");
@@ -148,6 +149,7 @@ pub(super) fn own_files_step(runner: &Runner, id: &str, first: &Value) -> Option
     let (own, variation) = match runner.verify_own_files(id, first) {
         Ok(None) => return None,
         Ok(Some(verified)) => verified,
+        Err(error) if changed_during_capture(&error) => return Some(rerun("own-files", TITLE, &error)),
         Err(error) => {
             let mut value = failed("own-files", TITLE, &error);
             value["status"] = json!("warn");
@@ -175,6 +177,7 @@ pub(super) fn own_files_step(runner: &Runner, id: &str, first: &Value) -> Option
                 variation.describe(5)
             ),
         ),
+        Err(error) if changed_during_capture(&error) => rerun("own-files", TITLE, &error),
         Err(error) if error.chain().any(|cause| cause.is::<crate::runtime::StartFailure>()) => {
             let mut value = failed("own-files", TITLE, &error);
             value["status"] = json!("warn");
@@ -196,6 +199,23 @@ pub(super) fn own_files_step(runner: &Runner, id: &str, first: &Value) -> Option
             value
         }
     })
+}
+
+/// Whether a check couldn't run because something else wrote to the working tree while it was read.
+fn changed_during_capture(error: &anyhow::Error) -> bool {
+    error.chain().any(|cause| cause.is::<crate::runtime::WorkingTreeChanged>())
+}
+
+/// A check that couldn't run because the working tree changed while it was read: it says so, not that the extractor
+/// is at fault, and to run it again.
+fn rerun(id: &str, title: &str, error: &anyhow::Error) -> Value {
+    let mut value = failed(id, title, error);
+    value["status"] = json!("warn");
+    value["message"] = json!(format!(
+        "Not verified: something else wrote to the working tree while check read it ({}). This says nothing about the extractor; run check again once nothing is writing to the working tree",
+        value["message"].as_str().unwrap_or_default()
+    ));
+    value
 }
 
 /// `--parity REV`: whether a local extraction of the commit matches CI's.
@@ -242,5 +262,36 @@ fn compared_with_ci(local: &Value, ci: &Value) -> Value {
                 variation.describe(5)
             ),
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{changed_during_capture, rerun};
+
+    #[test]
+    fn a_working_tree_that_changed_while_read_is_reported_as_itself() {
+        let capture = || -> anyhow::Result<()> {
+            anyhow::ensure!(
+                false,
+                crate::runtime::WorkingTreeChanged("Working tree changed during capture".into())
+            );
+            Ok(())
+        };
+        let error = capture().unwrap_err().context("Extracting the scope");
+        assert!(changed_during_capture(&error));
+        let step = rerun("scope", "Scope", &error);
+        assert_eq!(step["status"], "warn");
+        let message = step["message"].as_str().unwrap();
+        assert!(
+            message.starts_with("Not verified: something else wrote to the working tree"),
+            "{message}"
+        );
+        assert!(
+            message.contains("Working tree changed during capture") && message.contains("run check again"),
+            "{message}"
+        );
+        assert!(!message.contains("reads outside"), "{message}");
+        assert!(!changed_during_capture(&anyhow::anyhow!("Extractor x exited with exit status: 1")));
     }
 }

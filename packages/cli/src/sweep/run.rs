@@ -251,10 +251,22 @@ fn failed(mut value: Value, failure: Value) -> Cell {
 pub(super) const STDERR_TAIL: usize = 2048;
 
 /// Why an extraction failed: `{error, stderr?}`, with the tail of the
-/// extractor's stderr.
+/// extractor's stderr. When the extractor exited unsuccessfully, `error` is
+/// in its own words if it said any (a traceback's last line, say) rather than
+/// only how it exited; a timeout, cancellation or output limit keeps the
+/// runner's reason, which stderr written before it doesn't explain.
 fn failure(error: &anyhow::Error) -> Value {
     let report = crate::diagnostics::report(error);
-    let mut failure = json!({"error": report["message"]});
+    let exited = error
+        .chain()
+        .find_map(|cause| cause.downcast_ref::<crate::runtime::ProcessFailure>())
+        .is_some_and(|failure| !failure.timed_out() && failure.message().contains(" exited with "));
+    let reason = if exited {
+        crate::runtime::diagnostic(error)["message"].clone()
+    } else {
+        report["message"].clone()
+    };
+    let mut failure = json!({"error": reason});
     if let Some(stderr) = report["stderr"].as_str().map(str::trim_end).filter(|stderr| !stderr.is_empty()) {
         failure["stderr"] = json!(tail(stderr, STDERR_TAIL));
     }

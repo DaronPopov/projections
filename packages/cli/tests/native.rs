@@ -37,6 +37,19 @@ fn fixture() -> tempfile::TempDir {
     root
 }
 
+/// The fixture, defining the repository map as `repository-map`.
+fn mapped_fixture() -> tempfile::TempDir {
+    let root = fixture();
+    fs::create_dir_all(root.path().join(".projections")).unwrap();
+    fs::write(
+        root.path().join(".projections/repository-map.json"),
+        serde_json::to_vec(&json!({"id":"repository-map","extractor":"repository-map","renderer":"file-packing"})).unwrap(),
+    )
+    .unwrap();
+    commit(root.path());
+    root
+}
+
 fn commit(root: &Path) -> String {
     git(root, &["add", "--all"]);
     git(root, &["commit", "--quiet", "-m", "fixture"]);
@@ -362,7 +375,7 @@ fn output_limit_cannot_race_a_successful_fast_exit() {
 
 #[test]
 fn bookmarks_normalize_defaults_and_batches_retain_unknown_ids() {
-    let root = fixture();
+    let root = mapped_fixture();
     let revision = git(root.path(), &["rev-parse", "HEAD"]);
     fs::write(
         root.path().join(".projections-bookmarks.json"),
@@ -498,7 +511,7 @@ fn bookmarks_saved_before_their_projection_was_written_compare_with_the_working_
 
 #[test]
 fn deleted_directories_and_symlink_source_roots_are_handled_explicitly() {
-    let root = fixture();
+    let root = mapped_fixture();
     fs::create_dir(root.path().join("removed")).unwrap();
     fs::write(root.path().join("removed/file"), "old").unwrap();
     commit(root.path());
@@ -574,7 +587,7 @@ fn custom_native_workflow_exports_and_validates_without_node() {
 #[test]
 fn artifacts_reject_duplicate_keys_and_no_overwrite_outputs() {
     assert!(artifact::parse(r#"{"a":1,"a":2}"#).is_err());
-    let root = fixture();
+    let root = mapped_fixture();
     let path = no_node_path();
     let target = root.path().join("kept.json");
     fs::write(&target, b"preserve").unwrap();
@@ -1134,13 +1147,13 @@ fn workspace_dependencies_default_applies_only_with_a_root_package_manifest() {
             .map(|p| p["id"].as_str().unwrap().to_owned())
             .collect()
     };
-    assert_eq!(ids("working-tree"), ["repository-map"]);
+    assert!(ids("working-tree").is_empty());
     let batch = runner.show_all("working-tree", &[]).unwrap();
     assert_eq!(batch["failed"], 0);
     fs::write(root.path().join("package.json"), r#"{"name":"fixture"}"#).unwrap();
-    assert_eq!(ids("working-tree"), ["workspace-dependencies", "repository-map"]);
+    assert_eq!(ids("working-tree"), ["workspace-dependencies"]);
     let head = commit(root.path());
-    assert_eq!(ids(&head), ["workspace-dependencies", "repository-map"]);
+    assert_eq!(ids(&head), ["workspace-dependencies"]);
     let batch = runner.show_all("working-tree", &[]).unwrap();
     assert_eq!(batch["failed"], 0);
 }

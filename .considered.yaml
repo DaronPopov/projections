@@ -51,6 +51,8 @@ exclude:
     # An agent skill is a prompt, read whole by an agent; its length and line breaks follow the guidance it gives.
     - '**/SKILL.md'
     - '**/skills/**'
+    # Changelog fragments: CHANGELOG.md's release notes before a release assembles them, unwrapped as it is.
+    - 'changelog.d/[0-9a-z]*.md'
 standards:
   filesystem.bytes:
     max: 50000

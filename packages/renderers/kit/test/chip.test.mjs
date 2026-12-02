@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
-import {Chip, Chips} from '../dist/react.js'
+import {Chip, Chips, Fold} from '../dist/react.js'
 import {plain} from './markup.mjs'
 
 const html = element => renderToStaticMarkup(element)
@@ -13,7 +13,7 @@ test('a chip is a dot, a monospace label and trailing content, in that order', (
   const markup = chip({label: 'bash', dot: 'var(--projections-chart-1)', children: '×3', tone: 'quiet'})
   assert.match(
     markup,
-    /^<span class="pk-chip"><span class="pk-chip-body"><span class="pk-chip-dot" style="background:var\(--projections-chart-1\)" aria-hidden="true"><\/span><span class="pk-chip-label pk-label" data-projections-identifier="" data-projections-tone="quiet">bash<\/span><span class="pk-chip-trailing pk-label">×3<\/span><\/span><\/span>$/u,
+    /^<span class="pk-chip"><span class="pk-chip-body"><span class="pk-chip-dot" data-projections-category="var\(--projections-chart-1\)" style="background:var\(--projections-chart-1\)" aria-hidden="true"><\/span><span class="pk-chip-label pk-label" data-projections-identifier="" data-projections-tone="quiet">bash<\/span><span class="pk-chip-trailing pk-label">×3<\/span><\/span><\/span>$/u,
   )
   assert.doesNotMatch(chip({label: 'Reads files', font: 'text'}), /data-projections-identifier/u)
   // Without its own emphasis a chip follows the item around it.
@@ -67,7 +67,11 @@ test('chips are a list, with room for status tabs when asked', () => {
   assert.match(markup, /^<ul class="pk-chips" aria-label="Tools" data-tabs=""><li class="pk-chip-item"><span class="pk-chip"/u)
   assert.equal(markup.match(/<li /gu).length, 2)
   const css = readFileSync(new URL('../styles/chips.css', import.meta.url), 'utf8')
-  assert.match(css, /\.pk-chips\[data-tabs\] \{[^}]*padding-bottom: var\(--pk-tab-height\);/u)
+  // On the space scale (the spacing check), a step above a tab's 18px.
+  assert.match(
+    css,
+    /\.pk-chips\[data-tabs\] \{[^}]*row-gap: var\(--projections-space-5\);[^}]*padding-bottom: var\(--projections-space-5\);/u,
+  )
   // The tab squares the chip's own corner, not the card radius.
   const regions = readFileSync(new URL('../styles/regions.css', import.meta.url), 'utf8')
   assert.match(regions, /--pk-tab-corner: calc\(var\(--pk-chip-radius, var\(--projections-radius\)\)/u)
@@ -85,4 +89,42 @@ test('a chip says its status tab in words, and without its own emphasis fades th
   assert.doesNotMatch(chip({label: 'x', change: 'added', status: {status: 'added'}, emphasis: 0.5}), /data-chip-inherits/u)
   const css = readFileSync(new URL('../styles/chips.css', import.meta.url), 'utf8')
   assert.match(css, /\.pk-chip\[data-chip-inherits\] > \.pk-status-tab-room \{\n {2}opacity: var\(--emphasis, 1\);/u)
+})
+
+test("a chip's dot is marked with its category, as a Swatch is, so the checks read it as a category's color", () => {
+  assert.match(
+    chip({label: 'bash', dot: 'var(--projections-chart-2)', category: 'shell'}),
+    /<span class="pk-chip-dot" data-projections-category="shell"/u,
+  )
+})
+
+test('a chip draws no trailing label when its children render nothing', () => {
+  for (const children of [[false, false], [null, undefined], false, [], '', ['', false]]) {
+    assert.doesNotMatch(chip({label: 'x', children}), /pk-chip-trailing/u)
+  }
+  assert.match(chip({label: 'x', children: [false, '×2']}), /<span class="pk-chip-trailing pk-label">×2<\/span>/u)
+  assert.match(chip({label: 'x', children: 0}), /<span class="pk-chip-trailing pk-label">0<\/span>/u)
+})
+
+test('an unchanged status reserves no tab and draws none, so every chip in a comparison can carry one', () => {
+  const unchanged = chip({label: 'x', status: {status: 'unchanged'}})
+  assert.doesNotMatch(unchanged, /pk-status-tab pk-region/u)
+  assert.equal(plain(unchanged), plain(chip({label: 'x'})))
+})
+
+test('a fold says "unchanged" itself, and warns once about a noun that already does', () => {
+  const warnings = []
+  const warn = console.warn
+  console.warn = message => warnings.push(message)
+  try {
+    const fold = noun => plain(html(createElement(Fold, {count: 3, noun, onToggle: () => undefined})))
+    assert.equal(fold('tools'), '3 unchanged tools')
+    assert.equal(warnings.length, 0)
+    fold('unchanged tools')
+    fold('unchanged tools')
+    assert.equal(warnings.length, 1)
+    assert.match(warnings[0], /noun "unchanged tools" starts with "unchanged"/u)
+  } finally {
+    console.warn = warn
+  }
 })

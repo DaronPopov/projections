@@ -152,6 +152,15 @@ async fn requests_need_the_token_and_a_loopback_host() {
     assert_eq!(raw(&url, &format!("/{token}x/"), None).await, 404);
     assert_eq!(raw(&url, &format!("/{token}/"), Some("attacker.example")).await, 403);
     assert_eq!(raw(&url, &format!("/{token}/"), None).await, 200);
+    // Without its trailing slash, the page's relative script would fall outside the token: it redirects to it.
+    let answer = raw_answer(&url, &format!("/{token}?viewer=side"), None).await;
+    assert!(answer.starts_with("HTTP/1.1 308"), "{answer}");
+    assert!(
+        answer
+            .to_ascii_lowercase()
+            .contains(&format!("location: /{token}/?viewer=side\r\n")),
+        "{answer}"
+    );
     let page = fixture.request("GET", "", None).await;
     assert_eq!(page.status, 200);
     assert!(page.content_type.starts_with("text/html"));

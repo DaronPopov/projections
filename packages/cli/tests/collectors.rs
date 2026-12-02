@@ -80,9 +80,8 @@ fn catalog_advertises_all_independent_contracts_and_default_selection() {
         assert!(entry["inputs"].is_object());
     }
     let defaults = collectors::default_definitions();
-    assert_eq!(defaults.len(), 2);
+    assert_eq!(defaults.len(), 1);
     assert_eq!(defaults[0]["extractor"], "workspace-dependencies");
-    assert_eq!(defaults[1]["extractor"], "repository-map");
     assert!(collectors::requires_trust(&definition("cargo-dependencies", json!({}))));
     assert!(!collectors::requires_trust(&definition(
         "cargo-dependencies",
@@ -243,15 +242,25 @@ fn github_actions_jobs_are_the_declared_needs_graph() {
         .iter()
         .map(|e| e["label"].as_str().unwrap())
         .collect();
-    assert_eq!(labels, ["Build packages", "lint", "publish"]);
+    // In ID order: the jobs, then the trigger, labeled with its events.
+    assert_eq!(labels, ["Build packages", "lint", "publish", "push, pull_request"]);
     let edges: Vec<_> = jobs["relationships"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|e| (e["from"].as_str().unwrap(), e["to"].as_str().unwrap()))
+        .map(|e| (e["kind"].as_str().unwrap(), e["from"].as_str().unwrap(), e["to"].as_str().unwrap()))
         .collect();
-    assert_eq!(edges, [("job:build", "job:publish"), ("job:lint", "job:publish")]);
+    assert_eq!(
+        edges,
+        [
+            ("precedes", "job:build", "job:publish"),
+            ("precedes", "job:lint", "job:publish"),
+            ("triggers", "trigger:on", "job:build"),
+            ("triggers", "trigger:on", "job:lint"),
+        ]
+    );
     assert_eq!(jobs["entities"][0]["evidence"][0]["source"], "workflow.yml");
+    assert_eq!(jobs["entities"][0]["data"]["matrix"]["runs"].as_array().unwrap().len(), 2);
     assert!(!collectors::requires_trust(&definition(
         "github-actions-jobs",
         json!({"workflowPath":"workflow.yml"})

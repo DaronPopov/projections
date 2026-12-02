@@ -1,14 +1,16 @@
 # GitHub Actions jobs
 
-This extractor turns a single GitHub Actions workflow into a pipeline graph of
-its jobs and `needs` dependencies. Compared across a pull request, it shows
-which jobs were added, removed, or renamed, and how execution order changed.
+This extractor reads a single GitHub Actions workflow: what triggers it, its
+jobs and their `needs`, what each job runs on, its timeout and actions, and
+every run its matrix expands into. Compared across a pull request, it shows
+which jobs were added, removed, or renamed, how execution order changed, and
+which matrix runs were added or removed.
 
 <!-- generated: facts -->
 
 - ID: `github-actions-jobs`
 - Extraction schema: [`dag/v0`](../../reference/schemas/dag.md)
-- Drawn by default with: [`dag`](../renderers/graph.md)
+- Drawn by default with: [`github-actions`](../renderers/github-actions.md)
 - Needs `--trust`: No (`none`)
 - Suggested when the repository has: `.github/workflows/*.yml`,
   `.github/workflows/*.yaml`
@@ -17,34 +19,63 @@ which jobs were added, removed, or renamed, and how execution order changed.
 
 ## When to use it
 
-Use this extractor for workflows where job ordering matters to reviewers—a CI
-pipeline with build, test, and deploy stages, or a release workflow with
-approval gates. Instead of tracing dependencies through a YAML diff, you can
-immediately spot a new job and its prerequisites, a dropped `needs` entry that
-lets deploy run before tests pass, or a stage split in two. Because it only
-reads the workflow file, it runs safely on any pull request without `--trust`,
-and edits to other files reuse the cached extraction.
+Use this extractor whenever reviewers need to see the shape of a workflow: a CI
+build with a matrix across operating systems and toolchains, a pipeline with
+build, test, and deploy stages, or a release workflow with approval gates.
+Instead of tracing changes through a YAML diff, you can immediately spot a new
+job and its prerequisites, a dropped `needs` entry that lets deploy run before
+tests pass, a trigger that now fires on another branch, or a matrix that quietly
+stops testing a runtime. Because it only reads the workflow file, it runs safely
+on any pull request without `--trust`, and edits to other files reuse the cached
+extraction.
 
-Each definition tracks one workflow, so add one definition per workflow you want
-to monitor. It models what the YAML declares rather than runtime execution; if
-you need run timings, outcomes, or support for another CI platform, write a
-custom extractor (see below).
+Each definition tracks a single workflow, so add one definition per workflow you
+want to monitor. It models what the YAML declares rather than what happened
+during a run; if you need run timings, outcomes, or support for another CI
+platform, write a custom extractor (see below).
 
 ## What it reads
 
-You must specify `workflowPath` to point at the workflow file. Each key under
-`jobs:` becomes a `job` entity, labeled with its `name` (falling back to its key
-when omitted). Every `needs` entry—whether a single job or a list—becomes a
-`precedes` relationship from the prerequisite job to the job waiting on it.
-Entity IDs come from job keys (`job:build`), so changing a job's `name` shows as
-a modification, while renaming its key appears as a removal and an addition.
+You must specify `workflowPath` to point to the workflow file.
 
-Everything else inside a job—steps, runners, `if:` conditions, matrices,
-environments, and secrets—is intentionally excluded from the graph.
+- **Triggers.** The workflow's `on:` block becomes a single `trigger` entity
+  (`trigger:on`), labeled with its events (`pull_request, push`). Its data lists
+  each event along with its filters: branches, tags, paths and their `-ignore`
+  forms, `types`, a schedule's `cron`, and a dispatch's or call's `inputs`. A
+  `triggers` relationship connects it to every job with no prerequisites.
+- **Jobs.** Each key under `jobs:` becomes a `job` entity, labeled with its
+  `name`—or with its key when it has no name or its name contains expressions
+  (matching how GitHub labels it). Every `needs` entry, whether a single job or
+  a list, becomes a `precedes` relationship from the prerequisite job to the job
+  waiting on it. Because entity IDs come from job keys (`job:build`), changing a
+  job's `name` appears as a modification, whereas renaming its key appears as a
+  removal and an addition.
+- **Job details.** Each job's data records its `name`, `runs-on` labels and
+  runner group, `timeout-minutes`, `if:` condition, environment, container
+  image, service names, the reusable workflow it calls (`uses:`), and a summary
+  of its steps: each action it uses with its ref and how many steps use it, plus
+  how many steps run a command.
+- **Matrices.** A job's `strategy` records its dimensions, `include` and
+  `exclude`, `fail-fast`, `max-parallel`, and the runs it expands into,
+  following GitHub's expansion rules: every combination of dimensions, minus any
+  combination matched by `exclude`, followed by each `include` entry merged into
+  every combination whose original values it doesn't overwrite—or added as a
+  standalone run. Each run stores its values, its name, and its `runs-on` with
+  every `${{ matrix.<key> }}` filled in; all other expressions remain as
+  written.
+
+A matrix defined as an expression, such as
+`${{ fromJSON(needs.plan.outputs.x) }}`, is recorded as its expression rather
+than expanded. One that would start more than 256 runs (GitHub's limit) lists no
+runs. If an `include` or `exclude` entry sets a matrix dimension with an
+expression (like `os: ${{ inputs.os }}`), it can't be matched until the workflow
+runs, so the matrix records that entry under `unresolved` and includes no runs.
+Environment values, secrets, and shell commands are not copied into the
+extraction.
 
 Rather than guessing, extraction fails on malformed YAML, duplicate keys, a
-workflow with no jobs, a `needs` reference to an undeclared job or expression,
-or a dependency cycle (which the error spells out, such as
+workflow with no jobs, a `needs` reference to an undeclared job or an
+expression, or a dependency cycle (which the error prints out, such as
 `build → test → build`).
 
 ## Options
@@ -59,18 +90,24 @@ or a dependency cycle (which the error spells out, such as
 
 ## What a comparison shows
 
-- **Added, removed, or renamed jobs** highlight jobs introduced, deleted, or
-  given a new `name`.
-- **Ordering changes** show every added or removed `needs` entry as a `precedes`
-  edge arriving or disappearing, making it obvious when a job stops waiting for
+- **Added, removed, or renamed jobs** highlight jobs that were introduced,
+  deleted, or given a new `name`.
+- **Ordering changes** show each added or removed `needs` entry as a `precedes`
+  edge being added or removed, making it obvious when a job stops waiting for
   tests.
+- **Job configuration changes**, such as a new runner, a higher timeout, an
+  updated action version, or a matrix that gains or loses values, mark the job
+  as modified.
+- **Trigger changes**, such as a new event or branch filter, mark the trigger as
+  modified.
 
-The [`dag`](../renderers/graph.md) renderer arranges jobs in layers from top to
-bottom and keeps surviving jobs in their layers across changes. Its summary bar
-counts jobs and dependencies (`7 jobs · 6 dependencies`) along with how many
-were added, removed, or modified, without adding extra computed facts. When
-viewing a single revision, jobs that share the same prerequisites route through
-a single join point with a menu to inspect each dependency.
+The [`github-actions`](../renderers/github-actions.md) renderer displays the
+trigger as a start card above the jobs, each job as a card with its runner,
+timeout, and actions, and each matrix as a grid of runs—so matrix changes show
+up as rows or columns of runs appearing or disappearing. Its summary bar counts
+jobs, needs, and the runs they start (`2 jobs · 7 runs`). Definitions configured
+with the [`dag`](../renderers/graph.md#dag) renderer draw the same extraction as
+a plain job graph.
 
 ## Start from this definition
 
@@ -83,7 +120,7 @@ a single join point with a menu to inspect each dependency.
   "inputs": {
     "workflowPath": ".github/workflows/ci.yml"
   },
-  "renderer": "dag",
+  "renderer": "github-actions",
   "title": "GitHub Actions jobs"
 }
 ```
@@ -92,19 +129,21 @@ a single join point with a menu to inspect each dependency.
 
 ## Limitations
 
-- The graph shows the declared workflow, not an evaluated run. Matrix jobs and
-  reusable workflow calls (`uses:`) each appear as a single job, and `if:`
-  conditions, expressions, and runtime scheduling are not evaluated.
-- Edits inside a job (steps, runner, permissions, or conditions) do not appear
-  unless the job's `name` or `needs` also changed.
-- Renaming a job key shows up as a removal and an addition. If you want to track
-  a known rename as one change, declare it in `correspondence` in your
+- Extraction captures the declared workflow rather than an evaluated run: `if:`
+  conditions, outputs, statuses, and runtime scheduling are not evaluated, and a
+  reusable workflow call (`uses:`) appears as a single job without reading the
+  jobs inside it.
+- Only matrix values are substituted into job names and runners; all other
+  expressions remain as written.
+- Renaming a job key appears as a removal and an addition. To track a known
+  rename as a single change, declare it under `correspondence` in your
   definition (for example, `{"job:test-unit": ["job:test"]}`).
 
 ## Related
 
-- [`graph`](../renderers/graph.md) renders this extractor using its `dag`
-  presentation.
+- [`github-actions`](../renderers/github-actions.md) renders this extractor by
+  default; [`graph`](../renderers/graph.md)'s `dag` presentation draws it as a
+  plain job graph.
 - [`command-output`](command-output.md) compares CLI output rather than how a
   pipeline is declared.
 - [The default comparator](../comparators/default.md) can order review steps by
@@ -123,16 +162,16 @@ for your reviews:
 
 - **Another CI or build system**, such as GitLab CI stages, Azure Pipelines,
   Buildkite, Jenkins, or a task graph from Nx, Turborepo, or Bazel.
-- **An evaluated pipeline**, expanding matrix jobs, inlining reusable workflows,
-  or pulling actual durations and outcomes from the Actions API.
+- **An evaluated pipeline**, inlining reusable workflows or pulling actual
+  durations and outcomes from the Actions API.
 - **Extra metadata not stated plainly in YAML**, like which jobs deploy, which
   touch secrets, or which environments they target, exposed for a renderer or
   comparator.
 
 Try the simplest path first: add one definition per workflow with its own
-`workflowPath`. To change how the graph is drawn, keep this extractor and write
-a custom renderer; to flag risky ordering changes (like a deploy job that no
-longer waits on tests), add a comparator file.
+`workflowPath`. To change how the workflow is drawn, keep this extractor and
+write a custom renderer; to flag risky ordering changes (like a deploy job that
+no longer waits on tests), add a comparator file.
 
 **In VS Code**, open the Projections view, choose **+ New Projection…**, and
 select **Write a custom extractor, renderer or comparator** › **Custom

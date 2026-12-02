@@ -112,6 +112,16 @@ pub(super) async fn route(State(shared): State<Arc<Shared>>, request: Request) -
         }
         return text(StatusCode::NOT_FOUND, "Not found");
     }
+    // The page's script and styles are relative to the tokened directory: a page requested without its trailing
+    // slash would resolve them outside it, without the token, and never run.
+    if !path.strip_prefix('/').unwrap_or_default().contains('/') {
+        let query = request.uri().query().map_or_else(String::new, |query| format!("?{query}"));
+        let mut response = text(StatusCode::PERMANENT_REDIRECT, "");
+        if let Ok(location) = HeaderValue::from_str(&format!("/{token}/{query}")) {
+            response.headers_mut().insert(header::LOCATION, location);
+        }
+        return response;
+    }
     let rest = format!("/{rest}");
     match handle(&shared, request, &rest).await {
         Ok(response) => response,

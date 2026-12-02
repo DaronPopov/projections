@@ -96,7 +96,10 @@ export function badgeValues(entity: Entity, field: string): string[] {
 
 /** What colors a card: `kind`, or a data field's value. A boolean reads as the field's name, or `not` and the name. */
 export function colorValue(entity: Entity, by: string): string | undefined {
-  if (by === 'kind') return entity.kind
+  // A collapsed boundary's summary card is colored as its boundary (see `architectureView`).
+  if (by === 'kind') {
+    return entity.data?.collapsed === true && typeof entity.data.boundaryKind === 'string' ? entity.data.boundaryKind : entity.kind
+  }
   const field = pointerField(by)
   const value = field === undefined ? undefined : entity.data?.[field]
   if (typeof value === 'boolean') return value ? field : `not ${field}`

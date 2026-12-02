@@ -113,7 +113,7 @@ export function TrustPrompt({command, renderer}: {command: string | undefined; r
 
 /**
  * Shown while the working tree defines no projections: how to make one, with a
- * prompt for a coding agent. The built-in defaults stay previewed below it.
+ * prompt for a coding agent. Any built-in projections that apply stay previewed below it.
  */
 export function SetupCard({
   setup,

@@ -46,7 +46,7 @@ Built-in extractors that use it by default:
 | [`nuget-dependencies`](../extractors/nuget-dependencies.md)                 | `dependencies`         |
 | [`terraform-infrastructure`](../extractors/terraform-infrastructure.md)     | `infrastructure`       |
 | [`azure-what-if`](../extractors/azure-what-if.md)                           | `infrastructure`       |
-| [`github-actions-jobs`](../extractors/github-actions-jobs.md)               | `dag`                  |
+| [`openrewrite-data-tables`](../extractors/openrewrite-data-tables.md)       | `architecture`         |
 | [`scip-file-references`](../extractors/scip-file-references.md)             | `graph`                |
 
 <!-- end generated: extractors -->
@@ -89,34 +89,36 @@ pipelines that would otherwise form a single tall column.
 
 ### `dag`
 
-Top-to-bottom directed acyclic graphs for pipelines and build graphs, used by
-[`github-actions-jobs`](../extractors/github-actions-jobs.md). In a single
-revision of a `dag/v0` extraction made entirely of `job`s, if several jobs all
-wait on the same group of upstream jobs (which lead nowhere else), their
-`precedes` arrows merge at a single join point instead of crossing in a dense
-mesh, and **Inspect N shared dependencies** beneath the graph lets you list and
-select them. Comparisons draw each arrow individually. (`graph` applies the same
-join points whenever the extraction matches—the behavior comes from the data,
-not the presentation name.)
+Top-to-bottom directed acyclic graphs for pipelines and build graphs. It also
+draws [`github-actions-jobs`](../extractors/github-actions-jobs.md) as a plain
+job graph, for definitions that name it (that extractor's default is
+[`github-actions`](github-actions.md)). In a single revision of a `dag/v0`
+extraction made entirely of `job`s (and the `trigger` that starts them), if
+several jobs all wait on the same group of upstream jobs (which lead nowhere
+else), their `precedes` arrows merge at a single join point instead of crossing
+in a dense mesh, and **Inspect N shared dependencies** beneath the graph lets
+you list and select them. Comparisons draw each arrow individually. (`graph`
+applies the same join points whenever the extraction matches—the behavior comes
+from the data, not the presentation name.)
 
 ### `architecture`
 
-Groups components by module. Any `module` whose only relationships are
-`contains` edges to its children (where each child has no other parent) renders
-as a dashed boundary labeled along its top edge rather than a separate card with
-arrows. All other relationships remain arrows crossing boundaries. Containment
-edges rendered as boundaries aren't counted in the summary bar, nor are modules
-when every module is drawn as a boundary.
+Groups components by module or package. When a `module` or `package` has only
+`contains` relationships to children that have no other parent, it renders as a
+dashed boundary labeled along its top edge instead of a separate card with
+arrows. All other relationships remain arrows crossing those boundaries.
+Boundary containment edges are left out of the summary bar, as are modules or
+packages when every one of them renders as a boundary.
 
-A single revision with up to 60 components renders fully expanded; larger graphs
+Single revisions with up to 60 components render fully expanded; larger graphs
 open at the 8 px text floor on the top row so you can scroll without clicking
-anything open. In comparisons over 40 components—or single revisions over 60,
-which would be slow to lay out whole—unchanged boundaries collapse into summary
-cards showing the module name and count (`extractors`, `Module · 31 components`)
-while preserving the boundary's own `data` (subtitle, size, color). Incoming and
-outgoing edges merge onto the summary card, one arrow per pair of cards. Any
-boundary containing a changed item, touched by a changed relationship, or
-holding a host-focused item stays open.
+anything open. Above 40 components in a comparison (or 60 in a single revision,
+where full layout gets slow), unchanged boundaries fold into summary cards with
+the boundary's name, kind, and count (`extractors`, `Module · 31 components`)
+while keeping its `data` (subtitle, size, color). Incoming and outgoing edges
+merge onto the summary card as one arrow per pair of cards. Any boundary holding
+a changed item, touched by a changed relationship, or containing a host-focused
+item stays open.
 
 Collapsed summary cards show an expand icon in the corner: click, double-click,
 or press Enter/Space on the card (or an arrow attached to it) to expand it, and
@@ -378,7 +380,7 @@ inside the `invoicing` module along with its new dependencies.
   cards; other presentations mark the card modified with its label or version
   change, while the host's details panel shows individual fields.
 - Join points in `dag` appear only in a single-revision view of an extraction
-  composed entirely of `job`s.
+  composed entirely of `job`s (and a `trigger`).
 - `dependencies` compares versions using semantic versioning; non-semver strings
   (such as commit hashes, tags, or compound ranges) simply display as
   **Modified**.

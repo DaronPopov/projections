@@ -175,6 +175,7 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
       </div>
       <GraphFooter
         caption={caption}
+        reserved={'focus' in props}
         shared={shared}
         nodeById={nodeById}
         sharedOpen={sharedOpen}

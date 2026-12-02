@@ -25,8 +25,8 @@ transitive packages it brings, a major bump deep in the tree, or two versions of
 the same package installed side by side all stand out immediately.
 
 Because it only reads manifests and lockfiles, it runs safely on any pull
-request without `--trust`, and it is one of the two default projections the CLI
-shows for repositories with no definitions yet.
+request without `--trust`, and it is the default projection the CLI shows for
+repositories with a root `package.json` and no definitions yet.
 
 It covers JavaScript and TypeScript packages only. For Rust use
 [`cargo-dependencies`](cargo-dependencies.md), and for .NET use

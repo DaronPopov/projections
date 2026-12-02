@@ -333,6 +333,10 @@ test('the summary tells each comparison in steps and changes, escapes repository
   )
   assert.match(push, /\| \x60services\x60 \| Extracted: 3 entities, 1 relationship \|/u)
   assert.match(push, /\x60projections show --all dddddddddddd\x60/u)
+  // A repository that defines no projections is pointed at explore and init.
+  const none = summaryMarkdown({...manifest, projections: []}, new Map())
+  assert.match(none, /for pull request #7: no projections defined\./u)
+  assert.match(none, /with \x60projections explore\x60, or make one with \x60projections init <id>\x60\./u)
 })
 
 function git(cwd, ...args) {

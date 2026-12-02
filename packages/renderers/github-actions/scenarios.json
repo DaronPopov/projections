@@ -1,0 +1,28 @@
+{
+  "format": "projections.scenarios",
+  "version": 0,
+  "title": "GitHub Actions",
+  "renderer": "github-actions",
+  "scenarios": [
+    {
+      "id": "matrix",
+      "title": "Narrow a build matrix to one runtime",
+      "description": "A build and test workflow whose build job runs on three operating systems, three .NET runtimes and two compilers (18 runs), narrowed to the one runtime (6 runs): the 8.x and 9.x columns leave every grid. The push trigger gains a nightly branch, the timeout rises and setup-dotnet moves to v5.",
+      "before": "../../extractors/github-actions-jobs/tests/fixtures/matrix/before.expected.json",
+      "after": "../../extractors/github-actions-jobs/tests/fixtures/matrix/after.expected.json"
+    },
+    {
+      "id": "pipeline",
+      "title": "Sign a release before publishing it",
+      "description": "A release pipeline (plan, lint, a build matrix only a run knows, sharded tests, package, publish and a reusable docs workflow) gains a signing job between package and publish and a notify job after it; publish stops waiting on lint, and the tests run on two Node.js versions as well as four shards, less one excluded combination.",
+      "before": "../../extractors/github-actions-jobs/tests/fixtures/pipeline/before.expected.json",
+      "after": "../../extractors/github-actions-jobs/tests/fixtures/pipeline/after.expected.json"
+    },
+    {
+      "id": "build",
+      "title": "A build and test workflow",
+      "description": "One revision: what starts the workflow, its two jobs side by side, and the build matrix as a grid of six named runs.",
+      "extraction": "../../extractors/github-actions-jobs/tests/fixtures/matrix/after.expected.json"
+    }
+  ]
+}

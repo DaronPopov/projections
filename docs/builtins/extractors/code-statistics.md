@@ -11,7 +11,7 @@ adds or removes, which languages it touches, and how much of that diff is tests.
 - Extraction schema: [`metrics/v0`](../../reference/schemas/metrics.md)
 - Drawn by default with: [`code-statistics`](../renderers/code-statistics.md)
 - Needs `--trust`: No (`none`)
-- Suggested when the repository has: `*`, `**/*`
+- Never suggested by `projections explore`: add it yourself
 
 <!-- end generated: facts -->
 
@@ -22,6 +22,8 @@ a change the way engineers actually talk about it—"adds 2,000 lines of
 TypeScript and 600 of tests," "removes the last of the CoffeeScript," or "a
 third of this pull request is generated JSON." Because it only reads files and
 never executes code, it is safe to run on any pull request without `--trust`.
+`projections explore` doesn't propose it, as it measures every repository the
+same way; adopt it by name with `projections adopt code-statistics`.
 
 Keep in mind that this is a measurement rather than a structural model. It tells
 you how much code moved, not what the code does or how components depend on each

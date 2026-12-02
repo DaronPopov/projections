@@ -5,7 +5,7 @@
 # doesn't enable them); with dependency review on pull requests (.github/workflows/ci.yml) they are the vulnerability
 # gate (SECURITY.md). The groups put each ecosystem's security fixes in one pull request. Security updates have no
 # cooldown, so a fix younger than the package feed proxy's week (CONTRIBUTING.md#package-sources) may fail CI's install
-# until the proxy serves it.
+# until the proxy serves it. Their pull requests carry the `no changelog` label (changelog.d/README.md).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -13,6 +13,7 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
+    labels: [dependencies, no changelog]
     groups:
       npm-security:
         applies-to: security-updates
@@ -22,6 +23,7 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
+    labels: [dependencies, no changelog]
     groups:
       cargo-security:
         applies-to: security-updates

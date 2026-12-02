@@ -78,7 +78,7 @@ fn adopt(
     };
     Ok(tokio::task::spawn_blocking(move || {
         let root = runner.repository_root()?;
-        let candidates = crate::explore::candidates(&runner, &root)?;
+        let candidates = crate::explore::adoptable(&runner, &root, &ids)?;
         crate::onboard::adopt(&root, &candidates, &ids, &highlights, expected.as_deref(), dry_run)
     }))
 }

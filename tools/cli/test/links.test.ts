@@ -65,3 +65,22 @@ test('link problems: missing files and anchors, links outside the repository and
     ],
   )
 })
+
+test("a changelog fragment's links resolve from the repository root, where CHANGELOG.md takes them", () => {
+  using repo = repository({
+    'docs/guide.md': '# Guide\n',
+    'changelog.d/README.md': '# Fragments\n\n[guide](../docs/guide.md)\n',
+    'changelog.d/12.md': '---\nsection: fixes\n---\n\n- **Fix** (#12). See [the guide](docs/guide.md) and [gone](docs/gone.md).\n',
+  })
+  assert.deepEqual(
+    linkProblems(repo.root, repo.paths).map(problem => `${problem.file}:${problem.line} ${problem.message}`),
+    ['changelog.d/12.md:5 Broken link: docs/gone.md: docs/gone.md does not exist'],
+  )
+})
+
+test("a changelog fragment's anchor-only links wait for the assembled CHANGELOG.md", () => {
+  using repo = repository({
+    'changelog.d/intro.md': '---\nsection: intro\n---\n\nRead [the behaviour changes](#behaviour-changes-in-032).\n',
+  })
+  assert.deepEqual(linkProblems(repo.root, repo.paths), [])
+})

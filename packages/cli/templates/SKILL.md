@@ -15,18 +15,47 @@ has three parts, each customizable on its own:
 | Part | What it does | When to write your own |
 |---|---|---|
 | **Extractor** | Examines one revision and writes an **extraction**: JSON entities and relationships | Almost always: it is how Projections learns this codebase |
-| **Renderer** | Presents an extraction, or a comparison: first as a diff (both revisions in one picture, changes marked), then side by side or animated | Only when no built-in renderer fits the picture |
+| **Renderer** | Presents an extraction, or a comparison: first as a diff (both revisions in one picture, changes marked), then side by side or animated | For the systems specific to this codebase; the renderer kit makes it straightforward. Built-ins suit standard systems (Actions workflows, database schemas, package dependencies) |
 | **Comparator** | Relates two extractions: what changed, in which steps | Rarely: the default one matches by ID and groups connected changes |
 
-**Start with what already fits.** Built-in extractors cover common systems
-(package dependencies, database schemas, infrastructure, Actions workflows,
-the file map): [explore](#start-by-exploring) which apply here and how they do
-on this repository's real changes before building anything. When the person
-wants something no built-in extractor reads, write a custom extractor that
-emits one of the standard schemas (see [Extractor](#extractor)) and pick the
-[built-in renderer](#built-in-renderers) that presents it. Write a custom
-renderer only when the system needs a picture no built-in renderer draws, and
-a comparator only when the order of changes needs explaining.
+**Aim for recognition.** A projection succeeds when a long-time maintainer
+looks at it and thinks "yes, that's my codebase": the picture they'd draw on a
+whiteboard to explain the system to a new teammate. If it could have come from
+any repository in this language, it missed.
+
+- **Find what's characteristic.** Read how maintainers describe the system in
+  the README, architecture and design docs, the names they use in issues and
+  pull-request titles, and the changes that drew discussion or got reverted.
+  Look for what sets this codebase apart: its own registries, extension
+  points, protocols, pipelines and conventions. Generic views (file maps,
+  dependency lists) are the fallback, not the headline.
+- **Match the picture to the system's nature.** Show direction for
+  interaction, sequence for flow and layering for layers. Use the codebase's
+  own vocabulary for titles, kinds and labels, and pick the renderer for what
+  the system is, not because it's the nearest built-in.
+- **Check before showing it.** Finish this sentence: "This shows how ___
+  works, which matters here because ___." If the second blank isn't specific
+  to this repository, keep looking. Watch out for a flat list of names, a few
+  unconnected boxes, raw unevaluated templates, or a projection that never
+  changed on the pull requests that mattered.
+- **Ask.** Show it to the person and ask whether it looks like their codebase.
+  If the reaction is lukewarm, treat it as a miss and rework it.
+
+**Build the headline projections yourself.** For a codebase's characteristic
+systems, expect to write both a custom extractor and a custom renderer
+(`projections init <id> --renderer custom`). The
+[renderer kit](#custom-renderer) provides the shell, comparison model, diff
+marks and step timeline, and already meets the host's checks, leaving you to
+build the picture itself. Have the extractor emit a standard schema (see
+[Extractor](#extractor)) so a built-in renderer can draw it while you work on
+the custom one. Built-in extractors and renderers fit standard systems such as
+Actions workflows, database schemas, package dependencies and infrastructure.
+[Explore](#start-by-exploring) which apply here and how they behave on real
+changes; otherwise treat the [built-in renderers](#built-in-renderers) as
+inspiration and starting points. Don't recommend the repository map
+(`file-packing`) or `code-statistics` as a repository's projections, since
+they only show what a renderer can do rather than what a codebase is. Write a
+comparator only when the order of changes needs explaining.
 
 `projections help authoring` prints this guide for the installed CLI.
 
@@ -164,13 +193,17 @@ adopt.
    more), `quiet` (never) or `unknown` (fewer than four changes swept).
    `-p ID` limits it.
 3. **Report.** Tell the person, per projection, on which pull requests it
-   changed and how (`#12: 3 added, 1 removed`). Recommend the `rare` and
-   `steady` ones; say that `noisy` ones are likely noise (such as the file map
-   on routine commits: it doesn't single out the changes that matter) and
-   that `quiet` ones showed nothing here, rather than recommending them; and
-   name the pull requests where several projections changed: the best ones to
-   look at. When nothing is `rare` or `steady`, say so and offer to build a
-   projection of what the repository is about ([Scaffold](#scaffold)).
+   changed and how (`#12: 3 added, 1 removed`). Recommend projections that show
+   something characteristic of this codebase (see "Aim for recognition" above)
+   and changed on pull requests that mattered (`rare` and `steady`), not just
+   the ones that change least. Note that `noisy` projections are likely noise
+   and `quiet` ones showed nothing here, rather than recommending them. Don't
+   add `repository-map` or `code-statistics`, which explore doesn't propose;
+   they show what Projections can draw, not this codebase. Name the pull
+   requests where several projections changed: the best ones to look at.
+   Because built-ins rarely cover what's distinctive about a codebase, point
+   out the characteristic systems they missed and offer to build projections
+   for them ([Scaffold](#scaffold)) with their own renderers.
 4. **Ask** which to keep. Never adopt or change CI on your own; a request to
    set projections up for them ("configure a few projections for my codebase")
    is their go-ahead to adopt the few the sweep shows are worth having, so you
@@ -187,9 +220,10 @@ adopt.
 7. **Build or tune.** Tune an adopted projection by editing its definition
    (renderer, comparator, extractor options; the `set_part` tool previews the
    diff) and comparing again on a bookmarked change: the `compare` tool, or
-   `projections compare <before>..<after> -p <id>`. Build a custom extractor
-   ([Scaffold](#scaffold)) only for what no built-in one reads, then sweep it
-   too (`projections explore --sweep -p <id> --trust`). Show them the result.
+   `projections compare <before>..<after> -p <id>`. For characteristic systems
+   the built-ins miss, build projections ([Scaffold](#scaffold)) with custom
+   extractors and usually custom renderers, then sweep them too
+   (`projections explore --sweep -p <id> --trust`). Show them the result.
 8. **Add to CI** when they are happy, and only once they agree: where the
    Projections step goes depends on their CI, so no command writes it.
    `projections help agents ci` prints the guide. Read the workflows in

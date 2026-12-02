@@ -8,6 +8,7 @@ import {parseConsidered, parseFormatCheck, parseProblems, parseStalePages, tail,
 import {display, run, type Command} from './repo.ts'
 import {fastTypecheck, lintPlan, npm} from './typed-gates.ts'
 import {versionProblems} from './release-check.ts'
+import {changelogProblems} from './changelog.ts'
 import {existsSync} from 'node:fs'
 import {join} from 'node:path'
 
@@ -154,6 +155,14 @@ export const gates: Gate[] = [
       'Every shipped manifest, their dependencies on each other and both lockfiles carry the release version (npm run check:versions)',
     plan: context => ({internal: () => versionProblems(context.root).map(({file, line, message}) => ({file, line, message}))}),
     fix: `${TOOLS} version <version>`,
+  },
+  {
+    name: 'changelog',
+    fast: true,
+    description:
+      'Every changelog fragment in changelog.d/ names a section and holds one-line list items, and CHANGELOG.md has no Unreleased section (npm run check:changelog)',
+    plan: context => ({internal: () => changelogProblems(context.root)}),
+    fix: `${TOOLS} changelog`,
   },
   {
     name: 'format',

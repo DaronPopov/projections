@@ -57,7 +57,7 @@ pub async fn explore(directory: &Path, args: Explore) -> Result<()> {
     }
     let mut out = io::stdout().lock();
     out.write_all(crate::explore::text(&candidates).as_bytes())?;
-    if !args.list {
+    if !args.list && !candidates.is_empty() {
         writeln!(
             out,
             "Run `projections explore --sweep` to try them on recent changes, or `projections adopt <id>...` to keep the useful ones."
@@ -73,7 +73,7 @@ pub async fn explore(directory: &Path, args: Explore) -> Result<()> {
     after_help = help_text::from_markdown(include_str!("help/adopt.after-help.md"))
 )]
 pub struct Adopt {
-    /// The candidates to adopt (see projections explore --list)
+    /// The candidates to adopt (see projections explore --list), or built-in extractor IDs
     #[arg(value_name = "ID", required = true)]
     pub projections: Vec<String>,
     /// Bookmark each projection's N most-changed recent changes (0 sweeps nothing)
@@ -98,7 +98,7 @@ pub fn adopt(directory: &Path, args: Adopt) -> Result<()> {
     let runner = Runner::at_checkout(directory.to_path_buf(), args.trust);
     install_cancellation(&runner)?;
     let root = runner.repository_root()?;
-    let candidates = explore::candidates(&runner, &root)?;
+    let candidates = explore::adoptable(&runner, &root, &args.projections)?;
     // Fails early on an unknown or adopted ID, before any sweep.
     onboard::adopt(&root, &candidates, &args.projections, &[], None, true)?;
     let mut highlights = Vec::new();

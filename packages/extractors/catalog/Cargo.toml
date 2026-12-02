@@ -22,6 +22,7 @@ projections-extractor-scip-file-references = { path = "../scip-file-references" 
 projections-extractor-spring-di = { path = "../spring-di" }
 projections-extractor-nestjs-di = { path = "../nestjs-di" }
 projections-extractor-nuget-dependencies = { path = "../nuget-dependencies" }
+projections-extractor-openrewrite-data-tables = { path = "../openrewrite-data-tables" }
 projections-extractor-prisma-schema = { path = "../prisma-schema" }
 projections-extractor-rails-routes = { path = "../rails-routes" }
 projections-extractor-rails-schema = { path = "../rails-schema" }

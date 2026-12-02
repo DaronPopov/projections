@@ -11,7 +11,7 @@ which files and folders were added, removed, grew, or shrank.
 - Extraction schema: [`graph/v0`](../../reference/schemas/graph.md)
 - Drawn by default with: [`file-packing`](../renderers/file-packing.md)
 - Needs `--trust`: No (`none`)
-- Suggested when the repository has: `*`, `**/*`
+- Never suggested by `projections explore`: add it yourself
 
 <!-- end generated: facts -->
 
@@ -21,8 +21,9 @@ Use this extractor in any repository, regardless of language, to get a quick
 visual sense of a change's footprint: a new package or folder landing, a
 vendored library being removed, a generated file doubling in size, or large
 assets committed by mistake. Because it only inspects file paths and sizes, it
-runs on any pull request without `--trust`—and it is one of the two default
-projections the CLI offers when a repository has no definitions yet.
+runs on any pull request without `--trust`. `projections explore` doesn't
+propose it, as it maps every repository the same way; adopt it by name with
+`projections adopt repository-map`.
 
 It only measures file sizes, not code semantics, so it won't distinguish a
 refactor from a same-sized rewrite or show how files depend on one another. For

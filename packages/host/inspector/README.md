@@ -43,10 +43,11 @@ handle yet), the main view says which side and ref failed, with each
 diagnostic's code, path and message, the end of the extractor's stderr and a
 link to the Diagnostics panel, and shows the other side alone meanwhile; saving
 a fix extracts both again. A repository that defines no projections yet shows
-the built-in defaults beneath a card with `projections init <id>` and a prompt
-for a coding agent, both copyable; the first projection it defines then replaces
-them. Until it is dismissed (remembered per repository), a one-line tip under
-the title bar names the loop: edit and save, and choose Before → After.
+any built-in projections that apply beneath a card with `projections init <id>`
+and a prompt for a coding agent, both copyable; the first projection it defines
+then replaces them. Until it is dismissed (remembered per repository), a
+one-line tip under the title bar names the loop: edit and save, and choose
+Before → After.
 
 It is a full-window workbench, like an editor, that gives the content being
 developed as much room as possible. Its parts are rounded **cards on a gutter**:

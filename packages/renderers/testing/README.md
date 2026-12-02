@@ -163,6 +163,12 @@ Build the bundle before the tests. The checks:
   painted in one, text and lines included. An item's own status words, icon and
   marks in its own hue are allowed. Checked in the diff and after the
   animation's steps (or at progress 0.5), with the host's highlighting on.
+- `dashes-removed`: A dashed line or edge marks a removed item only: every SVG
+  stroke whose dashes are longer than 2 px, and every dashed border or outline,
+  is on or inside something marked removed (`data-change="removed"`, or a
+  `removed` class) or in the removed hue. Dotted lines (dashes of 2 px or less)
+  may mean anything else. Focus rings are exempt. Checked in the extraction, the
+  diff and the animation after each step.
 - `frame-edges`: A box with rounded corners and an edge (a border, or an outline
   inside it) whose painted contents reach a corner draws its edge over them: as
   the kit's frame (`pk-frame`, or a `Group`, which draws its border again above

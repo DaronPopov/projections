@@ -159,6 +159,7 @@ test('extractor list/init work without execution; invalid flags, duplicate outpu
       'dotnet-di',
       'nestjs-di',
       'spring-di',
+      'openrewrite-data-tables',
       'efcore-schema',
       'django-schema',
       'code-statistics',

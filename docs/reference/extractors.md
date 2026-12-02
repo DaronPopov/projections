@@ -26,13 +26,14 @@ it was removed) isn't an error: the extractor describes that revision without it
 | [`nuget-dependencies`](#nuget-dependencies) | `graph/v0` | `dependencies` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`terraform-infrastructure`](#terraform-infrastructure) | `architecture/v0` | `infrastructure` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`azure-what-if`](#azure-what-if) | `architecture/v0` | `infrastructure` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
-| [`github-actions-jobs`](#github-actions-jobs) | `dag/v0` | `dag` | No (`none`) |
+| [`github-actions-jobs`](#github-actions-jobs) | `dag/v0` | `github-actions` | No (`none`) |
 | [`github-agentic-workflows`](#github-agentic-workflows) | `architecture/v0` | `agentic-workflows` | No (`none`) |
 | [`tetragon-policies`](#tetragon-policies) | `architecture/v0` | `runtime-policy` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`dotnet-public-api`](#dotnet-public-api) | `api/v0` | `api` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`dotnet-di`](#dotnet-di) | `architecture/v0` | `dependency-injection` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`nestjs-di`](#nestjs-di) | `architecture/v0` | `dependency-injection` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`spring-di`](#spring-di) | `architecture/v0` | `dependency-injection` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
+| [`openrewrite-data-tables`](#openrewrite-data-tables) | `graph/v0` | `architecture` | No (`none`) |
 | [`efcore-schema`](#efcore-schema) | `database/v0` | `database` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`django-schema`](#django-schema) | `database/v0` | `database` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`code-statistics`](#code-statistics) | `metrics/v0` | `code-statistics` | No (`none`) |
@@ -379,10 +380,10 @@ A definition to start from:
 
 ## `github-actions-jobs`
 
-**GitHub Actions jobs.** Jobs and needs declared by a GitHub Actions workflow. See [its page](../builtins/extractors/github-actions-jobs.md).
+**GitHub Actions jobs.** Triggers, jobs, needs and matrices declared by a GitHub Actions workflow. See [its page](../builtins/extractors/github-actions-jobs.md).
 
 - Schema: `dag/v0`
-- Default renderer: `dag`
+- Default renderer: `github-actions`
 - Needs `--trust`: No (`none`)
 
 | Input | Meaning |
@@ -398,7 +399,7 @@ A definition to start from:
   "inputs": {
     "workflowPath": ".github/workflows/ci.yml"
   },
-  "renderer": "dag",
+  "renderer": "github-actions",
   "title": "GitHub Actions jobs"
 }
 ```
@@ -582,6 +583,33 @@ A definition to start from:
   "id": "spring-di",
   "renderer": "dependency-injection",
   "title": "Spring dependency injection"
+}
+```
+
+## `openrewrite-data-tables`
+
+**OpenRewrite data tables.** External packages used by each Java source file and each build project's dependencies, read from exported OpenRewrite or Moderne data tables. See [its page](../builtins/extractors/openrewrite-data-tables.md).
+
+- Schema: `graph/v0`
+- Default renderer: `architecture`
+- Needs `--trust`: No (`none`)
+
+| Input | Meaning |
+|---|---|
+| `detail` | Granularity: package (default, packages used per source file) or type (types drawn inside each package). |
+| `packages` | Array of package prefixes to include; default every package in the tables. |
+| `projects` | Map of build project names (DependenciesInUse's projectName) to module directories when a name differs from its directory. |
+| `root` | Project-relative directory where OpenRewrite ran (the tables' sourceFile paths are relative to it); default the project's own directory. |
+| `tables` | Directory (or array of directories and .csv files) with exported data tables; default the one directory with files named after the tables. |
+
+A definition to start from:
+
+```json
+{
+  "extractor": "openrewrite-data-tables",
+  "id": "openrewrite-data-tables",
+  "renderer": "architecture",
+  "title": "OpenRewrite data tables"
 }
 ```
 

@@ -145,6 +145,7 @@ export type ProbeCall =
   | 'stageSurface'
   | 'stageInsets'
   | 'accents'
+  | 'dashes'
   | 'frames'
   | 'labels'
   | 'pixels'
@@ -351,6 +352,16 @@ export interface OffCentreLabel {
   below: number
 }
 
+/** A dashed stroke or border on something not marked removed (probe call `dashes`). */
+export interface UnremovedDash {
+  /** The element (`describe`), with `::before` or `::after` when its pseudo-element draws the dashes. */
+  element: string
+  /** What draws them: `stroke`, or a border side (`border-top`), or `outline`. */
+  property: string
+  /** Its longest dash, in CSS px (a border's `dashed` style is a dash of about three widths). */
+  dash: number
+}
+
 /** A change or accent color drawn inside another's surface (probe call `accents`). */
 export interface NestedAccent {
   outer: AccentPaint
@@ -423,6 +434,7 @@ export type CheckId =
   | 'type-scale'
   | 'spacing'
   | 'nested-accents'
+  | 'dashes-removed'
   | 'frame-edges'
   | 'label-centring'
   | 'centred-pixels'

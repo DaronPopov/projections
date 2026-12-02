@@ -1,0 +1,25 @@
+# @name org.openrewrite.java.table.MethodCalls
+# @instanceName Method calls
+# @group 
+sourceFile,method,className,methodName,argumentTypes
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,any(...),org.mockito.ArgumentMatchers,any,java.lang.Class
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,assertEquals(...),org.junit.Assert,assertEquals,"int, int"
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,mock(...),org.mockito.Mockito,mock,java.lang.Class
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,never(...),org.mockito.Mockito,never,
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,verify(...),org.mockito.Mockito,verify,java.lang.Object
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,assertEquals(...),org.junit.Assert,assertEquals,"int, int"
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,assertFalse(...),org.junit.Assert,assertFalse,boolean
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,assureDeletion(...),org.junit.rules.TemporaryFolder$Builder,assureDeletion,
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,build(...),org.junit.rules.TemporaryFolder$Builder,build,
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,builder(...),org.junit.rules.TemporaryFolder,builder,
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,newFolder(...),org.junit.rules.TemporaryFolder,newFolder,java.lang.String
+larkspur-core/src/test/java/com/example/larkspur/sensor/SensorReadingParserTest.java,assertEquals(...),org.junit.Assert,assertEquals,"com.example.larkspur.sensor.SensorReading, com.example.larkspur.sensor.SensorReading"
+larkspur-core/src/test/java/com/example/larkspur/sensor/SensorReadingParserTest.java,assertThrows(...),org.junit.Assert,assertThrows,"java.lang.Class, org.junit.function.ThrowingRunnable"
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,assertEquals(...),org.junit.Assert,assertEquals,"com.example.larkspur.station.Station, com.example.larkspur.station.Station"
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,assertNull(...),org.junit.Assert,assertNull,java.lang.Object
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,assertTrue(...),org.junit.Assert,assertTrue,boolean
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,mock(...),org.mockito.Mockito,mock,java.lang.Class
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,when(...),org.mockito.Mockito,when,java.util.Optional
+larkspur-core/src/test/java/com/example/larkspur/units/UnitConverterTest.java,assertEquals(...),org.junit.Assert,assertEquals,"double, double, double"
+larkspur-core/src/test/java/com/example/larkspur/units/UnitConverterTest.java,assertThat(...),org.hamcrest.MatcherAssert,assertThat,"double, org.hamcrest.Matcher"
+larkspur-core/src/test/java/com/example/larkspur/units/UnitConverterTest.java,closeTo(...),org.hamcrest.Matchers,closeTo,"double, double"

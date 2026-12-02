@@ -114,6 +114,83 @@ test('selecting a resource brings forward what depends on it, unless the control
   await expect(renderer.frame.locator('.receded')).toHaveCount(0)
 })
 
+test('selecting a resource leaves every card where it was: the focus strip is there from the start, blank', async ({page}) => {
+  const renderer = await openRenderer(page, {renderer: 'infrastructure', before: terraform.before, after: terraform.after, progress: 1})
+  const footer = renderer.frame.locator('.graph-footer')
+  await expect(footer).toBeVisible()
+  await expect(footer.getByRole('status')).toHaveText('')
+  // The fit: the drawing's size and scale, and each card's box within it. (A selection off screen may pan to it.)
+  const layout = () =>
+    renderer.frame.locator('.pk').evaluate(root => {
+      const svg = root.querySelector<SVGSVGElement>('svg.graph')
+      const origin = svg?.getBoundingClientRect() ?? new DOMRect()
+      const round = (values: number[]) => values.map(value => Math.round(value * 100) / 100)
+      return {
+        strip: root.querySelector('.graph-footer')?.getBoundingClientRect().height ?? 0,
+        drawing: [...round([origin.width, origin.height]), svg?.dataset.scale],
+        cards: Object.fromEntries(
+          [...root.querySelectorAll<SVGGElement>('.graph-node[data-entity-id]')].map(node => {
+            const box = node.getBoundingClientRect()
+            return [node.dataset.entityId ?? '', round([box.x - origin.x, box.y - origin.y, box.width, box.height])]
+          }),
+        ),
+      }
+    })
+  const before = await layout()
+  expect(Object.keys(before.cards).length).toBeGreaterThan(5)
+  await renderer.frame.locator(`.graph-node[data-entity-id="${database}"]`).click()
+  await expect(footer.getByRole('status')).toHaveText('6 resources depend on main')
+  await renderer.measure('settle')
+  expect(await layout()).toEqual(before)
+  await renderer.select(null)
+  await expect(footer.getByRole('status')).toHaveText('')
+  await renderer.measure('settle')
+  expect(await layout()).toEqual(before)
+})
+
+for (const colorMode of ['light', 'dark'] as const) {
+  test(`a blank reserved focus strip paints nothing over the stage, in ${colorMode}`, async ({page}) => {
+    const renderer = await openRenderer(page, {
+      renderer: 'infrastructure',
+      before: terraform.before,
+      after: terraform.after,
+      progress: 1,
+      colorMode,
+    })
+    const footer = renderer.frame.locator('.graph-footer')
+    // What the strip and everything in it paint: backgrounds, edges and shadows that aren't transparent.
+    const painted = () =>
+      footer.evaluate(strip =>
+        [strip, ...strip.querySelectorAll('*')].flatMap(element => {
+          const style = getComputedStyle(element)
+          const clear = (color: string) => color === 'transparent' || /rgba\(.*,\s*0\)$/u.test(color)
+          const edges = (['top', 'right', 'bottom', 'left'] as const).filter(
+            side =>
+              Number.parseFloat(style.getPropertyValue(`border-${side}-width`)) > 0 &&
+              style.getPropertyValue(`border-${side}-style`) !== 'none' &&
+              !clear(style.getPropertyValue(`border-${side}-color`)),
+          )
+          return [
+            ...(clear(style.backgroundColor)
+              ? []
+              : [`${element.getAttribute('class') ?? element.tagName} background ${style.backgroundColor}`]),
+            ...(style.backgroundImage === 'none' ? [] : [`${element.getAttribute('class') ?? element.tagName} background-image`]),
+            ...(style.boxShadow === 'none' ? [] : [`${element.getAttribute('class') ?? element.tagName} box-shadow`]),
+            ...edges.map(side => `${element.getAttribute('class') ?? element.tagName} border-${side}`),
+          ]
+        }),
+      )
+    const height = await footer.evaluate(strip => strip.getBoundingClientRect().height)
+    expect(height).toBeGreaterThan(0)
+    expect(await painted()).toEqual([])
+    // Once something is focused, the strip is drawn, at the same height.
+    await renderer.select(database)
+    await expect(footer.getByRole('status')).toHaveText('6 resources depend on main')
+    expect(await painted()).not.toEqual([])
+    expect(await footer.evaluate(strip => strip.getBoundingClientRect().height)).toBe(height)
+  })
+}
+
 test('one revision shows each pending action beside its type', async ({page}) => {
   const renderer = await openRenderer(page, {renderer: 'infrastructure', extraction: terraform.after})
   await expect(renderer.frame.locator(`.graph-node[data-entity-id="${database}"] .node-kind`)).toHaveText('aws_db_instance · Replace')

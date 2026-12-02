@@ -64,7 +64,7 @@ export function familyHues(): Map<AccentFamily, number> {
   return hues
 }
 
-function familyOf(color: string, hues: Map<AccentFamily, number>): AccentFamily | undefined {
+export function familyOf(color: string, hues: Map<AccentFamily, number>): AccentFamily | undefined {
   const value = rgba(normalizeColors(color))
   const at = value && hue(value)
   if (at === undefined) return undefined

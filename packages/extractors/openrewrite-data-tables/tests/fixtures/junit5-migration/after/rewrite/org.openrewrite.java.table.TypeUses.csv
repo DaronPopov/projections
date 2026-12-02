@@ -1,0 +1,23 @@
+# @name org.openrewrite.java.table.TypeUses
+# @instanceName Type uses
+# @group 
+sourceFile,code,concreteType
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,ArgumentMatchers,org.mockito.ArgumentMatchers
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,Assertions,org.junit.jupiter.api.Assertions
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,BeforeEach,org.junit.jupiter.api.BeforeEach
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,Mockito,org.mockito.Mockito
+larkspur-core/src/test/java/com/example/larkspur/alert/AlertDispatcherTest.java,Test,org.junit.jupiter.api.Test
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,Assertions,org.junit.jupiter.api.Assertions
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,TempDir,org.junit.jupiter.api.io.TempDir
+larkspur-core/src/test/java/com/example/larkspur/forecast/ForecastCacheTest.java,Test,org.junit.jupiter.api.Test
+larkspur-core/src/test/java/com/example/larkspur/sensor/SensorReadingParserTest.java,Assertions,org.junit.jupiter.api.Assertions
+larkspur-core/src/test/java/com/example/larkspur/sensor/SensorReadingParserTest.java,MethodSource,org.junit.jupiter.params.provider.MethodSource
+larkspur-core/src/test/java/com/example/larkspur/sensor/SensorReadingParserTest.java,ParameterizedTest,org.junit.jupiter.params.ParameterizedTest
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,Assertions,org.junit.jupiter.api.Assertions
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,BeforeEach,org.junit.jupiter.api.BeforeEach
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,Mockito,org.mockito.Mockito
+larkspur-core/src/test/java/com/example/larkspur/station/StationRegistryTest.java,Test,org.junit.jupiter.api.Test
+larkspur-core/src/test/java/com/example/larkspur/units/UnitConverterTest.java,Assertions,org.junit.jupiter.api.Assertions
+larkspur-core/src/test/java/com/example/larkspur/units/UnitConverterTest.java,MatcherAssert,org.hamcrest.MatcherAssert
+larkspur-core/src/test/java/com/example/larkspur/units/UnitConverterTest.java,Matchers,org.hamcrest.Matchers
+larkspur-core/src/test/java/com/example/larkspur/units/UnitConverterTest.java,Test,org.junit.jupiter.api.Test

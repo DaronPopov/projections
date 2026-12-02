@@ -225,6 +225,10 @@ what broke and where), or skipped:
   their card or row. Nested parts should be tinted rather than outlined.
 - **No change colors inside change colors** — Color only the innermost changed
   elements. A container that displays changes inside it stays neutral.
+- **Dashes mean removed** — A dashed line or border marks something removed, and
+  nothing else. For any other meaning (a grouping boundary, a view, a fold, an
+  optional link) draw it dotted: dashes no longer than 2 px, or CSS `dotted`.
+  Focus rings are exempt.
 - **Change hues only through the kit** — A renderer built on the kit never names
   a change hue (`--green`, `--red-soft`, `--projections-color-added`, …). It
   marks the item with its change (`changeMark`: `data-change`, or `pk-region`),

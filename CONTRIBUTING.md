@@ -467,8 +467,7 @@ the pull request why the advisory doesn't apply—never dismiss it silently.
 Every workspace and crate README must begin with front matter containing a
 one-line `description` (`---`, `description: …`, `---`, followed by the title).
 `npm run tools -- map` and `context` read this metadata instead of a
-hand-maintained list, and `npm run check:readmes` (part of `npm run check`)
-enforces it.
+hand-maintained list, and `npm run check:readmes` enforces it.
 
 All documentation is plain Markdown in this repository and must render cleanly
 on GitHub. Use relative links for files and anchors so GitHub resolves them;
@@ -553,10 +552,11 @@ never commit credentials, private source, captured private artifacts, or machine
 state—and keep generated build output out of source changes.
 
 When opening a pull request, describe what behavior changed, its limits, and the
-evidence backing it. Update any directly affected docs and include regression
-tests for fixes. Contributing source does not imply publication, deployment,
-repository administration, or credential changes. First-party contributions fall
-under the repository's [MIT license](LICENSE); keep third-party notices intact.
+evidence backing it. Update affected docs, include regression tests for fixes,
+and add a [changelog fragment](changelog.d/README.md) or the `no changelog`
+label. Contributing source does not imply publication, deployment, repository
+administration, or credential changes. First-party contributions fall under the
+repository's [MIT license](LICENSE); keep third-party notices intact.
 
 ## Licenses and notices
 

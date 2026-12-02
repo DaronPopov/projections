@@ -77,6 +77,15 @@ fn init_scaffolds_an_extractor_with_a_built_in_renderer_that_runs_from_a_subdire
         "{report}"
     );
     assert!(report.contains("projections show -p service-map --trust"));
+    // The scope hint shows execution as a top-level field, beside extractor.
+    assert!(
+        report.contains("a top-level field of the definition beside \"extractor\""),
+        "{report}"
+    );
+    assert!(
+        report.contains(r#"{"id": "service-map", "extractor": …, "execution": {"scope": ["src/api", "package.json"]}}"#),
+        "{report}"
+    );
     assert!(report.contains("Ask your coding agent"));
     assert!(!root.join("AGENTS.md").exists(), "only the skill is written");
     assert!(!root.join(".github/projections/service-map/renderer").exists());
@@ -364,7 +373,7 @@ fn help_authoring_prints_the_skill() {
     let directory = tempfile::tempdir().unwrap();
     let guide = succeed(cli(directory.path(), &["help", "authoring"]));
     assert!(guide.starts_with("# Building a custom projection"));
-    assert!(guide.contains("Start with what already fits"));
+    assert!(guide.contains("Aim for recognition"));
     assert!(guide.contains("projections explore --sweep --json"));
     let help = succeed(cli(directory.path(), &["help", "init"]));
     assert!(help.contains("--renderer custom"), "{help}");
@@ -529,8 +538,8 @@ fn explore_proposes_applicable_projections_as_trials_without_writing() {
     assert!(ids.contains(&"prisma-schema"), "{ids:?}");
     // Fixtures describe other systems.
     assert!(!ids.contains(&"terraform-infrastructure"), "{ids:?}");
-    // Specific detections come before the ones every repository matches.
-    assert!(ids.iter().position(|id| *id == "prisma-schema") < ids.iter().position(|id| *id == "repository-map"));
+    // Demonstrations that apply to every repository are never proposed.
+    assert!(!ids.contains(&"repository-map") && !ids.contains(&"code-statistics"), "{ids:?}");
     let prisma = candidates.iter().find(|item| item["id"] == "prisma-schema").unwrap();
     assert_eq!(prisma["basis"]["examples"][0], "db/schema.prisma");
     assert_eq!(prisma["requiresTrust"], false);
@@ -631,9 +640,6 @@ fn explore_proposes_one_workflow_projection_per_workflow_and_skips_vendored_tree
     assert_eq!(release["extractor"], "github-actions-jobs");
     assert_eq!(release["definition"]["inputs"]["workflowPath"], ".github/workflows/release.yaml");
     assert_eq!(release["title"], "GitHub Actions jobs: release.yaml");
-    let map = candidates.iter().find(|item| item["id"] == "repository-map").unwrap();
-    assert_eq!(map["definition"]["inputs"]["exclude"], json!([".repos/**"]));
-    assert_eq!(map["basis"]["skipped"], 1);
 
     // The trial runs with its input, and adopting it writes the input.
     succeed(cli(root, &["adopt", "github-actions-jobs-ci", "--bookmarks", "0"]));
@@ -770,6 +776,8 @@ fn a_sweep_where_every_extraction_failed_says_so_and_fails() {
     let swept: Value = serde_json::from_slice(&output.stdout).unwrap();
     let row = &swept["projections"][0];
     assert_eq!((row["status"].as_str(), row["failed"].as_u64()), (Some("ready"), Some(2)), "{row}");
+    // A failed cell says why in the extractor's own words, not only how it exited.
+    assert_eq!(swept["cells"][0]["error"], "cannot read the schema", "{swept}");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
         stderr.contains("Every extraction failed (2 of 2), so this sweep shows nothing. The first, broken: cannot read the schema"),
@@ -779,6 +787,19 @@ fn a_sweep_where_every_extraction_failed_says_so_and_fails() {
     assert!(!output.status.success());
     let text = String::from_utf8_lossy(&output.stdout);
     assert!(text.contains("Every extraction failed (2 of 2)"), "{text}");
+
+    // A timeout keeps the runner's reason, not progress the extractor wrote before it.
+    fs::write(
+        root.join(".github/projections/slow.json"),
+        serde_json::to_vec(&json!({"id": "slow", "renderer": "graph", "execution": {"timeoutMs": 300},
+            "extractor": {"command": ["/bin/sh", "-c", "echo 'Loading schema' >&2; sleep 5"]}}))
+        .unwrap(),
+    )
+    .unwrap();
+    let output = cli(root, &["explore", "--sweep", "--json", "--trust", "--last", "1", "-p", "slow"]);
+    let swept: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let error = swept["cells"][0]["error"].as_str().unwrap();
+    assert!(error.contains("timed out") && error.contains("execution.timeoutMs"), "{error}");
 }
 
 #[test]
@@ -812,6 +833,92 @@ fn adopting_writes_definitions_and_bookmarks_and_ci_is_left_to_the_person() {
     // Adopting again never replaces the file; unknown IDs name the candidates.
     assert!(fail(cli(root, &["adopt", "prisma-schema"])).contains("already adopted"));
     assert!(fail(cli(root, &["adopt", "nope", "--bookmarks", "0"])).contains("prisma-schema"));
+    // A built-in extractor explore doesn't propose is adopted by name, from its template.
+    let adopted: Value = serde_json::from_str(&succeed(cli(root, &["adopt", "repository-map", "--json"]))).unwrap();
+    assert_eq!(adopted["bookmarked"][0]["id"], "repository-map-pr-7", "{adopted}");
+    let map = read(root, ".github/projections/repository-map.json");
+    assert_eq!(
+        (map["extractor"].as_str(), map["renderer"].as_str()),
+        (Some("repository-map"), Some("file-packing"))
+    );
+    assert!(fail(cli(root, &["adopt", "repository-map"])).contains("already adopted"));
+    // An extractor that reads one file is adopted for its template's file even when another file's is defined.
+    fs::write(
+        root.join(".github/projections/release-jobs.json"),
+        r#"{"id": "release-jobs", "title": "Release jobs", "extractor": "github-actions-jobs", "renderer": "dag", "inputs": {"workflowPath": ".github/workflows/release.yml"}}"#,
+    )
+    .unwrap();
+    let preview = succeed(cli(root, &["adopt", "github-actions-jobs", "--bookmarks", "0", "--dry-run"]));
+    assert!(
+        preview.contains("Would create .github/projections/github-actions-jobs.json"),
+        "{preview}"
+    );
+    // So is one that reads a .NET project or a TypeScript configuration (the root one when unset).
+    for (id, extractor, inputs) in [
+        ("lib-api", "dotnet-public-api", r#"{"project": "src/Lib/Lib.csproj"}"#),
+        ("sdk-api", "typescript-public-api", r#"{"tsconfig": "packages/sdk/tsconfig.json"}"#),
+    ] {
+        fs::write(
+            root.join(format!(".github/projections/{id}.json")),
+            format!(r#"{{"id": "{id}", "title": "{id}", "extractor": "{extractor}", "renderer": "api", "inputs": {inputs}}}"#),
+        )
+        .unwrap();
+        let preview = succeed(cli(root, &["adopt", extractor, "--bookmarks", "0", "--dry-run"]));
+        assert!(
+            preview.contains(&format!("Would create .github/projections/{extractor}.json")),
+            "{preview}"
+        );
+    }
+    fs::write(
+        root.join(".github/projections/app-api.json"),
+        r#"{"id": "app-api", "title": "App API", "extractor": "dotnet-public-api", "renderer": "api", "inputs": {"project": "src/App/App.csproj"}}"#,
+    )
+    .unwrap();
+    let error = fail(cli(root, &["adopt", "dotnet-public-api", "--bookmarks", "0", "--dry-run"]));
+    assert!(error.contains("already adopted"), "{error}");
+    // Explore's own candidates match the same way: with a DbContext and a root tsconfig.json present, so explore
+    // proposes efcore-schema and the TypeScript fallback, other projects' definitions don't block them.
+    fs::create_dir_all(root.join("src/App")).unwrap();
+    fs::write(root.join("src/App/AppDbContext.cs"), "class AppDbContext {}\n").unwrap();
+    fs::write(root.join("tsconfig.json"), "{}\n").unwrap();
+    fs::write(
+        root.join(".github/projections/library.json"),
+        r#"{"id": "library", "title": "Library", "extractor": "efcore-schema", "renderer": "database", "inputs": {"project": "src/Lib/Lib.csproj"}}"#,
+    )
+    .unwrap();
+    // A TypeScript definition with its own entrypoints is another program than the root tsconfig.json's.
+    fs::write(
+        root.join(".github/projections/cli-api.json"),
+        r#"{"id": "cli-api", "title": "CLI API", "extractor": "typescript-public-api", "renderer": "api", "inputs": {"entrypoints": ["src/cli.ts"]}}"#,
+    )
+    .unwrap();
+    for extractor in ["efcore-schema", "typescript-public-api"] {
+        let preview = succeed(cli(root, &["adopt", extractor, "--bookmarks", "0", "--dry-run"]));
+        assert!(
+            preview.contains(&format!("Would create .github/projections/{extractor}.json")),
+            "{preview}"
+        );
+    }
+    // The root program, named as a list of configurations, is the one the template reads.
+    fs::write(
+        root.join(".github/projections/root-api.json"),
+        r#"{"id": "root-api", "title": "Root API", "extractor": "typescript-public-api", "renderer": "api", "inputs": {"tsconfigs": ["tsconfig.json"]}}"#,
+    )
+    .unwrap();
+    let error = fail(cli(root, &["adopt", "typescript-public-api", "--bookmarks", "0", "--dry-run"]));
+    assert!(error.contains("already adopted"), "{error}");
+    // Explore counts its proposals the same way, so it never offers an adoption that adopt refuses: a root package
+    // declaring its API is the program root-api already reads.
+    fs::write(root.join("package.json"), r#"{"name": "lib", "types": "index.d.ts"}"#).unwrap();
+    let listed: Value = serde_json::from_str(&succeed(cli(root, &["explore", "--list", "--json"]))).unwrap();
+    let lib = listed["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|candidate| candidate["id"] == "typescript-public-api-lib")
+        .unwrap_or_else(|| panic!("{listed}"));
+    assert_eq!(lib["adopted"], "root-api", "{lib}");
+    assert!(fail(cli(root, &["adopt", "typescript-public-api-lib", "--bookmarks", "0", "--dry-run"])).contains("already adopted"));
 
     // Where the CI step goes is the person's decision: nothing writes a workflow, and
     // the removed command says where its guide is.

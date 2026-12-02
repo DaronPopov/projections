@@ -15,6 +15,7 @@ const builtInRenderers = [
   'packages/renderers/language-server',
   'packages/renderers/runtime-policy',
   'packages/renderers/agentic-workflows',
+  'packages/renderers/github-actions',
   'packages/renderers/text-diff',
 ]
 export const layers = [

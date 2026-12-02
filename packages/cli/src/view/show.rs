@@ -66,7 +66,7 @@ fn projection(input: &Value, current: &ViewState, listed: &[&Value]) -> Result<S
         Some(id) => Ok(id.to_owned()),
         None => match listed {
             [only] => Ok(only["id"].as_str().unwrap_or_default().to_owned()),
-            [] => Err("This repository defines no projections yet".to_owned()),
+            [] => Err("This repository defines no projections yet: find the built-in ones that apply with projections explore, or make one with projections init <id>".to_owned()),
             _ => Err(format!(
                 "Name a projection: this repository defines {}",
                 listed.iter().filter_map(|item| item["id"].as_str()).collect::<Vec<_>>().join(", ")

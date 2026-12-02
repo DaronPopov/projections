@@ -6,6 +6,8 @@ import {findUnit, inDependencyOrder, loadUnits, type Unit} from '../../lib/packa
 import {parseProblems, tail, type Problem} from '../../lib/problems.ts'
 import {run, type Command} from '../../lib/repo.ts'
 import {availableMemory, gigabytes} from '../../lib/machine.ts'
+import {builds, cargoDecides} from '../../lib/builds.ts'
+import {buildReport} from './build.ts'
 import {changeSet, UsageError} from './change-set.ts'
 
 export interface TestOptions {
@@ -13,6 +15,8 @@ export interface TestOptions {
   affected?: boolean | undefined
   since?: string | undefined
   rust?: boolean | undefined
+  /** Build each tested workspace's out-of-date dist and dependencies first (default); `false` tests the output as it is. */
+  build?: boolean | undefined
   browser?: string | undefined
   /** Only tests whose name matches: node's --test-name-pattern, cargo test's filter, Playwright's --grep. */
   filter?: string | undefined
@@ -152,11 +156,49 @@ export function testPlan(root: string, options: TestOptions): {runs: Run[]; note
   return {runs, notes}
 }
 
+/**
+ * Builds what a workspace's unit tests read that is out of date, its own dist and its dependencies', as `tools build`
+ * would, so they never run against old output; with `build: false` (`--no-build`), only says what is out of date. Undefined for a
+ * target that builds nothing.
+ */
+async function prepare(root: string, unit: Unit | undefined, options: TestOptions, progress?: (line: string) => void) {
+  if (!unit?.kinds.includes('npm') || (!builds(unit) && !unit.dependsOn.length)) return undefined
+  const report = await buildReport(root, {target: unit.path, stale: true, dryRun: options.build === false, limit: options.limit}, progress)
+  return report.steps
+}
+
 export async function testReport(root: string, options: TestOptions, progress?: (line: string) => void) {
   const {runs, notes} = testPlan(root, options)
   const units = loadUnits(root)
   const results: TestRun[] = []
   for (const {target, command} of runs) {
+    const steps = options.browser
+      ? undefined
+      : await prepare(
+          root,
+          units.find(unit => unit.path === target),
+          options,
+          progress,
+        )
+    for (const step of steps ?? []) {
+      if (step.status === 'built') notes.push(`Built ${step.workspace} first (${step.reason}).`)
+      if (step.status !== 'planned' || step.reason === cargoDecides) continue
+      notes.push(`${step.workspace} is out of date (${step.reason}): ${target}'s tests ran against its old output.`)
+    }
+    const broken = steps?.find(step => step.status === 'failed')
+    if (broken) {
+      // Its tests would run against old output: the build's failure is the run's.
+      results.push({
+        target,
+        command: `${TOOLS} build ${target}`,
+        status: 'fail',
+        durationMs: 0,
+        ...(broken.problems ? {problems: broken.problems} : {}),
+        ...(broken.moreProblems === undefined ? {} : {moreProblems: broken.moreProblems}),
+        tail: [`${broken.workspace} failed to build, so ${target}'s tests didn't run`, ...(broken.tail ?? [])],
+      })
+      continue
+    }
     progress?.(`▸ ${target}: ${command.argv.join(' ')}`)
     const ran = await run(root, command)
     const status = ran.exitCode === 0 ? 'pass' : 'fail'

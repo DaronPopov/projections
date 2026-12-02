@@ -19,6 +19,11 @@ or rewired, and whether any service lifetime changed.
 
 <!-- end generated: facts -->
 
+When you run `projections explore`, it proposes one projection for each
+`Program.cs` or `Startup.cs` that has exactly one `.csproj` in the same
+directory, with `inputs.project` set to that `.csproj`. If the directory has no
+`.csproj` or more than one, the file is skipped.
+
 ## When to use it
 
 Use this extractor in ASP.NET Core and Generic Host applications where edits to

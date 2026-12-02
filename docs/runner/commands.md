@@ -174,12 +174,14 @@ projections validate /tmp/services.extraction.json
 - `list` prints the validated definitions at `--revision` (working tree by
   default) along with `requiresTrust` and `rendererRequiresTrust`, without
   running any code. `defaults` indicates when the working tree has no authored
-  definitions and the built-in defaults (`workspace-dependencies` and
-  `repository-map`) apply; once you author projections, the defaults disappear
-  from `list` but remain addressable by ID (`-p repository-map`) unless a
-  definition reuses that ID. Invalid definition files never hide valid ones:
-  `invalid` lists each with its `path` and `diagnostics` (including the field's
-  `pointer` and `location`, `{path, line, column}`), text output prints
+  definitions and the built-in default (`workspace-dependencies`, when the root
+  has a `package.json`) applies; without one there are no projections, and the
+  text output points to `projections explore` and `projections init`. Once you
+  author projections, the default disappears from `list` but remains addressable
+  by ID (`-p workspace-dependencies`) unless a definition reuses that ID.
+  Invalid definition files never hide valid ones: `invalid` lists each with its
+  `path` and `diagnostics` (including the field's `pointer` and `location`,
+  `{path, line, column}`), text output prints
   `id: invalid: path:line:column: message`, and the command exits nonzero.
 - `serve --stdio` runs the Inspector's JSON-RPC backend over standard input and
   output (with no port or listener) for editor extensions such as VS Code. It
