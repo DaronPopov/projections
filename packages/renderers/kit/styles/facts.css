@@ -1,0 +1,114 @@
+/*
+ * Facts (`Facts`, `Fact`, and `Fields` on the same rules): a key-value list, the labels muted in a column of their own
+ * so every value starts at the same place, each row on one baseline. Value lists (`ValueList`) and text value changes
+ * (`ValueChange variant="text"`): values as text, a changed one marked inline in its change's hue (`--pk-change-ink`)
+ * with its sign, struck through when it leaves, all fading with `--emphasis` so a change at an endpoint reads plain. No
+ * value is boxed.
+ */
+.pk .pk-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--projections-space-1) var(--projections-space-3);
+  align-items: baseline;
+  margin: 0;
+  padding: 0;
+}
+.pk .pk-fact {
+  display: contents;
+}
+.pk .pk-fact > dt {
+  color: var(--muted);
+}
+.pk .pk-facts[data-label-font='code'] > .pk-fact > dt {
+  font-family: var(--font-mono);
+}
+.pk .pk-fact > dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pk .pk-fact-meta {
+  display: inline-block;
+  color: var(--muted);
+}
+.pk .pk-fact-meta:not([data-alone]) {
+  margin-inline-start: var(--projections-space-1);
+}
+
+.pk .pk-value-list {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.pk .pk-value-item {
+  /* Each item stays whole where it fits, so a line breaks between items rather than inside one. */
+  display: inline-block;
+  max-width: 100%;
+}
+.pk .pk-value-list:not([data-layout='stack']) > .pk-value-item:not(:last-child) {
+  margin-inline-end: var(--projections-space-1);
+}
+.pk .pk-value-list[data-separator='comma'] > .pk-value-item:not(:last-child)::after {
+  content: ',';
+  color: var(--muted);
+}
+.pk .pk-value-list[data-separator='dot'] > .pk-value-item:not(:last-child)::after {
+  content: ' ·';
+  color: var(--muted);
+}
+.pk .pk-value-list[data-separator='none'] > .pk-value-item:not(:last-child) {
+  margin-inline-end: var(--projections-space-2);
+}
+.pk .pk-value-list[data-layout='stack'] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.pk .pk-value-list[data-layout='stack'] > .pk-value-item {
+  display: block;
+  max-width: 100%;
+}
+
+.pk .pk-value-mark {
+  color: color-mix(in srgb, var(--pk-change-ink) calc(var(--emphasis, 1) * 100%), currentcolor);
+  text-decoration: none;
+}
+.pk del.pk-value-mark {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, currentcolor calc(var(--emphasis, 1) * 100%), transparent);
+}
+.pk .pk-value-sign {
+  margin-inline-end: 2px;
+  font-family: var(--font-mono);
+  font-weight: var(--projections-font-weight-semibold);
+  opacity: var(--emphasis, 1);
+}
+.pk .pk-value-change[data-variant='text'] {
+  display: inline;
+}
+.pk .pk-value-change[data-variant='text'] > .pk-value-arrow {
+  margin-inline: var(--projections-space-1);
+}
+
+/* A selectable value: a part of the unit around it (`pk-part`), plain text that underlines on hover. */
+.pk .pk-value-select {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.pk .pk-value-select.pk-part.selected {
+  background-image: linear-gradient(var(--pk-part-tint), var(--pk-part-tint));
+}
+.pk .pk-value-select:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--subtle);
+  text-underline-offset: 0.2em;
+}

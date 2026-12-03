@@ -1,4 +1,4 @@
-// Regenerates `module-graph-*.json`: synthetic module import graphs of 30 to 60 modules, the size of a mid-sized app's
+// Regenerates `module-graph-*.json`: synthetic module import graphs of 30 to 60 modules (and one of 320), the size of a mid-sized app's
 // own modules and the packages they use, in the shapes real ones take: layered (apps over features over core),
 // wide (many independent features over a few foundations) and hub-heavy (every module imports the same shared
 // ones). Layered and wide have a before and an after revision, the after adding a module and its imports and dropping
@@ -79,6 +79,8 @@ const graphs = [
   layered('wide', 20261118, [2, 34, 6, 6], 2),
   // Every one of 33 modules imports the same two shared ones besides its own: long edges fan into two hubs.
   layered('hub-heavy', 20261119, [3, 10, 9, 6, 5], 1, 2, false),
+  // A large monorepo's 320 modules over six layers, for layout time: few of them share all their imports.
+  layered('large', 20261201, [6, 40, 90, 100, 60, 24], 2),
 ]
 
 const sorted = extraction => ({

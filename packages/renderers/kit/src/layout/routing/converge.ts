@@ -25,7 +25,8 @@ export function untangleConverging(ctx: RoutingContext): void {
     for (let round = 0; round < ordered.length * 2; round++) {
       let changed = false
       for (let i = 0; i < ordered.length; i++) {
-        for (let j = i + 1; j < ordered.length; j++) {
+        // Once the staggers are spent, only neighbouring ports can change places: farther pairs need no test.
+        for (let j = i + 1; j < (staggers > 0 ? ordered.length : Math.min(ordered.length, i + 2)); j++) {
           const [a, b] = [ordered[i], ordered[j]]
           if (!a || !b || !crosses(a, b)) continue
           // Keep the order they come from: turn one before the other, or route one another way.

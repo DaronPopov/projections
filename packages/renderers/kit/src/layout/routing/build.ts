@@ -22,13 +22,19 @@ function slide(ctx: RoutingContext, segment: Segment) {
 
 // Along-axis gaps between the cards that lie across a route's span, widest first: where one S can turn.
 function gaps(ctx: RoutingContext, segment: Segment, start: Point, end: Point) {
-  const {along, across, box, depth, breadth, cards} = ctx
+  const {along, across, at, box, depth, breadth, cardsNear} = ctx
   const s0 = along(start),
     f0 = along(end) - (segment.lead ? arrowHeadReach : 0)
   const low = Math.min(across(start), across(end)) - routeClearance,
     high = Math.max(across(start), across(end)) + routeClearance
   const blocked: [number, number][] = []
-  for (const id of cards) {
+  const [corner, opposite] = [at(Math.min(s0, f0), low), at(Math.max(s0, f0), high)]
+  for (const id of cardsNear(
+    Math.min(corner.x, opposite.x),
+    Math.max(corner.x, opposite.x),
+    Math.min(corner.y, opposite.y),
+    Math.max(corner.y, opposite.y),
+  )) {
     if (id === segment.from || id === segment.to) continue
     const card = box(id)
     if (across(card) + breadth(id) / 2 < low || across(card) - breadth(id) / 2 > high) continue

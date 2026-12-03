@@ -8,6 +8,7 @@ import {elkInput} from './elk-input.js'
 import {elkRun} from './elk-run.js'
 import {placeCards, type Plan} from './elk-placement.js'
 import {placeUnlinked, type Box} from './unlinked.js'
+import {arrangeBlocks, placeBlocks, routeBlocks} from './block-layout.js'
 import {columnGrid, snapToGrid} from './grid.js'
 
 /**
@@ -23,7 +24,23 @@ export async function layOut(
   enough?: number,
 ): Promise<{layout: GraphLayout | undefined; crowding: number; plan: Plan; alignment: GraphLayout['alignment']}> {
   const input = elkInput(nodes, edges, options)
-  const {direction, across, groups, hints, placed, stages, viaJunction, ordered, unlinked, elkId, elkEdges, parts} = input
+  const {
+    direction,
+    across,
+    groups,
+    hints,
+    placed,
+    stages,
+    viaJunction,
+    ordered,
+    unlinked,
+    elkId,
+    elkEdges,
+    parts,
+    blocks,
+    blockOf,
+    routedAs,
+  } = input
   // Without a reference layout, ELK first orders the cards to cross least, then places them in that order. Graphs with
   // boundaries keep ELK's own placement, which the boundaries' padding and nesting shape.
   const laidHints = new Map([...hints].filter(([id]) => elkId.has(id)))
@@ -64,6 +81,8 @@ export async function layOut(
     if (direction === 'DOWN') width = reach
     else height = reach
   }
+  // A block's cards as they go: on the grid's columns, a pitch apart, where they took ELK's.
+  const arrangements = arrangeBlocks(input, boxes, grid)
   // A step of a transition stays where the reference layout had it: ELK starts every layout at its padding, so one
   // narrower than the reference moves across as a whole to where its cards were. Cards with no relationships (see
   // below) then take their places in the room it leaves.
@@ -86,10 +105,11 @@ export async function layOut(
   }
   const placedUnlinked = unlinked.size ? placeUnlinked(input, boxes, trunks ?? polylines, {width, height}, grid) : undefined
   if (placedUnlinked) ({width, height} = placedUnlinked)
+  const {inBlocks, laidBlocks} = placeBlocks(input, boxes, arrangements)
   const points = new Map<string, Point>(),
     sizes = new Map<string, {width: number; height: number}>()
   for (const node of ordered) {
-    const box = placedUnlinked?.placed.get(node.id) ?? boxes.get(elkId.get(node.id)!)!
+    const box = inBlocks.get(node.id) ?? placedUnlinked?.placed.get(node.id) ?? boxes.get(elkId.get(node.id)!)!
     points.set(node.id, {x: box.x + box.width / 2, y: box.y + box.height / 2})
     sizes.set(node.id, {width: box.width, height: box.height})
   }
@@ -107,12 +127,15 @@ export async function layOut(
       polylines,
       boxes: new Map([
         ...[...points].map(([id, point]) => [id, {...point, ...sizes.get(id)!}] as const),
+        ...[...laidBlocks].map(([id, block]) => [id, block] as const),
         ...stages.map((_, index) => {
           const box = boxes.get(`j${index}`)!
           return [`j${index}`, {x: box.x + box.width / 2, y: box.y + box.height / 2, width: 0, height: 0}] as const
         }),
       ]),
-      cards: new Set([...points.keys()].filter(id => !groups.has(id))),
+      // A block is one card to its routes; its own cards are inside it, clear of them.
+      cards: new Set([...[...points.keys()].filter(id => !groups.has(id) && !blockOf.has(id)), ...blocks.keys()]),
+      blocks: new Set(blocks.keys()),
       loose: unlinked,
       direction,
       gap,
@@ -123,6 +146,7 @@ export async function layOut(
   // Routing stopped once the gap was known to be too narrow: there is no layout, only how much wider it must be.
   if (!('routes' in routed)) return {layout: undefined, crowding: routed.crowding, plan, alignment}
   const {routes, ports, crowding} = routed
+  routeBlocks(input, points, routes, ports)
   const junctions = stages.map((_, index) => {
     const box = boxes.get(`j${index}`)!
     return {x: box.x + box.width / 2, y: box.y + box.height / 2}
@@ -133,8 +157,12 @@ export async function layOut(
       sizes,
       routes,
       groups,
+      blocks: laidBlocks,
       junctions,
-      shared: new Set(viaJunction.keys()),
+      shared: new Set([
+        ...[...viaJunction.keys()].filter(id => routes.has(id)),
+        ...[...routedAs].filter(([, as]) => viaJunction.has(as)).map(([id]) => id),
+      ]),
       ports,
       layerGap: gap,
       alignment,

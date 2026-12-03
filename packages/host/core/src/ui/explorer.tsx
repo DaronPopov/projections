@@ -51,6 +51,7 @@ export interface ComparisonExplorerProps
       | 'initialLoop'
       | 'onLoopChange'
       | 'initialHolds'
+      | 'selectable'
       | 'connector'
       | 'initialConnector'
       | 'onConnectorChange'
@@ -166,6 +167,7 @@ export function ComparisonExplorer(props: ComparisonExplorerProps) {
           {...(props.diagnostics ? {diagnostics: props.diagnostics} : {})}
           {...(props.notices ? {notices: props.notices} : {})}
           {...(props.onOpen ? {onOpen: props.onOpen} : {})}
+          {...(props.selectable === false ? {selectable: false} : {})}
           {...(props.onSelectionChange ? {onSelectionChange: props.onSelectionChange} : {})}
           {...(props.onProgressChange ? {onProgressChange: props.onProgressChange} : {})}
           {...(props.progress !== undefined ? {progress: props.progress} : {})}

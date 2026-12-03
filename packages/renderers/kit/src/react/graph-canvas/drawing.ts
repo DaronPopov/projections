@@ -46,9 +46,14 @@ export interface Drawing {
   select: (id: string) => (event: {key: string; preventDefault: () => void}) => void
   /** Whether a row recedes behind the focus. */
   receded: (id: string) => boolean
+  /**
+   * Whether items can be selected (`RendererEnvironment.selectable`). Where they can't, an item that only selects is
+   * an image, not a control; one with its own action (a synthetic card's) stays a control.
+   */
+  selectable: boolean
 }
 
-export function drawing(props: LaidOutGraphProps, diff: boolean, inset: number, stroke = 1): Drawing {
+export function drawing(props: LaidOutGraphProps, diff: boolean, inset: number, stroke = 1, selectable = true): Drawing {
   const {onSelect, comparing} = props
   const kindOf = (entity: Entity) => props.kindLine?.(entity)
   const statusOf = (node: TransitionNode) => props.describeStatus?.(node)
@@ -72,7 +77,7 @@ export function drawing(props: LaidOutGraphProps, diff: boolean, inset: number, 
       Boolean,
     )
     const told = facts.length ? `, ${facts.join(', ')}` : ''
-    return `Inspect ${kind ? `${kind} ` : ''}${entity.label}${told}${comparing ? `, ${describe(node)}${was}${changed}` : ''}`
+    return `${selectable ? 'Inspect ' : ''}${kind ? `${kind} ` : ''}${entity.label}${told}${comparing ? `, ${describe(node)}${was}${changed}` : ''}`
   }
   const focus = props.focus
   const receded = (id: string) => Boolean(focus && !focus.ids.has(id))
@@ -84,7 +89,7 @@ export function drawing(props: LaidOutGraphProps, diff: boolean, inset: number, 
   }
   const mark = (change: ChangeClassification | TransitionNode, emphasis: number) =>
     diff ? {...changeMark(change), style: {'--emphasis': emphasis} as CSSProperties} : {}
-  return {props, diff, inset, stroke, kindOf, statusOf, label, mark, select, receded}
+  return {props, diff, inset, stroke, kindOf, statusOf, label, mark, select, receded, selectable}
 }
 
 /** A relationship's change in its accessible name: which endpoints a rewired one's route has. */

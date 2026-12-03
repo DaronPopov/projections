@@ -17,6 +17,7 @@ export function shiftFrame(frame: GraphFrame, offset: Point): GraphFrame {
     nodes: frame.nodes.map(move),
     edges: frame.edges.map(edge => ({...edge, points: edge.points.map(move)})),
     junctions: frame.junctions.map(move),
+    blocks: frame.blocks.map(move),
   }
 }
 
@@ -60,5 +61,22 @@ export function morphFrames(from: GraphFrame, to: GraphFrame, mix: number): Grap
     }),
     ...from.edges.filter(edge => !edgesAfter.has(edge.key)).map(edge => ({...edge, opacity: edge.opacity * within(1 - mix, 0.6, 1)})),
   ].filter(edge => edge.opacity > 0.001 && drawn.has(edge.fromId) && drawn.has(edge.toId))
-  return {nodes, edges, junctions: [], width: to.width, height: to.height}
+  const was = new Map(from.blocks.map(block => [block.key, block]))
+  const kept = new Set(to.blocks.map(block => block.key))
+  const blocks = [
+    ...to.blocks.map(block => {
+      const old = was.get(block.key)
+      if (!old) return {...block, opacity: block.opacity * arriving}
+      return {
+        ...block,
+        x: interpolate(old.x, block.x, mix),
+        y: interpolate(old.y, block.y, mix),
+        width: interpolate(old.width, block.width, mix),
+        height: interpolate(old.height, block.height, mix),
+        opacity: interpolate(old.opacity, block.opacity, mix),
+      }
+    }),
+    ...from.blocks.filter(block => !kept.has(block.key)).map(block => ({...block, opacity: block.opacity * leaving})),
+  ].filter(block => block.opacity > 0.001)
+  return {nodes, edges, junctions: [], blocks, width: to.width, height: to.height}
 }

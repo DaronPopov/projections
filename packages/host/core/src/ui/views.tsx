@@ -20,7 +20,8 @@ export interface BuiltInViewProps {
   /** Comparison mode: the current presentation position (0 before, 1 after). */
   progress: number
   selectedId: string | null
-  onSelect: (id: string | null) => void
+  /** Selects a row; omitted where nothing can be selected, and the rows' names are plain text. */
+  onSelect?: ((id: string | null) => void) | undefined
   /** Annotation markers by row ID (`ProjectionController.annotationMarks`). */
   annotations?: ReadonlyMap<string, AnnotationMark> | undefined
   /** Called when a row's annotation marker is activated (`ProjectionController.activateAnnotation`). */
@@ -62,6 +63,7 @@ function SelectButton({
   onSelect: BuiltInViewProps['onSelect']
   children: ReactNode
 }) {
+  if (!onSelect) return <span data-row-id={row.id}>{children}</span>
   return (
     <button
       type="button"

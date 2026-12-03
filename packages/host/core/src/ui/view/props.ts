@@ -117,6 +117,11 @@ export interface ProjectionViewProps {
   loop?: boolean
   initialLoop?: boolean
   onLoopChange?: (loop: boolean) => void
+  /**
+   * `false` for a read-only view where nothing can be selected (an embed, a picture): every pane is told so alike
+   * (`ProjectionOptions.selectable`). On by default.
+   */
+  selectable?: boolean
   /** Controlled side by side connector between the selected item's panes (off unless a host opts in). */
   connector?: boolean
   initialConnector?: boolean

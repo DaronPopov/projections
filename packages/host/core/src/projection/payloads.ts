@@ -56,14 +56,16 @@ export function createRendererPayloads(): Selector<[RendererPayloadsInput], Rend
       before: {progress: 0, highlighting: endpointHighlighting, direction: 1},
       after: {progress: 1, highlighting: endpointHighlighting, direction: 1},
     }))
-    const environmentOf = memo((theme: RendererTheme, reducedMotion: boolean): RendererEnvironment => ({
+    // Whether the view is selectable is the view's, not a pane's: every frame is sent the same environment.
+    const environmentOf = memo((theme: RendererTheme, reducedMotion: boolean, selectable: boolean): RendererEnvironment => ({
       theme,
       reducedMotion,
       locale: locale(),
+      ...(selectable ? {} : {selectable: false}),
     }))
     // Theme and motion changes reach renderers as environment messages, not a new init: the init takes the environment
     // of the call that makes it, and isn't remade when only the environment changes.
-    let environment: {theme: RendererTheme; reducedMotion: boolean}
+    let environment: {theme: RendererTheme; reducedMotion: boolean; selectable?: false}
     const initOf = memo(
       (
         subject: ProjectionOptions['subject'],
@@ -111,12 +113,13 @@ export function createRendererPayloads(): Selector<[RendererPayloadsInput], Rend
       const endpointHighlighting = comparing && highlighting !== 'off' ? 1 : 0
       const touched = mode === 'diff' && (!endpointHighlighting || diffHighlightingChanged.read())
       diffHighlightingChanged.write(touched)
-      environment = {theme, reducedMotion}
+      const selectable = options.selectable !== false
+      environment = {theme, reducedMotion, ...(selectable ? {} : {selectable: false as const})}
       return resultOf(
         progressOf(progress, comparing, highlighting, direction),
         diffProgressOf(touched, endpointHighlighting),
         endpointsOf(endpointHighlighting),
-        environmentOf(theme, reducedMotion),
+        environmentOf(theme, reducedMotion, selectable),
         initOf(
           subject,
           projection.id,

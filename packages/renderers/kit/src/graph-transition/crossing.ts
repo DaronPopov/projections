@@ -7,6 +7,9 @@ import {hiddenMorphs} from './hidden-morphs.js'
 import {directRoute, interpolate, morphRoute, smoothJoins} from './morph.js'
 import {largestKink, longestDiagonal} from './quality.js'
 
+/** The side of the square cells cards are found in by where they go, in layout units: about a card's width. */
+const cell = 256
+
 /**
  * Routes that would pass through a card if their control points were
  * interpolated from one layout to the next, because they go round a card on
@@ -32,6 +35,7 @@ export function crossingMorphs(
       to = after.points.get(id) ?? from
     return {x: interpolate(from.x, to.x, mix), y: interpolate(from.y, to.y, mix)}
   }
+  const near = sweptCards(before, after, cards)
   const boxes = mixes.map(mix =>
     cards.map(id => {
       const a = before.points.get(id)!,
@@ -63,19 +67,27 @@ export function crossingMorphs(
       const direct = source && target ? directRoute(key, before, after, mix, source, target, axis) : undefined
       const morphed = direct ?? smoothJoins(morphRoute(a, b, mix))
       const points = sampleSpline(morphed, 4)
-      const xs = points.map(point => point.x),
-        ys = points.map(point => point.y)
-      const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-      return boxes[index]!.some(
-        box =>
+      let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity]
+      for (const point of points) {
+        left = Math.min(left, point.x)
+        right = Math.max(right, point.x)
+        top = Math.min(top, point.y)
+        bottom = Math.max(bottom, point.y)
+      }
+      const placed = boxes[index] ?? []
+      return [...near(left, right, top, bottom)].some(at => {
+        const box = placed[at]
+        return (
+          box !== undefined &&
           box.id !== edge.from &&
           box.id !== edge.to &&
           box.left < right &&
           box.right > left &&
           box.top < bottom &&
           box.bottom > top &&
-          points.some(point => point.x > box.left && point.x < box.right && point.y > box.top && point.y < box.bottom),
-      )
+          points.some(point => point.x > box.left && point.x < box.right && point.y > box.top && point.y < box.bottom)
+        )
+      })
     })
     // A morph that wiggles (turns back and forth more than either end does), doubles back or slants a straight run
     // is redrawn instead.
@@ -96,4 +108,41 @@ export function crossingMorphs(
   const coarse = fine.filter((_, index) => index % 2 === 1)
   if (drawn) for (const key of hiddenMorphs(before, after, ends, axis, drawn, redraw, coarse)) redraw.add(key)
   return redraw
+}
+
+/**
+ * The cards (by their index in `cards`) whose places over the whole move from `before` to `after` may meet a rectangle
+ * (left, right, top, bottom): every one that does, and a few more. Cards are kept in square cells by where they go.
+ */
+function sweptCards(
+  before: GraphLayout,
+  after: GraphLayout,
+  cards: readonly string[],
+): (left: number, right: number, top: number, bottom: number) => Set<number> {
+  const swept = new Map<number, number[]>()
+  const cellKey = (column: number, row: number) => (column + 0x100000) * 0x200000 + (row + 0x100000)
+  for (const [index, id] of cards.entries()) {
+    const a = before.points.get(id),
+      b = after.points.get(id),
+      size = after.sizes.get(id)
+    if (!a || !b || !size) continue
+    const [c0, c1] = [Math.floor((Math.min(a.x, b.x) - size.width / 2) / cell), Math.floor((Math.max(a.x, b.x) + size.width / 2) / cell)]
+    const [r0, r1] = [Math.floor((Math.min(a.y, b.y) - size.height / 2) / cell), Math.floor((Math.max(a.y, b.y) + size.height / 2) / cell)]
+    for (let column = c0; column <= c1; column++) {
+      for (let row = r0; row <= r1; row++) {
+        const list = swept.get(cellKey(column, row))
+        if (list) list.push(index)
+        else swept.set(cellKey(column, row), [index])
+      }
+    }
+  }
+  return (left, right, top, bottom) => {
+    const found = new Set<number>()
+    for (let column = Math.floor(left / cell); column <= Math.floor(right / cell); column++) {
+      for (let row = Math.floor(top / cell); row <= Math.floor(bottom / cell); row++) {
+        for (const index of swept.get(cellKey(column, row)) ?? []) found.add(index)
+      }
+    }
+    return found
+  }
 }

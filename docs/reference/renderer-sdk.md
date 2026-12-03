@@ -327,6 +327,7 @@ How `connectInteractions` finds entities and reports badge selections.
 |---|---|---|
 | `attribute` | `"attribute"?: string` | Attribute that carries an element's selection ID (default `data-entity-id`). |
 | `partOf` | `"partOf"?: { (id: string): string \| undefined }` | The item an element's ID presents a part of, when the host names that item instead (a split's or merge's further parts, by their change): the filter keeps or recedes the part with it. |
+| `reportsHover` | `"reportsHover"?: { (): false \| true }` | Whether pointer and focus report hover now; always, when omitted. While it says no, hover is reported as `null`, as in a view where nothing can be selected (`RendererEnvironment.selectable`). |
 | `select` | `"select"?: { (id: string): void }` | Reports a selection when the person activates an annotation badge, in place of `client.select`, so the renderer can update its own selection too. It must still call `client.select(id)`. |
 | `window` | `"window"?: Window` | Defaults to the root's window. |
 
@@ -2379,6 +2380,7 @@ The host's presentation context: theme, motion preference, locale and frame role
 | `locale` | `"locale": string` | BCP 47 locale for formatting, for example `en-US`. |
 | `pane` | `"pane"?: "after" \| "before"` | Set while the frame is one held pane of a two-pane comparison mode (side by side or swipe): it shows only the `before` (progress 0) or `after` (progress 1) revision, which the host labels. Narration of the transition, such as step captions, doesn't apply there; omit it. Absent for a single frame (animated, diff or an extraction). |
 | `reducedMotion` | `"reducedMotion": false \| true` | Whether the person prefers reduced motion: skip the renderer's own animations (pulses, eased transitions) and draw each `progress` as it arrives. `applyEnvironment` marks it as `data-reduced-motion`. |
+| `selectable` | `"selectable"?: false \| true` | `false` while nothing can be selected in the host's view, such as a read-only embed or a picture: the host sends no `select` or `hover`, and the renderer neither selects nor reports hover, and keeps no room for what a selection would show. The host sets it for the whole view, so every pane of a comparison receives the same value. Absent or `true`: selectable. |
 | `sizing` | `"sizing"?: "content" \| "fill"` | How the host sizes the frame. `content`: it gives the frame the height the renderer reports (`height`, within `rendererLimits`), so content fitted to the frame need only fit its width, from the first paint on, rather than the height the frame has before the host answers. `fill`: it sizes the frame itself, as a tab or pane does, and content fits both dimensions. Absent from hosts that don't say: fit both dimensions. |
 | `theme` | `"theme": RendererTheme` | The host's theme tokens and color mode. |
 

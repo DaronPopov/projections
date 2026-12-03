@@ -291,7 +291,8 @@ compared and what you couldn't verify.
 3. **Look at it** with its renderer: `projections show -p <id> --trust --png
    /tmp/<id>.png` draws it with its real renderer to an image you can open
    (any path outside the repository works; images never overwrite a file, so
-   use a new name each time). To see data the repository doesn't produce yet,
+   use a new name each time). Check a custom renderer's image against
+   [Visual craft](#visual-craft). To see data the repository doesn't produce yet,
    write the extraction by hand and draw or check it without the extractor:
    `projections show --from made.json -p <id> --png /tmp/made.png`,
    `projections check -p <id> --from made.json` (add `--trust` for a custom
@@ -535,8 +536,9 @@ is its framework-free half, `/kit/react` its React components and hooks, and
 `/kit/react.css` their styles. Use it rather than your own markup and CSS: the
 kit already meets the checks the host holds every renderer to. The starter has
 no stylesheet: compose views from the kit's components (`ContentView`, `Group`,
-`CardGrid`, `EntityCard`, `Fields`, `Stack`, `Inline`, `Text`, `Chip`, `Chips`)
-and their props,
+`CardGrid`, `EntityCard`, `Facts`, `ValueList`, `Fields`, `Stack`, `Inline`,
+`Text`, `Chip`, `Chips`) and their props (`Facts` for properties and settings,
+`ValueList` for value lists with inline change marks instead of pills),
 and for an inline style they don't cover use `token` (`token.space(2)`). For
 items with comparable properties (a row per item, a column per property), use
 the kit's `DataTable` rather than hand-built table markup: sortable headings
@@ -699,6 +701,55 @@ them in the kit's shell, along with that module's `options` (`nouns`, `facts`,
   `data-change`; mark anything drawn over an item instead of inside it with
   `pk-holds-changes`. The `nested-accents` check fails any change or accent
   color drawn inside another.
+
+### Visual craft
+
+People scan a projection in seconds. The checks hold a renderer to the theme's
+tokens, but they can't tell whether it reads well:
+
+- **Sans by default, monospace for code.** Use monospace only for what a person
+  would type or search for: identifiers, paths, versions, expressions and
+  commands. Labels, prose, counts and descriptions ("each run's OS", "8 run
+  steps") stay in the sans font, even beside code.
+- **Chips are rare.** Use chips or pills for a few distinct items to pick out
+  or select, such as tools, services or tags (about five in a card at most).
+  Show values, settings and versions as key-value text, and lists as
+  comma-separated text. Mark a changed item inline (in its change hue, struck
+  through when removed) rather than bordering every item. If most of a card is
+  bordered, it's too loud. Keep the kit's spacing between chips so nothing
+  touches.
+- **One emphasis per line.** Beyond plain text, a line gets one treatment:
+  bold, code or a color, not all three. A template placeholder is muted code,
+  not colored and wrapped in brackets. Color means a change, focus or a
+  category, never decoration.
+- **Don't repeat what a heading says.** A cell shows only what its row and
+  column headings don't, such as a mark or the values that differ. Put facts
+  every item shares once, above the items, as a quiet key-value list.
+- **Let the title lead.** Give each card one title, with its kind (a muted
+  word like "Job" or "Service") above it and at most one muted line below.
+  Everything else in the card is quieter. A count or note belongs beside a
+  label, never alone on a line.
+- **Density.** Group related facts, separated by space rather than rules. Line
+  values up in a column. Prefer fewer, fuller lines to many short ones.
+- **Built-ins that read well:** `database` (names and types, no pills), the
+  `graph` and `dependency-injection` cards (kind over name) and
+  `runtime-policy` (titled bands, tables, muted detail lines).
+
+**Look at it before the person does.** Draw a real change in diff mode
+(`projections compare <before>..<after> -p <id> --trust --definition-revision
+working-tree --png /tmp/<id>-diff.png`), view it in the workbench at phone
+width and in dark mode, and check:
+
+1. Can you tell titles, labels and values apart without reading them?
+2. Is anything bordered that isn't selectable or changed? Are there more than
+   about five chips in a card?
+3. Is all monospace text code, and all code monospace?
+4. Does any line mix more than two treatments (font, color, weight)?
+5. Does any cell, row or label repeat what a heading already says?
+6. Does anything touch, overlap or sit alone on a line without a label?
+7. In the diff, is change color only on what changed?
+
+Fix what fails, redraw and check again before showing the person.
 
 ## Comparator
 

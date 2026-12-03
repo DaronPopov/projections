@@ -100,6 +100,7 @@ ${await agentBody('docs/setup/quick-start.md')}`,
           'For a system characteristic of this codebase, write a custom renderer on the renderer kit (`projections init <id> --renderer custom`); built-ins suit standard systems such as Actions workflows, database schemas or package dependencies. ' +
           'Keep in `data` only facts about each item itself: a count or list of things elsewhere (“files importing this module”) or a line number makes an item modified on changes that didn’t touch it.',
         'Verify: `projections check -p <id> --trust` (or the `check` tool) passes. Fix everything it reports; don’t weaken the projection to make it pass.',
+        'Look at it before the person does: draw a real change (`projections compare <before>..<after> -p <id> --trust --definition-revision working-tree --png FILE`); for a custom renderer, check it against the “Visual craft” list below. Fix what fails, redraw and check again.',
         'Show it to the person yourself, then discuss it: open it in the Projections viewer on a change where it says something (`projections view show -p <id> --before <before> --after <after>`, or the `open_projection` tool), in your own browser if you have one or the system browser (`--open`) otherwise, as “Show the person” below says. ' +
           'Tell them what it shows and ask whether it looks like their codebase. If their reaction is lukewarm, treat it as a miss and rework it. Commit only if they ask.',
       ],

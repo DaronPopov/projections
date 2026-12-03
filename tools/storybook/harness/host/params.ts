@@ -116,6 +116,7 @@ export function explorerOptions(): Partial<ComparisonExplorerProps> {
   return {
     ...(mode ? {initialMode: mode} : {}),
     ...(view === 'table' || view === 'text' ? {initialView: view} : {}),
+    ...(params.get('selectable') === 'false' ? {selectable: false} : {}),
     ...(params.has('connector') ? {initialConnector: params.get('connector') !== 'false'} : {}),
     ...(params.has('loop') ? {initialLoop: params.get('loop') !== 'false'} : {}),
     ...(holds === 'pause' || holds === 'timeline' ? {initialHolds: holds} : {}),

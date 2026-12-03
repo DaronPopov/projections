@@ -30,6 +30,7 @@ import {TriggerCard} from './trigger.js'
 import {JobCard} from './job.js'
 import {Arrows, linkChange, type Link} from './arrows.js'
 import {useCardSizes, useStagePadding, type Size, type Style} from './stage.js'
+import {straighten} from './straighten.js'
 
 /** Whether a row is drawn on this side: the diff draws both revisions. */
 const present = (row: EntityChange<unknown>, side: Side) =>
@@ -89,8 +90,8 @@ function useLayout(graph: ReturnType<typeof useGraph>, sizes: Map<string, Size> 
       return size ? [{id: row.id, kind: revision(row, side).kind, ...size}] : []
     })
     // A single revision merges needs that several jobs share at one point, as the DAG does.
-    void layoutGraph(nodes, graph.edges, {junctions: !graph.comparing, alignment: 'BALANCED'}).then(result => {
-      if (live) setLayout({layout: result, sizes, graph})
+    void layoutGraph(nodes, graph.edges, {junctions: !graph.comparing}).then(result => {
+      if (live) setLayout({layout: straighten(result, graph.edges, sizes), sizes, graph})
     })
     return () => {
       live = false

@@ -78,6 +78,11 @@
   -webkit-user-select: none;
   user-select: none;
 }
+/* Where nothing can be selected (`RendererEnvironment.selectable`), cards and relationships that only select aren't
+   controls. */
+.pk[data-selectable='false'] :is(.graph-node, .edge-hit):not([role='button']) {
+  cursor: default;
+}
 .graph-node .node-surface {
   fill: var(--raised);
   stroke: var(--divider);
@@ -122,6 +127,37 @@
 .node-emphasis.renamed {
   fill: var(--violet-soft);
   stroke: var(--violet-border);
+}
+/*
+ * A sibling block's tray (see `GraphLayout.blocks`): an inset well under its cards, ruled like the stage's other
+ * structure, that its shared relationships enter and leave. Its caption reads like the summary bar: a count, then each
+ * emphasized change's count in its hue.
+ */
+.graph-block-tray {
+  fill: var(--inset);
+  stroke: var(--divider);
+  stroke-width: var(--stroke);
+  rx: var(--projections-radius-lg);
+}
+.graph-block-caption {
+  fill: var(--muted);
+  font-size: var(--projections-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+.graph-block-change.added {
+  fill: var(--green);
+}
+.graph-block-change.removed {
+  fill: var(--red);
+}
+.graph-block-change.modified {
+  fill: var(--amber);
+}
+.graph-block-change.renamed {
+  fill: var(--violet);
+}
+.graph-block.receded {
+  filter: opacity(0.28);
 }
 .node-kind {
   fill: var(--muted);

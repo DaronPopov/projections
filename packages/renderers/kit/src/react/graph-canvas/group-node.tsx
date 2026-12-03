@@ -20,12 +20,16 @@ export function GroupNode({node, drawing, holdsChanges = false}: {node: Transiti
       data-entity-id={node.id}
       {...mark(node, emphasis)}
       opacity={node.opacity}
-      role="button"
-      tabIndex={0}
       aria-label={label(node, entity)}
-      aria-pressed={selectedId === node.id}
-      onClick={() => onSelect(node.id)}
-      onKeyDown={select(node.id)}
+      {...(drawing.selectable
+        ? {
+            role: 'button',
+            tabIndex: 0,
+            'aria-pressed': selectedId === node.id,
+            onClick: () => onSelect(node.id),
+            onKeyDown: select(node.id),
+          }
+        : {role: 'img'})}
     >
       <title>{entity.id}</title>
       <rect

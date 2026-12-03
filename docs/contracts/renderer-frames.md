@@ -36,8 +36,8 @@ handshake by sending `ready`.
   `mode: "comparison"` with `before`, `after`, and `comparison`. It also
   includes `projection {id, title, renderer}`, `theme {colorMode, tokens}`,
   `reducedMotion`, `locale`, and optional `pane` (`before` or `after`), `sizing`
-  (`content` or `fill`) and `generation`, a number the host gives each `init` it
-  sends.
+  (`content` or `fill`), `selectable` and `generation`, a number the host gives
+  each `init` it sends.
 - `progress` drives animated playback with `progress` (0–1), `highlighting`
   (0–1), and `direction` (±1).
 - `select` sets the active selection to `id` or `null`, with an optional `path`
@@ -45,8 +45,11 @@ handshake by sending `ready`.
 - `options` passes `options {showRelationships?, …}` for the renderer's
   settings.
 - `viewport` reports the frame's `width` and `height`.
-- `environment` updates `theme`, `reducedMotion`, `locale`, and optional `pane`
-  and `sizing`.
+- `environment` updates `theme`, `reducedMotion`, `locale`, and optional `pane`,
+  `sizing` and `selectable`. `selectable: false` disables selection for
+  read-only views such as embeds or static images. The host sets it for the
+  whole view so every pane receives the same value, and sends no `select` or
+  `hover` messages.
 - `hover` * relays the hovered entity (`id` or `null`) from any pane.
 - `scroll` * asks a container to scroll to `x`, `y` (CSS px), with an optional
   `key`, to mirror another pane.

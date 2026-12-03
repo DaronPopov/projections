@@ -47,7 +47,7 @@ export function HostViews({
             total={p.rows.length}
             progress={p.progress}
             selectedId={p.selectedId}
-            onSelect={p.select}
+            {...(p.selectable ? {onSelect: p.select} : {})}
             annotations={marks}
             onAnnotationActivate={p.activateAnnotation}
           />
@@ -57,7 +57,7 @@ export function HostViews({
             rows={p.visibleRows}
             progress={p.progress}
             selectedId={p.selectedId}
-            onSelect={p.select}
+            {...(p.selectable ? {onSelect: p.select} : {})}
             annotations={marks}
             onAnnotationActivate={p.activateAnnotation}
             summary={summary ? p.summary : undefined}

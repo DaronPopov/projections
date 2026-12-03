@@ -2,6 +2,7 @@
 import type {Point} from '../edge-arrows.js'
 import type {Spline} from '../splines.js'
 import type {Alignment} from './alignment.js'
+import type {LayoutBlock} from './blocks.js'
 
 /** Code-unit order, the same order the Engine uses for IDs. */
 export function compareIds(left: string, right: string): number {
@@ -35,6 +36,12 @@ export interface GraphLayout {
   routes: Map<string, Spline>
   /** Compound module boundaries and their direct members. */
   groups: Map<string, string[]>
+  /**
+   * Sibling blocks by block ID: many cards that share every relationship, wrapped into a grid of lines in one place in
+   * their layer (see `GraphLayoutOptions.blocks`). Their relationships' routes are the block's: one from each source
+   * into the block's in face, one from its out face to each target, shared by every card in it.
+   */
+  blocks: Map<string, LayoutBlock>
   /** Join/split points of shared-prerequisite stages (see `GraphLayoutOptions.junctions`). */
   junctions: Point[]
   /** Edges routed through a junction. */
@@ -91,6 +98,13 @@ export interface GraphLayoutOptions {
    * point (DAGs).
    */
   junctions?: boolean
+  /**
+   * The blocks of a reference layout (`GraphLayout.blocks`, by block ID, their cards in order). Without it, a layout
+   * wraps every `blockMinimum` or more cards that share all their relationships (the same sources and targets, kinds
+   * and bundles) into a block; with it, only cards one of these held, two or more still alike, so a transition's steps
+   * keep their union's blocks.
+   */
+  blocks?: ReadonlyMap<string, readonly string[]>
   /**
    * Where cards were in a reference layout. ELK then keeps that order within
    * each layer (semi-interactive crossing minimization) and still minimizes

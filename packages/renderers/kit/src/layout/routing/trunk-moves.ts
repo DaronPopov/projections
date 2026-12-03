@@ -57,18 +57,29 @@ export function moveTrunksOff(ctx: RoutingContext, all: readonly Segment[], runs
           high: runs.get(segment)!.high,
         })),
     ]
+    // The neighbours by the track their run is on: only those on a track either side of a place can be beside it.
+    const tracks = new Map<number, Neighbour[]>()
+    for (const other of near) {
+      const track = Math.floor(other.along / trackSpacing)
+      const list = tracks.get(track)
+      if (list) list.push(other)
+      else tracks.set(track, [other])
+    }
+    const members = trunk.map(segment => ({run: runs.get(segment)!, port: portOf(segment), bundle: segment.bundle ?? ''}))
     // Beside another's run (`hiding`: only one drawn differently, which it would hide or be hidden under).
-    const close = (position: number, hiding = false) =>
-      trunk.some(segment => {
-        const run = runs.get(segment)!
-        return near.some(
+    const close = (position: number, hiding = false) => {
+      const track = Math.floor(position / trackSpacing)
+      const candidates = [track - 1, track, track + 1].flatMap(index => tracks.get(index) ?? [])
+      return members.some(({run, port, bundle}) =>
+        candidates.some(
           other =>
-            other.port !== portOf(segment) &&
-            (!hiding || other.bundle !== (segment.bundle ?? '')) &&
+            other.port !== port &&
+            (!hiding || other.bundle !== bundle) &&
             Math.abs(other.along - position) < trackSpacing - 0.01 &&
             Math.min(other.high, run.high) - Math.max(other.low, run.low) > 2,
-        )
-      })
+        ),
+      )
+    }
     const now = Math.min(...trunk.map(middleOf))
     // Every member at the trunk's place (the earliest of them), or the whole trunk moved off a neighbour's run.
     const place = (position: number, alike = false) =>

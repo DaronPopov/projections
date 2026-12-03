@@ -10,6 +10,7 @@ import {
   FrameSizing,
   FrameViewport,
   PaintGate,
+  Selectable,
   StageCover,
   StageInset,
   StageMaxHeight,
@@ -34,6 +35,8 @@ import {useScopeView} from './scope.js'
 import {useHostFilter, useOpeningReveal} from './focus.js'
 import {useSelection} from './selection.js'
 import {useSummaryReport} from './summary.js'
+
+const ignoreSelect = () => undefined
 
 /** Connects a kit renderer component to its host through the renderer frame protocol. */
 export function KitRenderer({component: Renderer, options}: {component: ComponentType<RendererProps>; options: MountOptions}) {
@@ -72,7 +75,12 @@ export function KitRenderer({component: Renderer, options}: {component: Componen
   const resolved = model && !(model.model instanceof Error) ? model.model : undefined
   const owners = useMemo(() => partOwners(resolved), [resolved])
   const partOf = useCallback((id: string) => owners.get(id), [owners])
-  const {selected, setSelection, onSelect} = useSelection(client, {selection, selectionVersion}, root, interactive, partOf)
+  // In a view where nothing can be selected (the host says so for every pane alike), clicks and hover select nothing.
+  const selectable = (renderer.environment ?? init)?.selectable !== false
+  const selecting = useSelection(client, {selection, selectionVersion}, root, interactive, partOf, selectable)
+  const selected = selectable ? selecting.selected : null
+  const {setSelection} = selecting
+  const onSelect = selectable ? selecting.onSelect : ignoreSelect
   const onOpen = useCallback((path: string, line?: number) => client?.open(path, line), [client])
   const onError = useCallback((message: string) => client?.error(message), [client])
   const requestDocument = useCallback(
@@ -89,8 +97,15 @@ export function KitRenderer({component: Renderer, options}: {component: Componen
   const environment = useMemo(() => {
     const source = renderer.environment ?? init
     if (!source) return undefined
-    const {theme, reducedMotion, locale, pane: sourcePane, sizing} = source
-    return {theme, reducedMotion, locale, ...(sourcePane ? {pane: sourcePane} : {}), ...(sizing ? {sizing} : {})}
+    const {theme, reducedMotion, locale, pane: sourcePane, sizing, selectable: sourceSelectable} = source
+    return {
+      theme,
+      reducedMotion,
+      locale,
+      ...(sourcePane ? {pane: sourcePane} : {}),
+      ...(sizing ? {sizing} : {}),
+      ...(sourceSelectable === false ? {selectable: false} : {}),
+    }
   }, [renderer.environment, init])
   const sizing = renderer.environment ? renderer.environment.sizing : init?.sizing
   const tokens = (renderer.environment ?? init)?.theme.tokens
@@ -196,10 +211,13 @@ export function KitRenderer({component: Renderer, options}: {component: Componen
       data-highlighting={init ? position.highlighting : undefined}
       data-scope={scope ? 'changes' : undefined}
       data-reduced-motion={renderer.environment?.reducedMotion ? 'true' : undefined}
+      data-selectable={selectable ? undefined : 'false'}
       onKeyDown={onKeyDown}
     >
       <StageInsetTop value={stageInsetTop}>
-        <StageInsetBottom value={stageInsetBottom}>{content()}</StageInsetBottom>
+        <StageInsetBottom value={stageInsetBottom}>
+          <Selectable value={selectable}>{content()}</Selectable>
+        </StageInsetBottom>
       </StageInsetTop>
     </div>
   )

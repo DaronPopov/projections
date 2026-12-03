@@ -82,7 +82,11 @@ layer's cards share one top, or one left edge), with each card over the card it
 links to wherever it can sit there, so that relationship runs straight, and
 relationships that leave and enter the cards' faces along the layers (top to
 bottom, or left to right for `graph-horizontal`), several into one card at
-evenly spaced ports across its face. A graph's cards share the width its longest
+evenly spaced ports across its face. Six or more cards that share every
+relationship (such as a toolset's tools that all require one scope) wrap into a
+block instead of one wide row: a captioned tray of cards in lines that ELK
+places as a single node, with one route from each source and one to each target
+(the kit's `GraphLayout.blocks`). A graph's cards share the width its longest
 card text needs, from 112 to 216 units (longer text ends in an ellipsis and the
 card's tooltip has it whole), and one revision's cards leave out the status
 footer a comparison reserves, so typical graphs open fitted with their text at

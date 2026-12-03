@@ -30,29 +30,39 @@ interface Entry<K> {
   y: number
 }
 
-/** An empty `CourseIndex` of routes drawn as `drawing` says: only routes drawn differently can hide one another. */
+interface Course {
+  route: Spline
+  group: string
+  /** Bounds of its control points (which hold the whole curve), `touching` wider on every side. */
+  box: readonly [number, number, number, number]
+  /** Its samples and their cells, once a route drawn differently comes near enough to need them. */
+  sampled?: {cells: number[]; points: Point[]}
+}
+
+/**
+ * An empty `CourseIndex` of routes drawn as `drawing` says: only routes drawn differently can hide one another. A route
+ * is sampled into cells only once a route drawn differently has bounds that meet its own: most never are.
+ */
 export function courseIndex<K>(drawing: (key: K) => string): CourseIndex<K> {
   // Each cell's samples by drawing, so a route's own drawing (a trunk of routes drawn alike) costs nothing to pass over.
   const cells = new Map<number, Map<string, Entry<K>[]>>()
-  const courses = new Map<K, {cells: number[]; points: Point[]}>()
+  const courses = new Map<K, Course>()
   const remove = (key: K) => {
     const known = courses.get(key)
     if (!known) return
-    const group = drawing(key)
-    for (const cell of new Set(known.cells)) {
+    for (const cell of new Set(known.sampled?.cells ?? [])) {
       const groups = cells.get(cell)
       if (!groups) continue
-      const list = (groups.get(group) ?? []).filter(entry => entry.key !== key)
-      if (list.length > 0) groups.set(group, list)
-      else groups.delete(group)
+      const list = (groups.get(known.group) ?? []).filter(entry => entry.key !== key)
+      if (list.length > 0) groups.set(known.group, list)
+      else groups.delete(known.group)
       if (groups.size === 0) cells.delete(cell)
     }
     courses.delete(key)
   }
-  const set = (key: K, route: Spline) => {
-    remove(key)
-    const points = route.length ? sampleSpline(route, spacing) : []
-    const group = drawing(key)
+  const sample = (key: K, course: Course) => {
+    if (course.sampled) return course.sampled
+    const points = course.route.length ? sampleSpline(course.route, spacing) : []
     const keys: number[] = []
     for (const point of points) {
       const cell = cellOf(point.x, point.y)
@@ -60,11 +70,22 @@ export function courseIndex<K>(drawing: (key: K) => string): CourseIndex<K> {
       const groups = cells.get(cell) ?? new Map<string, Entry<K>[]>()
       cells.set(cell, groups)
       const entry = {key, x: point.x, y: point.y}
-      const list = groups.get(group)
+      const list = groups.get(course.group)
       if (list) list.push(entry)
-      else groups.set(group, [entry])
+      else groups.set(course.group, [entry])
     }
-    courses.set(key, {cells: keys, points})
+    return (course.sampled = {cells: keys, points})
+  }
+  const set = (key: K, route: Spline) => {
+    remove(key)
+    let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity]
+    for (const point of route) {
+      left = Math.min(left, point.x)
+      right = Math.max(right, point.x)
+      top = Math.min(top, point.y)
+      bottom = Math.max(bottom, point.y)
+    }
+    courses.set(key, {route, group: drawing(key), box: [left - touching, right + touching, top - touching, bottom + touching]})
   }
   const nearby = (point: Point, group: string, counted: ((other: K) => boolean) | undefined, found: Set<K>) => {
     const [column, row] = [Math.floor(point.x / touching), Math.floor(point.y / touching)]
@@ -84,13 +105,22 @@ export function courseIndex<K>(drawing: (key: K) => string): CourseIndex<K> {
     }
   }
   const along = (key: K, counted?: (other: K) => boolean) => {
+    const own = courses.get(key)
+    if (!own) return []
+    // Only routes drawn differently whose bounds meet this one's can run along it; they are sampled now, if they weren't.
+    const [left, right, top, bottom] = own.box
+    const reachable = [...courses].filter(
+      ([other, {box, group}]) =>
+        group !== own.group && other !== key && box[0] <= right && box[1] >= left && box[2] <= bottom && box[3] >= top,
+    )
+    if (!reachable.length) return []
+    for (const [other, course] of reachable) sample(other, course)
     const runs = new Map<K, number>()
     const hidden = new Set<K>()
-    const group = drawing(key)
     const near = new Set<K>()
-    for (const point of courses.get(key)?.points ?? []) {
+    for (const point of sample(key, own).points) {
       near.clear()
-      nearby(point, group, counted, near)
+      nearby(point, own.group, counted, near)
       for (const other of runs.keys()) if (!near.has(other)) runs.delete(other)
       for (const other of near) {
         const run = (runs.get(other) ?? 0) + spacing

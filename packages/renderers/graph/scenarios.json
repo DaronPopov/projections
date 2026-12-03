@@ -1756,6 +1756,14 @@
       "extraction": "fixtures/module-graph-hub-heavy.json"
     },
     {
+      "id": "mcp-tools",
+      "title": "MCP tools, toolsets and OAuth scopes",
+      "description": "A toolset arrives with 11 tools, every one requiring the repo scope, among about 140 unchanged tools: each toolset's tools that share their scopes wrap into a block, whose routes run as one.",
+      "renderer": "graph",
+      "before": "fixtures/mcp-tools-before.json",
+      "after": "fixtures/mcp-tools-after.json"
+    },
+    {
       "id": "module-architecture-now",
       "title": "An architecture of 42 components (one revision)",
       "description": "Four modules of a monorepo as one revision, past the 40 components above which a comparison collapses unchanged boundaries: every boundary is drawn open, and the canvas opens at the readable text floor on its top row.",

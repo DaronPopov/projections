@@ -11,6 +11,7 @@ import {entries, jobData, mergeOrder} from '../node_modules/.cache/test/model.js
 import {workflowFacts} from '../node_modules/.cache/test/summary.js'
 import {JobCard} from '../node_modules/.cache/test/job.js'
 import {TriggerCard} from '../node_modules/.cache/test/trigger.js'
+import {straighten} from '../node_modules/.cache/test/straighten.js'
 
 const engine = createNativeEngine()
 const fixture = name =>
@@ -311,4 +312,121 @@ test('a matrix diff says in words which runs and values leave', async () => {
     /<th scope="col"><span class="gha-axis-value pk-region" data-change="removed"><code[^>]*><span class="sr-only">removed: <\/span>/u,
   )
   assert.match(markup, /data-change="removed"[^>]*>(?:(?!<\/span><\/span>).)*<span class="sr-only">removed: /u)
+})
+
+/** A laid-out graph: a trigger over job `a` (the arrow's end at 200, off the trigger's middle), and `b` beside it. */
+function jogging(b) {
+  const points = new Map([['trigger', {x: 300, y: 40}], ['a', {x: 200, y: 200}], ...(b ? [['b', b]] : [])])
+  const sizes = new Map([
+    ['trigger', {width: 120, height: 60}],
+    ['a', {width: 300, height: 100}],
+    ['b', {width: 120, height: 60}],
+  ])
+  const route = [
+    {x: 300, y: 70},
+    {x: 300, y: 110},
+    {x: 200, y: 110},
+    {x: 200, y: 150},
+  ]
+  const layout = {points, routes: new Map([['t', route]]), shared: new Set(), junctions: [], width: 500, height: 300}
+  return {layout, sizes, edges: [{id: 't', from: 'trigger', to: 'a'}]}
+}
+
+test('a card with one arrow slides into line with its other end, and the arrow runs straight', () => {
+  const {layout, sizes, edges} = jogging()
+  const out = straighten(layout, edges, sizes)
+  assert.deepEqual(out.points.get('trigger'), {x: 200, y: 40})
+  assert.deepEqual(
+    out.routes.get('t').map(point => point.x),
+    [200, 200, 200, 200],
+  )
+  // Two cards competing for one place: whichever edge comes first in ID order wins, whatever the input order.
+  const competing = jogging({x: 420, y: 40})
+  competing.sizes.set('b', {width: 120, height: 60})
+  competing.layout.routes.set('s', [
+    {x: 420, y: 70},
+    {x: 420, y: 110},
+    {x: 220, y: 110},
+    {x: 220, y: 150},
+  ])
+  const both = [...competing.edges, {id: 's', from: 'b', to: 'c'}]
+  competing.sizes.set('c', {width: 10, height: 10})
+  competing.layout.points.set('c', {x: 220, y: 155})
+  const places = [both, both.toReversed()].map(order => {
+    const placed = straighten(competing.layout, order, competing.sizes)
+    return [placed.points.get('trigger'), placed.points.get('b')]
+  })
+  assert.deepEqual(places[0], places[1])
+  // The layout is shared: the original is untouched.
+  assert.deepEqual(layout.points.get('trigger'), {x: 300, y: 40})
+})
+
+test('a card stays put where sliding would crowd a neighbour in its row or leave the drawing', () => {
+  const crowded = jogging({x: 90, y: 40})
+  for (const {layout, sizes, edges} of [crowded, {...jogging(), layout: {...jogging().layout, width: 250}}]) {
+    const out = straighten(layout, edges, sizes)
+    assert.deepEqual(out.points.get('trigger'), {x: 300, y: 40})
+    assert.equal(out.routes.get('t'), layout.routes.get('t'))
+  }
+  // A card that has more than one arrow, or an arrow sharing a junction, isn't moved either.
+  const shared = jogging()
+  shared.layout.shared.add('t')
+  assert.deepEqual(straighten(shared.layout, shared.edges, shared.sizes).points.get('trigger'), {x: 300, y: 40})
+  // An unrelated arrow running down through where the card would go.
+  const crossed = jogging()
+  crossed.layout.routes.set('v', [
+    {x: 180, y: 0},
+    {x: 180, y: 20},
+    {x: 180, y: 60},
+    {x: 180, y: 80},
+  ])
+  crossed.edges.push({id: 'v', from: 'x', to: 'y'})
+  assert.deepEqual(straighten(crossed.layout, crossed.edges, crossed.sizes).points.get('trigger'), {x: 300, y: 40})
+  // A card between the two ends that the straight arrow would run through.
+  const between = jogging({x: 200, y: 115})
+  between.sizes.set('b', {width: 40, height: 10})
+  assert.deepEqual(straighten(between.layout, between.edges, between.sizes).points.get('trigger'), {x: 300, y: 40})
+  // An arrow crossing the straight one between the cards, and one running along it before turning away.
+  for (const route of [
+    [
+      {x: 150, y: 110},
+      {x: 180, y: 110},
+      {x: 220, y: 110},
+      {x: 250, y: 110},
+    ],
+    [
+      {x: 200, y: 80},
+      {x: 200, y: 110},
+      {x: 230, y: 120},
+      {x: 260, y: 140},
+    ],
+  ]) {
+    const along = jogging()
+    along.layout.routes.set('w', route)
+    along.edges.push({id: 'w', from: 'x', to: 'y'})
+    assert.deepEqual(straighten(along.layout, along.edges, along.sizes).points.get('trigger'), {x: 300, y: 40})
+  }
+  // An unrelated arrow crossing near the straight one's end, just beyond the card's clearance, also blocks it.
+  const unrelated = jogging()
+  unrelated.layout.routes.set('w', [
+    {x: 150, y: 79},
+    {x: 180, y: 79},
+    {x: 220, y: 79},
+    {x: 250, y: 79},
+  ])
+  unrelated.edges.push({id: 'w', from: 'x', to: 'y'})
+  assert.deepEqual(straighten(unrelated.layout, unrelated.edges, unrelated.sizes).points.get('trigger'), {x: 300, y: 40})
+  // Another arrow meeting the straight one only where both reach job a still lets the trigger slide.
+  const meeting = jogging()
+  meeting.layout.routes.set('w', [
+    {x: 120, y: 120},
+    {x: 160, y: 130},
+    {x: 195, y: 140},
+    {x: 200, y: 150},
+  ])
+  meeting.edges.push({id: 'w', from: 'x', to: 'a'})
+  assert.deepEqual(straighten(meeting.layout, meeting.edges, meeting.sizes).points.get('trigger'), {x: 200, y: 40})
+  const forked = jogging({x: 420, y: 200})
+  forked.edges.push({id: 'u', from: 'trigger', to: 'b'})
+  assert.deepEqual(straighten(forked.layout, forked.edges, forked.sizes).points.get('trigger'), {x: 300, y: 40})
 })

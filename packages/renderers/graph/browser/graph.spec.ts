@@ -1,10 +1,17 @@
 import {expect, test} from '@playwright/test'
 import {openRenderer} from '@githubnext/projections-renderer-harness/playwright'
-import {featureFlags, fileReflow, layeredWaves} from '../../kit/browser/fixtures.js'
+import {featureFlags, fileReflow, layeredWaves, wideFanOut} from '../../kit/browser/fixtures.js'
 import {scrubSuite, selectionSuite} from '../../kit/browser/suite.js'
 import {paneStatusSuite, statusSuite} from '../../kit/browser/status.js'
 
-scrubSuite([fileReflow('graph'), fileReflow('graph-horizontal'), layeredWaves('graph'), featureFlags()])
+scrubSuite([
+  fileReflow('graph'),
+  fileReflow('graph-horizontal'),
+  layeredWaves('graph'),
+  featureFlags(),
+  wideFanOut(),
+  wideFanOut('graph-horizontal'),
+])
 selectionSuite(fileReflow('graph'), 'file:src/api.ts')
 statusSuite(fileReflow('graph'))
 statusSuite(layeredWaves('graph'))
@@ -223,4 +230,54 @@ test('node names are monospace identifiers that stay inside their cards; kinds s
       'kind lines stay sans',
     ).toBe(false)
   })
+})
+
+test('a wide fan-out wraps into a block whose relationships enter and leave its tray as one', async ({page}) => {
+  const {before, after} = wideFanOut()
+  for (const request of [{extraction: after}, {before, after, progress: 1}, {before, after, comparisonMode: 'diff' as const}]) {
+    const renderer = await openRenderer(page, {renderer: 'graph', ...request})
+    // In screen pixels: whether a card is in a tray is the same at any zoom.
+    const drawn = await renderer.frame.locator('svg.graph').evaluate(svg => {
+      const box = (element: Element | null) => {
+        const rect = element?.getBoundingClientRect() ?? new DOMRect(Number.NaN, Number.NaN)
+        return {left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom}
+      }
+      const blocks = [...svg.querySelectorAll<SVGGElement>('.graph-block')].map(block => ({
+        caption: block.querySelector('.graph-block-caption')?.textContent ?? '',
+        tray: box(block.querySelector('.graph-block-tray')),
+      }))
+      const cards = [...svg.querySelectorAll<SVGGElement>('.graph-node[data-entity-id]')].map(node => ({
+        id: node.dataset.entityId ?? '',
+        box: box(node.querySelector('.node-surface')),
+      }))
+      const links = [...svg.querySelectorAll<SVGGElement>('.graph-link[data-entity-id]')].map(link => ({
+        id: link.dataset.entityId ?? '',
+        toBlock: link.dataset.toBlock,
+        fromBlock: link.dataset.fromBlock,
+        d: link.querySelector('path.graph-edge')?.getAttribute('d'),
+      }))
+      return {blocks, cards, links}
+    })
+    // The arrivals and the six remaining issue tools: one block each.
+    expect(drawn.blocks.map(block => block.caption.replace(/ \+\d+$/u, '')).toSorted()).toEqual(['6 tools', '8 tools'])
+    const tray = drawn.blocks.find(block => block.caption.startsWith('8'))?.tray
+    const arrivals = drawn.cards.filter(card => card.id.startsWith('tool:') && card.id.includes('automation'))
+    expect(arrivals).toHaveLength(8)
+    for (const {id, box} of arrivals) {
+      expect(
+        tray && box.left >= tray.left && box.right <= tray.right && box.top >= tray.top && box.bottom <= tray.bottom,
+        `${id} in its tray`,
+      ).toBe(true)
+    }
+    // Wrapped: in more than one line.
+    expect(new Set(arrivals.map(card => Math.round(card.box.top))).size).toBeGreaterThan(1)
+    // Every arrival's relationships share one route into the tray and one out of it.
+    const into = drawn.links.filter(link => link.id.startsWith('toolset:copilot_automations->'))
+    const out = drawn.links.filter(link => link.id.includes('automation') && link.id.endsWith('->scope:repo'))
+    expect(into).toHaveLength(8)
+    expect(out).toHaveLength(8)
+    expect(new Set(into.map(link => link.d)).size).toBe(1)
+    expect(new Set(out.map(link => link.d)).size).toBe(1)
+    expect(into.every(link => link.toBlock !== undefined) && out.every(link => link.fromBlock !== undefined)).toBe(true)
+  }
 })

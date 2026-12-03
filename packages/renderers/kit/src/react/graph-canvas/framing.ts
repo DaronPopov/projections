@@ -59,15 +59,19 @@ export function useFraming(transition: GraphTransition, diff: boolean) {
   const across = useStageInset() === undefined ? strokeRoom : 0
   const framing = useMemo(() => {
     if (diff) {
-      const {nodes, edges} = transition.diff
+      const {nodes, edges, blocks} = transition.diff
       return {
-        boxes: nodes.map(node => ({x: node.x, y: node.y, width: node.width, height: node.height})),
+        // Blocks' trays too, which reach past their cards.
+        boxes: [...nodes, ...blocks].map(node => ({x: node.x, y: node.y, width: node.width, height: node.height})),
         points: edges.flatMap(edge => edge.points),
       }
     }
     const layouts = transition.layouts.filter(layout => layout.points.size)
     if (!layouts.length) return undefined
-    const boxes = layouts.flatMap(layout => [...layout.points].map(([id, point]) => ({...point, ...layout.sizes.get(id)!})))
+    const boxes = layouts.flatMap(layout => [
+      ...[...layout.points].map(([id, point]) => ({...point, ...layout.sizes.get(id)!})),
+      ...layout.blocks.values(),
+    ])
     const points = layouts.flatMap(layout => [...layout.routes.values()].flat())
     return {boxes, points}
   }, [transition, diff])

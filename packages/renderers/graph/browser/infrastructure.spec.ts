@@ -191,6 +191,65 @@ for (const colorMode of ['light', 'dark'] as const) {
   })
 }
 
+test('in a view where nothing can be selected, there is no focus strip and a click selects nothing', async ({page}) => {
+  const renderer = await openRenderer(page, {
+    renderer: 'infrastructure',
+    before: terraform.before,
+    after: terraform.after,
+    progress: 1,
+    selectable: false,
+  })
+  await expect(renderer.frame.locator('.pk')).toHaveAttribute('data-selectable', 'false')
+  await expect(renderer.frame.locator('.graph-footer')).toHaveCount(0)
+  // The status stays, visually hidden, for announcements.
+  await expect(renderer.frame.locator('.sr-only [role="status"]')).toHaveCount(1)
+  await renderer.frame.locator(`.graph-node[data-entity-id="${database}"]`).click()
+  await renderer.measure('settle')
+  expect((await renderer.state()).selections).toEqual([])
+  // Nor does the host's selection reach it.
+  await renderer.select(database)
+  await renderer.measure('settle')
+  await expect(renderer.frame.locator('.receded')).toHaveCount(0)
+  await expect(renderer.frame.locator('.graph-node.selected')).toHaveCount(0)
+  // Cards that only select are pictures, not controls; the host's filter still recedes what it leaves out.
+  await expect(renderer.frame.locator('.graph-node[role="button"], .edge-hit[role="button"]')).toHaveCount(0)
+  await renderer.filter({query: '', changesOnly: false, ids: [database]})
+  await expect(renderer.frame.locator(`.graph-node[data-entity-id="${database}"]`)).not.toHaveAttribute('data-projections-filtered')
+  await expect(renderer.frame.locator('.graph-node[data-projections-filtered]').first()).toBeAttached()
+  await expect(renderer.frame.locator('.graph-footer')).toHaveCount(0)
+})
+
+test('both panes of side by side give the drawing the same room, selectable or not', async ({page}) => {
+  // The room under the strip (the drawing's scroller) and the strip, in a frame the host sizes, as side by side does.
+  const room = async (pane: 'before' | 'after', selectable: boolean) => {
+    const tab = await page.context().newPage()
+    const renderer = await openRenderer(tab, {
+      renderer: 'infrastructure',
+      before: terraform.before,
+      after: terraform.after,
+      progress: pane === 'before' ? 0 : 1,
+      pane,
+      selectable,
+      width: 640,
+      height: 480,
+    })
+    await renderer.measure('settle')
+    const measured = await renderer.frame.locator('.pk').evaluate(root => ({
+      drawing: Math.round(root.querySelector('.graph-scroll')?.getBoundingClientRect().height ?? 0),
+      strip: Math.round(root.querySelector('.graph-footer')?.getBoundingClientRect().height ?? 0),
+    }))
+    await tab.close()
+    return measured
+  }
+  const selectable = {before: await room('before', true), after: await room('after', true)}
+  const readOnly = {before: await room('before', false), after: await room('after', false)}
+  expect(selectable.before).toEqual(selectable.after)
+  expect(readOnly.before).toEqual(readOnly.after)
+  expect(selectable.after.strip).toBeGreaterThan(0)
+  expect(readOnly.after.strip).toBe(0)
+  expect(readOnly.after.drawing).toBe(selectable.after.drawing + selectable.after.strip)
+})
+
 test('one revision shows each pending action beside its type', async ({page}) => {
   const renderer = await openRenderer(page, {renderer: 'infrastructure', extraction: terraform.after})
   await expect(renderer.frame.locator(`.graph-node[data-entity-id="${database}"] .node-kind`)).toHaveText('aws_db_instance · Replace')

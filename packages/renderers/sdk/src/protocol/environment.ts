@@ -15,7 +15,10 @@ const themeTokens = (tokens: Fields) =>
       (name.startsWith('icon-') ? isIconValue(token) : token.length <= rendererLimits.tokenLength),
   )
 
-/** Whether a message carries a well-formed renderer environment: its theme, motion preference, locale, pane and sizing. */
+/**
+ * Whether a message carries a well-formed renderer environment: its theme, motion preference, locale, pane, sizing and
+ * whether its view is selectable.
+ */
 export const environment = (input: Fields) =>
   record(input.theme) &&
   (input.theme.colorMode === 'light' || input.theme.colorMode === 'dark') &&
@@ -25,4 +28,5 @@ export const environment = (input: Fields) =>
   typeof input.reducedMotion === 'boolean' &&
   typeof input.locale === 'string' &&
   (input.pane === undefined || input.pane === 'before' || input.pane === 'after') &&
-  (input.sizing === undefined || input.sizing === 'content' || input.sizing === 'fill')
+  (input.sizing === undefined || input.sizing === 'content' || input.sizing === 'fill') &&
+  (input.selectable === undefined || typeof input.selectable === 'boolean')

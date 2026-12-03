@@ -53,6 +53,22 @@ export interface TransitionEdge extends EntityChange<Relationship> {
    */
   part?: 'before' | 'after'
 }
+/**
+ * A sibling block in a frame (see `GraphLayout.blocks`): the tray its cards sit in, its centre and size in layout units,
+ * and how present it is: as present as its most present card, faded while a move goes to or from a layout without it.
+ */
+export interface TransitionBlock extends Point {
+  /** The block's ID, the same in every layout that has it. */
+  key: string
+  /** The tray's width, interpolated between the layouts the frame moves between. */
+  width: number
+  /** The tray's height, interpolated between the layouts the frame moves between. */
+  height: number
+  /** How present the tray is, 0 to 1: as present as its most present card. */
+  opacity: number
+  /** Its cards' entity row IDs, in reading order. */
+  members: readonly string[]
+}
 /** What a graph transition draws at one progress (see `GraphTransition`), in layout units. */
 export interface GraphFrame {
   /** Cards and boundaries visible at this progress, in the model's entity order. */
@@ -61,6 +77,8 @@ export interface GraphFrame {
   edges: TransitionEdge[]
   /** Join/split points of shared-prerequisite stages, when the frame is settled on a layout that has them. */
   junctions: Point[]
+  /** Sibling blocks visible at this progress, drawn under their cards. */
+  blocks: TransitionBlock[]
   /** The drawing's width, interpolated between the layouts the frame moves between. */
   width: number
   /** The drawing's height, interpolated between the layouts the frame moves between. */

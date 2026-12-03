@@ -42,6 +42,16 @@ export function useFrameSizing(): RendererEnvironment['sizing'] {
   return use(FrameSizing)
 }
 
+export const Selectable = createContext(true)
+
+/**
+ * Whether anything can be selected in the host's view (`RendererEnvironment.selectable`): `false` in a read-only view,
+ * an embed or a picture, where nothing should keep room for what a selection would show.
+ */
+export function useSelectable(): boolean {
+  return use(Selectable)
+}
+
 export const FrameViewport = createContext<{width: number; height: number} | undefined>(undefined)
 
 /**

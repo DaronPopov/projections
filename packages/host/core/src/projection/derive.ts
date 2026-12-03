@@ -219,7 +219,9 @@ export function createDerive(primitives: ProjectionPrimitives) {
     const capabilities = panes[paneKeys[0] ?? 'main'].capabilities
     const changesScope = !renderer || !capabilities || Boolean(capabilities.changesScope && capabilities.filter)
     const filters = filterState(comparing, value, changesScope)
-    const selectedId = value('selectedId')
+    // Where nothing can be selected, nothing is: the views and the frames agree on no selection.
+    const selectable = options.selectable !== false
+    const selectedId = selectable ? value('selectedId') : null
     const {position, progress, toPosition, nextStep, previousStep} = timing
     const plan: PlaybackRun = {
       stops: timing.stepEnds,
@@ -249,6 +251,7 @@ export function createDerive(primitives: ProjectionPrimitives) {
     const selection = selectionFor(selectedId, rows, subject, interaction.pinned)
     const selectedPath = pathsOf(selection)
     const selectRow = (id: string | null, target?: ProjectionTarget) => {
+      if (!selectable) return
       interact({type: 'selected', rowId: id, target})
       request('selectedId', id)
     }
@@ -310,10 +313,11 @@ export function createDerive(primitives: ProjectionPrimitives) {
       summary,
       summaryFilter: filters.summaryFilter,
       connector: value('connector'),
+      selectable,
       search: filters.search,
       selectedId,
       selection,
-      hoveredId: interaction.hoveredId,
+      hoveredId: selectable ? interaction.hoveredId : null,
       annotationMarks,
       annotationsFor: rowId => placed.byRow.get(rowId) ?? [],
       unplacedAnnotations: placed.unplaced,
@@ -354,7 +358,9 @@ export function createDerive(primitives: ProjectionPrimitives) {
       activateAnnotation,
       anchorFor: (rowId, side) =>
         anchorOf(interaction.anchors, primitives.frames, selection, rowId === undefined ? selectedId : rowId, side),
-      hover: id => interact({type: 'hovered', rowId: id}),
+      hover: id => {
+        if (selectable) interact({type: 'hovered', rowId: id})
+      },
       setRenderer: name => {
         if (renderers.some(entry => entry.name === name)) request('rendererName', name)
       },

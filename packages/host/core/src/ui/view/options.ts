@@ -37,6 +37,7 @@ export function viewOptions(props: ProjectionViewProps, colorMode: ColorMode, th
     ...(props.loop !== undefined ? {loop: props.loop} : {}),
     ...(props.initialLoop !== undefined ? {initialLoop: props.initialLoop} : {}),
     ...(props.onLoopChange ? {onLoopChange: props.onLoopChange} : {}),
+    ...(props.selectable === false ? {selectable: false} : {}),
     ...(props.connector !== undefined ? {connector: props.connector} : {}),
     ...(props.initialConnector !== undefined ? {initialConnector: props.initialConnector} : {}),
     ...(props.onConnectorChange ? {onConnectorChange: props.onConnectorChange} : {}),

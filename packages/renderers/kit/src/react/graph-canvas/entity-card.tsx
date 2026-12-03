@@ -1,4 +1,5 @@
 // An entity's card: its surface, change border and status footer, its file icon, and its text.
+import type {MouseEvent} from 'react'
 import {classifyChange, mixedChange} from '../../emphasis.js'
 import type {TransitionNode} from '../../graph-transition.js'
 import {diffCardMetrics} from '../../diff-card/metrics.js'
@@ -39,20 +40,24 @@ export function EntityCard({node, drawing}: {node: TransitionNode; drawing: Draw
       {...mark(node, emphasis)}
       opacity={node.opacity}
       className={`graph-node ${selectedId === node.id ? 'selected' : ''}${receded(node.id) ? ' receded' : ''}${mixedChange(node) ? ' pk-mixed-change' : ''}`}
-      role="button"
-      tabIndex={0}
       aria-label={action ? action.label : label(node, entity)}
-      aria-pressed={action ? undefined : selectedId === node.id}
-      aria-expanded={action?.expanded}
-      // A double click activates a card once: its second click would undo the first (closing the group it opened), and
-      // selects no text.
-      onMouseDown={event => {
-        if (event.detail > 1) event.preventDefault()
-      }}
-      onClick={event => {
-        if (event.detail <= 1) onSelect(node.id)
-      }}
-      onKeyDown={select(node.id)}
+      {...(action || drawing.selectable
+        ? {
+            role: 'button',
+            tabIndex: 0,
+            'aria-pressed': action ? undefined : selectedId === node.id,
+            'aria-expanded': action?.expanded,
+            // A double click activates a card once: its second click would undo the first (closing the group it
+            // opened), and selects no text.
+            onMouseDown: (event: MouseEvent) => {
+              if (event.detail > 1) event.preventDefault()
+            },
+            onClick: (event: MouseEvent) => {
+              if (event.detail <= 1) onSelect(node.id)
+            },
+            onKeyDown: select(node.id),
+          }
+        : {role: 'img'})}
     >
       <title>{`${whole.length ? `${whole.join(' ')}\n` : ''}${subtitle ? `${subtitle}\n` : ''}${entity.id}${entity.confidence ? ` (${entity.confidence})` : ''}`}</title>
       <rect

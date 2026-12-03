@@ -29,6 +29,7 @@ export function layoutGraph(
     options.orientation,
     options.compound,
     options.boundaries && [...options.boundaries],
+    options.blocks && [...options.blocks],
     options.junctions,
     options.hints && [...options.hints],
     options.layerGap,

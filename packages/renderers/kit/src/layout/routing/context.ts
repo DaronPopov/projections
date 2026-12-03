@@ -5,6 +5,7 @@ import {sampleSpline, type Spline} from '../../splines.js'
 import type {LayoutEdge} from '../model.js'
 import {straightRuns} from '../geometry.js'
 import {leaveByBundle} from './departures.js'
+import {clearance} from './clearance.js'
 
 export interface RouteBox {
   /** Centre. */
@@ -23,6 +24,8 @@ export interface RoutingInput {
   polylines: ReadonlyMap<string, Point[]>
   boxes: ReadonlyMap<string, RouteBox>
   cards: ReadonlySet<string>
+  /** Sibling blocks among `cards` (see `GraphLayout.blocks`): routes enter one across from their sources. */
+  blocks?: ReadonlySet<string>
   /** Cards with no relationships, placed in room the others leave: routes keep clear of them, but never run between them and the others. */
   loose?: ReadonlySet<string>
   direction: 'DOWN' | 'RIGHT'
@@ -31,8 +34,7 @@ export interface RoutingInput {
   grid?: boolean
 }
 
-/** Room kept between a direct S and any card it passes. */
-export const routeClearance = 8
+export {routeClearance} from './clearance.js'
 
 /** One ELK edge's stretch of a relationship's route. */
 export interface Segment {
@@ -97,6 +99,8 @@ export interface RoutingContext {
   crossingsOf: (segment: Segment, counted?: (other: Segment) => boolean) => number
   /** Whether a route keeps `routeClearance` from every card but its own. */
   clear: (route: Spline, own: readonly string[]) => boolean
+  /** The cards whose clearance boxes may meet a rectangle (left, right, top, bottom): every one that does, and a few more. */
+  cardsNear: (left: number, right: number, top: number, bottom: number) => Set<string>
   /** Where the next layer of cards begins after a card: the nearest card face beyond its out face. */
   firstGap: (id: string) => number
   /** The far face of the last layer of cards before a card: where the gap above its in face begins. */
@@ -201,52 +205,7 @@ export function routingContext(input: RoutingInput): RoutingContext {
           other.from === segment.from ? 6 : 3,
         ),
     ).length
-  // Cards' clearance boxes, kept for the whole routing.
-  const clearance = new Map(
-    [...cards].map(id => {
-      const card = box(id)
-      return [
-        id,
-        [
-          card.x - card.width / 2 - routeClearance,
-          card.x + card.width / 2 + routeClearance,
-          card.y - card.height / 2 - routeClearance,
-          card.y + card.height / 2 + routeClearance,
-        ] as const,
-      ]
-    }),
-  )
-  const clear = (route: Spline, own: readonly string[]) => {
-    const samples = sampleSpline(route, 4)
-    // Runs of samples with their bounds: a card is tested only against the runs that reach it.
-    const runs: {from: number; to: number; box: readonly [number, number, number, number]}[] = []
-    for (let from = 0; from < samples.length; from += 16) {
-      const to = Math.min(samples.length, from + 16)
-      let left = Infinity,
-        right = -Infinity,
-        top = Infinity,
-        bottom = -Infinity
-      for (let index = from; index < to; index++) {
-        const {x, y} = samples[index]!
-        left = Math.min(left, x)
-        right = Math.max(right, x)
-        top = Math.min(top, y)
-        bottom = Math.max(bottom, y)
-      }
-      runs.push({from, to, box: [left, right, top, bottom]})
-    }
-    for (const [id, [left, right, top, bottom]] of clearance) {
-      if (own.includes(id)) continue
-      for (const run of runs) {
-        if (run.box[1] <= left || run.box[0] >= right || run.box[3] <= top || run.box[2] >= bottom) continue
-        for (let index = run.from; index < run.to; index++) {
-          const point = samples[index]!
-          if (point.x > left && point.x < right && point.y > top && point.y < bottom) return false
-        }
-      }
-    }
-    return true
-  }
+  const {clear, cardsNear} = clearance(cards, box)
   const nextLayer = new Map<string, number>()
   const firstGap = (id: string) => {
     let value = nextLayer.get(id)
@@ -291,6 +250,7 @@ export function routingContext(input: RoutingInput): RoutingContext {
     quickCross,
     crossingsOf,
     clear,
+    cardsNear,
     firstGap,
     previousLayer,
     crowding: 0,

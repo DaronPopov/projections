@@ -56,6 +56,8 @@ export interface StageLoad {
    * `progress` 0 for `before` and 1 for `after`.
    */
   pane?: 'before' | 'after'
+  /** `false` presents the frame in a view where nothing can be selected (`RendererEnvironment.selectable`). */
+  selectable?: boolean
   /** Frame width in CSS pixels; the page width by default. */
   width?: number
   /**
@@ -83,6 +85,8 @@ export interface StageEnvironment {
   locale?: string
   /** One held pane of side by side or swipe (see `StageLoad.pane`); `null` makes the frame a single frame again. */
   pane?: 'before' | 'after' | null
+  /** `false`: nothing can be selected in the view (`RendererEnvironment.selectable`). */
+  selectable?: boolean
 }
 
 /**

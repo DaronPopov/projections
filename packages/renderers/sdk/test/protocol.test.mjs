@@ -285,6 +285,17 @@ test('parseHostMessage validates structure and envelope', () => {
   }
   assert.equal(parseHostMessage(envelope({...sized, sizing: 'content'}), channel)?.sizing, 'content')
   assert.equal(parseHostMessage(envelope({...sized, sizing: 'auto'}), channel), undefined)
+  // A view where nothing can be selected says so, in an environment update and in init; anything but a boolean is refused.
+  assert.deepEqual(parseHostMessage(envelope({type: 'environment', ...environment, selectable: false}), channel), {
+    type: 'environment',
+    ...environment,
+    selectable: false,
+  })
+  assert.equal(parseHostMessage(envelope({type: 'environment', ...environment, selectable: 'no'}), channel), undefined)
+  dispatch({environment: message => (handled = message)}, {type: 'environment', ...environment, selectable: false})
+  assert.equal(handled.selectable, false)
+  assert.equal(parseHostMessage(envelope({...sized, selectable: false}), channel)?.selectable, false)
+  assert.equal(parseHostMessage(envelope({...sized, selectable: 0}), channel), undefined)
   assert.equal(
     parseHostMessage(envelope({type: 'progress', progress: 1, highlighting: 0, direction: 1}), 'zyxwvutsrqponmlk9876'),
     undefined,

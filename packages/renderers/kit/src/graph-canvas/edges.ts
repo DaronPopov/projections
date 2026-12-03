@@ -1,7 +1,7 @@
 // Cards' boxes and relationships as drawn at their current presence.
 import {cardBorderOutset} from '../border.js'
 import type {ArrowBox, Point} from '../edge-arrows.js'
-import type {TransitionEdge, TransitionNode} from '../graph-transition.js'
+import type {TransitionBlock, TransitionEdge, TransitionNode} from '../graph-transition.js'
 import {arrowEnding, splinePath} from '../splines.js'
 
 /** A card's box at its current presence: entering and leaving cards scale from 90%. */
@@ -13,6 +13,14 @@ export function cardBox(node: Pick<TransitionNode, 'x' | 'y' | 'width' | 'height
     width: node.width * scale,
     height: node.height * scale,
   }
+}
+
+/**
+ * Where a relationship of a block's card ends (see `GraphLayout.blocks`): on the block's tray, which fades but never
+ * scales as an arriving card does (`cardBox`); any other ends on its card.
+ */
+export function edgeEnd(node: TransitionNode, block: TransitionBlock | undefined): TransitionNode {
+  return block ? {...node, x: block.x, y: block.y, width: block.width, height: block.height, opacity: 1} : node
 }
 
 /**

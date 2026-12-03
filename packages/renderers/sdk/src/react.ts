@@ -176,6 +176,7 @@ export function useRenderer<const A extends readonly RendererAccepts[] | undefin
                 locale: init.locale,
                 ...(init.pane === undefined ? {} : {pane: init.pane}),
                 ...(init.sizing === undefined ? {} : {sizing: init.sizing}),
+                ...(init.selectable === undefined ? {} : {selectable: init.selectable}),
               },
               progress: init.mode === 'extraction' ? initialProgress : isDiff(init) ? diffProgress : previous.progress,
             }))
@@ -259,9 +260,11 @@ export function useInteractions(
   const attribute = options.attribute
   const select = useRef(options.select)
   const partOf = useRef(options.partOf)
+  const reportsHover = useRef(options.reportsHover)
   useLayoutEffect(() => {
     select.current = options.select
     partOf.current = options.partOf
+    reportsHover.current = options.reportsHover
   })
   useEffect(() => {
     if (!client || !root.current) return undefined
@@ -269,6 +272,7 @@ export function useInteractions(
       ...(attribute ? {attribute} : {}),
       select: id => (select.current ? select.current(id) : client.select(id)),
       partOf: id => partOf.current?.(id),
+      reportsHover: () => reportsHover.current?.() ?? true,
     })
     controller.current = created
     return () => {

@@ -53,12 +53,13 @@ export function measureFrame(root: Element): FrameMeasurement {
       }
     }
     // A boundary and anything else visible either nest or keep apart: boundaries never pass through each other or a card.
-    const boundaries = [...root.querySelectorAll<SVGGElement>('.graph-group')]
+    // Blocks' trays too: a tray holds its own cards and keeps apart from everything else.
+    const boundaries = [...root.querySelectorAll<SVGGElement>('.graph-group, .graph-block')]
       .filter(group => opacityOf(group) > 0.01)
       .map(group => {
-        const rect = group.querySelector('.node-surface')!.getBoundingClientRect()
+        const rect = group.querySelector('.node-surface, .graph-block-tray')!.getBoundingClientRect()
         return {
-          id: group.dataset.entityId ?? '',
+          id: group.dataset.entityId ?? group.dataset.graphBlock ?? '',
           box: {
             left: rect.left - origin.left,
             top: rect.top - origin.top,
@@ -104,8 +105,11 @@ export function measureFrame(root: Element): FrameMeasurement {
     for (const link of root.querySelectorAll<SVGGElement>('.graph-link')) {
       if (link.dataset.from === link.dataset.to) continue
       const [x, y] = (link.dataset.end ?? '').split(',').map(Number) as [number, number]
+      // A block's card is entered through the block's tray (see the kit's `GraphLayout.blocks`).
       const target = root.querySelector<SVGGraphicsElement>(
-        `.graph-node[data-entity-id="${CSS.escape(link.dataset.to ?? '')}"] .node-surface`,
+        link.dataset.toBlock
+          ? `.graph-block[data-graph-block="${CSS.escape(link.dataset.toBlock)}"] .graph-block-tray`
+          : `.graph-node[data-entity-id="${CSS.escape(link.dataset.to ?? '')}"] .node-surface`,
       )
       if (!target) {
         issues.push(`arrow without a target card: ${link.dataset.edgeKey}`)

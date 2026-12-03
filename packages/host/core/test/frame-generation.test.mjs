@@ -99,3 +99,60 @@ test('a renderer that echoes no generation is taken at its word, as before', () 
   answer({type: 'rendered', progress: 0.5})
   assert.equal(frame.renderedProgress, 0.5)
 })
+
+test('a view that is not selectable passes no selection or hover either way, and every init says so', () => {
+  const {frame, events, sent, answer, init} = setup()
+  answer({type: 'ready', capabilities: {changeHighlighting: 'supported', hover: true}})
+  frame.setEnvironment({theme: {colorMode: 'light', tokens: {}}, reducedMotion: false, locale: 'en', selectable: false})
+  // A new document without `selectable` keeps what the frame enforces.
+  frame.setInit(init(2))
+  assert.equal(inits(sent).at(-1).selectable, false)
+  const since = sent.length
+  frame.select('a')
+  frame.hover('a')
+  assert.equal(sent.slice(since).filter(message => message.type === 'select' || message.type === 'hover').length, 0)
+  answer({type: 'select', id: 'a'})
+  answer({type: 'hover', id: 'a'})
+  assert.equal(events.filter(event => event.type === 'select' || event.type === 'hover').length, 0)
+  // Selectable again: the selection and hover the host held are replayed, and both pass.
+  frame.setEnvironment({theme: {colorMode: 'light', tokens: {}}, reducedMotion: false, locale: 'en'})
+  assert.deepEqual(
+    sent.slice(-3).map(({type, id, selectable}) => ({type, id, selectable})),
+    [
+      {type: 'environment', id: undefined, selectable: true},
+      {type: 'select', id: 'a', selectable: undefined},
+      {type: 'hover', id: 'a', selectable: undefined},
+    ],
+  )
+  // Not selectable again: what was shown is cleared.
+  frame.setEnvironment({theme: {colorMode: 'light', tokens: {}}, reducedMotion: false, locale: 'en', selectable: false})
+  assert.deepEqual(
+    sent.slice(-2).map(({type, id}) => ({type, id})),
+    [
+      {type: 'select', id: null},
+      {type: 'hover', id: null},
+    ],
+  )
+  frame.setEnvironment({theme: {colorMode: 'light', tokens: {}}, reducedMotion: false, locale: 'en'})
+  answer({type: 'select', id: 'a'})
+  assert.equal(events.filter(event => event.type === 'select').length, 1)
+})
+
+test("an init that changes whether the view is selectable clears or replays the selection, and the host's environment wins", () => {
+  const {frame, sent, answer, init} = setup()
+  answer({type: 'ready', capabilities: {changeHighlighting: 'supported'}})
+  frame.setInit({...init(2), selectable: false})
+  frame.select('a')
+  frame.setInit({...init(3), selectable: true})
+  assert.deepEqual(
+    sent.slice(-2).map(({type, id, selectable}) => ({type, id, selectable})),
+    [
+      {type: 'init', id: undefined, selectable: true},
+      {type: 'select', id: 'a', selectable: undefined},
+    ],
+  )
+  // Selectable by the host's environment: an init that says otherwise doesn't take it away.
+  frame.setEnvironment({theme: {colorMode: 'light', tokens: {}}, reducedMotion: false, locale: 'en'})
+  frame.setInit({...init(4), selectable: false})
+  assert.equal(inits(sent).at(-1).selectable, true)
+})

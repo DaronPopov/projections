@@ -21,17 +21,18 @@ export function blank(): StageState {
   }
 }
 
-/** The environment a stage presents in: the theme's mode, motion, locale and the held pane, if any. */
+/** The environment a stage presents in: the theme's mode, motion, locale, the held pane, if any, and whether it's selectable. */
 export interface PresentedEnvironment {
   colorMode: 'light' | 'dark'
   reducedMotion: boolean
   locale: string
   pane: 'before' | 'after' | null
+  selectable: boolean
 }
 
-/** The environment the frame is told: the theme, motion and locale, and the pane it holds, if any. */
-export function frameEnvironment({colorMode, reducedMotion, locale, pane}: PresentedEnvironment) {
-  return {theme: hostTheme(colorMode), reducedMotion, locale, ...(pane ? {pane} : {})}
+/** The environment the frame is told: the theme, motion and locale, the pane it holds, if any, and if it isn't selectable. */
+export function frameEnvironment({colorMode, reducedMotion, locale, pane, selectable}: PresentedEnvironment) {
+  return {theme: hostTheme(colorMode), reducedMotion, locale, ...(pane ? {pane} : {}), ...(selectable ? {} : {selectable: false})}
 }
 
 /** The highlighting at `progress`: none for one extraction or `off`, the diff emphasis for `auto`, else the fixed value. */
@@ -62,7 +63,7 @@ export interface Presentation {
   diff: boolean
   highlightingMode: StageHighlighting
   environment: PresentedEnvironment
-  init: Omit<InitPayload, 'theme' | 'reducedMotion' | 'locale' | 'pane'>
+  init: Omit<InitPayload, 'theme' | 'reducedMotion' | 'locale' | 'pane' | 'selectable'>
   /** Whether the first progress is sent; diff mode with its default highlighting sends none. */
   sendProgress: boolean
 }
@@ -79,6 +80,7 @@ export function presentation(request: StageLoad, bundle: RendererEntry): Present
     reducedMotion: request.reducedMotion ?? false,
     locale: request.locale ?? 'en-US',
     pane: request.pane ?? null,
+    selectable: request.selectable ?? true,
   }
   state.progress = comparing && !diff ? Math.max(0, Math.min(1, request.progress ?? 1)) : 1
   state.direction = request.direction ?? 1

@@ -213,6 +213,54 @@ export function capabilityUnits(): FixturePair {
   return {name: 'capability units', renderer: 'architecture', before, after}
 }
 
+/**
+ * Toolsets over their tools, over the OAuth scopes the tools require: an automations toolset arrives with 8 tools that
+ * all require `repo`, and one of 7 issue tools leaves. Each toolset's tools that share their scopes wrap into a block,
+ * the arrivals into one of their own.
+ */
+export function wideFanOut(renderer = 'graph'): FixturePair {
+  const toolset = (name: string) => entity(`toolset:${name}`, 'toolset', name)
+  const scope = (name: string) => entity(`scope:${name}`, 'scope', name)
+  const tools = (set: string, scopeName: string, names: readonly string[]) => ({
+    entities: names.map(name => entity(`tool:${name}`, 'tool', name)),
+    relationships: names.flatMap(name => [
+      link(`toolset:${set}`, `tool:${name}`, 'contains'),
+      link(`tool:${name}`, `scope:${scopeName}`, 'requires'),
+    ]),
+  })
+  const issues = ['add_issue_comment', 'get_issue', 'issue_write', 'list_issue_types', 'list_issues', 'search_issues', 'sub_issue_write']
+  const automations = [
+    'create_automation',
+    'delete_automation',
+    'get_automation',
+    'list_automations',
+    'run_automation',
+    'update_automation',
+    'list_automation_revisions',
+    'get_automation_revision',
+  ]
+  const revision = (issueTools: readonly string[], arrived: boolean) => {
+    const parts = [
+      tools('issues', 'repo', issueTools),
+      tools('gists', 'gist', ['create_gist', 'get_gist']),
+      ...(arrived ? [tools('copilot_automations', 'repo', automations)] : []),
+    ]
+    return extraction(
+      'graph/v0',
+      [
+        toolset('issues'),
+        toolset('gists'),
+        ...(arrived ? [toolset('copilot_automations')] : []),
+        ...parts.flatMap(part => part.entities),
+        scope('repo'),
+        scope('gist'),
+      ],
+      parts.flatMap(part => part.relationships),
+    )
+  }
+  return {name: `wide fan-out (${renderer})`, renderer, before: revision(issues, false), after: revision(issues.slice(0, -1), true)}
+}
+
 /** Weighted files: one grows, one leaves, one arrives. */
 export function weightedFiles(): FixturePair {
   const leaf = (id: string, value: number) => entity(id, 'file', id, {value})
@@ -235,6 +283,7 @@ export const graphFamilyFixtures = (): FixturePair[] => [
   fileReflow('graph-horizontal'),
   layeredWaves('graph'),
   featureFlags(),
+  wideFanOut(),
   pipeline(),
   architectureModules(),
   weightedFiles(),

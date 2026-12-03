@@ -7,23 +7,33 @@ import {Chip, Chips} from './chip.js'
  * the new one in an added pill, stacked (the default) or on one line with an
  * arrow. Assistive technology reads "was …, now …". A missing side shows
  * only the other pill. `code` marks the values as identifiers (a type, a
- * version), in the monospace font.
+ * version), in the monospace font. `variant="text"` draws the same change as
+ * text, with no pills: the old value struck through in the removed hue, an
+ * arrow, then the new one in the added hue (always on one line); use it in
+ * key-value lists and running text, where pills would be loud.
  */
 export function ValueChange({
   before,
   after,
   layout = 'stacked',
   code = false,
+  variant = 'pills',
   className,
 }: {
   before?: ReactNode
   after?: ReactNode
   layout?: 'stacked' | 'inline'
   code?: boolean
+  /** `pills` (the default): each side in its own pill; `text`: plain text in the change hues. */
+  variant?: 'pills' | 'text'
   className?: string
 }) {
   const has = (value: ReactNode) => value !== undefined && value !== null && value !== false
   const label = code ? identifierAttributes : {}
+  if (variant === 'text') {
+    const text = (value: ReactNode) => (has(value) ? <span {...label}>{value}</span> : undefined)
+    return <ValueText before={text(before)} after={text(after)} {...(className !== undefined ? {className} : {})} />
+  }
   return (
     <span className={`pk-value-change${className ? ` ${className}` : ''}`} data-layout={layout}>
       {has(before) && (
@@ -126,5 +136,34 @@ export function SvgValueChange({
       <tspan className="pk-svg-arrow"> → </tspan>
       <tspan className="pk-svg-now">{after}</tspan>
     </text>
+  )
+}
+
+/**
+ * A value that changed in place, as text: the old one struck through in the removed hue, an arrow, then the new one
+ * in the added hue, with no pills. `ValueChange variant="text"` is this.
+ */
+export function ValueText({before, after, className}: {before?: ReactNode; after?: ReactNode; className?: string}) {
+  const has = (value: ReactNode) => value !== undefined && value !== null && value !== false
+  return (
+    <span className={className ? `pk-value-change ${className}` : 'pk-value-change'} data-variant="text">
+      {has(before) && (
+        <del className="pk-value-mark" data-change="removed">
+          <span className="sr-only">was </span>
+          {before}
+        </del>
+      )}
+      {has(before) && has(after) && (
+        <span className="pk-value-arrow" aria-hidden="true">
+          →
+        </span>
+      )}
+      {has(after) && (
+        <ins className="pk-value-mark" data-change="added">
+          <span className="sr-only">{has(before) ? ', now ' : 'now '}</span>
+          {after}
+        </ins>
+      )}
+    </span>
   )
 }

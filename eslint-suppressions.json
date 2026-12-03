@@ -2307,7 +2307,7 @@
   },
   "packages/renderers/kit/src/graph-transition/crossing.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 5
+      "count": 4
     }
   },
   "packages/renderers/kit/src/graph-transition/diff-frame.ts": {
@@ -2413,12 +2413,12 @@
   },
   "packages/renderers/kit/src/layout/routing/bundles.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 25
+      "count": 18
     }
   },
   "packages/renderers/kit/src/layout/routing/context.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 8
+      "count": 6
     }
   },
   "packages/renderers/kit/src/layout/routing/corridor.ts": {
@@ -2534,7 +2534,7 @@
   },
   "packages/renderers/kit/src/react/graph-canvas/graph-link.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 5
+      "count": 4
     }
   },
   "packages/renderers/kit/src/react/graph-canvas/laid-out-graph.tsx": {

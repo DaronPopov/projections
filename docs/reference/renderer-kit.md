@@ -189,6 +189,14 @@ Whether to draw it is the caller's policy, and drawing it should be reported.
 | `crossed` | `"crossed": Array<number>` | The indices in `obstacles` of the cards `least` crosses. |
 | `least` | `"least": BoxEdge` | The candidate route that overlaps the obstacles least. |
 
+### `blockMinimum`
+
+```ts
+blockMinimum: 6
+```
+
+The fewest siblings wrapped into a block: fewer stand in their layer's row, as wide as a few cards.
+
 ### `BorderWidths`
 
 ```ts
@@ -1305,6 +1313,15 @@ edgeArrowHeadLength: 8.5
 
 The arrowhead's length from tip to base (see `arrowHeadLength`); paths from `boxEdge` end this far short of the card.
 
+### `edgeEnd`
+
+```ts
+edgeEnd(node: TransitionNode, block: TransitionBlock | undefined): TransitionNode
+```
+
+Where a relationship of a block's card ends (see `GraphLayout.blocks`): on the block's tray, which fades but never
+scales as an arriving card does (`cardBox`); any other ends on its card.
+
 ### `edgeKind`
 
 ```ts
@@ -1734,6 +1751,7 @@ What a graph transition draws at one progress (see `GraphTransition`), in layout
 
 | Member | Signature | Description |
 |---|---|---|
+| `blocks` | `"blocks": Array<TransitionBlock>` | Sibling blocks visible at this progress, drawn under their cards. |
 | `edges` | `"edges": Array<TransitionEdge>` | Relationships visible at this progress; a rewired one may appear twice, its old and new routes crossfading. |
 | `height` | `"height": number` | The drawing's height, interpolated between the layouts the frame moves between. |
 | `junctions` | `"junctions": Array<Point>` | Join/split points of shared-prerequisite stages, when the frame is settled on a layout that has them. |
@@ -1751,6 +1769,7 @@ A laid-out graph from `layoutGraph`, in layout units (CSS px at a zoom of 1). Sh
 | Member | Signature | Description |
 |---|---|---|
 | `alignment` | `"alignment": "BALANCED" \| "LEFTDOWN" \| "LEFTUP" \| "RIGHTDOWN" \| "RIGHTUP"` | How this layout placed its cards (see `GraphLayoutOptions.alignment`). |
+| `blocks` | `"blocks": Map<string, LayoutBlock>` | Sibling blocks by block ID: many cards that share every relationship, wrapped into a grid of lines in one place in their layer (see `GraphLayoutOptions.blocks`). Their relationships' routes are the block's: one from each source into the block's in face, one from its out face to each target, shared by every card in it. |
 | `groups` | `"groups": Map<string, Array<string>>` | Compound module boundaries and their direct members. |
 | `height` | `"height": number` | The height of the drawing, everything in it, its padding included. |
 | `junctions` | `"junctions": Array<Point>` | Join/split points of shared-prerequisite stages (see `GraphLayoutOptions.junctions`). |
@@ -1773,6 +1792,7 @@ How `layoutGraph` lays out a graph; every option has a default.
 | Member | Signature | Description |
 |---|---|---|
 | `alignment` | `"alignment"?: "BALANCED" \| "LEFTDOWN" \| "LEFTUP" \| "RIGHTDOWN" \| "RIGHTUP"` | How to place the cards (see `GraphLayout.alignment`); chosen when absent. A transition passes its union's, so every step places its cards alike, in one ELK run. |
+| `blocks` | `"blocks"?: ReadonlyMap<string, Array<string>>` | The blocks of a reference layout (`GraphLayout.blocks`, by block ID, their cards in order). Without it, a layout wraps every `blockMinimum` or more cards that share all their relationships (the same sources and targets, kinds and bundles) into a block; with it, only cards one of these held, two or more still alike, so a transition's steps keep their union's blocks. |
 | `boundaries` | `"boundaries"?: ReadonlySet<string>` | Compound boundaries that stay boundaries even when nothing is left in them (see `moduleGroups`): a transition passes its union's, so no boundary turns into a card between steps. |
 | `compound` | `"compound"?: Array<string> \| false \| true` | Group unambiguous containment-only entities into compound boundaries: `true` for `module`s (architecture), or the entity kinds that may become boundaries (infrastructure: modules, resource groups, parent resources). |
 | `hints` | `"hints"?: ReadonlyMap<string, Point>` | Where cards were in a reference layout. ELK then keeps that order within each layer (semi-interactive crossing minimization) and still minimizes the crossings of long edges. Transitions pass their union layout, so cards keep their relative places from step to step. |
@@ -2040,6 +2060,22 @@ layerGap: number
 ```
 
 Space between layers: room for a route's tail stub, two full turns (`routeRadius`) and its arrowhead's lead-in.
+
+### `LayoutBlock`
+
+```ts
+interface LayoutBlock extends Point
+```
+
+A laid-out block: its centre and size, like a card's, and its cards in reading order.
+
+| Member | Signature | Description |
+|---|---|---|
+| `height` | `"height": number` | The tray's height, its caption and padding included. |
+| `members` | `"members": Array<string>` | Its cards' IDs, in reading order. |
+| `width` | `"width": number` | The tray's width, its padding and any overhang into the columns' gaps included. |
+| `x` | `"x": number` | Distance rightward. |
+| `y` | `"y": number` | Distance downward. |
 
 ### `LayoutEdge`
 
@@ -3639,6 +3675,25 @@ trackSpacing: 10
 
 Space between the crossing runs of S routes that share a gap and would otherwise lie on one another.
 
+### `TransitionBlock`
+
+```ts
+interface TransitionBlock extends Point
+```
+
+A sibling block in a frame (see `GraphLayout.blocks`): the tray its cards sit in, its centre and size in layout units,
+and how present it is: as present as its most present card, faded while a move goes to or from a layout without it.
+
+| Member | Signature | Description |
+|---|---|---|
+| `height` | `"height": number` | The tray's height, interpolated between the layouts the frame moves between. |
+| `key` | `"key": string` | The block's ID, the same in every layout that has it. |
+| `members` | `"members": Array<string>` | Its cards' entity row IDs, in reading order. |
+| `opacity` | `"opacity": number` | How present the tray is, 0 to 1: as present as its most present card. |
+| `width` | `"width": number` | The tray's width, interpolated between the layouts the frame moves between. |
+| `x` | `"x": number` | Distance rightward. |
+| `y` | `"y": number` | Distance downward. |
+
 ### `TransitionEdge`
 
 ```ts
@@ -4172,6 +4227,26 @@ Props of `EntityCard`: one entity's card, its selection and its change.
 | `presence` | `"presence"?: number` | Presence 0..1 while an entity is added or removed by the playing step (`timeline.presence`); 1 by default. |
 | `selected` | `"selected": false \| true` | Whether the entity is the host's selection (`props.selectedId === id`): the card's button is pressed. |
 
+### `Fact`
+
+```ts
+Fact(__0: { "change"?: "added" | "modified" | "removed" | "renamed" | "unchanged"; "children"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "emphasis"?: number; "label": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "meta"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined }): Element
+```
+
+One row of `Facts`: its label, its value and, optionally, a muted note after the value (`meta`: "and 8 run steps"),
+so a count or a note sits beside a label rather than alone on a line. A row that arrives or leaves as a whole takes
+`change`: its label is marked in the change's hue, struck through when it leaves, and said in words.
+
+### `Facts`
+
+```ts
+Facts(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "className"?: string; "label"?: string; "labelFont"?: "code" | "text" }): Element
+```
+
+A key-value list: each row a label in the UI font, muted, and its value, the labels in one column so every value
+starts at the same place. Use it for an item's facts and settings, rather than pills; `labelFont="code"` is for
+labels that are data keys (`Fields` is that).
+
 ### `Field`
 
 ```ts
@@ -4186,7 +4261,8 @@ One row of `Fields`: the name is a code name, in the monospace font.
 Fields(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined }): Element
 ```
 
-Name and value rows, such as an entity's data.
+Name and value rows whose names are data keys, such as an entity's raw `data`: `Facts` with code labels. For human
+labels ("Runs on"), use `Facts` and `Fact`.
 
 ### `Fold`
 
@@ -5085,14 +5161,65 @@ and set it. Spread them: `<DataTable {...useTableProps(props)} label columns row
 ### `ValueChange`
 
 ```ts
-ValueChange(__0: { "after"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "before"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "className"?: string; "code"?: false | true; "layout"?: "inline" | "stacked" }): Element
+ValueChange(__0: { "after"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "before"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "className"?: string; "code"?: false | true; "layout"?: "inline" | "stacked"; "variant"?: "pills" | "text" }): Element
 ```
 
 A value that changed: the old one struck through in a removed pill, then
 the new one in an added pill, stacked (the default) or on one line with an
 arrow. Assistive technology reads "was …, now …". A missing side shows
 only the other pill. `code` marks the values as identifiers (a type, a
-version), in the monospace font.
+version), in the monospace font. `variant="text"` draws the same change as
+text, with no pills: the old value struck through in the removed hue, an
+arrow, then the new one in the added hue (always on one line); use it in
+key-value lists and running text, where pills would be loud.
+
+### `ValueItem`
+
+```ts
+interface ValueItem
+```
+
+One item of a `ValueList`.
+
+| Member | Signature | Description |
+|---|---|---|
+| `change` | `"change"?: "added" \| "modified" \| "removed" \| "renamed" \| "unchanged" \| undefined` | The item's own change. Unchanged (the default) draws it plain. |
+| `entityId` | `"entityId"?: string \| undefined` | Makes the item a selectable part (`data-entity-id`), with the list's `onSelect`. |
+| `key` | `"key": string` | React key: unique within the list and stable across renders. |
+| `label` | `"label": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | What the item says: its value now (or, removed, its last value). |
+| `was` | `"was"?: Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | A modified item's previous value: drawn struck through before `label`, with an arrow (`ValueChange variant="text"`). |
+
+### `ValueList`
+
+```ts
+ValueList(__0: { "className"?: string; "code"?: false | true; "display"?: "chips" | "text"; "emphasis"?: number; "items": Array<ValueItem>; "label": string; "layout"?: "inline" | "stack"; "onSelect"?: undefined | { (id: string): void }; "selectedId"?: null | string | undefined; "separator"?: "comma" | "dot" | "none"; "sign"?: false | true }): Element
+```
+
+A list of values whose items may arrive, leave or change, as text: comma-separated on a line by default, or one per
+line (`layout="stack"`). An arrived item is in the added hue after a `+`, a removed one struck through in the removed
+hue after a `−`, and a modified one its old value struck through, an arrow, then its new one; each fades with
+`emphasis` (left out, the `--emphasis` of the item around it) and is said in words. No item is boxed: for a few
+items a reader picks out or selects, such as tools or services, `display="chips"` draws them as chips instead
+(`ChangePills`), keeping each item's change, sign, previous value and code font.
+
+### `ValueMark`
+
+```ts
+ValueMark(__0: { "change"?: "added" | "modified" | "removed" | "renamed" | "unchanged"; "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "emphasis"?: number; "sign"?: false | true }): Element
+```
+
+One value marked with its own change, inline, as `ValueList` marks its items: its change's hue on the text, its sign
+before it (`sign`), struck through when it leaves, said in words, fading with `emphasis` (or the item's around it).
+Unchanged, it is the value alone.
+
+### `ValueText`
+
+```ts
+ValueText(__0: { "after"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "before"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "className"?: string }): Element
+```
+
+A value that changed in place, as text: the old one struck through in the removed hue, an arrow, then the new one
+in the added hue, with no pills. `ValueChange variant="text"` is this.
 
 ### `VariedMarker`
 

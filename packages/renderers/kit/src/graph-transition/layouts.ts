@@ -87,11 +87,13 @@ export function stageLayout(
           ...(width !== undefined && width !== cardWidth ? {width} : {}),
         }
       })
-  // Every step keeps its reference's (the union's) boundaries, so a boundary emptied by removals never becomes a card.
+  // Every step keeps its reference's (the union's) boundaries, so a boundary emptied by removals never becomes a card,
+  // and wraps only cards one of its blocks did.
   const kept = (reference: GraphLayout) => ({
     layerGap: reference.layerGap,
     alignment: reference.alignment,
     boundaries: new Set(reference.groups.keys()),
+    blocks: new Map([...reference.blocks].map(([id, block]) => [id, block.members])),
   })
   return (active, moment, hints, bridge, reference) =>
     layoutGraph(nodesOf(active, moment), graphEdges(active, moment ?? 1, bridge), {

@@ -79,13 +79,18 @@ export function arrowContacts(root: Element): ArrowContact[] {
   for (const group of root.querySelectorAll<SVGGElement>('.graph-link-head[data-edge-key]')) {
     const path = group.querySelector<SVGPathElement>('path.graph-arrowhead')
     const link = root.querySelector<SVGGElement>(`.graph-link[data-edge-key="${CSS.escape(group.dataset.edgeKey ?? '')}"]`)
-    const card = link && root.querySelector(`.graph-node[data-entity-id="${CSS.escape(link.dataset.to ?? '')}"]`)
+    // A block's card is entered through the block's tray (see the kit's `GraphLayout.blocks`).
+    const card =
+      link &&
+      (link.dataset.toBlock
+        ? root.querySelector(`.graph-block[data-graph-block="${CSS.escape(link.dataset.toBlock)}"]`)
+        : root.querySelector(`.graph-node[data-entity-id="${CSS.escape(link.dataset.to ?? '')}"]`))
     // A head no more visible than a border `visible` ignores has nothing to be judged against.
     if (!path || !card || link.dataset.from === link.dataset.to || opacity(path) <= 0.01) continue
     const m = path.getScreenCTM()!
     const vertices = points(path.getAttribute('d') ?? '').map(v => new DOMPoint(v.x, v.y).matrixTransform(m))
     const {axis, reach} = head(vertices, stroke(path) * scaleOf(path))
-    const borders = visible([...card.querySelectorAll(':scope > .node-surface, :scope > .node-emphasis')])
+    const borders = visible([...card.querySelectorAll(':scope > .node-surface, :scope > .node-emphasis, :scope > .graph-block-tray')])
     contacts.push({key: group.dataset.edgeKey!, gap: svgEdge(borders, axis) - reach})
   }
   // Marker heads: the marker's outline placed at the path's end, turned to its final direction.

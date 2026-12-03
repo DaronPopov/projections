@@ -81,11 +81,10 @@ export function WorkbenchBody({
         <LoadingStatus className="ph-computing" label="Computing the comparison in this browser…" />
       )}
       {scenario && subject && (
+        // The view is a card on the gutter like the Inspector's, its flat chrome inside; at a device width the card
+        // narrows to that width, centred, with a dashed edge.
         <div
-          className={cn(
-            'pi-viewport pj:mx-auto pj:flex pj:min-h-0 pj:w-full pj:min-w-0 pj:flex-1 pj:flex-col',
-            width && 'pj:my-2 pj:overflow-hidden pj:rounded-lg pj:border pj:border-dashed',
-          )}
+          className="pi-view pi-viewport pi-card pj:mx-auto pj:my-[var(--pi-gutter)] pj:flex pj:min-h-0 pj:w-[calc(100%-2*var(--pi-gutter))] pj:min-w-0 pj:flex-1 pj:flex-col"
           data-viewport={viewport}
           style={width ? {maxWidth: `${width + 2}px`} : undefined}
         >

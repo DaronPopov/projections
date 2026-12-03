@@ -88,6 +88,9 @@ function selectionClicks(
   }
 }
 
+const ignore = () => undefined
+const never = () => false
+
 /**
  * The selection a kit renderer shows. It is optimistic locally, and every host `select` message wins, even one
  * repeating a value. `setSelection` changes it as the renderer does (an annotation badge selects its item here too, and
@@ -100,6 +103,7 @@ export function useSelection(
   root: RefObject<HTMLDivElement | null>,
   interactive: boolean,
   partOf?: (id: string) => string | undefined,
+  selectable = true,
 ): {selected: string | null; setSelection: (id: string | null) => void; onSelect: (id: string | null) => void} {
   const {selection, selectionVersion} = host
   const [selected, setSelected] = useState<string | null>(selection)
@@ -137,11 +141,16 @@ export function useSelection(
     },
     [setSelection],
   )
-  // Activating an annotation badge selects its item here too (and never clears it).
-  useInteractions(interactive ? client : undefined, root, selected, {select: setSelection, ...(partOf ? {partOf} : {})})
+  // Activating an annotation badge selects its item here too (and never clears it). Where nothing can be selected, the
+  // interactions (filter, annotations, scroll mirroring) stay connected, with no selection shown or made.
+  useInteractions(interactive ? client : undefined, root, selectable ? selected : null, {
+    select: selectable ? setSelection : ignore,
+    ...(partOf ? {partOf} : {}),
+    ...(selectable ? {} : {reportsHover: never}),
+  })
   useEffect(
-    () => (interactive && root.current ? selectionClicks(root.current, {handled, current, clicks}, setSelection) : undefined),
-    [interactive, setSelection, root],
+    () => (interactive && selectable && root.current ? selectionClicks(root.current, {handled, current, clicks}, setSelection) : undefined),
+    [interactive, selectable, setSelection, root],
   )
   return {selected, setSelection, onSelect}
 }

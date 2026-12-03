@@ -30,6 +30,16 @@ body {
   border-radius: calc(var(--pj-radius) - 2px);
   background-color: var(--pj-surface-canvas);
 }
+/* The view fills its card and shrinks with it (a taller panel, a shorter window): the card clips, so a view kept at its
+   embedded minimum height would lose its foot, the summary bar included, with no way to scroll to it. */
+.pi-shell .pi-view.pi-card > .pj-root.ph[data-fill] {
+  min-height: 0;
+}
+/* The renderer workbench's view (only it is a `.pi-viewport`) at a tablet or phone width: the card is that wide, and
+   its dashed edge says so. */
+.pi-shell .pi-card.pi-viewport:not([data-viewport='desktop']) {
+  border-style: dashed;
+}
 /* The title bar's three columns: each side wide enough for the wider side's content, so the centre is centred. */
 .pi-shell .pi-titlebar-grid {
   grid-template-columns: minmax(var(--pi-side, 0px), 1fr) minmax(0, auto) minmax(var(--pi-side, 0px), 1fr);

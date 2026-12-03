@@ -35,6 +35,11 @@ export interface InteractionOptions {
    * parts, by their change): the filter keeps or recedes the part with it.
    */
   partOf?: (id: string) => string | undefined
+  /**
+   * Whether pointer and focus report hover now; always, when omitted. While it says no, hover is reported as `null`, as
+   * in a view where nothing can be selected (`RendererEnvironment.selectable`).
+   */
+  reportsHover?: () => boolean
 }
 
 /** The running interactions of one root (`connectInteractions`). */
@@ -100,7 +105,8 @@ export function connectInteractions(client: RendererClient, root: HTMLElement, o
   const isVisible = (id: string) => visible === null || visible.has(id) || visible.has(options.partOf?.(id) ?? id)
   const isAnnotated = (id: string) => marks.has(id)
 
-  function reportHover(id: string | null) {
+  function reportHover(entity: string | null) {
+    const id = options.reportsHover?.() === false ? null : entity
     if (id === reportedHover) return
     reportedHover = id
     client.hover(id)

@@ -17,6 +17,7 @@ import {HeightRequests, MessageGate} from './frame/admission.js'
 import {ProgressFlow} from './frame/progress-flow.js'
 import {initMessage, replay, selectMessage} from './frame/replay.js'
 import {fillStyle, frameElement, frameUrl, nonce, observeViewport, viewportOf} from './frame/element.js'
+import {environmentOf, keptEnvironment, outgoing, selectableChange, unselectable} from './frame/environment.js'
 import {FrameLifecycle} from './frame/lifecycle.js'
 import {OpenedDocument} from './frame/opened.js'
 import type {RendererFrameEvent, RendererFrameOptions, RendererFrameStatus} from './frame/types.js'
@@ -121,6 +122,7 @@ export class RendererFrame {
   setInit(init: InitPayload, progress?: ProgressPayload): void {
     // A new init (refreshed documents, a new focus) keeps the environment the host set since, such as the theme tokens
     // that say what covers the frame, which the host doesn't send again while they're unchanged.
+    const was = this.init
     this.init = this.environment ? {...init, ...this.environment} : init
     this.progress = progress
     this.flow.reset()
@@ -129,6 +131,7 @@ export class RendererFrame {
     this.gate.generation++
     if (this.status !== 'ready') return
     this.send(initMessage(init, this.capabilities, this.gate.generation))
+    this.reconcile(was)
     if (progress) this.setProgress(progress)
   }
 
@@ -184,9 +187,11 @@ export class RendererFrame {
   }
 
   setEnvironment(environment: RendererEnvironment): void {
-    this.environment = environment
-    this.init = {...this.init, ...environment}
+    this.environment = keptEnvironment(environment)
+    const was = this.init
+    this.init = {...was, ...this.environment}
     this.send({type: 'environment', ...environment})
+    this.reconcile(was)
   }
 
   focus(): void {
@@ -199,8 +204,7 @@ export class RendererFrame {
     this.fill = fill
     // A filling frame is the flexible item of its pane's column.
     Object.assign(this.iframe.style, fillStyle(fill, `${this.requestedHeight}px`))
-    const {theme, reducedMotion, locale, pane} = this.init
-    this.send({type: 'environment', theme, reducedMotion, locale, ...(pane ? {pane} : {})})
+    this.send({type: 'environment', ...environmentOf(this.init)})
   }
 
   /** Changes the frame's accessible name without reloading it. */
@@ -225,16 +229,22 @@ export class RendererFrame {
     this.iframe.remove()
   }
 
+  /** Clears or replays the selection and hover when the view's `selectable` changed from `was` (`selectableChange`). */
+  private reconcile(was: InitPayload): void {
+    const held = {selection: this.selection, path: this.selectionPath, hovered: this.hovered, capabilities: this.capabilities}
+    for (const message of selectableChange(was, this.init, held)) this.post(message)
+  }
+
   private send(message: HostMessage): void {
+    const sized = outgoing(message, this.init, this.fill)
+    if (sized) this.post(sized)
+  }
+
+  private post(message: HostMessage): void {
     if (this.status !== 'ready') return
-    // The environment says how this frame is sized: it follows the renderer's height unless it fills its container.
-    const sized =
-      message.type === 'init' || message.type === 'environment'
-        ? {...message, sizing: this.fill ? ('fill' as const) : ('content' as const)}
-        : message
     // The frame has an opaque origin, so no target origin can name it. The
     // frame is torn down as soon as it navigates, so only this document receives.
-    this.iframe.contentWindow?.postMessage({projections: rendererProtocolVersion, channel: this.channel, ...sized}, '*')
+    this.iframe.contentWindow?.postMessage({projections: rendererProtocolVersion, channel: this.channel, ...message}, '*')
   }
 
   private readonly received = (event: MessageEvent) => {
@@ -242,7 +252,7 @@ export class RendererFrame {
     const admission = this.gate.admit(event)
     if (admission.type === 'failed') this.lifecycle.fail(admission.message)
     else if (admission.type === 'rejected') this.onEvent(admission)
-    else if (admission.type === 'message') this.handle(admission.message)
+    else if (admission.type === 'message' && !unselectable(this.init, admission.message)) this.handle(admission.message)
   }
 
   private handle(message: RendererMessage): void {

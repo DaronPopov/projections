@@ -2,7 +2,8 @@
 import {polylineCrossings} from '../../routes/crossings.js'
 import {routeRadius} from '../../routes/s-bend.js'
 import {trackSpacing} from '../../routes/tracks.js'
-import {sampleSpline} from '../../splines.js'
+import {sampleSpline, type Spline} from '../../splines.js'
+import type {Point} from '../../edge-arrows.js'
 import {compareIds} from '../model.js'
 import type {RoutingContext, Segment} from './context.js'
 import {build} from './build.js'
@@ -49,12 +50,18 @@ export function separateBundles(ctx: RoutingContext, all: readonly Segment[], ru
     const centre = anchor - (anchored - (order.length - 1) / 2) * trackSpacing
     return centre - need / 2 >= lowest - 0.01 && centre + need / 2 <= highest + 0.01 ? centre : middle
   }
+  // The route each segment was last built for here (see `place`).
+  const built = new WeakMap<Segment, Segment['route']>()
   const place = () => {
     const centre = centreFor()
     for (const [index, bundle] of order.entries()) {
       for (const segment of bundle) {
-        segment.run = centre + (index - (order.length - 1) / 2) * trackSpacing - along(segment.start)
+        const run = centre + (index - (order.length - 1) / 2) * trackSpacing - along(segment.start)
+        // A route already built for its run stays as it is: only the bundles that moved are built again.
+        if (segment.run === run && segment.route && built.get(segment) === segment.route) continue
+        segment.run = run
         build(ctx, segment)
+        built.set(segment, segment.route)
       }
     }
   }
@@ -86,29 +93,51 @@ export function separateBundles(ctx: RoutingContext, all: readonly Segment[], ru
   if (drawnAlike && related() > relatedBefore) for (const [segment, run] of saved) restoreRun(ctx, segment, run)
 }
 
+// Routes are counted again after every swap, most of them unchanged: their samples and crossings are kept while they live.
+const samplesOf = new WeakMap<Spline, {points: Point[]; box: readonly [number, number, number, number]}>()
+const crossingsOf = new WeakMap<Spline, WeakMap<Spline, Map<string, Point[]>>>()
+
+/** A route's samples and their bounds, kept while it lives. */
+function sampled(route: Spline): {points: Point[]; box: readonly [number, number, number, number]} {
+  let value = samplesOf.get(route)
+  if (!value) {
+    const points = sampleSpline(route, 8)
+    const xs = points.map(point => point.x),
+      ys = points.map(point => point.y)
+    samplesOf.set(route, (value = {points, box: [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]}))
+  }
+  return value
+}
+
+/** Where two routes cross, away from `shared` points (see `polylineCrossings`), kept while both live. */
+function crossingsBetween(a: Spline, b: Spline, shared: readonly Point[]): Point[] {
+  let pairs = crossingsOf.get(a)
+  if (!pairs) crossingsOf.set(a, (pairs = new WeakMap<Spline, Map<string, Point[]>>()))
+  let answers = pairs.get(b)
+  if (!answers) pairs.set(b, (answers = new Map<string, Point[]>()))
+  const key = shared.map(point => `${point.x},${point.y}`).join(';')
+  let found = answers.get(key)
+  if (!found) answers.set(key, (found = polylineCrossings(sampled(a).points, sampled(b).points, shared, 6)))
+  return found
+}
+
 /** Distinct places where the bundles' routes cross: a trunk crossing a bundle's run is one crossing, not one per route pair. */
 function bundleCrossings(order: readonly Segment[][]): number {
-  const sampled = new Map(
-    order.flat().map(segment => {
-      const points = sampleSpline(segment.route!, 8)
-      const xs = points.map(point => point.x),
-        ys = points.map(point => point.y)
-      return [segment, {points, box: [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] as const}] as const
-    }),
-  )
+  const routed = order.map(bundle => bundle.flatMap(segment => (segment.route ? [{segment, route: segment.route}] : [])))
   const places = new Set<string>()
   // Routes into one card or out of one must never cross: any such crossing outweighs every other.
   let converging = 0
-  for (let i = 0; i < order.length; i++) {
-    for (let j = i + 1; j < order.length; j++) {
-      for (const a of order[i]!) {
-        for (const b of order[j]!) {
-          const p = sampled.get(a)!,
-            q = sampled.get(b)!
-          if (p.box[1] < q.box[0] || q.box[1] < p.box[0] || p.box[3] < q.box[2] || q.box[3] < p.box[2]) continue
-          const shared = [...(a.from === b.from ? [a.start] : []), ...(a.to === b.to ? [a.end!, b.end!] : [])]
-          const found = polylineCrossings(p.points, q.points, shared, 6)
-          if (found.length && (a.to === b.to || a.from === b.from)) converging++
+  for (const [i, first] of routed.entries()) {
+    for (const second of routed.slice(i + 1)) {
+      for (const a of first) {
+        for (const b of second) {
+          const p = sampled(a.route).box,
+            q = sampled(b.route).box
+          if (p[1] < q[0] || q[1] < p[0] || p[3] < q[2] || q[3] < p[2]) continue
+          const [from, to] = [a.segment.from === b.segment.from, a.segment.to === b.segment.to]
+          const ends = [a.segment.end, b.segment.end].filter((point): point is Point => point !== undefined)
+          const found = crossingsBetween(a.route, b.route, [...(from ? [a.segment.start] : []), ...(to ? ends : [])])
+          if (found.length && (to || from)) converging++
           for (const point of found) places.add(`${Math.round(point.x / 4)},${Math.round(point.y / 4)}`)
         }
       }

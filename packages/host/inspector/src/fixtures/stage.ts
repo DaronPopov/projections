@@ -42,7 +42,7 @@ export class Stage {
   /** Diff mode: one static comparison, no progress. */
   private diff = false
   private highlightingMode: StageHighlighting = 'auto'
-  private environment: PresentedEnvironment = {colorMode: 'light', reducedMotion: false, locale: 'en-US', pane: null}
+  private environment: PresentedEnvironment = {colorMode: 'light', reducedMotion: false, locale: 'en-US', pane: null, selectable: true}
   private waiters: {progress: number; resolve: (state: StageState) => void; reject: (error: Error) => void}[] = []
   private readiness: {resolve: () => void; reject: (error: Error) => void} | undefined
   /** The open frame's bundle URL, and whether it was loaded with `reuse`. */
@@ -280,7 +280,7 @@ export class Stage {
     this.frame?.setEnvironment(this.frameEnvironment())
   }
 
-  /** The environment the frame is told: the theme, motion and locale, and the pane it holds, if any. */
+  /** The environment the frame is told (see `frameEnvironment`). */
   private frameEnvironment() {
     return frameEnvironment(this.environment)
   }

@@ -4,6 +4,7 @@ import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentati
 import type {GraphLayout} from '../layout.js'
 import type {GraphFrame, TransitionEdge, TransitionNode} from '../graph-transition.js'
 import {faceToFace} from './morph.js'
+import {frameBlocks} from './frame.js'
 import type {EdgeAlias, Ends} from './timing.js'
 
 export function diffFrame(union: GraphLayout, entities: readonly EntityChange<Entity>[], edgeAliases: readonly EdgeAlias[]): GraphFrame {
@@ -40,5 +41,5 @@ export function diffFrame(union: GraphLayout, entities: readonly EntityChange<En
       add(next, `${change.id}:after`, old ? 'after' : undefined)
     }
   }
-  return {nodes, edges, junctions: [], width: union.width, height: union.height}
+  return {nodes, edges, junctions: [], blocks: frameBlocks(union, union, 0, nodes), width: union.width, height: union.height}
 }

@@ -37,7 +37,7 @@ scrolling synchronized between them.
   `projection {id, title, renderer}` (where `renderer` is the definition's
   renderer name or a custom bundle path, letting multi-purpose bundles pick a
   variant), `theme {colorMode, tokens}`, `reducedMotion`, `locale`, and optional
-  `pane` and `sizing`.
+  `pane`, `sizing` and `selectable`.
 - `progress` carries `progress` (0..1), `highlighting` (0..1, always 0 at both
   endpoints), and `direction` (1 or -1).
 - `select` carries `id` (or `null`) and an optional `path` pointing to a
@@ -55,6 +55,11 @@ scrolling synchronized between them.
   pane). In a `content` frame, fit your layout to the width on the first paint
   rather than relying on the initial frame height; when `sizing` is omitted, fit
   both dimensions. The kit exposes this via `useFrameSizing()`.
+  `selectable: false` marks a read-only view where nothing can be selected, such
+  as an embed or static image. When it is set, do not select items, report
+  hover, or reserve space for selection UI. The host sends the same value to
+  every pane so both sides of a side-by-side view keep the same layout. The kit
+  handles this for you.
 - `action` carries the `id` of a triggered `action` control.
 - `filter` (capability `filter`) carries `query`, `changesOnly`, `ids` (matching
   selection IDs, or `null`), and `scope` (what to lay out in Changes scope). Lay

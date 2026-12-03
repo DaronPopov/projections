@@ -82,6 +82,16 @@ test('the payloads keep their identity while what they are made of does; the env
   assert.equal(select({...base, options: options({focus: {on: 'changes'}})}).init, focused.init)
 })
 
+test('a view that is not selectable says so in the environment and the init every pane is sent', () => {
+  const select = createRendererPayloads()
+  const selectable = select(input())
+  assert.equal('selectable' in selectable.environment, false)
+  assert.equal('selectable' in selectable.init, false)
+  const fixed = createRendererPayloads()(input({options: options({selectable: false})}))
+  assert.equal(fixed.environment.selectable, false)
+  assert.equal(fixed.init.selectable, false)
+})
+
 test('a static diff gets a progress only once highlighting was turned off in it', () => {
   const select = createRendererPayloads()
   // A host commits each read it shows.

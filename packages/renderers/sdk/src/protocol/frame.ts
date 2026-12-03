@@ -149,6 +149,13 @@ export interface RendererEnvironment {
    * content fits both dimensions. Absent from hosts that don't say: fit both dimensions.
    */
   sizing?: 'content' | 'fill'
+  /**
+   * `false` while nothing can be selected in the host's view, such as a read-only embed or a picture: the host sends
+   * no `select` or `hover`, and the renderer neither selects nor reports hover, and keeps no room for what a selection
+   * would show. The host sets it for the whole view, so every pane of a comparison receives the same value. Absent or
+   * `true`: selectable.
+   */
+  selectable?: boolean
 }
 
 /**

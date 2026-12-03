@@ -177,3 +177,26 @@ test('a view opens on the job the host asks it to focus', async ({page}) => {
   const focused = await openRenderer(page, {renderer: 'github-actions', extraction, focus: {id: lowest.id}})
   expect(await visible(focused), `${lowest.id} is in the opening view`).toBe(true)
 })
+
+/** An arrow's shaft as its first and last points. */
+async function shaft(renderer: RendererHandle, id: string) {
+  const d = await renderer.frame.locator(`.gha-arrow[data-entity-id="${id}"] .gha-arrow-shaft`).getAttribute('d')
+  const numbers = [...(d ?? '').matchAll(/-?\d+(?:\.\d+)?/gu)].map(match => Number(match[0]))
+  return {
+    start: {x: numbers[0] ?? Number.NaN, y: numbers[1] ?? Number.NaN},
+    end: {x: numbers.at(-2) ?? Number.NaN, y: numbers.at(-1) ?? Number.NaN},
+  }
+}
+
+test('a trigger with one arrow sits in line with the job it starts, its arrow straight', async ({page}) => {
+  // The matrix workflow with only its wide build job: the triggers card's single arrow reaches it.
+  const extraction = structuredClone(fixture('matrix/after'))
+  extraction.entities = extraction.entities.filter(item => item.id !== 'job:analyze')
+  extraction.relationships = extraction.relationships.filter(item => item.to !== 'job:analyze' && item.from !== 'job:analyze')
+  const [arrow] = extraction.relationships
+  if (extraction.relationships.length !== 1 || !arrow) throw new Error('one arrow, from the triggers card')
+  const renderer = await open(page, extraction, extraction, 'one')
+  await layout(renderer)
+  const {start, end} = await shaft(renderer, arrow.id)
+  expect(Math.abs(start.x - end.x), `${JSON.stringify({start, end})} runs straight down`).toBeLessThan(0.5)
+})

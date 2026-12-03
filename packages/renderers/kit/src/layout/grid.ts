@@ -1,6 +1,6 @@
 // Cards on a grid: one pitch across the flow, and every card's leading edge on a column line in every layer.
 import type {Point} from '../edge-arrows.js'
-import {cardHeight, cardWidth} from './model.js'
+import {cardHeight, cardWidth, type LayoutNode} from './model.js'
 import {columnGap, median, nodeSpacing, rootPadding} from './placement.js'
 import type {ElkInput} from './elk-input.js'
 import type {Box} from './unlinked.js'
@@ -19,11 +19,12 @@ export interface Grid {
  * and nesting shape, as does a left-to-right graph whose cards differ in height.
  */
 export function columnGrid(input: ElkInput, boxes: ReadonlyMap<string, Box>): Grid | undefined {
-  const {groups, laid, elkId, nodes, unlinked, direction} = input
+  const {groups, laid, elkId, nodes, unlinked, direction, blocks} = input
   if (groups.size) return undefined
   const breadth = direction === 'DOWN' ? 'width' : 'height'
   const breadths = [
-    ...laid.map(node => boxes.get(elkId.get(node.id)!)![breadth]),
+    // Top to bottom, a block spans its cards' columns: the cards' breadth sets the pitch (see `cardBreadth`).
+    ...laid.filter(node => direction !== 'DOWN' || !blocks.has(node.id)).map(node => boxes.get(elkId.get(node.id)!)![breadth]),
     // An unlinked card's size as it is placed (`placeUnlinked`): its own, or a card's.
     ...nodes
       .filter(node => unlinked.has(node.id))
@@ -36,6 +37,17 @@ export function columnGrid(input: ElkInput, boxes: ReadonlyMap<string, Box>): Gr
   // Top to bottom, columns spread to a route channel apart; left to right, rows keep ELK's spacing.
   const gap = direction === 'DOWN' ? columnGap : nodeSpacing
   return {origin: rootPadding, pitch: median(breadths) + gap, laid: median(breadths) + nodeSpacing}
+}
+
+/**
+ * The breadth of the cards a top-to-bottom grid's columns are as broad as (see `columnGrid`): the median of `cards`
+ * (cards in no block), or undefined for none.
+ */
+export function cardBreadth(cards: readonly LayoutNode[], direction: 'DOWN' | 'RIGHT'): number | undefined {
+  const breadths = cards
+    .map(node => (direction === 'DOWN' ? (node.width ?? cardWidth) : (node.height ?? cardHeight(node.kind))))
+    .filter(value => value > 0)
+  return breadths.length ? median(breadths) : undefined
 }
 
 /**

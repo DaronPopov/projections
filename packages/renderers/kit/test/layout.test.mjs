@@ -65,8 +65,8 @@ async function scenarioGraphs() {
 const layoutOf = async ({extraction: revision, options}) =>
   layoutGraph(await sizedNodes(revision.entities), revision.relationships, options)
 const box = (layout, id) => {
-  const point = layout.points.get(id),
-    size = layout.sizes.get(id)
+  const point = layout.points.get(id) ?? layout.blocks.get(id),
+    size = layout.sizes.get(id) ?? layout.blocks.get(id)
   return {
     left: point.x - size.width / 2,
     right: point.x + size.width / 2,
@@ -78,14 +78,17 @@ const box = (layout, id) => {
 /** Problems with one layout: relationships through cards, and ends off the faces that face along the layers. */
 function layoutIssues(layout, edges, orientation) {
   const issues = []
-  const cards = [...layout.points.keys()].filter(id => !layout.groups.has(id))
+  // A block's tray stands for its cards (see `GraphLayout.blocks`): its relationships leave and enter it.
+  const blockOf = new Map([...layout.blocks].flatMap(([block, {members}]) => members.map(id => [id, block])))
+  const end = id => blockOf.get(id) ?? id
+  const cards = [...[...layout.points.keys()].filter(id => !layout.groups.has(id) && !blockOf.has(id)), ...layout.blocks.keys()]
   for (const edge of edges) {
     const route = layout.routes.get(edge.id)
     if (!route) continue
-    const [start, end] = [route[0], route.at(-1)]
+    const [start, finish] = [route[0], route.at(-1)]
     for (const [point, id, name] of [
-      [start, edge.from, 'leaves'],
-      [end, edge.to, 'enters'],
+      [start, end(edge.from), 'leaves'],
+      [finish, end(edge.to), 'enters'],
     ]) {
       const card = box(layout, id)
       const onFace =
@@ -101,7 +104,7 @@ function layoutIssues(layout, edges, orientation) {
     for (const id of cards) {
       // A route may touch its own cards' faces; it never passes through any card.
       const card = box(layout, id),
-        inset = id === edge.from || id === edge.to ? 1 : -2
+        inset = id === end(edge.from) || id === end(edge.to) ? 1 : -2
       if (
         sampleSpline(route, 2).some(
           point =>
@@ -173,7 +176,9 @@ test('every layer has one baseline: cards side by side in a layer share their to
   for (const graph of (await scenarioGraphs()).filter(candidate => !candidate.options.compound)) {
     const layout = await layoutOf(graph)
     const orientation = graph.options.orientation ?? 'vertical'
-    const cards = [...layout.points.keys()]
+    // A block stands in its layer as one: its tray takes the baseline, its cards their lines in it.
+    const inBlocks = new Set([...layout.blocks.values()].flatMap(block => block.members))
+    const cards = [...[...layout.points.keys()].filter(id => !inBlocks.has(id)), ...layout.blocks.keys()]
     for (let i = 0; i < cards.length; i++) {
       for (let j = i + 1; j < cards.length; j++) {
         const [a, b] = [flowSpan(layout, cards[i], orientation), flowSpan(layout, cards[j], orientation)]
@@ -890,16 +895,18 @@ test('the dot grid stays on the content as it pans and zooms, and fades out zoom
 })
 
 test('every arrowhead points into its target card, and its shaft arrives the same way, at every stage of every scenario', async () => {
-  const {drawnEdge, cardBox, inwardNormal} = await import('../dist/index.js')
+  const {drawnEdge, cardBox, edgeEnd, inwardNormal} = await import('../dist/index.js')
   const graphs = await scenarioGraphs()
   const failures = []
   const check = (frame, label) => {
     const nodes = new Map(frame.nodes.map(node => [node.id, node]))
+    // A block's card's relationships end on its tray, as the canvas draws them.
+    const blockOf = new Map(frame.blocks.flatMap(block => block.members.map(id => [id, block])))
     for (const edge of frame.edges.filter(
       candidate => !candidate.containment && nodes.has(candidate.fromId) && nodes.has(candidate.toId),
     )) {
-      const from = nodes.get(edge.fromId),
-        to = nodes.get(edge.toId)
+      const from = edgeEnd(nodes.get(edge.fromId), blockOf.get(edge.fromId)),
+        to = edgeEnd(nodes.get(edge.toId), blockOf.get(edge.toId))
       const arrow = drawnEdge(edge, from, to)
       const target = cardBox(to)
       const normal = inwardNormal(arrow.tip, target)
@@ -1041,4 +1048,96 @@ test('routes leaving one card drawn differently (removed, added, plain) leave fr
     edges.map(({bundle, ...edge}) => edge),
   )
   assert.equal(new Set(edges.map(edge => `${plain.routes.get(edge.id)[0].x.toFixed(1)}`)).size, 1)
+})
+
+/** A toolset over `count` tools that each require one scope, and beside it a toolset of two (fewer than `blockMinimum`). */
+function fanOut(count, prefix = 'fan') {
+  const tools = Array.from({length: count}, (_, index) => `${prefix}:tool${String(index).padStart(2, '0')}`)
+  const few = [`${prefix}:few0`, `${prefix}:few1`]
+  return extraction(
+    'graph/v0',
+    [
+      entity(`${prefix}:set`, 'toolset'),
+      entity(`${prefix}:other`, 'toolset'),
+      ...[...tools, ...few].map(id => entity(id, 'tool')),
+      entity(`${prefix}:repo`, 'scope'),
+    ],
+    [
+      ...tools.flatMap(id => [
+        relationship(`${prefix}:set->${id}`, `${prefix}:set`, id, 'contains'),
+        relationship(`${id}->repo`, id, `${prefix}:repo`, 'requires'),
+      ]),
+      ...few.flatMap(id => [
+        relationship(`${prefix}:other->${id}`, `${prefix}:other`, id, 'contains'),
+        relationship(`${id}->repo`, id, `${prefix}:repo`, 'requires'),
+      ]),
+    ],
+  )
+}
+
+test('cards that share all their relationships wrap into a block: lines of cards in a tray, their routes one into it and one out', async () => {
+  for (const orientation of ['vertical', 'horizontal']) {
+    const graph = fanOut(11, `fan-${orientation}`)
+    const layout = await layoutGraph(await sizedNodes(graph.entities), graph.relationships, {orientation})
+    assert.equal(layout.blocks.size, 1, orientation)
+    const [block] = layout.blocks.values()
+    const tools = graph.entities.filter(node => /tool\d/u.test(node.id)).map(node => node.id)
+    assert.deepEqual([...block.members].toSorted(), tools.toSorted(), `${orientation}: the two others stand on their own`)
+    const tray = box(layout, [...layout.blocks.keys()][0])
+    for (const id of tools) {
+      const card = box(layout, id)
+      assert.ok(
+        card.left > tray.left && card.right < tray.right && card.top > tray.top && card.bottom < tray.bottom,
+        `${orientation}: ${id} in its tray`,
+      )
+    }
+    // Wrapped: in more than one line, each of more than one card.
+    const [flow, across] = orientation === 'vertical' ? ['y', 'x'] : ['x', 'y']
+    const lines = new Set(tools.map(id => Math.round(box(layout, id)[flow === 'y' ? 'top' : 'left'])))
+    assert.ok(lines.size > 1 && lines.size < tools.length, `${orientation}: ${lines.size} lines`)
+    assert.ok(new Set(tools.map(id => Math.round(layout.points.get(id)[across]))).size > 1)
+    // Every tool's route in shares one course, and every route out another.
+    const into = tools.map(id => JSON.stringify(layout.routes.get(`fan-${orientation}:set->${id}`)))
+    const out = tools.map(id => JSON.stringify(layout.routes.get(`${id}->repo`)))
+    assert.equal(new Set(into).size, 1, orientation)
+    assert.equal(new Set(out).size, 1, orientation)
+    assert.deepEqual(layoutIssues(layout, graph.relationships, orientation), [], orientation)
+  }
+})
+
+test('a block holds only cards drawn alike: a few, or ones whose relationships are drawn differently, stand on their own', async () => {
+  const graph = fanOut(5, 'few')
+  assert.equal((await layoutGraph(await sizedNodes(graph.entities), graph.relationships, {})).blocks.size, 0, 'five stay in their row')
+  const wide = fanOut(9, 'mixed')
+  // Three of the routes in are drawn as added: the six others still make a block, without them.
+  const edges = wide.relationships.map(edge => (/tool0[0-2]$/u.test(edge.to) ? {...edge, bundle: 'added'} : edge))
+  const layout = await layoutGraph(await sizedNodes(wide.entities), edges, {})
+  assert.deepEqual(
+    [...layout.blocks.values()].map(block => block.members.length),
+    [6],
+  )
+})
+
+test("a transition's stages keep their union's blocks, under the same IDs, and a frame draws each block's tray", async () => {
+  const before = fanOut(3, 'grow')
+  const after = fanOut(9, 'grow')
+  const model = comparisonModel(before, after, await compare(before, after))
+  const transition = await createGraphTransition(model, scheduleSteps(model))
+  const union = transition.layouts.find(layout => layout.points.size === model.entities.length)
+  // The six arrivals' relationships are added, unlike the three that stay: the arrivals make a block of their own.
+  assert.deepEqual(
+    [...union.blocks.values()].map(block => block.members.length),
+    [6],
+  )
+  const [key] = union.blocks.keys()
+  for (const layout of transition.layouts) for (const id of layout.blocks.keys()) assert.equal(id, key)
+  assert.equal(transition(0).blocks.length, 0, 'Before has no arrivals to wrap')
+  assert.deepEqual(
+    transition(1).blocks.map(block => block.key),
+    [key],
+  )
+  assert.deepEqual(
+    transition.diff.blocks.map(block => [block.key, block.opacity]),
+    [[key, 1]],
+  )
 })

@@ -4,6 +4,7 @@ import {isSortable, nextSort, sortTableRows, type SortableColumn, type TableRow,
 import {tableSortOf, tableSortValue} from '../table-controls.js'
 import {Row} from './data-table-row.js'
 import {Fold, useFolds} from './fold.js'
+import {useSelectable} from './shell/frame.js'
 import type {ChangesScope} from '../scope.js'
 import type {Tone} from '../tone.js'
 
@@ -115,6 +116,8 @@ export function DataTable<T>({
   scope,
   noun = 'rows',
 }: DataTableProps<T>) {
+  // Where nothing can be selected, row headings are text, not buttons; sorting stays.
+  const selectable = useSelectable()
   const ordered = useMemo(
     () => sortTableRows(rows, columns, sort, {changesFirst: comparing && changesFirst, locale}),
     [rows, columns, sort, comparing, changesFirst, locale],
@@ -184,7 +187,7 @@ export function DataTable<T>({
                 emphasis={emphasis ? emphasis(entry.item) : 0}
                 tone={tone}
                 selected={selectedId === entry.item.id}
-                onSelect={onSelect}
+                onSelect={selectable ? onSelect : undefined}
                 locale={locale}
               />
             ),
