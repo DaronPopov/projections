@@ -6,6 +6,7 @@ import {rendererLimits} from './frame.js'
 import {parseLegend} from './legend.js'
 import type {RendererMessage} from './messages.js'
 import {anchorRect, scrollPosition} from './positions.js'
+import {parseDetailsDocument} from './details.js'
 import {steps} from './steps-message.js'
 import {parseSummaryItems} from './summary/items.js'
 import {envelopeKeys, finite, isEnvelope, isPropertyPath, keys, rendererNamePattern, text, isGeneration} from './validation.js'
@@ -87,6 +88,12 @@ const parsers: Record<string, (message: Fields) => RendererMessage | undefined> 
     return {type: 'hover', id: message.id}
   },
   anchor,
+  details(message) {
+    if (!keys(message, [...envelopeKeys, 'id', 'document']) || !text(message.id) || !message.id) return undefined
+    if (message.document === null) return {type: 'details', id: message.id, document: null}
+    const document = parseDetailsDocument(message.document)
+    return document ? {type: 'details', id: message.id, document} : undefined
+  },
   viewport(message) {
     const position = scrollPosition(message, [...envelopeKeys])
     return position ? {type: 'viewport', ...position} : undefined

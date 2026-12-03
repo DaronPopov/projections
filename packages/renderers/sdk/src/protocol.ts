@@ -55,6 +55,8 @@ export type {ControlValue} from './protocol/controls/values.js'
 export {annotationTones, legendShapes} from './protocol/messages.js'
 export {parsePace} from './protocol/capabilities.js'
 export {parseRendererMessage} from './protocol/renderer-messages.js'
+export {parseDetailsDocument} from './protocol/details.js'
+export type {DetailsBlock, DetailsChange, DetailsDocument, DetailsFact, DetailsField, DetailsShape} from './protocol/details.js'
 export {parseHostMessage} from './protocol/host-messages.js'
 export type {
   InitPayload,

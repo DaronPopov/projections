@@ -13,7 +13,6 @@ import {ChangeStatus, EmptyDomain, Fold, Group, Icon, useFolds, type RendererPro
 import type {Entity} from '@githubnext/projections-schemas'
 import type {accepts} from './accepts.js'
 import {flowGroups, flowOf, shortName, type Flow} from './bands.js'
-import {Details, Shape} from './details.js'
 import {buildSurface, dataOf, text, typeNames, type Band, type Message, type PayloadType, type Side, type Surface} from './model.js'
 import {metadataOf, type SurfaceMetadata} from './metadata.js'
 import {shapeOf} from './shapes.js'
@@ -177,7 +176,6 @@ function MethodRow({message, band, frame, run}: {message: Message; band: Band; f
       </span>
       <Signature message={message} />
       {frame.comparing && <ChangeStatus className="lsf-status" change={row} emphasis={emphasis} />}
-      {selected && <Details message={message} surface={frame.surface} />}
     </li>
   )
 }
@@ -242,7 +240,6 @@ function SharedTypes({frame, bands}: {frame: Frame; bands: readonly Band[]}) {
     )
     .toSorted((a, b) => b.carriers.length - a.carriers.length || a.type.name.localeCompare(b.type.name))
   if (!shared.length) return null
-  const selected = shared.find(({type}) => type.row.id === frame.selectedId)
   const typeRuns = regionRuns(shared.map(({type}) => regionMark(frame, type.row)))
   return (
     <Group
@@ -256,11 +253,6 @@ function SharedTypes({frame, bands}: {frame: Frame; bands: readonly Band[]}) {
           <TypeRow key={type.row.id} type={type} carriers={carriers} areaOf={areaOf} frame={frame} run={typeRuns[index] ?? {}} />
         ))}
       </ul>
-      {selected && (
-        <div className="lsf-type-shape">
-          <Shape type={selected.type} surface={surface} depth={2} seen={new Set([selected.type.row.id])} />
-        </div>
-      )}
     </Group>
   )
 }
@@ -360,7 +352,6 @@ function StandardPanel({bands, frame, metadata}: {bands: readonly Band[]; frame:
   const listed = bands.filter(band => inScope(band, frame.scope))
   const all = bands.flatMap(band => band.messages)
   const mismatches = all.filter(message => text(dataOf(message.entity).specKind) !== undefined)
-  const selected = all.find(message => message.row.id === frame.selectedId)
   if (!listed.length && !metadata.unadvertised.length) return null
   const title = `Standard LSP${metadata.lspVersion ? ` ${metadata.lspVersion}` : ''}`
   return (
@@ -389,14 +380,6 @@ function StandardPanel({bands, frame, metadata}: {bands: readonly Band[]; frame:
           </div>
         ))}
       </dl>
-      {selected && (
-        <div className="lsf-standard-details">
-          <p className="lsf-standard-name">
-            <code>{selected.method}</code>
-          </p>
-          <Details message={selected} surface={frame.surface} />
-        </div>
-      )}
       {metadata.unadvertised.length > 0 && (
         <details className="lsf-unadvertised">
           <summary>{plural(metadata.unadvertised.length, 'more handler')} registered but not advertised</summary>

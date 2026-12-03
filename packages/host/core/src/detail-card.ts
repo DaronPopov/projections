@@ -21,12 +21,21 @@ export interface DetailCardOptions {
   enabled?: boolean
   /** Containers narrower than this show the card as a bottom sheet (default 640). */
   sheetBelow?: number
+  /** PROTOTYPE: the popover's preferred width (default 320). */
+  width?: number
+  /**
+   * PROTOTYPE: docks the card: a panel along the container's end edge (a bottom sheet on narrow containers) that
+   * stays open, follows the selection and makes room for itself, rather than a popover a press outside dismisses.
+   */
+  pinned?: boolean
 }
 
 /** A detail card's state for a UI to draw: `useDetailCard`. */
 export interface DetailCard {
   /** The row the card is about while it is open, else `null`. */
   row: Row | null
+  /** PROTOTYPE: whether the card shows: open on a row, or pinned (with or without one). */
+  active: boolean
   placement: DetailCardPlacement | null
   /** The card's position in its container (`position: absolute`), hidden until placed. */
   style: CSSProperties
@@ -49,7 +58,7 @@ export interface DetailCard {
  */
 export function useDetailCard(
   projection: ProjectionController,
-  {container: containerRef, view, enabled = true, sheetBelow = 640}: DetailCardOptions,
+  {container: containerRef, view, enabled = true, sheetBelow = 640, width, pinned = false}: DetailCardOptions,
 ): DetailCard {
   const selected = enabled ? (projection.selectedRow ?? null) : null
   const target = projection.selection?.target
@@ -61,7 +70,8 @@ export function useDetailCard(
     setDismissed(null)
   }
   const open = key !== null && key !== dismissed
-  const row = open ? selected : null
+  const row = pinned ? selected : open ? selected : null
+  const active = enabled && (row !== null || pinned)
   const [card, setCard] = useState<HTMLElement | null>(null)
   const [placed, setPlaced] = useState<{placement: DetailCardPlacement; left: number; top: number} | null>(null)
   const placement = placed?.placement ?? null
@@ -74,7 +84,7 @@ export function useDetailCard(
   const rowId = row?.id
   const measure = useCallback(() => {
     const box = containerRef.current
-    if (!box || !card || rowId === undefined) return
+    if (!box || !card || (rowId === undefined && !pinned)) return
     const rect = box.getBoundingClientRect()
     const viewport = {x: 0, y: 0, width: document.documentElement.clientWidth || innerWidth, height: innerHeight}
     const bounds = intersect({x: rect.x, y: rect.y, width: rect.width, height: rect.height}, viewport) ?? {
@@ -83,8 +93,23 @@ export function useDetailCard(
       width: rect.width,
       height: 0,
     }
-    let anchor: PlacementRect | null = anchorFor.current(rowId)
-    if (!anchor) {
+    if (pinned) {
+      const sheet = bounds.width < sheetBelow
+      const dock = sheet ? Math.round(Math.min(bounds.height * 0.5, 480)) : 360
+      const next: DetailCardPlacement = sheet
+        ? {sheet, side: 'over', x: bounds.x, y: bounds.y + bounds.height - dock, width: bounds.width, maxHeight: dock}
+        : {sheet, side: 'over', x: bounds.x + bounds.width - dock, y: bounds.y, width: dock, maxHeight: bounds.height}
+      const left = next.x - rect.x - box.clientLeft
+      const top = next.y - rect.y - box.clientTop
+      setPlaced(previous =>
+        previous && samePlacement(previous.placement, next) && Math.abs(previous.left - left) < 0.5 && Math.abs(previous.top - top) < 0.5
+          ? previous
+          : {placement: next, left, top},
+      )
+      return
+    }
+    let anchor: PlacementRect | null = rowId === undefined ? null : anchorFor.current(rowId)
+    if (!anchor && rowId !== undefined) {
       const button = [...box.querySelectorAll<HTMLElement>(`button[data-row-id="${CSS.escape(rowId)}"]`)].find(
         element => !card.contains(element) && element.getClientRects().length > 0,
       )
@@ -92,7 +117,7 @@ export function useDetailCard(
     }
     anchor &&= intersect(anchor, bounds)
     const frame = card.offsetHeight - card.clientHeight
-    const next = placeDetailCard({anchor, height: card.scrollHeight + frame, bounds, sheetBelow})
+    const next = placeDetailCard({anchor, height: card.scrollHeight + frame, bounds, sheetBelow, ...(width === undefined ? {} : {width})})
     // The card is positioned in its container's padding box.
     const left = next.x - rect.x - box.clientLeft
     const top = next.y - rect.y - box.clientTop
@@ -101,16 +126,28 @@ export function useDetailCard(
         ? previous
         : {placement: next, left, top},
     )
-  }, [containerRef, card, rowId, sheetBelow])
+  }, [containerRef, card, rowId, sheetBelow, width, pinned])
 
   // The anchor moves when the renderer reports it, and the views' rows as they lay out (observed below).
   const anchors = projection.anchorFor
-  if (!row && placed) setPlaced(null)
+  if (!active && placed) setPlaced(null)
   useLayoutEffect(() => {
-    if (row) measure()
-  }, [row, measure, anchors])
+    if (active) measure()
+  }, [active, row, measure, anchors])
+  // A pinned card makes room for itself: the stage reflows beside (or above) it rather than under it.
+  const docked = pinned && placed ? (placed.placement.sheet ? 'bottom' : 'end') : null
+  const dockSize = placed ? (placed.placement.sheet ? placed.placement.maxHeight : placed.placement.width) : 0
+  useLayoutEffect(() => {
+    const box = containerRef.current
+    if (!box || !docked) return undefined
+    const property = docked === 'end' ? 'paddingRight' : 'paddingBottom'
+    box.style[property] = `${dockSize + (docked === 'end' ? 12 : 0)}px`
+    return () => {
+      box.style[property] = ''
+    }
+  }, [containerRef, docked, dockSize])
   useEffect(() => {
-    if (!row) return undefined
+    if (!active) return undefined
     let frame = 0
     const schedule = () => {
       if (!frame) {
@@ -142,13 +179,21 @@ export function useDetailCard(
       observer.disconnect()
       mutations.disconnect()
     }
-  }, [row, measure, containerRef, card])
+  }, [active, row, measure, containerRef, card])
 
   const {close, select} = useCardFocus({projection, container: containerRef, view, card, row, key, setDismissed, shown: placement !== null})
 
   const style: CSSProperties = placed
-    ? {position: 'absolute', left: placed.left, top: placed.top, width: placement!.width, maxHeight: placement!.maxHeight, zIndex: 20}
+    ? {
+        position: 'absolute',
+        left: placed.left,
+        top: placed.top,
+        width: placed.placement.width,
+        maxHeight: placed.placement.maxHeight,
+        ...(pinned ? {height: placed.placement.maxHeight} : {}),
+        zIndex: 20,
+      }
     : {position: 'absolute', left: 0, top: 0, visibility: 'hidden', zIndex: 20}
 
-  return {row, placement, style, ref: setCard, close, select}
+  return {row, active, placement, style, ref: setCard, close, select}
 }

@@ -8,6 +8,7 @@ import type {
   ColorMode,
   ComparisonMode,
   ControlValue,
+  DetailsDocument,
   InitPayload,
   RendererCapabilities,
   RendererFocus,
@@ -229,6 +230,12 @@ export interface MountOptions {
    * declares none of the interaction capabilities.
    */
   interactions?: false
+  /**
+   * PROTOTYPE: what the renderer says about the selected item, as a declarative document the host draws on its own
+   * details surface (popover, bottom sheet or pinned panel). Called whenever the selection or the document changes;
+   * `null` leaves the host's default details.
+   */
+  details?: (input: {id: string; model: ComparisonModel; comparing: boolean}) => DetailsDocument | null
 }
 
 /**
