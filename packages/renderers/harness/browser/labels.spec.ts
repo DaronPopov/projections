@@ -186,7 +186,8 @@ test('the centred-pixels probe sees inline images, skips invisible and laid-out 
  * Text cut or out of its box (`diff-clipping`): a box trimmed to its capitals and baseline that hides its overflow cuts
  * its descenders, and a gutter sized in `ch` on a `pk-label` (border-box) leaves no room for its padding. A `pk-label`
  * pads its trimmed box back, so it may truncate; a trimmed box clipped only across keeps its descenders; a gutter that
- * holds its padding holds its digits.
+ * holds its padding holds its digits. Only glyphs that show count: the characters an ellipsis hides, and text a nearer
+ * scroll container scrolls out of view, don't.
  */
 test('the clipping probe finds descenders a trimmed box cuts and digits past their gutter, and none where they fit', async ({
   page,
@@ -204,7 +205,11 @@ test('the clipping probe finds descenders a trimmed box cuts and digits past the
       <span class="cut-across" style="${trimmed};overflow-x:clip">jobs hidden by scope gjpy</span>
       <span class="pk-label pk-truncate" style="width:90px">jobs hidden by scope gjpy</span>
       <span class="pk-label gutter-narrow" style="${gutter};width:2ch">10</span>
-      <span class="pk-label gutter-wide" style="${gutter};width:calc(2ch + 2 * var(--projections-space-2))">10</span>`
+      <span class="pk-label gutter-wide" style="${gutter};width:calc(2ch + 2 * var(--projections-space-2))">10</span>
+      <span class="cut-hidden-caps" style="${trimmed};overflow:hidden;width:40px">EEEEEEEEEE gjpy</span>
+      <div class="outer-hidden" style="overflow:hidden;height:40px;font-size:16px">
+        <div class="scrolled" style="overflow:auto;height:20px"><div style="height:32px"></div><div>gjpy below the scrollport</div></div>
+      </div>`
     root.prepend(fixture)
   })
   const found = await stage.measure<string[]>('clipping')
