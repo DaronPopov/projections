@@ -111,7 +111,7 @@ export const checkDescriptions: Record<CheckId, string> = {
   'diff-neutral':
     'In diff mode, entities no change touches, including those that varied only within tolerance, are painted exactly as in an unchanged comparison of the after revision.',
   'diff-clipping':
-    'In diff mode, at full and phone width, no element cuts off its own content (overflow hidden or clip with more content than fits).',
+    "In diff mode, at full and phone width, no element cuts off its own content (overflow hidden or clip with more content than fits), no ancestor's overflow cuts part of a glyph (a box trimmed to its capitals and baseline that hides its overflow cuts its descenders), and no line of text runs past the side of the box holding it (a line number wider than its gutter).",
   affordances:
     'Hover, selection and keyboard focus draw inside their unit; nested parts are tinted, never outlined; an SVG element never takes an outline, and keyboard focus always changes what is painted.',
   rings:

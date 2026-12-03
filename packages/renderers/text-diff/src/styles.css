@@ -93,12 +93,14 @@
   padding-left: var(--projections-space-2);
 }
 
-/* Line-number gutters: the digits plus one spacing step either side. */
+/*
+ * Line-number gutters: the digits plus one spacing step either side. `pk-label` makes the box border-box (it owns its
+ * block padding), so the width holds the padding as well as the digits.
+ */
 .td-num {
   --td-gutter: var(--projections-space-2);
   flex: none;
-  box-sizing: content-box;
-  width: calc(var(--digits) * 1ch);
+  width: calc(var(--digits) * 1ch + 2 * var(--td-gutter));
   padding: 0 var(--td-gutter);
   align-self: stretch;
   text-align: right;

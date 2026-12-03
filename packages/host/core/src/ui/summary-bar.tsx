@@ -230,8 +230,10 @@ function ScopeHiddenFigure({projection: p}: {projection: ProjectionController}) 
   if (!short) return null
   return (
     // Narrower than its words, it cuts them with an ellipsis (the whole sentence is its tooltip), never the figures' "…".
+    // It clips only across: `ph-cap` trims its box to the capitals and baseline, so hiding the overflow both ways (as
+    // `truncate` does) would cut its descenders.
     <span data-summary-fixed="" data-scope-hidden="" className="pj:flex pj:min-w-0 pj:items-center pj:gap-1">
-      <span className="ph-cap pj:min-w-0 pj:truncate" title={scopeHiddenText(p.scopeHidden)}>
+      <span className="ph-cap pj:min-w-0 pj:overflow-x-clip pj:text-ellipsis pj:whitespace-nowrap" title={scopeHiddenText(p.scopeHidden)}>
         {short}
       </span>
       <button type="button" className={cn(figureButton, 'ph-scope-show-all pj:text-foreground')} onClick={() => p.setScope('all')}>

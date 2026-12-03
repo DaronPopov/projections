@@ -35,8 +35,9 @@
  * line height, rounded up to a whole pixel, so whatever centres it (a flex row, a pill's line) centres the
  * capitals: a capital E has as much room above it as below, and the box it sizes (a pill, a band) is whole, so an
  * even icon beside it centres on whole pixels too where the room around it is even. Put it on the element holding the text, a block or a flex item (an inline box
- * isn't trimmed). It owns its block padding (the doubled class outweighs a component's own padding); room of its own
- * goes in `--pk-label-inset`. Without `text-box` it is an ordinary line.
+ * isn't trimmed). It owns its block padding (the doubled class outweighs a component's own padding) and sizes its box
+ * border-box, so a width set on it holds its inline padding too; room of its own goes in `--pk-label-inset`. Without
+ * `text-box` it is an ordinary line.
  *
  * A label that wraps is whole too: every line past the first adds a line height, so the box is whole, where its line
  * height is, when the trimmed first line and its padding are. The padding is a pixel short of the line height around

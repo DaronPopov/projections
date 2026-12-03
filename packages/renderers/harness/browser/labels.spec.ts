@@ -181,3 +181,35 @@ test('the centred-pixels probe sees inline images, skips invisible and laid-out 
   const found = (await stage.measure<OffPixelChild[]>('pixels')).map(child => `${child.element} ${child.axis}`)
   expect(found).toEqual(['img.px-image horizontal'])
 })
+
+/**
+ * Text cut or out of its box (`diff-clipping`): a box trimmed to its capitals and baseline that hides its overflow cuts
+ * its descenders, and a gutter sized in `ch` on a `pk-label` (border-box) leaves no room for its padding. A `pk-label`
+ * pads its trimmed box back, so it may truncate; a trimmed box clipped only across keeps its descenders; a gutter that
+ * holds its padding holds its digits.
+ */
+test('the clipping probe finds descenders a trimmed box cuts and digits past their gutter, and none where they fit', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'chromium-desktop', 'One engine shows the probe works; the checks run in every one.')
+  const stage = await openStage(page, harnessInspector(), {scenario: 'runtime-policy/deployment', progress: 1, comparisonMode: 'diff'})
+  await stage.measure('settle')
+  expect(await stage.measure<string[]>('clipping')).toEqual([])
+  await stage.frame.locator('.pk').evaluate(root => {
+    const fixture = document.createElement('div')
+    const trimmed = 'display:block;width:90px;text-box:trim-both cap alphabetic;white-space:nowrap;text-overflow:ellipsis'
+    const gutter = 'display:block;padding:0 var(--projections-space-2);white-space:nowrap'
+    fixture.innerHTML = `
+      <span class="cut-hidden" style="${trimmed};overflow:hidden">jobs hidden by scope gjpy</span>
+      <span class="cut-across" style="${trimmed};overflow-x:clip">jobs hidden by scope gjpy</span>
+      <span class="pk-label pk-truncate" style="width:90px">jobs hidden by scope gjpy</span>
+      <span class="pk-label gutter-narrow" style="${gutter};width:2ch">10</span>
+      <span class="pk-label gutter-wide" style="${gutter};width:calc(2ch + 2 * var(--projections-space-2))">10</span>`
+    root.prepend(fixture)
+  })
+  const found = await stage.measure<string[]>('clipping')
+  expect(found).toEqual([
+    expect.stringMatching(/^span\.cut-hidden cuts [\d.]+px off the bottom of the glyphs of "jobs hidden by scope gjpy"/u),
+    expect.stringMatching(/^span\.pk-label\.gutter-narrow's text "10" runs [\d.]+px past its right edge/u),
+  ])
+})

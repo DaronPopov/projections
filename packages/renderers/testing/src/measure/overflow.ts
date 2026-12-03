@@ -1,6 +1,8 @@
-// Content past its bounds: a document wider than its viewport, and elements that cut off their own content.
+// Content past its bounds: a document wider than its viewport, elements that cut off their own content, and text cut
+// or spilling out of its box.
 import type {OverflowMeasurement} from '../types.js'
 import {visuallyHidden, visible, describe} from './paint.js'
+import {cutText} from './text-bounds.js'
 
 /** How far the document extends past its viewport, and the outermost elements that do. */
 export function horizontalOverflow(): OverflowMeasurement {
@@ -28,10 +30,11 @@ export function horizontalOverflow(): OverflowMeasurement {
  * more content than fits on it, for example a row collapsed to a
  * zero-height track or text pushed past a fixed box. Scroll containers, text
  * truncated with an ellipsis or a line clamp, and visually hidden content
- * (`sr-only`) are deliberate and don't count.
+ * (`sr-only`) are deliberate and don't count. Text cut or spilling out of its
+ * box (`cutText`) is reported too.
  */
 export function clippedContent(root: Element = document.body): string[] {
-  const found: string[] = []
+  const found: string[] = cutText(root)
   for (const element of root.querySelectorAll('*')) {
     if (found.length >= 10) break
     if (!(element instanceof HTMLElement) || !visible(element)) continue

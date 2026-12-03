@@ -77,6 +77,44 @@ test('a comparison: totals with their changes in the change colors, then the upg
   expect(badge).toEqual({layers: 2, composite: ['exclude']})
 })
 
+/**
+ * What the Changes scope hides ("2 unchanged packages hidden") is a cap-height label, its box trimmed to its capitals
+ * and baseline, that cuts its words with an ellipsis when narrow: it clips only across, so its descenders show whole.
+ * Measured from the glyphs' ink against every ancestor that hides its overflow.
+ */
+test('the words for what the Changes scope hides keep their descenders', async ({page}) => {
+  await open(page, 'summary-bar')
+  const label = bar(page).locator('[data-scope-hidden] > .ph-cap')
+  await expect(label).toHaveText(/unchanged .* hidden/u)
+  const cut = await label.evaluate(element => {
+    const style = getComputedStyle(element)
+    // The baseline: an empty inline block sits on it.
+    const marker = document.createElement('span')
+    marker.style.cssText = 'display: inline-block; width: 0; height: 0'
+    element.append(marker)
+    const baseline = marker.getBoundingClientRect().bottom
+    marker.remove()
+    const context = document.createElement('canvas').getContext('2d')
+    if (!context) return ['no canvas']
+    context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    const ink = context.measureText(element.textContent)
+    const [top, bottom] = [baseline - ink.actualBoundingBoxAscent, baseline + ink.actualBoundingBoxDescent]
+    const found: string[] = []
+    for (let node: Element | null = element; node && node !== document.body; node = node.parentElement) {
+      const clipping = getComputedStyle(node)
+      if (!['hidden', 'clip'].includes(clipping.overflowY)) continue
+      const box = node.getBoundingClientRect()
+      const above = box.top + Number.parseFloat(clipping.borderTopWidth) - top
+      const below = bottom - (box.bottom - Number.parseFloat(clipping.borderBottomWidth))
+      if (above > 0.5 || below > 0.5) {
+        found.push(`${node.getAttribute('class') ?? node.tagName}: ${above.toFixed(1)}px above, ${below.toFixed(1)}px below`)
+      }
+    }
+    return found
+  })
+  expect(cut).toEqual([])
+})
+
 test('figures are apart by a small round dot on the x-height centre, clear of each pill, with even room for the text', async ({page}) => {
   await open(page, 'summary-bar')
   const dots = await bar(page).evaluate(element =>
