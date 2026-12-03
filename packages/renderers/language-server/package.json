@@ -13,6 +13,10 @@
   ],
   "exports": {
     "./package.json": "./package.json",
+    "./details": {
+      "types": "./dist/details/details.d.ts",
+      "import": "./dist/details/details.js"
+    },
     "./dist/*": "./dist/*"
   },
   "projections": {
@@ -31,7 +35,7 @@
     "vite": "^7.1.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && vite build",
+    "build": "tsc -p tsconfig.json && vite build && tsc -p tsconfig.details.json",
     "typecheck": "tsc -p tsconfig.json && tsc -p browser/tsconfig.json",
     "test": "tsc -p tsconfig.test.json && node --test test/*.test.mjs"
   }

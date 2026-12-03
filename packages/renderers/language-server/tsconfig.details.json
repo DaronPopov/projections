@@ -1,0 +1,5 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {"rootDir": "src", "outDir": "dist/details", "lib": ["ES2023"], "sourceMap": false},
+  "include": ["src/details.ts"]
+}

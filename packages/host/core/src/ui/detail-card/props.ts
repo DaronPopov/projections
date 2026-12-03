@@ -1,4 +1,5 @@
 import type {ReactNode, RefObject} from 'react'
+import type {DescribeItem} from '@githubnext/projections-renderer-sdk/protocol'
 import type {EvidenceLink} from '../../details/evidence.js'
 import type {ProjectionController} from '../../projection.js'
 import type {ProjectionSelection} from '../../targets/target.js'
@@ -22,6 +23,8 @@ export interface DetailCardProps {
   afterLabel?: string
   /** Embedder content at the end of the card (`.ph-details-slot`). */
   renderDetails?: ((selection: ProjectionSelection, projection: ProjectionController) => ReactNode) | undefined
+  /** PROTOTYPE: the projection's frame-free details module, if it has one. */
+  describe?: DescribeItem | undefined
   /** Annotation markers on the item and its fields (default true). */
   annotations?: boolean
   /** Containers narrower than this show the card as a bottom sheet (default 640). */

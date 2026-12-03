@@ -61,7 +61,8 @@ export function placeDetailCard({
   if (bounds.width < sheetBelow) {
     const maxHeight = Math.max(0, Math.round(bounds.height * 0.6))
     const shown = Math.min(height, maxHeight)
-    return {sheet: true, side: 'below', x: bounds.x, y: bounds.y + bounds.height - shown, width: bounds.width, maxHeight}
+    // Over the stage, inset from its sides by the margin; its foot rests on the bounds' bottom edge.
+    return {sheet: true, side: 'below', x: left, y: bounds.y + bounds.height - shown, width: Math.max(0, right - left), maxHeight}
   }
   const width = Math.max(0, Math.min(preferred, right - left))
   const maxHeight = Math.max(0, bottom - top)

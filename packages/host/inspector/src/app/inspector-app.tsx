@@ -1,6 +1,6 @@
 import {useCallback, useMemo, useState} from 'react'
 import {LoadingStatus, ProjectionView} from '@githubnext/projections-host/ui'
-import {createControllerStore} from '../details.js'
+import {createControllerStore} from '../controllers.js'
 import {useInspectorHost} from '../host.js'
 import type {PartOverrides} from '../parts/model.js'
 import {Explorer} from '../shell/explorer.js'
@@ -496,12 +496,6 @@ export function InspectorApp({
         status,
         commands,
         'data-mode': mode,
-      }}
-      details={{
-        store: controllers,
-        onOpen,
-        beforeLabel: pair.subjectLabels.before ?? 'A',
-        afterLabel: pair.subjectLabels.after ?? 'B',
       }}
       notes={{
         definitions: api ? definitions : undefined,

@@ -127,19 +127,6 @@ export function KitRenderer({component: Renderer, options}: {component: Componen
   useEffect(() => {
     if (model?.model instanceof Error) onError(model.model.message)
   }, [model, onError])
-  // PROTOTYPE: the selected item's details document, for the host's details surface.
-  const describe = options.details
-  const detailsComparing = init?.mode === 'comparison'
-  useEffect(() => {
-    if (!client || !describe || !resolved || selected === null) return
-    let described = null
-    try {
-      described = describe({id: selected, model: resolved, comparing: detailsComparing})
-    } catch (error) {
-      onError(`The renderer's details failed: ${error instanceof Error ? error.message : String(error)}`)
-    }
-    client.details(selected, described)
-  }, [client, describe, resolved, selected, detailsComparing, onError])
   const focus = useMemo(() => focusRequest(init, filter), [init, filter])
   const focused = useMemo(() => focusedIds(resolved, focus, diff), [resolved, focus, diff])
   useOpeningReveal(root, focused, resolved)

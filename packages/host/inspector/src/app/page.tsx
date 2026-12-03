@@ -5,7 +5,8 @@ import type {ProjectionView} from '@githubnext/projections-host/ui'
 import {Alert, AlertDescription, AlertTitle, Button, cn} from '@githubnext/projections-host/ui/components'
 import {CircleAlert, Inbox, Square, X} from 'lucide-react'
 import type {InspectorApi} from '../client/api.js'
-import type {ControllerStore} from '../details.js'
+import type {ControllerStore} from '../controllers.js'
+import {describers} from '../describers.js'
 import type {InspectorRunning} from '../control.js'
 import {iconButton, shortcutLabel} from '../shell/controls.js'
 import type {InspectorPolicy} from '../types.js'
@@ -185,8 +186,7 @@ export function PresentedView({
         {...(banner !== undefined ? {banner} : {})}
         {...(pair.outcome.status === 'compared' ? {comparator: pair.outcome.result.comparator} : {})}
         {...(onOpen ? {onOpen} : {})}
-        // The docked Details panel presents the selection, so the view draws no detail card of its own.
-        details="none"
+        describers={describers}
         controllerRef={controllers.set}
         {...(running !== undefined ? {running} : {})}
         {...(toolbarStart !== undefined && subject.mode !== 'comparison' ? {toolbarStart} : {})}

@@ -1,5 +1,5 @@
 import {useEffect, useLayoutEffect, useRef, type Dispatch, type SetStateAction} from 'react'
-import type {ControllerStore} from '../details.js'
+import type {ControllerStore} from '../controllers.js'
 import type {InspectorHandle} from '../control.js'
 import type {ProjectionStatus} from '../shell/switcher.js'
 import type {Marks} from './pairs.js'

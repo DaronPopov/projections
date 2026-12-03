@@ -8,6 +8,7 @@ import type {FixtureCatalog, FixtureScenario} from '../../types.js'
 import type {scenarioRenderer} from '../model.js'
 import type {Viewport} from './catalog.js'
 import {errorText} from '../../app/errors.js'
+import {describers} from '../../describers.js'
 
 const initialMode = (['animated', 'side-by-side', 'swipe', 'diff'] as const).find(
   mode => mode === new URLSearchParams(location.search).get('mode'),
@@ -105,6 +106,7 @@ export function WorkbenchBody({
             initialProgress={0}
             {...(initialMode ? {initialMode} : {})}
             {...(annotations ? {annotations} : {})}
+            describers={describers}
           />
         </div>
       )}

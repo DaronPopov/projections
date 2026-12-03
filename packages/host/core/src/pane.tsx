@@ -16,7 +16,6 @@ import type {
   ScrollPosition,
 } from '@githubnext/projections-renderer-sdk/protocol'
 import {RendererFrame} from './frame.js'
-import {setDetailsDocument} from './details/documents.js'
 import type {RendererFrameEvent} from './frame/types.js'
 import type {RendererDocuments, RendererEntry} from './registry.js'
 import {loadingLifecycle, paneLifecycle, paneStateOf} from './pane-lifecycle.js'
@@ -182,9 +181,6 @@ export function RendererPane(props: RendererPaneProps) {
           break
         case 'anchor':
           current.onAnchor?.(event.id, event.rect)
-          break
-        case 'details':
-          setDetailsDocument(event.id, event.document)
           break
         case 'viewport':
           current.onViewport?.({x: event.x, y: event.y, ...(event.key === undefined ? {} : {key: event.key})})

@@ -24,19 +24,7 @@ import type {RendererFrameEvent, RendererFrameOptions, RendererFrameStatus} from
 import type {RendererDocuments} from './registry.js'
 
 /** The renderer's messages the frame only passes on, as events. */
-const passedOn = [
-  'aspect',
-  'steps',
-  'open',
-  'hover',
-  'anchor',
-  'details',
-  'viewport',
-  'control',
-  'annotation',
-  'legend',
-  'summary',
-] as const
+const passedOn = ['aspect', 'steps', 'open', 'hover', 'anchor', 'viewport', 'control', 'annotation', 'legend', 'summary'] as const
 type PassedOn = Extract<RendererMessage, {type: (typeof passedOn)[number]}>
 const isPassedOn = (message: RendererMessage): message is PassedOn => passedOn.some(type => type === message.type)
 const noop = () => undefined

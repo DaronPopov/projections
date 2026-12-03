@@ -32,6 +32,10 @@ const band = 'pj:shrink-0 pj:rounded-none pj:border-0 pj:border-b pj:border-divi
  * row composed of the layer-2 blocks (`blocks.tsx`). It fills its container's
  * height by default. Renderer frames receive the matching Projector theme tokens.
  */
+/** PROTOTYPE: the details module for a renderer, by name. */
+const describerOf = (describers: ProjectionViewProps['describers'], name: string | undefined) =>
+  name === undefined ? undefined : describers?.[name]
+
 export function ProjectionView(props: ProjectionViewProps) {
   const colorMode = useColorMode(props.colorMode)
   const themeTokens = useMemo(() => ({...shadcnRendererTokens(colorMode), ...props.themeTokens}), [colorMode, props.themeTokens])
@@ -210,6 +214,7 @@ function DefaultView({projection: p, props}: {projection: ProjectionController; 
             beforeLabel={beforeLabel}
             afterLabel={afterLabel}
             renderDetails={props.renderDetails}
+            describe={describerOf(props.describers, renderer?.name ?? props.projection.renderer)}
             annotations={on('annotations')}
           />
         )}

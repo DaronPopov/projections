@@ -1,7 +1,20 @@
-// PROTOTYPE (entity details as progressive disclosure): a declarative details document a renderer supplies for an
+// PROTOTYPE (entity details as progressive disclosure): a declarative details document a projection supplies for an
 // item, which the host draws on its own details surface (popover, bottom sheet or pinned panel). Text is protocol
 // prose: backticks mark inline code. Nothing here is HTML or a component.
+import type {Comparison, Extraction} from '@githubnext/projections-schemas'
 import {record} from './validation.js'
+
+/** What a details module describes: one extraction, or a comparison of two (the host's view subject). */
+export type DetailsSubject =
+  | {mode: 'extraction'; extraction: Extraction}
+  | {mode: 'comparison'; before: Extraction; after: Extraction; comparison: Comparison}
+
+/**
+ * A frame-free details module: a plain function of the projection's data that returns the document for one item (an
+ * entity, relationship or change ID), or `null` for the host's default. It needs no live view, so a host, a VS Code
+ * tree, a pull-request comment or a test can call it alike.
+ */
+export type DescribeItem = (subject: DetailsSubject, id: string) => DetailsDocument | null
 
 /** How a part of the document changed; left out, it is unchanged (or the comparison doesn't say). */
 export type DetailsChange = 'added' | 'removed' | 'modified'
@@ -66,7 +79,7 @@ const maxDepth = 48
 const maxNodes = 8000
 
 /**
- * Validates a details document loosely for the prototype: the right kinds, strings where text goes, bounded depth and
+ * Validates a details document loosely for the prototype (for a module the host can't trust, run out of its document): the right kinds, strings where text goes, bounded depth and
  * size. Returns `undefined` for anything else.
  */
 export function parseDetailsDocument(value: unknown): DetailsDocument | undefined {

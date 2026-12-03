@@ -1,6 +1,5 @@
 import type {ComponentProps, ReactNode} from 'react'
 import {ScopedRoot, cn} from '@githubnext/projections-host/ui/components'
-import {DetailsDock} from '../details.js'
 import {shortcutLabel} from '../shell/controls.js'
 import {Shell} from '../shell/shell.js'
 import type {InspectorDefinitionList} from '../types.js'
@@ -74,20 +73,18 @@ function Notes({definitions, opened, setupDismissed, onDismissSetup}: WorkbenchN
   )
 }
 
-/** The workbench: the shell around the stage, with the docked Details panel and the repository's notes. */
+/** The workbench: the shell around the stage, with the repository's notes. The view's detail card shows the selection. */
 export function InspectorWorkbench({
   shell,
-  details,
   notes,
   children,
 }: {
   shell: Omit<ComponentProps<typeof Shell>, 'sidebarLabel' | 'secondary' | 'children'>
-  details: ComponentProps<typeof DetailsDock>
   notes: WorkbenchNotes
   children: ReactNode
 }) {
   return (
-    <Shell {...shell} sidebarLabel="Explorer" secondary={{label: 'Details', content: <DetailsDock {...details} />}}>
+    <Shell {...shell} sidebarLabel="Explorer">
       <Notes {...notes} />
       {children}
     </Shell>

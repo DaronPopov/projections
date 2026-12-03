@@ -1,6 +1,6 @@
 import type {ReactNode, Ref} from 'react'
 import type {Diagnostic} from '@githubnext/projections-schemas'
-import type {ColorMode, ControlValue} from '@githubnext/projections-renderer-sdk/protocol'
+import type {ColorMode, ControlValue, DescribeItem} from '@githubnext/projections-renderer-sdk/protocol'
 import type {AnnotationActivation, Highlighting, PresentationDefaults, ProjectionController, RendererStatus} from '../../projection.js'
 import type {Painted} from '../../projection/paint.js'
 import type {Holds} from '../../playback.js'
@@ -83,6 +83,11 @@ export interface ProjectionViewProps {
   annotations?: readonly TargetAnnotation[]
   /** Called when a person activates a row's annotation marker. The row is selected first. */
   onAnnotationActivate?: (activation: AnnotationActivation) => void
+  /**
+   * PROTOTYPE: frame-free details modules by renderer name (`DescribeItem`): the detail card shows the module's document
+   * for the selected item instead of the generic field list, with the raw data behind a disclosure.
+   */
+  describers?: Readonly<Record<string, DescribeItem>>
   /** Embedder content at the end of the detail card (in a `.ph-details-slot` element). */
   renderDetails?: (selection: ProjectionSelection, projection: ProjectionController) => ReactNode
   /** Called with the renderer status whenever it changes, and with the first (see `ProjectionOptions.onRendererStatusChange`). */

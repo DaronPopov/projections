@@ -6,7 +6,6 @@ import type {ComparisonMode} from './comparison-modes.js'
 import type {RendererSummary} from './summary/items.js'
 import type {RendererControl} from './controls/declaration.js'
 import type {ControlValue} from './controls/values.js'
-import type {DetailsDocument} from './details.js'
 
 /**
  * What the host sends a renderer to present. `X` is the extraction type: a renderer that declares what it
@@ -385,8 +384,6 @@ export type RendererMessage =
    * by name from its own registry: never a URL or path, and never a custom renderer.
    */
   | {type: 'document-request'; renderer: string}
-  /** PROTOTYPE: what the renderer says about an item, for the host's details surface; `null` withdraws it. */
-  | {type: 'details'; id: string; document: DetailsDocument | null}
 
 /** A host message as posted to the frame: the message with the protocol version and channel. */
 export type HostEnvelope = Envelope & HostMessage

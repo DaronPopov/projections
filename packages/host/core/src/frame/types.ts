@@ -2,7 +2,6 @@ import type {RendererDocumentOpener} from './documents.js'
 import type {
   AnchorRect,
   ControlValue,
-  DetailsDocument,
   InitPayload,
   ProgressPayload,
   RendererCapabilities,
@@ -36,8 +35,6 @@ export type RendererFrameEvent =
   | {type: 'hover'; id: string | null}
   /** Where an entity is drawn, in the frame's viewport (CSS px), or `null` when it isn't visible. */
   | {type: 'anchor'; id: string; rect: AnchorRect | null}
-  /** PROTOTYPE: what the renderer says about an item, for the details surface. */
-  | {type: 'details'; id: string; document: DetailsDocument | null}
   /** The person scrolled a container in the renderer. */
   | ({type: 'viewport'} & ScrollPosition)
   /** The renderer replaced its declared controls. */

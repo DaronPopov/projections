@@ -3,6 +3,7 @@ import type {Row} from './model.js'
 import type {ProjectionController} from './projection.js'
 import {encodeTarget} from './targets/encoding.js'
 import {useCardFocus} from './detail-card/focus.js'
+import {coverSelector} from './stage/cover.js'
 import {intersect, placeDetailCard, samePlacement, type DetailCardPlacement, type PlacementRect} from './detail-card/placement.js'
 
 /** The options of `useDetailCard`: where the card is placed and when it opens. */
@@ -73,7 +74,7 @@ export function useDetailCard(
   const row = pinned ? selected : open ? selected : null
   const active = enabled && (row !== null || pinned)
   const [card, setCard] = useState<HTMLElement | null>(null)
-  const [placed, setPlaced] = useState<{placement: DetailCardPlacement; left: number; top: number} | null>(null)
+  const [placed, setPlaced] = useState<{placement: DetailCardPlacement; left: number; top: number; height: number} | null>(null)
   const placement = placed?.placement ?? null
   // The committed render's, for measuring; reading it there doesn't measure again when it changes.
   const anchorFor = useRef(projection.anchorFor)
@@ -93,21 +94,57 @@ export function useDetailCard(
       width: rect.width,
       height: 0,
     }
-    if (pinned) {
-      const sheet = bounds.width < sheetBelow
-      const dock = sheet ? Math.round(Math.min(bounds.height * 0.5, 480)) : 360
-      const next: DetailCardPlacement = sheet
-        ? {sheet, side: 'over', x: bounds.x, y: bounds.y + bounds.height - dock, width: bounds.width, maxHeight: dock}
-        : {sheet, side: 'over', x: bounds.x + bounds.width - dock, y: bounds.y, width: dock, maxHeight: bounds.height}
-      const left = next.x - rect.x - box.clientLeft
-      const top = next.y - rect.y - box.clientTop
+    // The content's height in whole pixels (its text can make it fractional), so the card's edges land on whole pixels.
+    const content = card.querySelector<HTMLElement>('[data-detail-card-content]')
+    const frame = card.offsetHeight - card.clientHeight
+    const natural = (content ? Math.ceil(content.getBoundingClientRect().height) : card.scrollHeight) + frame
+    const commit = (next: DetailCardPlacement) => {
+      // Whole pixels, in the container's padding box, so every gap the card leaves is a whole pixel too.
+      const snapped = {
+        ...next,
+        x: Math.round(next.x),
+        y: Math.round(next.y),
+        width: Math.round(next.width),
+        maxHeight: Math.floor(next.maxHeight),
+      }
+      const left = Math.round(snapped.x - rect.x - box.clientLeft)
+      const top = Math.round(snapped.y - rect.y - box.clientTop)
+      const height = pinned ? snapped.maxHeight : Math.min(natural, snapped.maxHeight)
       setPlaced(previous =>
-        previous && samePlacement(previous.placement, next) && Math.abs(previous.left - left) < 0.5 && Math.abs(previous.top - top) < 0.5
+        previous &&
+        samePlacement(previous.placement, snapped) &&
+        previous.left === left &&
+        previous.top === top &&
+        previous.height === height
           ? previous
-          : {placement: next, left, top},
+          : {placement: snapped, left, top, height},
+      )
+    }
+    if (pinned) {
+      // Docked outside the stage: flush with the container's end (or, narrow, its foot), the stage reflowing beside it.
+      const sheet = rect.width < sheetBelow
+      const dock = sheet ? Math.round(Math.min(rect.height * 0.5, 480)) : 360
+      commit(
+        sheet
+          ? {sheet, side: 'over', x: rect.x, y: rect.y + rect.height - dock, width: rect.width, maxHeight: dock}
+          : {sheet, side: 'over', x: rect.x + rect.width - dock, y: rect.y, width: dock, maxHeight: rect.height},
       )
       return
     }
+    // Over the stage: a popover keeps clear of what already covers the stage (the floating summary at its foot, a
+    // pane's chips at its top), as a renderer does with the stage's covers; a bottom sheet lies over them.
+    const middle = bounds.y + bounds.height / 2
+    let top = bounds.y
+    let bottom = bounds.y + bounds.height
+    for (const cover of box.querySelectorAll<HTMLElement>(coverSelector)) {
+      if (card.contains(cover)) continue
+      const covered = cover.getBoundingClientRect()
+      if (covered.width === 0 || covered.height === 0) continue
+      if (covered.y + covered.height / 2 <= middle) top = Math.max(top, covered.bottom)
+      else bottom = Math.min(bottom, covered.top)
+    }
+    const safe = {x: bounds.x, y: top, width: bounds.width, height: Math.max(0, bottom - top)}
+    const sheet = bounds.width < sheetBelow
     let anchor: PlacementRect | null = rowId === undefined ? null : anchorFor.current(rowId)
     if (!anchor && rowId !== undefined) {
       const button = [...box.querySelectorAll<HTMLElement>(`button[data-row-id="${CSS.escape(rowId)}"]`)].find(
@@ -115,16 +152,15 @@ export function useDetailCard(
       )
       if (button) anchor = button.getBoundingClientRect()
     }
-    anchor &&= intersect(anchor, bounds)
-    const frame = card.offsetHeight - card.clientHeight
-    const next = placeDetailCard({anchor, height: card.scrollHeight + frame, bounds, sheetBelow, ...(width === undefined ? {} : {width})})
-    // The card is positioned in its container's padding box.
-    const left = next.x - rect.x - box.clientLeft
-    const top = next.y - rect.y - box.clientTop
-    setPlaced(previous =>
-      previous && samePlacement(previous.placement, next) && Math.abs(previous.left - left) < 0.5 && Math.abs(previous.top - top) < 0.5
-        ? previous
-        : {placement: next, left, top},
+    anchor &&= intersect(anchor, safe)
+    commit(
+      placeDetailCard({
+        anchor,
+        height: natural,
+        bounds: sheet ? bounds : safe,
+        sheetBelow,
+        ...(width === undefined ? {} : {width}),
+      }),
     )
   }, [containerRef, card, rowId, sheetBelow, width, pinned])
 
@@ -141,7 +177,7 @@ export function useDetailCard(
     const box = containerRef.current
     if (!box || !docked) return undefined
     const property = docked === 'end' ? 'paddingRight' : 'paddingBottom'
-    box.style[property] = `${dockSize + (docked === 'end' ? 12 : 0)}px`
+    box.style[property] = `${dockSize}px`
     return () => {
       box.style[property] = ''
     }
@@ -172,6 +208,8 @@ export function useDetailCard(
       })
     }
     if (card) observer.observe(card)
+    const content = card?.querySelector('[data-detail-card-content]')
+    if (content) observer.observe(content)
     return () => {
       cancelAnimationFrame(frame)
       removeEventListener('scroll', schedule, {capture: true})
@@ -190,7 +228,7 @@ export function useDetailCard(
         top: placed.top,
         width: placed.placement.width,
         maxHeight: placed.placement.maxHeight,
-        ...(pinned ? {height: placed.placement.maxHeight} : {}),
+        height: placed.height,
         zIndex: 20,
       }
     : {position: 'absolute', left: 0, top: 0, visibility: 'hidden', zIndex: 20}

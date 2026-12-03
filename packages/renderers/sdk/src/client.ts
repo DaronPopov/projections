@@ -8,7 +8,6 @@ import {
   rendererProtocolVersion,
   type AnchorRect,
   type ControlValue,
-  type DetailsDocument,
   type HostMessage,
   type InitPayload,
   type RendererControl,
@@ -101,8 +100,6 @@ export interface RendererClient {
   hover: (id: string | null) => void
   /** Reports where an entity is drawn, in this document's viewport, or `null` when it isn't visible (capability `anchors`). */
   anchor: (id: string, rect: AnchorRect | null) => void
-  /** PROTOTYPE: what the renderer says about an item, for the host's details surface; `null` withdraws it. */
-  details: (id: string, document: DetailsDocument | null) => void
   /** Reports that the person scrolled a container (capability `scrollSync`). */
   viewport: (position: ScrollPosition) => void
   /**
@@ -258,7 +255,6 @@ export function connectRenderer(handlers: RendererHandlers, options: ConnectOpti
     open: (path, line) => post({type: 'open', path, ...(line === undefined ? {} : {line})}),
     error: message => post({type: 'error', message: message.slice(0, rendererLimits.textLength)}),
     hover: id => post({type: 'hover', id: id ? id.slice(0, rendererLimits.textLength) : null}),
-    details: (id, document) => post({type: 'details', id: id.slice(0, rendererLimits.textLength), document}),
     anchor: (id, rect) =>
       post({
         type: 'anchor',
