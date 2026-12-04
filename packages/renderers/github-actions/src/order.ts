@@ -1,28 +1,8 @@
-// The order the layout keeps: jobs alike wrapped together, and in a comparison each layer's changed jobs first.
-import {isChanged, type GraphLayout, type LayoutEdge, type Point} from '@githubnext/projections-renderer-kit'
+// The order a comparison's layout keeps: each layer's changed jobs first.
+import {isChanged, type GraphLayout, type Point} from '@githubnext/projections-renderer-kit'
 import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import type {Size} from './stage.js'
-
-/**
- * Jobs that share every relationship (the same jobs before and after them, drawn alike), two or more of them, by a
- * block ID: the layout wraps each group into a grid in its layer, as the kit wraps larger groups of its own accord, so
- * a workflow of many parallel jobs fits its width rather than standing them all in one row.
- */
-export function alike(rows: readonly EntityChange<Entity>[], edges: readonly LayoutEdge[]): Map<string, string[]> {
-  const ends = new Map<string, string[]>()
-  for (const edge of edges) {
-    const how = `${edge.kind} ${edge.bundle ?? ''}`
-    ends.set(edge.from, [...(ends.get(edge.from) ?? []), `>${edge.to} ${how}`])
-    ends.set(edge.to, [...(ends.get(edge.to) ?? []), `<${edge.from} ${how}`])
-  }
-  const groups = new Map<string, string[]>()
-  for (const row of rows) {
-    const signature = JSON.stringify((ends.get(row.id) ?? []).toSorted())
-    groups.set(signature, [...(groups.get(signature) ?? []), row.id])
-  }
-  return new Map([...groups.values()].filter(ids => ids.length >= 2).map(ids => [`gha-alike:${ids[0]}`, ids]))
-}
 
 /**
  * Hints that keep `layout`'s layers and put each layer's changed cards before the rest, each part in the order it had,
@@ -80,12 +60,15 @@ export function changesFirst(
     else layers.push([unit])
   }
   const hints = new Map<string, Point>()
-  for (const [index, layer] of layers.entries()) {
+  for (const layer of layers) {
+    // One centre line per layer, where the layer was: the layout puts cards whose hinted centres meet on one layer,
+    // whatever their heights, and the layers keep their own places apart.
+    const y = (Math.min(...layer.map(unit => unit.top)) + Math.max(...layer.map(unit => unit.bottom))) / 2
     const placed = layer.toSorted((a, b) => a.x - b.x || a.ordinal - b.ordinal)
     const ordered = placed.toSorted((a, b) => Number(b.changed) - Number(a.changed))
     if (ordered.some((unit, position) => unit !== placed[position])) moved = true
     for (const [position, unit] of ordered.entries()) {
-      for (const [rank, id] of unit.ids.entries()) hints.set(id, {x: position + rank / unit.ids.length / 2, y: index})
+      for (const [rank, id] of unit.ids.entries()) hints.set(id, {x: position + rank / unit.ids.length / 2, y})
     }
   }
   return moved ? {hints, blocks} : undefined

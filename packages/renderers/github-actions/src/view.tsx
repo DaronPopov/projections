@@ -31,7 +31,7 @@ import {JobCard} from './job.js'
 import {Arrows, linkChange, type Link} from './arrows.js'
 import {useCardSizes, useStagePadding, type Size, type Style} from './stage.js'
 import {straighten} from './straighten.js'
-import {alike, changesFirst} from './order.js'
+import {changesFirst} from './order.js'
 
 /** Whether a row is drawn on this side: the diff draws both revisions. */
 const present = (row: EntityChange<unknown>, side: Side) =>
@@ -91,11 +91,7 @@ function useLayout(graph: ReturnType<typeof useGraph>, sizes: Map<string, Size> 
       return size ? [{id: row.id, kind: revision(row, side).kind, ...size}] : []
     })
     // A single revision merges needs that several jobs share at one point, as the DAG does.
-    const blocks = alike(
-      graph.nodes.filter(row => revision(row, side).kind === 'job'),
-      graph.edges,
-    )
-    void layoutGraph(nodes, graph.edges, {junctions: !graph.comparing, blocks})
+    void layoutGraph(nodes, graph.edges, {junctions: !graph.comparing})
       .then(result => {
         // In a comparison, laid out again with each layer's changed jobs first, side by side, so a wide workflow
         // opens on its changes rather than with them scattered past the view's edge.

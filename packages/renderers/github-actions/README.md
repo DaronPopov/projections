@@ -54,13 +54,11 @@ struck through or dashed in the removed color. Dashed means removed and nothing
 else. A value that changes in place reads old → new. Matrix axes combine the
 values from both revisions, so adding or removing dimension values reads as
 rows, columns, or grids appearing or disappearing, with each run matched by its
-position in the grid (`18 runs → 6 runs`). Jobs that share every need and
-dependant wrap together in their layer, two or more of them, so a workflow of
-many parallel jobs is narrower. In a comparison, each layer of jobs lists its
-changed jobs first, and the diff opens on them, so a wide workflow's changes are
-in view rather than past its edge. In Side by side mode, each pane renders its
-own revision and tints what differs from the other side when the host's change
-highlighting is on.
+position in the grid (`18 runs → 6 runs`). In a comparison, each layer of jobs
+lists its changed jobs first, and the diff opens on them, so a wide workflow's
+changes are in view rather than past its edge. In Side by side mode, each pane
+renders its own revision and tints what differs from the other side when the
+host's change highlighting is on.
 
 ## Development
 

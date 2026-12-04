@@ -450,3 +450,26 @@ test('changed jobs taken out of a block keep its reading order, across its lines
   assert.ok(across('d') < across('a'), 'the changed jobs come first')
   assert.deepEqual(ordered.blocks.get('block'), ['a', 'b', 'e', 'f'])
 })
+
+test('the hints keep each layer on one centre line and the layers apart, whatever the jobs’ heights', () => {
+  const ids = ['a', 'b', 'c', 'd']
+  const rows = ids.map(id => ({id, before: {id}, after: {id}, status: id === 'b' ? 'modified' : 'unchanged'}))
+  // Two jobs of different heights in a layer, and a layer one card below.
+  const points = new Map([
+    ['a', {x: 100, y: 140}],
+    ['b', {x: 300, y: 100}],
+    ['c', {x: 100, y: 300}],
+    ['d', {x: 300, y: 300}],
+  ])
+  const sizes = new Map([
+    ['a', {width: 80, height: 160}],
+    ['b', {width: 80, height: 80}],
+    ['c', {width: 80, height: 80}],
+    ['d', {width: 80, height: 80}],
+  ])
+  const {hints} = changesFirst({points, blocks: new Map()}, rows, sizes)
+  assert.equal(hints.get('a').y, hints.get('b').y)
+  assert.ok(hints.get('b').x < hints.get('a').x, 'the changed job comes first')
+  assert.equal(hints.get('c').y, hints.get('d').y)
+  assert.ok(hints.get('c').y - hints.get('a').y > 100, 'the layers stay apart')
+})
