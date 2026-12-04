@@ -1,9 +1,8 @@
 import React from 'react'
 import {createRoot} from 'react-dom/client'
-import {resolveThemeTokens} from '../../packages/renderers/sdk/src/tokens'
-import {Chip} from '../../packages/renderers/kit/src/react/chip'
-import {Group} from '../../packages/renderers/kit/src/react/layout-components'
-import '../../packages/renderers/kit/react.css'
+import {resolveThemeTokens} from '@githubnext/projections-renderer-sdk/protocol'
+import {Chip, Group} from '@githubnext/projections-renderer-kit/react'
+import '@githubnext/projections-renderer-kit/react.css'
 import './prototype.css'
 
 for (const [name, value] of Object.entries(resolveThemeTokens({colorMode: 'light', tokens: {}}))) {
@@ -19,13 +18,13 @@ const descriptions: Record<Option, string> = {
 }
 
 function Frame({option, progress}: {option: Option; progress: number}) {
-  const strength = Math.sin(Math.PI * progress)
+  const strength = progress === 0 || progress === 1 ? 0 : Math.sin(Math.PI * progress)
   const signStrength = option === 'C' ? 1 : strength
   const signWidth = option === 'B' ? strength : 1
-  const style = {
+  const style: React.CSSProperties & Record<`--${string}`, number> = {
     '--sign-opacity': signStrength,
     '--sign-width': signWidth,
-  } as React.CSSProperties
+  }
   return (
     <section className="sample" data-option={option} data-progress={progress} style={style}>
       <div className="sample-heading">
@@ -63,7 +62,9 @@ function OptionImage({option}: {option: Option}) {
         </div>
       </header>
       <div className="frames">
-        {progressValues.map(progress => <Frame key={progress} option={option} progress={progress} />)}
+        {progressValues.map(progress => (
+          <Frame key={progress} option={option} progress={progress} />
+        ))}
       </div>
     </main>
   )
@@ -81,7 +82,10 @@ function ComparisonImage() {
       <div className="comparison-grid">
         {(['A', 'B', 'C'] as const).map(option => (
           <div className="comparison-column" key={option}>
-            <div className="column-heading"><span className="letter">{option}</span><strong>{descriptions[option]}</strong></div>
+            <div className="column-heading">
+              <span className="letter">{option}</span>
+              <strong>{descriptions[option]}</strong>
+            </div>
             <Frame option={option} progress={0} />
             <Frame option={option} progress={0.5} />
           </div>
@@ -93,6 +97,6 @@ function ComparisonImage() {
 
 const query = new URLSearchParams(location.search)
 const option = query.get('option')
-createRoot(document.getElementById('root')!).render(
-  option === 'A' || option === 'B' || option === 'C' ? <OptionImage option={option} /> : <ComparisonImage />,
-)
+const root = document.getElementById('root')
+if (!root) throw new Error('Prototype root not found')
+createRoot(root).render(option === 'A' || option === 'B' || option === 'C' ? <OptionImage option={option} /> : <ComparisonImage />)
