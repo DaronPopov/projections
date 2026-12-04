@@ -111,16 +111,11 @@ async fn revision_sides(service: &Service, before: Option<String>, after: String
         let root = runner.repository_root().ok();
         let subject = |reference: &str| {
             let root = root.as_ref()?;
-            let log = |format: &str, merges: bool| {
-                let mut arguments = vec!["log", "-1", format];
-                if !merges {
-                    arguments.push("--no-merges");
-                }
-                arguments.extend(["--end-of-options", reference, "--"]);
-                runner.git_text(root, &arguments).ok()
-            };
-            let commit = log("--format=%h%x09%p%x09%s", true)?;
-            let change = log("--format=%s", false);
+            let commit = runner
+                .git_text(root, &["log", "-1", "--format=%h%x09%p%x09%s", "--end-of-options", reference, "--"])
+                .ok()?;
+            // A merge is named by what it merged, as a sweep names the change, never by another change's commit.
+            let change = crate::sweep::merge_title(&runner, root, reference);
             Some(state::commit_name(&commit, change.as_deref()))
         };
         for reference in before.iter().chain(std::iter::once(&after)) {

@@ -31,13 +31,38 @@ fn pull_request_numbers_come_from_messages() {
     assert_eq!(number("Merge pull request #x from acme/feature", true), None);
     // A squash merge of a pull request titled like a merge commit is the squash's pull request.
     assert_eq!(number("Merge pull request #42 from acme/feature (#99)", false), Some(99));
+    // A merge of GitHub's pull ref, by exactly that shape; other branch names are no pull request.
+    assert_eq!(number("Merge remote-tracking branch 'upstream/pull/7156'", true), Some(7156));
+    assert_eq!(number("Merge remote-tracking branch 'origin/pull/12' into main", true), Some(12));
+    assert_eq!(number("Merge remote-tracking branch 'origin/pull/12-fix'", true), None);
+    assert_eq!(number("Merge remote-tracking branch 'origin/feature/pull/12'", true), None);
+    assert_eq!(number("Merge remote-tracking branch 'pull/12'", true), None);
+    assert_eq!(number("Merge remote-tracking branch 'origin/pull/12' and more", true), None);
+    assert_eq!(number("Merge remote-tracking branch 'upstream/pull/7156'", false), None);
 }
 
 #[test]
 fn merged_pull_requests_are_titled_by_their_own_title() {
-    assert_eq!(super::title("Merge pull request #4 from a/b", "Add posts\n\nMore"), "Add posts");
-    assert_eq!(super::title("Merge pull request #4 from a/b", ""), "Merge pull request #4 from a/b");
-    assert_eq!(super::title("Add posts (#4)", "Body"), "Add posts (#4)");
+    let none = || None;
+    assert_eq!(
+        super::title("Merge pull request #4 from a/b", "Add posts\n\nMore", true, none),
+        "Add posts"
+    );
+    assert_eq!(
+        super::title("Merge pull request #4 from a/b", "", true, none),
+        "Merge pull request #4 from a/b"
+    );
+    assert_eq!(super::title("Add posts (#4)", "Body", false, none), "Add posts (#4)");
+    // A merge that says only what it merged is titled by the commit it merged in.
+    let merged = || Some("Fix the layer switcher\n".to_owned());
+    assert_eq!(
+        super::title("Merge remote-tracking branch 'upstream/pull/7156'", "", true, merged),
+        "Fix the layer switcher"
+    );
+    assert_eq!(
+        super::title("Merge pull request #4 from a/b", "Add posts", true, merged),
+        "Add posts"
+    );
 }
 
 #[test]
@@ -242,4 +267,43 @@ fn a_change_that_only_moves_versions_is_told_apart() {
         "{advice}"
     );
     assert!(!advice.contains("Worth a look"), "{advice}");
+}
+
+#[test]
+fn a_merge_is_named_by_what_it_merged_not_its_first_parents_latest_commit() {
+    let repository = tempfile::tempdir().unwrap();
+    let root = repository.path();
+    let git = |args: &[&str]| {
+        let output = std::process::Command::new("git")
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"])
+            .args(args)
+            .current_dir(root)
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_COUNT", "0")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+    };
+    git(&["init", "-q", "-b", "main"]);
+    git(&["commit", "-q", "--allow-empty", "-m", "Start"]);
+    git(&["checkout", "-q", "-b", "pull/7156"]);
+    git(&["commit", "-q", "--allow-empty", "-m", "Fix the layer switcher"]);
+    git(&["checkout", "-q", "main"]);
+    // Another change lands on main after the pull request's commit: the newest commit that isn't a merge.
+    git(&["commit", "-q", "--allow-empty", "-m", "Localisation updates (#7150)"]);
+    git(&[
+        "merge",
+        "-q",
+        "--no-ff",
+        "pull/7156",
+        "-m",
+        "Merge remote-tracking branch 'upstream/pull/7156'",
+    ]);
+    let runner = crate::runtime::Runner::new(root.to_path_buf(), false);
+    assert_eq!(super::merge_title(&runner, root, "HEAD").as_deref(), Some("Fix the layer switcher"));
+    assert_eq!(super::merge_title(&runner, root, "HEAD~1"), None);
+    let changes = super::changes(&runner, root, 1).unwrap();
+    assert_eq!(changes[0].number, Some(7156));
+    assert_eq!(changes[0].title, "Fix the layer switcher");
 }
