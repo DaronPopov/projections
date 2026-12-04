@@ -61,10 +61,20 @@ impl Change {
     }
 }
 
+/// The pull request a change's subject says it merged: GitHub's merge commit
+/// subject (`Merge pull request #123 from …`) or the `(#123)` GitHub appends to
+/// a squash merge's. Any other `#123` in a title names an issue or another
+/// pull request, not this change.
 fn number(subject: &str) -> Option<u64> {
-    let start = subject.find('#')? + 1;
-    let digits: String = subject[start..].chars().take_while(char::is_ascii_digit).collect();
-    digits.parse().ok()
+    let digits = |text: &str| -> Option<u64> {
+        (!text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()))
+            .then(|| text.parse().ok())
+            .flatten()
+    };
+    if let Some(rest) = subject.strip_prefix("Merge pull request #") {
+        return digits(rest.split_once(' ').map_or(rest, |(number, _)| number));
+    }
+    digits(subject.trim_end().strip_suffix(')')?.rsplit_once("(#")?.1)
 }
 
 /// A change's title: a merged pull request's own title (the merge commit body's first line), else the subject.
