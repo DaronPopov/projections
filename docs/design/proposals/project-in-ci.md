@@ -18,13 +18,13 @@ after it would undersell the rest:
   as `--png` draws today), attached to the run and available to the pull request
   comment. Whether that's on by default or opt-in is an open question below, but
   it has to be well supported either way.
-- **It checks rules.** [Assertions](assertions-proposal.md) and
-  [verification](verification-proposal.md) evaluate rules against an extraction.
-  That's not extraction, the way linting isn't compiling, but it belongs in the
-  same step, the way a linter runs over what the build saw.
+- **It enforces rules.** [Structural verification](verification-proposal.md)
+  means writing rules over an extraction and enforcing them. That's not
+  extraction, the way linting isn't compiling, but it belongs in the same step,
+  the way a linter runs over what the build saw.
 
-So "project" covers the whole step: extract the commit, render it and check the
-rules. Extraction stays the word for the first stage.
+So "project" covers the whole step: extract the commit, render it and enforce
+the rules. Extraction stays the word for the first stage.
 
 ## The principle
 
@@ -45,9 +45,9 @@ Projecting in CI should behave the same way:
   opt-in step, as comparing test results is the job of whatever displays them.
 - It leaves **results someone can read**: the extraction documents and, where
   enabled, pictures.
-- A failure is **a failed step**, reported like a build break. A broken rule is
-  a failed check, reported like a failing test or a lint error, and rules judge
-  this commit's extraction, never a change.
+- A failure is **a failed step**, reported like a build break. A rule violation
+  is a failed check, reported like a failing test or a lint error, and rules
+  judge this commit's extraction, never a change.
 
 [Local execution](../local-execution.md) already says part of this: "Running
 Projections in CI is like running tests in CI: the pipeline sets up the
@@ -90,7 +90,7 @@ same shape and will hit the same wall.
 By default, on pushes and pull requests alike, the projection step projects the
 commit the job checked out and nothing else. On a pull request that is GitHub's
 merge commit, the commit the build and tests ran on. It extracts in place,
-checks rules and uploads the extraction documents as the run's artifact.
+enforces rules and uploads the extraction documents as the run's artifact.
 
 It stays pure: it reads what's on disk, runs no Git commands of its own and
 assumes no access to the remote repository, which a CI job may well not have.
@@ -147,7 +147,7 @@ Generated files are produced by the pull request's own code, so they're
 untrusted data, exactly like the repository's tracked files. Nothing changes
 about trust: reading a declared file is not running code.
 
-### 4. Failures are failed steps, broken rules are failed checks
+### 4. Failures are failed steps, violations are failed checks
 
 An extractor that fails in CI fails the step, with its error, the way a build
 break does. We should revisit the places where we currently degrade quietly,
@@ -155,17 +155,18 @@ such as an `approximate` extraction that borrowed another commit's dependencies,
 and decide for each whether CI should treat it as a failure, a warning, or an
 accepted limitation.
 
-Checking rules is the lint-like part of projecting. Rules judge **one
-extraction**: the state of this commit, never a change between two. A rule about
-changes passes or fails depending on which pull requests happen to be compared.
-If a package may have at most one dependency, two pull requests that each add
-one both pass a rule about their own change, and the default branch then breaks
-it. A rule about the extraction catches that on the second pull request's merge
-commit, and again on the default branch. The rule language itself belongs to the
-[assertions](assertions-proposal.md) and
-[verification](verification-proposal.md) proposals; this note only fixes where
-rules run (in the projection step), what they judge (a single extraction) and
-how they report (as a check, separately from extraction failures).
+Enforcing rules is the lint-like part of projecting: structural verification.
+Rules judge **one extraction**: the state of this commit, never a change between
+two. A rule about changes passes or fails depending on which pull requests
+happen to be compared. If a package may have at most one dependency, two pull
+requests that each add one both pass a rule about their own change, and the
+default branch then breaks it. A rule about the extraction catches that on the
+second pull request's merge commit, and again on the default branch. The rule
+language itself belongs to the
+[structural verification](verification-proposal.md) proposal; this note only
+fixes where rules are enforced (in the projection step), what they judge (a
+single extraction) and how violations report (as a failed check, separately from
+extraction failures, with enforcement levels for rules that only warn).
 
 Comparators are unaffected: they explain and classify changes for reviewers
 (breaking, additive, compatible), which is presentation, not a pass or fail on
@@ -212,15 +213,14 @@ old commits. That's the slow, explicit path, not the default.
 
 1. **Naming and shape** of the generated-inputs field, and whether it belongs to
    the definition or to an extractor's input.
-2. **The verb for checking rules**, the lint-like part of projecting.
-3. **Waiting for the base.** When an opt-in comparison finds the base branch's
+2. **Waiting for the base.** When an opt-in comparison finds the base branch's
    run still in progress, should it wait for the artifact (bounded) or report
    the baseline unavailable straight away?
-4. **Snapshots and bookmarks** of a pull request's run point at a merge commit
+3. **Snapshots and bookmarks** of a pull request's run point at a merge commit
    that GitHub replaces when the base moves. They should probably record the
    pull request and both parents rather than only the merge commit's SHA.
-5. **Which degradations become failures** under point 4.
-6. **Pictures by default or opt-in**, and their budget: how many projections,
+4. **Which degradations become failures** under point 4.
+5. **Pictures by default or opt-in**, and their budget: how many projections,
    what size, and whether a large render is cropped, fitted or skipped.
-7. **Where rule results show**: as their own check run, in the summary, or as
+6. **Where violations show**: as their own check run, in the summary, or as
    annotations on the files the rules point at.
