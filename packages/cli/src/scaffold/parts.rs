@@ -2,7 +2,7 @@
 //! scaffolds: an extractor, a renderer and a comparator.
 
 use super::{COMPARATOR, COMPARATOR_TESTS, Extractor, RENDERER, Renderer, Report, detect_language, fill, package::renderer_manifest};
-use crate::collectors;
+use crate::extractors;
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::path::Path;
@@ -67,7 +67,7 @@ impl Draft<'_> {
 
     /// A built-in extractor's template fields; an existing definition keeps its renderer.
     fn builtin_extractor(&mut self, builtin: &str) -> Result<()> {
-        let template = collectors::catalog()["extractors"]
+        let template = extractors::catalog()["extractors"]
             .as_array()
             .context("Invalid extractor catalog")?
             .iter()

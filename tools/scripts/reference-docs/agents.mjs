@@ -25,15 +25,38 @@ async function releaseTag() {
   return `v${version}`
 }
 
-/** A markdown file's body for an agent: without its title and prompt blocks, links absolute (GitHub source). */
-async function agentBody(file) {
-  let text = await readFile(join(root, file), 'utf8')
-  text = text.replace(/^# .*\n+/u, '').replaceAll(/^\x60\x60\x60prompt[^\n]*\n[\s\S]*?^\x60\x60\x60\n+/gmu, '')
-  return text.replaceAll(/\]\((?![a-z][a-z0-9+.-]*:|#)([^)#\s]+)(#[^)\s]*)?\)/giu, (_, path, anchor = '') => {
-    const target = posix.normalize(posix.join(posix.dirname(file), path))
-    if (target.startsWith('..')) fail(`${file}: link ${path} leaves the repository`)
-    return `](${DOCS_BASE}${target}${anchor})`
+/**
+ * A markdown page's body for an agent: without its title, links absolute (GitHub source), and each prompt block (the
+ * docs site's copy button, `\x60\x60\x60prompt Title`) as a plain `text` block, so the sentence leading into it still
+ * has what it introduces.
+ */
+export function agentText(file, text) {
+  return text
+    .replace(/^# .*\n+/u, '')
+    .replaceAll(/^\x60\x60\x60prompt[^\n]*$/gmu, '\x60\x60\x60text')
+    .replaceAll(/\]\((?![a-z][a-z0-9+.-]*:|#)([^)#\s]+)(#[^)\s]*)?\)/giu, (_, path, anchor = '') => {
+      const target = posix.normalize(posix.join(posix.dirname(file), path))
+      if (target.startsWith('..')) fail(`${file}: link ${path} leaves the repository`)
+      return `](${DOCS_BASE}${target}${anchor})`
+    })
+}
+const agentBody = async file => agentText(file, await readFile(join(root, file), 'utf8'))
+
+/**
+ * The lines of `text` outside code that end a paragraph with a colon but aren't followed by what it introduces (a
+ * list, code block, table, quote or HTML), as `line: text`: a block the generator dropped leaves one of these.
+ */
+export function danglingLeadIns(text) {
+  const lines = text.split('\n')
+  const found = []
+  let fenced = false
+  lines.forEach((line, index) => {
+    if (/^\s*\x60\x60\x60/u.test(line)) fenced = !fenced
+    if (fenced || !/:\s*$/u.test(line) || lines[index + 1]?.trim()) return
+    const next = lines.slice(index + 1).find(candidate => candidate.trim())
+    if (next === undefined || !/^\s*(?:[-*+] |\d+[.)] |\x60\x60\x60|[|<>]| {4})/u.test(next)) found.push(`${index + 1}: ${line.trim()}`)
   })
+  return found
 }
 /** Demotes every heading outside code by one level, so a guide nests under the brief's title. */
 const demoteHeadings = text => {
@@ -59,7 +82,7 @@ ${steps.map((step, index) => `${index + 1}. ${step}`).join('\n')}
 export async function agents() {
   const install = `https://github.com/githubnext/projections/blob/${await releaseTag()}/${agentsDir}/install.md`
   const authoring = run(projections(), ['help', 'authoring'])
-  return {
+  const docs = {
     [`${agentsDir}/install.md`]: `${brief(
       'Install the Projections CLI',
       ['docs/setup/install.md'],
@@ -135,4 +158,9 @@ ${demoteHeadings(authoring.trim())}
     )}
 ${await agentBody('docs/setup/ci.md')}`,
   }
+  for (const [file, text] of Object.entries(docs)) {
+    const dangling = danglingLeadIns(text)
+    if (dangling.length) fail(`${file}: a sentence ends with a colon and nothing follows it (line ${dangling.join(', line ')})`)
+  }
+  return docs
 }

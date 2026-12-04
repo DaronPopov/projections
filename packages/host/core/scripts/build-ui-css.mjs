@@ -153,8 +153,9 @@ export function scopeViolations(css) {
     }
   })
   parsed.walkDecls(declaration => {
-    if (declaration.prop.startsWith('--') && !/^--(?:pj|tw)-/u.test(declaration.prop)) {
-      problems.push(`custom property ${declaration.prop} is not --pj-/--tw- prefixed`)
+    // --ph- properties are the stage's own (`--ph-swipe-edge`, …), which the UI sets to restyle it.
+    if (declaration.prop.startsWith('--') && !/^--(?:pj|tw|ph)-/u.test(declaration.prop)) {
+      problems.push(`custom property ${declaration.prop} is not --pj-/--tw-/--ph- prefixed`)
     }
     if (/\d(?:r?em)?rem\b/u.test(declaration.value) || /\brem\b/u.test(declaration.value)) {
       problems.push(`rem unit in ${declaration.prop}: ${declaration.value}`)

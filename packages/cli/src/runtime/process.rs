@@ -405,7 +405,7 @@ fn read_bounded(
 /// How a failure names a process: a built-in extractor by its ID, anything else
 /// by its file name, never by the absolute path it ran from.
 fn program_name(argv: &[String]) -> String {
-    if argv.get(1).map(String::as_str) == Some(crate::collectors::ENTRYPOINT)
+    if argv.get(1).map(String::as_str) == Some(crate::extractors::ENTRYPOINT)
         && let Some(id) = argv.get(2)
     {
         return format!("Extractor {id}");

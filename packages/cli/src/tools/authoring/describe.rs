@@ -20,7 +20,7 @@ pub(in crate::tools) fn describe_part(input: &Value) -> Answer {
 /// The built-in extractors, or the one named `id`.
 fn describe_extractor(id: Option<&str>) -> Answer {
     let mut out = String::new();
-    let catalog = crate::collectors::catalog();
+    let catalog = crate::extractors::catalog();
     let extractors: Vec<&Value> = catalog["extractors"].as_array().into_iter().flatten().collect();
     let Some(id) = id else {
         let _ = writeln!(out, "Built-in extractors (\"extractor\": \"<id>\" in a definition):");

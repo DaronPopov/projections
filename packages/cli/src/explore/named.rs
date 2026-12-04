@@ -2,7 +2,7 @@
 //! for this repository: `projections adopt repository-map`.
 
 use super::{authored, candidate, candidates};
-use crate::{collectors, runtime::Runner};
+use crate::{extractors, runtime::Runner};
 use anyhow::Result;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -20,7 +20,7 @@ pub fn adoptable(runner: &Runner, root: &Path, ids: &[String]) -> Result<Vec<Val
         .iter()
         .filter(|id| !candidates.iter().any(|candidate| candidate["id"] == id.as_str()))
         .collect();
-    for descriptor in collectors::catalog()["extractors"].as_array().into_iter().flatten() {
+    for descriptor in extractors::catalog()["extractors"].as_array().into_iter().flatten() {
         let id = descriptor["id"].as_str().unwrap_or_default();
         if !named.iter().any(|named| *named == id) {
             continue;
@@ -71,7 +71,7 @@ fn target(id: &str, inputs: &Value) -> Option<Value> {
         };
         return Some(json!([tsconfigs, inputs.get("entrypoints")]));
     }
-    let input = collectors::per_file_input(id)
+    let input = extractors::per_file_input(id)
         .or_else(|| matches!(id, "dotnet-public-api" | "dotnet-di" | "efcore-schema").then_some("project"))?;
     Some(inputs.get(input).cloned().unwrap_or(Value::Null))
 }

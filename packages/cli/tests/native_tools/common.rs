@@ -8,7 +8,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use projections_cli::{collectors, engine, runtime::Runner};
+use projections_cli::{engine, extractors, runtime::Runner};
 use serde_json::{Value, json};
 
 pub(super) fn selected(switches: &[&str]) -> bool {
@@ -71,7 +71,7 @@ pub(super) fn definition(id: &str, inputs: Value, execution: Value) -> Value {
 }
 
 pub(super) fn collect(root: &Path, definition: &Value, trusted: bool) -> anyhow::Result<Value> {
-    collectors::collect(
+    extractors::collect(
         root,
         definition,
         &Runner::new(root.to_owned(), trusted).with_executable(env!("CARGO_BIN_EXE_projections")),
@@ -115,7 +115,7 @@ pub(super) fn count(state: &Value, field: &str, kind: &str) -> usize {
     items(state, field).iter().filter(|item| item["kind"] == kind).count()
 }
 
-/// A minimal explicit tool environment, like the one the CLI grants collectors.
+/// A minimal explicit tool environment, like the one the CLI grants extractors.
 pub(super) fn tool_command(program: &str, cwd: &Path, names: &[&str]) -> Command {
     let mut command = Command::new(program);
     command.current_dir(cwd).env_clear();

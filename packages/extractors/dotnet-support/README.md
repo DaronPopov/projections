@@ -374,7 +374,7 @@ fail the build. After changing package references, regenerate the lock file with
 Ordinary tests exercise validated pre-exported imports and trust checks:
 
 ```sh
-cargo test -p projections-cli --test collectors
+cargo test -p projections-cli --test extractors
 cargo test -p projections-extractor-dotnet-support
 ```
 

@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 use super::{Runner, determinism, document::Origin, effective_scope, placement::Placement, revision::Revision, utc_now};
-use crate::{artifact, collectors};
+use crate::{artifact, extractors};
 
 impl Runner {
     /// A parity check: projection `id` at the commit `reference` (with that
@@ -44,7 +44,7 @@ impl Runner {
         if let Some(scope) = effective_scope(&definition) {
             let files_only = definition["extractor"]
                 .as_str()
-                .is_some_and(|id| collectors::reads_files_only(id, &definition["inputs"]));
+                .is_some_and(|id| extractors::reads_files_only(id, &definition["inputs"]));
             identity["scope"] = json!(scope);
             identity["scopedTree"] = json!(self.scoped_tree(&revision, &scope)?);
             identity["scopeVerified"] = json!(files_only || self.scope_verified(&definition, &digest)?);

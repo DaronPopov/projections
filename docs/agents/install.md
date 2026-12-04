@@ -18,6 +18,10 @@ needs Node.js unless your project already uses it.
 You can hand this prompt to your coding agent to install it for you, or follow
 the steps below yourself:
 
+```text
+Install the Projections CLI by following https://github.com/githubnext/projections/blob/main/docs/agents/install.md
+```
+
 ## Download and verify
 
 Grab the executable for your platform—along with its `.sha256` file—from

@@ -28,6 +28,10 @@ modifies your workflows automatically. Instead, paste this prompt into your
 coding agent—it reads your workflows, suggests where the step belongs, and shows
 you the diff before writing anything:
 
+```text
+Add Projections to this repository's CI: run `projections help agents ci` and follow what it prints.
+```
+
 In VS Code, clicking **Add to CI…** in the Explore view (or running
 **Projections: Add to CI…**) sends the same prompt to your agent or opens this
 page. If you'd rather wire it up yourself, read on.

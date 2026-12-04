@@ -3,7 +3,7 @@
 //! custom extractor command, `projections __extract <id>`, gets exactly the
 //! extraction the built-in definition does.
 
-use projections_cli::{collectors, runtime::Runner};
+use projections_cli::{extractors, runtime::Runner};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
@@ -231,7 +231,7 @@ fn every_built_in_extractor_runs_identically_as_a_custom_extractor_command() {
     );
 
     let covered: BTreeSet<&str> = cases.iter().map(|(id, _)| *id).collect();
-    let expected: BTreeSet<&str> = collectors::IDS
+    let expected: BTreeSet<&str> = extractors::IDS
         .iter()
         .copied()
         .filter(|id| cfg!(unix) || !["go-public-api", "command-output"].contains(id))

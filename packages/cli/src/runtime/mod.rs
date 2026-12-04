@@ -41,7 +41,7 @@ use std::{
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 
-use crate::{artifact, collectors};
+use crate::{artifact, extractors};
 
 use revision::Revision;
 
@@ -381,7 +381,7 @@ impl Runner {
     }
 
     fn require_trust(&self, definition: &Value) -> Result<()> {
-        if !self.trust && collectors::requires_trust(definition) {
+        if !self.trust && extractors::requires_trust(definition) {
             return Err(TrustRequired.into());
         }
         Ok(())

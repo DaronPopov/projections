@@ -3,7 +3,7 @@
 //! (asking a Python launcher only for its version), and never executes
 //! repository code, installs anything or changes files.
 
-use crate::{browser, collectors, dev_server, runtime::Runner, scaffold, workspace};
+use crate::{browser, dev_server, extractors, runtime::Runner, scaffold, workspace};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -234,11 +234,11 @@ pub fn doctor(runner: &Runner, ids: &[String]) -> Value {
                     "This repository defines no projections yet. Find the built-in ones that apply with projections explore, or create one with projections init <id>",
                 ));
             }
-            let catalog = collectors::catalog();
+            let catalog = extractors::catalog();
             toolchains = definitions.iter().any(|definition| {
                 definition["extractor"]
                     .as_str()
-                    .is_none_or(|id| !collectors::reads_files_only(id, &definition["inputs"]))
+                    .is_none_or(|id| !extractors::reads_files_only(id, &definition["inputs"]))
             });
             for definition in definitions
                 .iter()
