@@ -1,0 +1,121 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.canvas {
+  width: max-content;
+  padding: 28px;
+  background: #fff;
+  color: #1a1b1c;
+}
+
+.title,
+.column-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.title {
+  margin-bottom: 22px;
+}
+
+.title h1 {
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.2;
+}
+
+.title p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  color: #5c5e61;
+}
+
+.letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #83827d;
+  border-radius: 8px;
+  background: #efeee9;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.frames {
+  display: flex;
+  gap: 14px;
+}
+
+.sample {
+  width: 350px;
+  border: 1px solid #d5d4ce;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.sample-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: #faf9f7;
+  font-size: 13px;
+}
+
+.sample-heading span {
+  color: #5c5e61;
+  font-size: 12px;
+}
+
+.stage {
+  padding: 12px;
+}
+
+.function-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 37px;
+  white-space: nowrap;
+}
+
+.signature {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.sample .pk-chip-body {
+  gap: 0;
+}
+
+.sample .pk-chip-sign {
+  width: calc(0.65em * var(--sign-width));
+  margin-right: calc(0.35em * var(--sign-width));
+  opacity: var(--sign-opacity);
+  overflow: hidden;
+}
+
+.comparison-grid {
+  display: flex;
+  gap: 18px;
+}
+
+.comparison-column {
+  display: grid;
+  gap: 12px;
+}
+
+.column-heading {
+  font-size: 14px;
+}
