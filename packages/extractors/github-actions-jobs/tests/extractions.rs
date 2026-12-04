@@ -155,3 +155,16 @@ fn a_wide_workflow_loses_two_of_its_parallel_jobs() {
     };
     assert_eq!((jobs(&before), jobs(&after)), (10, 8));
 }
+
+#[test]
+fn a_workflow_of_many_jobs_gains_one() {
+    let jobs = |side| {
+        case("many", side)["entities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|item| item["kind"] == "job")
+            .count()
+    };
+    assert_eq!((jobs("before"), jobs("after")), (21, 22));
+}

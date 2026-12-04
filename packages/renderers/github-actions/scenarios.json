@@ -44,6 +44,13 @@
       "description": "A CI workflow of ten jobs that all start from the trigger, one of them a 12-run test matrix, loses its docs and legacy types jobs and moves the matrix from Node 18 to Node 26.",
       "before": "../../extractors/github-actions-jobs/tests/fixtures/wide/before.expected.json",
       "after": "../../extractors/github-actions-jobs/tests/fixtures/wide/after.expected.json"
+    },
+    {
+      "id": "many",
+      "title": "Add a fuzzing job to a 22-job workflow",
+      "description": "A CI workflow of 22 jobs, 15 of them started by the trigger, with three matrix jobs and publish jobs that need most of the rest, gains a fuzzing job and moves its matrices to newer Go versions.",
+      "before": "../../extractors/github-actions-jobs/tests/fixtures/many/before.expected.json",
+      "after": "../../extractors/github-actions-jobs/tests/fixtures/many/after.expected.json"
     }
   ]
 }

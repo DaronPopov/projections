@@ -196,9 +196,21 @@ test('a wide workflow’s diff opens on its changed jobs, each layer’s changes
 test('a matrix listed by include wraps its runs rather than widening its card', async ({page}) => {
   const renderer = await open(page, fixture('release/before'), fixture('release/after'), 'diff')
   await layout(renderer)
-  const width = await renderer.frame.locator('[data-entity-id="job:build-release"]').evaluate(card => (card as HTMLElement).offsetWidth)
+  const width = await renderer.frame.locator('[data-entity-id="job:build-release"]').evaluate(card => card.getBoundingClientRect().width)
   expect(width, 'the card is about as wide as its facts, not its 16 runs side by side').toBeLessThan(900)
   await expect(renderer.frame.locator('[data-entity-id="job:build-release"] .gha-run')).toHaveCount(16)
+})
+
+test('jobs that share every relationship wrap together, so a workflow of many jobs is narrower', async ({page}) => {
+  const extraction = fixture('many/after')
+  const renderer = await open(page, extraction, extraction, 'one')
+  const read = await layout(renderer)
+  // Five jobs started by the trigger and needed by nothing: one block, in rows rather than one row of five.
+  const ids = new Set(['job:compliance', 'job:fuzz', 'job:generated-parser', 'job:mixins', 'job:unit-386'])
+  const leaves = read.cards.filter(card => ids.has(card.id))
+  expect(leaves).toHaveLength(5)
+  expect(new Set(leaves.map(card => Math.round(card.top))).size).toBeGreaterThan(1)
+  expect(new Set(leaves.map(card => Math.round(card.left))).size).toBeLessThan(5)
 })
 
 /** An arrow's shaft as its first and last points. */

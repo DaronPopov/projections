@@ -10,7 +10,6 @@ import {
   type GraphLayout,
   type LayoutEdge,
   type LayoutNode,
-  type Point,
 } from '@githubnext/projections-renderer-kit'
 import {
   EmptyDomain,
@@ -32,6 +31,7 @@ import {JobCard} from './job.js'
 import {Arrows, linkChange, type Link} from './arrows.js'
 import {useCardSizes, useStagePadding, type Size, type Style} from './stage.js'
 import {straighten} from './straighten.js'
+import {alike, changesFirst} from './order.js'
 
 /** Whether a row is drawn on this side: the diff draws both revisions. */
 const present = (row: EntityChange<unknown>, side: Side) =>
@@ -78,57 +78,6 @@ function useGraph(model: RendererProps['model'], side: Side, comparing: boolean)
 }
 
 /**
- * Hints that keep `layout`'s layers and put each layer's changed cards before the rest, each part in the order it had,
- * and its blocks of alike cards without the changed ones, which stand on their own; or nothing when every layer
- * already reads that way. A block moves as one, its cards in their order.
- */
-function changesFirst(
-  layout: GraphLayout,
-  rows: readonly EntityChange<Entity>[],
-  sizes: Map<string, Size>,
-): {hints: Map<string, Point>; blocks: Map<string, string[]>} | undefined {
-  const changed = new Set(rows.filter(isChanged).map(row => row.id))
-  const blocks = new Map([...layout.blocks].map(([id, block]) => [id, block.members.filter(member => !changed.has(member))]))
-  const blocked = new Set([...blocks.values()].flat())
-  // A changed card leaving its block reorders the layer.
-  let moved = [...layout.blocks].some(([id, block]) => blocks.get(id)?.length !== block.members.length)
-  // Each unit (a card, or a block's cards) with where it sits: its middle across, and its extent down.
-  const units = [
-    ...[...layout.blocks].map(([id, block]) => ({
-      ids: blocks.get(id) ?? [],
-      x: block.x,
-      top: block.y - block.height / 2,
-      bottom: block.y + block.height / 2,
-      changed: false,
-    })),
-    ...rows.flatMap(row => {
-      const point = layout.points.get(row.id)
-      const height = sizes.get(row.id)?.height ?? 0
-      return point && !blocked.has(row.id)
-        ? [{ids: [row.id], x: point.x, top: point.y - height / 2, bottom: point.y + height / 2, changed: changed.has(row.id)}]
-        : []
-    }),
-  ].toSorted((a, b) => a.top - b.top)
-  // A layer: units whose extents overlap, top to bottom.
-  const layers: (typeof units)[] = []
-  for (const unit of units) {
-    const layer = layers.at(-1)
-    if (layer && unit.top < Math.max(...layer.map(item => item.bottom))) layer.push(unit)
-    else layers.push([unit])
-  }
-  const hints = new Map<string, Point>()
-  for (const [index, layer] of layers.entries()) {
-    const placed = layer.toSorted((a, b) => a.x - b.x)
-    const ordered = placed.toSorted((a, b) => Number(b.changed) - Number(a.changed))
-    if (ordered.some((unit, position) => unit !== placed[position])) moved = true
-    for (const [position, unit] of ordered.entries()) {
-      for (const [rank, id] of unit.ids.entries()) hints.set(id, {x: position + rank / unit.ids.length / 2, y: index})
-    }
-  }
-  return moved ? {hints, blocks} : undefined
-}
-
-/**
  * The layout of the cards at the sizes they draw at, once each is measured: only the one laid out for this very graph
  * and these sizes, so a new graph (a need added) never draws with the last one's routes, nor reports itself painted.
  */
@@ -142,7 +91,11 @@ function useLayout(graph: ReturnType<typeof useGraph>, sizes: Map<string, Size> 
       return size ? [{id: row.id, kind: revision(row, side).kind, ...size}] : []
     })
     // A single revision merges needs that several jobs share at one point, as the DAG does.
-    void layoutGraph(nodes, graph.edges, {junctions: !graph.comparing})
+    const blocks = alike(
+      graph.nodes.filter(row => revision(row, side).kind === 'job'),
+      graph.edges,
+    )
+    void layoutGraph(nodes, graph.edges, {junctions: !graph.comparing, blocks})
       .then(result => {
         // In a comparison, laid out again with each layer's changed jobs first, side by side, so a wide workflow
         // opens on its changes rather than with them scattered past the view's edge.
@@ -207,7 +160,7 @@ export function WorkflowView(props: RendererProps<typeof accepts>) {
     const focused = cards ? boxes.filter(box => cards.has(box.id)) : []
     const area = {x: 0, y: 0, width: ready.layout.width, height: ready.layout.height}
     return contentStart(focused.length ? focused : boxes, area, drawnPadding, 12, 'centre')
-  }, [ready, drawnPadding, model, focus])
+  }, [ready, drawnPadding, model, focus, side])
   const {zoom, scale} = useStageZoom(scroller, props.onAction, fit.scale, {floor, start})
   if (drawnScale !== scale) setDrawnScale(scale)
   if (!graph.nodes.length) return <EmptyDomain title="No jobs">This revision of the workflow declares no jobs.</EmptyDomain>

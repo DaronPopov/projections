@@ -1,0 +1,142 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make unit
+  unit-race:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make unit-race
+  unit-386:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make unit-386
+  list-releases:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make list-releases
+  upgrade:
+    needs: [list-releases]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        go: [1.23, 1.24, 1.25]
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - run: make upgrade
+  list-oldest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make list-oldest
+  unit-oldest:
+    needs: [list-oldest]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        go: [1.23, 1.24, 1.25]
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - run: make unit-oldest
+  unit-oldest-status:
+    needs: [unit-oldest]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make unit-oldest-status
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make web
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make windows
+  mixins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make mixins
+  compliance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make compliance
+  build:
+    needs: [web]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        go: [1.23, 1.24, 1.25]
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - run: make build
+  build-all:
+    needs: [web]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        go: [1.23, 1.24, 1.25]
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - run: make build-all
+  build-all-status:
+    needs: [build-all]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make build-all-status
+  generated-parser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make generated-parser
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make lint
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make fuzz
+  codeql:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make codeql
+  publish:
+    needs: [web, unit, unit-race, unit-oldest-status, windows, lint, codeql, build-all]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make publish
+  publish-release:
+    needs: [web, unit, unit-race, unit-oldest-status, windows, lint, codeql, build-all]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make publish-release
+  publish-web:
+    needs: [web, codeql]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make publish-web
