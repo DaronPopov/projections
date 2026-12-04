@@ -10,8 +10,7 @@ import stylelint from 'stylelint'
 export const ruleName = 'projections/no-important-over-stage'
 
 export const messages = stylelint.utils.ruleMessages(ruleName, {
-  rejected: (property, selector) =>
-    `Unexpected !important on ${property} in ${selector}; use paneEdge or stage custom properties instead`,
+  rejected: (property, selector) => `Unexpected !important on ${property} in ${selector}; use paneEdge or stage custom properties instead`,
 })
 
 /** The selectors of `node` and every rule it is nested in, innermost first. */
@@ -45,9 +44,13 @@ export const config = {plugins: [stylelint.createPlugin(ruleName, rule)], rules:
 /** The hosts' stylesheets. */
 export const files = ['packages/host/*/src/**/*.css']
 
+// `node tools/scripts/check-styles.mjs [glob…]`: these hosts' stylesheets, or another host's (globs relative to the
+// working directory), such as a host built on this repository's packages elsewhere.
 if (import.meta.main) {
-  const root = fileURLToPath(new URL('../../', import.meta.url))
-  const {results} = await stylelint.lint({files, config, cwd: root})
+  const globs = process.argv.slice(2)
+  const root = globs.length ? process.cwd() : fileURLToPath(new URL('../../', import.meta.url))
+  const {results} = await stylelint.lint({files: globs.length ? globs : files, config, cwd: root})
+  if (!results.length) throw new Error(`No stylesheets match ${(globs.length ? globs : files).join(' ')}`)
   const problems = results.flatMap(({source, warnings}) =>
     warnings.map(warning => `${relative(root, source)}:${warning.line}: ${warning.text}`),
   )
