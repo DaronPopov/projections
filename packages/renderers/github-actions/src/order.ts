@@ -39,11 +39,17 @@ export function changesFirst(
   const blocked = new Set([...blocks.values()].flat())
   // A changed card leaving its block reorders the layer.
   let moved = [...layout.blocks].some(([id, block]) => blocks.get(id)?.length !== block.members.length)
+  // A card a block held keeps the block's place and its own place in the block's reading order, which its point loses
+  // when the block wraps it to another line.
+  const heldBy = new Map(
+    [...layout.blocks.values()].flatMap(block => block.members.map((member, ordinal) => [member, {x: block.x, ordinal}] as const)),
+  )
   // Each unit (a card, or a block's cards) with where it sits: its middle across, and its extent down.
   const units = [
     ...[...layout.blocks].map(([id, block]) => ({
       ids: blocks.get(id) ?? [],
       x: block.x,
+      ordinal: 0,
       top: block.y - block.height / 2,
       bottom: block.y + block.height / 2,
       changed: false,
@@ -51,8 +57,18 @@ export function changesFirst(
     ...rows.flatMap(row => {
       const point = layout.points.get(row.id)
       const height = sizes.get(row.id)?.height ?? 0
+      const held = heldBy.get(row.id)
       return point && !blocked.has(row.id)
-        ? [{ids: [row.id], x: point.x, top: point.y - height / 2, bottom: point.y + height / 2, changed: changed.has(row.id)}]
+        ? [
+            {
+              ids: [row.id],
+              x: held?.x ?? point.x,
+              ordinal: held?.ordinal ?? 0,
+              top: point.y - height / 2,
+              bottom: point.y + height / 2,
+              changed: changed.has(row.id),
+            },
+          ]
         : []
     }),
   ].toSorted((a, b) => a.top - b.top)
@@ -65,7 +81,7 @@ export function changesFirst(
   }
   const hints = new Map<string, Point>()
   for (const [index, layer] of layers.entries()) {
-    const placed = layer.toSorted((a, b) => a.x - b.x)
+    const placed = layer.toSorted((a, b) => a.x - b.x || a.ordinal - b.ordinal)
     const ordered = placed.toSorted((a, b) => Number(b.changed) - Number(a.changed))
     if (ordered.some((unit, position) => unit !== placed[position])) moved = true
     for (const [position, unit] of ordered.entries()) {
