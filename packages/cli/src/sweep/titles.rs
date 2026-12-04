@@ -42,10 +42,17 @@ pub(super) fn title(subject: &str, body: &str, merge: bool, second: impl FnOnce(
     let first = body.lines().map(str::trim).find(|line| !line.is_empty());
     match first {
         Some(line) if subject.starts_with("Merge pull request #") || subject.starts_with("Merge branch ") => line.to_owned(),
-        _ if merge && subject.starts_with("Merge ") => second()
-            .map(|subject| subject.trim().to_owned())
-            .filter(|subject| !subject.is_empty())
-            .unwrap_or_else(|| subject.to_owned()),
+        // Only the subjects Git and GitHub write for a merge; a merge titled in words keeps its title.
+        _ if merge
+            && ["Merge branch '", "Merge remote-tracking branch '", "Merge pull request #"]
+                .iter()
+                .any(|prefix| subject.starts_with(prefix)) =>
+        {
+            second()
+                .map(|subject| subject.trim().to_owned())
+                .filter(|subject| !subject.is_empty())
+                .unwrap_or_else(|| subject.to_owned())
+        }
         _ => subject.to_owned(),
     }
 }

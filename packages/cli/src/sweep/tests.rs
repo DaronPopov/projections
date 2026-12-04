@@ -63,6 +63,11 @@ fn merged_pull_requests_are_titled_by_their_own_title() {
         super::title("Merge pull request #4 from a/b", "Add posts", true, merged),
         "Add posts"
     );
+    // A merge titled in words keeps its title.
+    assert_eq!(
+        super::title("Merge authentication and billing fixes", "", true, merged),
+        "Merge authentication and billing fixes"
+    );
 }
 
 #[test]
