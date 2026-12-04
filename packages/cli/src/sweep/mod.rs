@@ -25,7 +25,7 @@ mod run;
 pub mod signal;
 mod titles;
 
-pub use titles::merge_title;
+pub use titles::{history_note, merge_title};
 use titles::{number, subject_of, title};
 
 pub use run::run;
@@ -140,22 +140,6 @@ pub fn shallow_note(runner: &Runner, root: &Path, found: usize, last: usize) -> 
                  Fetch the full history with `git fetch --unshallow` to sweep them all"
             )
         }
-    })
-}
-
-/// Returns a note when `changes` has at least two commits and none was merged
-/// with a pull request number (a squash merge's `(#N)`, see `number`),
-/// explaining that the branch looks rebase-merged (or takes direct pushes) and
-/// each change is one commit rather than one pull request.
-pub fn history_note(changes: &[Change]) -> Option<String> {
-    let commits = changes.len();
-    (commits > 1 && changes.iter().all(|change| change.kind == "commit" && change.number.is_none())).then(|| {
-        format!(
-            "None of these {commits} commits ends with the pull request that merged it (`(#N)`), so this branch looks \
-             rebase-merged (or takes direct pushes). \
-             Each change is one commit rather than one pull request, labelled by its commit: a pull request of several commits \
-             is swept commit by commit"
-        )
     })
 }
 
