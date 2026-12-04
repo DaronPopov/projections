@@ -4,23 +4,28 @@
 // repositories at pinned commits and for the small projects in docs/images/sources/ named below, in the light and dark themes. Run it
 // after a change to a renderer these images use:
 //
-//   node tools/scripts/readme-images.mjs [--only NAME,...] [--cache DIR]
+//   node tools/scripts/readme-images.mjs [--only NAME,...] [--fonts NAME] [--cache DIR]
 //
-// It needs `npm run build` and Cargo (or PROJECTIONS_BIN, a built CLI), Git and the network for the first clones (kept
-// in --cache, default ~/.cache/projections-readme-images), Chrome, Chromium or Edge, ffmpeg (for animations) and the .NET 8
-// SDK (the hero's extractor builds its example). Images marked `trust` use extractors that run tools or repository
-// code, so they extract with --trust. The images are committed; like the comparator examples, they aren't checked in
-// CI, because drawing them needs a browser.
+// It needs `npm run build` and Cargo (or PROJECTIONS_BIN, a built CLI), Git and the network for the first clones and
+// fonts (kept in --cache, default ~/.cache/projections-readme-images), Chrome, Chromium or Edge (PROJECTIONS_BROWSER, or
+// found where the CLI looks), ffmpeg (for animations) and the .NET 8 SDK (the hero's extractor builds its example).
+// Images marked `trust` use extractors that run tools or repository code, so they extract with --trust. The images are
+// committed; like the comparator examples, they aren't checked in CI, because drawing them needs a browser. macOS and
+// Linux only: the browser is wrapped (readme-images-browser.mjs) to draw every image in one pinned pair of openly
+// licensed fonts (`fontSets`), the same on every machine, rather than whatever system fonts it has.
 import {spawnSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
 import {existsSync} from 'node:fs'
 import {cp, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises'
 import {homedir, tmpdir} from 'node:os'
-import {join} from 'node:path'
+import {delimiter, join} from 'node:path'
 import {parseArgs} from 'node:util'
 import {fileURLToPath} from 'node:url'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const out = join(root, 'docs/images/readme')
+/** The browser the CLI starts: the real one, adding the pinned fonts to every page. */
+const wrapper = join(root, 'tools/scripts/readme-images-browser.mjs')
 
 const repositories = {
   'fish-shell': 'https://github.com/fish-shell/fish-shell.git',
@@ -208,9 +213,67 @@ const images = [
   },
 ]
 
-const {values: options} = parseArgs({options: {only: {type: 'string'}, cache: {type: 'string'}}})
+/**
+ * The fonts the images draw in, close to the system UI and monospace fonts the product shows by default, each a
+ * variable font from its project's repository at a pinned commit, checked by SHA-256. All are under the SIL Open
+ * Font License 1.1. `weights` is the font's weight axis.
+ */
+const fontSets = {
+  inter: {
+    sans: {
+      url: 'https://raw.githubusercontent.com/rsms/inter/e3a3d4c57d5ecc01453a575621882a384c1995a3/docs/font-files/InterVariable.woff2',
+      sha256: '693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3',
+      format: 'woff2',
+      weights: '100 900',
+    },
+    mono: {
+      url: 'https://raw.githubusercontent.com/JetBrains/JetBrainsMono/cd5227bd1f61dff3bbd6c814ceaf7ffd95e947d9/fonts/variable/JetBrainsMono%5Bwght%5D.ttf',
+      sha256: '662a196d58f1183bf2d77428b6d5283fe3f45161ab021bea4036bc98e5cac016',
+      format: 'truetype',
+      weights: '100 800',
+    },
+  },
+  plex: {
+    sans: {
+      url: 'https://raw.githubusercontent.com/IBM/plex/2e90fe366fdc27c12682db13e5aa20ded3d90908/packages/plex-sans-variable/fonts/complete/woff2/IBM%20Plex%20Sans%20Var-Roman.woff2',
+      sha256: '2bca9a6879201c0ced8c83adb1160a19052594b172fbfe1c6337d6ab9cdf9039',
+      format: 'woff2',
+      weights: '100 700',
+    },
+    mono: {
+      url: 'https://raw.githubusercontent.com/IBM/plex/2e90fe366fdc27c12682db13e5aa20ded3d90908/packages/plex-mono-variable/fonts/complete/woff2/IBM%20Plex%20Mono%20Var-Roman.woff2',
+      sha256: 'ef55d69e81baa6523a9b6e015d746e707bc7e9579f18703a169cb18c36dd567b',
+      format: 'woff2',
+      weights: '100 700',
+    },
+  },
+  geist: {
+    sans: {
+      url: 'https://raw.githubusercontent.com/vercel/geist-font/ef2597cfc42f4797676df105517ccc0a1cfa6569/packages/next/dist/fonts/geist-sans/Geist-Variable.woff2',
+      sha256: '2ffebe993e969069a9789d15164b7715d42491b5835516c5e3b935d5f81b05f1',
+      format: 'woff2',
+      weights: '100 900',
+    },
+    mono: {
+      url: 'https://raw.githubusercontent.com/vercel/geist-font/ef2597cfc42f4797676df105517ccc0a1cfa6569/packages/next/dist/fonts/geist-mono/GeistMono-Variable.woff2',
+      sha256: 'afaacc4c5fbba89d2ebf7a02dc4070208540874592a5504d57175782fe893101',
+      format: 'woff2',
+      weights: '100 900',
+    },
+  },
+}
+
+const {values: options} = parseArgs({
+  options: {
+    only: {type: 'string'},
+    fonts: {type: 'string', default: 'inter'},
+    cache: {type: 'string'},
+  },
+})
 const only = options.only?.split(',')
 const cache = options.cache ?? join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'projections-readme-images')
+const fontSet = fontSets[options.fonts]
+if (!fontSet) throw new Error(`--fonts ${options.fonts} is not one of ${Object.keys(fontSets).join(', ')}`)
 
 function run(command, args, settings = {}) {
   const result = spawnSync(command, args, {encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...settings})
@@ -223,6 +286,66 @@ let binary = process.env.PROJECTIONS_BIN
 if (!binary) {
   run('cargo', ['build', '--quiet', '--locked', '--release', '-p', 'projections-cli'], {cwd: root, stdio: ['ignore', 'ignore', 'pipe']})
   binary = join(root, 'target', 'release', process.platform === 'win32' ? 'projections.exe' : 'projections')
+}
+
+/** The browser to wrap: PROJECTIONS_BROWSER, else the first the CLI would find on PATH or where it's installed. */
+function findBrowser() {
+  if (process.env.PROJECTIONS_BROWSER) return process.env.PROJECTIONS_BROWSER
+  const names = [
+    'google-chrome',
+    'google-chrome-stable',
+    'chromium',
+    'chromium-browser',
+    'microsoft-edge',
+    'microsoft-edge-stable',
+    'msedge',
+    'chrome',
+  ]
+  const directories = (process.env.PATH ?? '').split(delimiter).filter(Boolean)
+  const applications = ['Google Chrome', 'Chromium', 'Microsoft Edge', 'Google Chrome for Testing']
+  const installed =
+    process.platform === 'darwin'
+      ? ['/Applications', join(homedir(), 'Applications')].flatMap(folder =>
+          applications.map(name => join(folder, `${name}.app/Contents/MacOS/${name}`)),
+        )
+      : ['/opt/google/chrome/chrome', '/opt/microsoft/msedge/msedge', '/usr/lib/chromium/chromium', '/snap/bin/chromium']
+  const found = [...names.flatMap(name => directories.map(directory => join(directory, name))), ...installed].find(path => existsSync(path))
+  if (!found) throw new Error('No Chrome, Chromium or Edge found; set PROJECTIONS_BROWSER')
+  return found
+}
+
+/** A font file of `fontSets`, from the cache or downloaded into it, checked against its SHA-256. */
+async function font(file) {
+  const path = join(cache, 'fonts', file.sha256)
+  const bytes = existsSync(path) ? await readFile(path) : Buffer.from(await (await fetch(file.url)).arrayBuffer())
+  const sha256 = createHash('sha256').update(bytes).digest('hex')
+  if (sha256 !== file.sha256) throw new Error(`${file.url} has SHA-256 ${sha256}, not ${file.sha256}`)
+  if (!existsSync(path)) {
+    await mkdir(join(cache, 'fonts'), {recursive: true})
+    await writeFile(path, bytes)
+  }
+  return bytes
+}
+
+/**
+ * The stylesheet the wrapped browser adds to every document: the font set as `data:` fonts (the only font source a
+ * renderer frame allows), and the host's and renderers' font variables pointed at them on every element, over the
+ * theme's own values. The legend sets its font from the theme's tokens, so it reads the variable instead.
+ */
+async function fontStylesheet(set) {
+  const faces = await Promise.all(
+    Object.entries({sans: set.sans, mono: set.mono}).map(
+      async ([role, file]) =>
+        `@font-face{font-family:"README ${role}";src:url(data:font/${file.format === 'truetype' ? 'ttf' : file.format};base64,${(await font(file)).toString('base64')}) format("${file.format}");font-weight:${file.weights};font-style:normal;font-display:block}`,
+    ),
+  )
+  const sans = '"README sans", sans-serif'
+  const mono = '"README mono", monospace'
+  return [
+    ...faces,
+    `:root,*,::before,::after{--projections-font-family:${sans}!important;--projections-font-family-mono:${mono}!important;--pj-font-family:${sans}!important;--pj-font-family-mono:${mono}!important}`,
+    '.ph-legend{font-family:var(--projections-font-family)!important}',
+  ].join('\n')
 }
 
 /** A full clone (extractors read Git objects, which a partial clone would fetch on demand) holding the commit. */
@@ -244,7 +367,9 @@ async function clone(name, commits) {
 /** A scratch repository whose two commits are the example's `before` and `after` folders, as `app/`. */
 async function commitExample(item, directory) {
   const git = (...args) =>
-    run('git', ['-c', 'user.name=Projections', '-c', 'user.email=projections@example.com', ...args], {cwd: directory})
+    run('git', ['-c', 'user.name=Projections', '-c', 'user.email=projections@example.com', '-c', 'commit.gpgsign=false', ...args], {
+      cwd: directory,
+    })
   await mkdir(join(directory, 'app'), {recursive: true})
   git('init', '--quiet')
   // Restores go through the same package feed as this repository's; installed packages stay out of the history.
@@ -265,7 +390,7 @@ async function commitExample(item, directory) {
 
 /** The `show` options that draw a saved document in one theme at the image's size. */
 function imageOptions(document, theme, image) {
-  const args = ['show', '--from', document, '--theme', theme]
+  const args = ['show', '--from', document, '--theme', theme, '--browser', wrapper]
   args.push('--width', `${image.width}`, '--height', `${image.height}`, '--scale', `${image.scale}`)
   if (image.focus) args.push('--focus', image.focus)
   if (image.fit) args.push('--fit')
@@ -321,6 +446,10 @@ async function animate(document, file, theme, item, scratch) {
 
 const scratch = await mkdtemp(join(tmpdir(), 'projections-readme-images-'))
 try {
+  // The CLI passes its environment on to the browser it starts, the wrapper.
+  process.env.README_IMAGES_BROWSER = findBrowser()
+  process.env.README_IMAGES_FONTS = join(scratch, 'fonts.css')
+  await writeFile(process.env.README_IMAGES_FONTS, await fontStylesheet(fontSet))
   await mkdir(out, {recursive: true})
   for (const item of images) {
     if (only && !only.includes(item.name)) continue

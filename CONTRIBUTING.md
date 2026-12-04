@@ -482,7 +482,8 @@ comparator screenshots in `docs/images/comparators` with
 [gallery](docs/gallery.md) images in `docs/images/readme` with
 `node tools/scripts/readme-images.mjs` (which renders public repositories at
 pinned commits and small sample projects under `docs/images/sources/`, like
-`docs/images/sources/order-service-split`).
+`docs/images/sources/order-service-split`, in one pinned pair of openly licensed
+fonts it downloads, so they look the same drawn on macOS or Linux).
 
 The agent prompt files under [`docs/agents`](docs/agents) are generated from the
 Setup pages and `projections help authoring` (the skill `projections init`
