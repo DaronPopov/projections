@@ -335,20 +335,7 @@ fn environment_items(report: &Value, toolchains: bool) -> Vec<Value> {
     } else {
         items.push(item("pass", "Environment", "None declared; no projection runs a toolchain"));
     }
-    let workspace = &report["workspace"];
-    items.push(match workspace["strategy"].as_str() {
-        Some(strategy) => item(
-            "pass",
-            "Workspace",
-            format!(
-                "{strategy} ({}: {}); {} kept",
-                workspace["source"].as_str().unwrap_or_default(),
-                workspace["reason"].as_str().unwrap_or_default(),
-                report["workspaces"].as_array().map_or(0, Vec::len)
-            ),
-        ),
-        None => item("warn", "Workspace", workspace["error"].as_str().unwrap_or("unknown")),
-    });
+    items.push(workspaces::item(report));
     items
 }
 
@@ -383,3 +370,7 @@ pub fn text(report: &Value) -> String {
     });
     text
 }
+
+#[cfg(test)]
+mod tests;
+mod workspaces;

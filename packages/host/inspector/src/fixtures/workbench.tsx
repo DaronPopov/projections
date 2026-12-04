@@ -83,7 +83,8 @@ export function FixturesWorkbench({store, context}: FixturesWorkbenchProps) {
     void run(scenario)
   }, [scenario, run])
 
-  const resolution = scenario && !scenario.error ? scenarioRenderer(scenario, catalog, context.builtins) : undefined
+  const resolution =
+    scenario && !scenario.error ? scenarioRenderer(scenario, catalog, context.builtins, context.rendererFailure) : undefined
   const comparison = computed?.scenario === scenario ? computed : undefined
   const subject = useMemo(
     () => (scenario && !scenario.error ? scenarioSubject(scenario, comparison?.result) : undefined),

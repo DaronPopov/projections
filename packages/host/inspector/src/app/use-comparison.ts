@@ -32,6 +32,7 @@ export function useComparison({
   engine,
   rules,
   renderers,
+  rendererFailure,
   customRendererBase,
   rows,
   definitionRevision,
@@ -47,6 +48,7 @@ export function useComparison({
   engine: ProjectionEngine
   rules: RulesRuntime | undefined
   renderers: readonly RendererEntry[] | undefined
+  rendererFailure: string | undefined
   customRendererBase: string | undefined
   rows: Rows
   definitionRevision: string
@@ -144,6 +146,7 @@ export function useComparison({
     extractions: choices,
     engine,
     renderers: builtins,
+    rendererFailure,
     customRenderer: custom,
     loadComparator,
     ...(rules ? {rules} : {}),

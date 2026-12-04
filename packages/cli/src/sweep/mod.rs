@@ -143,6 +143,22 @@ pub fn shallow_note(runner: &Runner, root: &Path, found: usize, last: usize) -> 
     })
 }
 
+/// Returns a note when `changes` has at least two commits and none was merged
+/// with a pull request number (a squash merge's `(#N)`, see `number`),
+/// explaining that the branch looks rebase-merged (or takes direct pushes) and
+/// each change is one commit rather than one pull request.
+pub fn history_note(changes: &[Change]) -> Option<String> {
+    let commits = changes.len();
+    (commits > 1 && changes.iter().all(|change| change.kind == "commit" && change.number.is_none())).then(|| {
+        format!(
+            "None of these {commits} commits ends with the pull request that merged it (`(#N)`), so this branch looks \
+             rebase-merged (or takes direct pushes). \
+             Each change is one commit rather than one pull request, labelled by its commit: a pull request of several commits \
+             is swept commit by commit"
+        )
+    })
+}
+
 /// Where the latest sweep's range is kept for this repository: the per-user cache, by Git common directory.
 fn recorded_path(runner: &Runner) -> Option<std::path::PathBuf> {
     let name = crate::extraction_cache::repository_name(&runner.common_directory().ok()?);
@@ -353,13 +369,30 @@ fn row_text(text: &mut String, id: &str, tally: &signal::Tally, changes: &[Chang
     }
 }
 
-/// Why a swept cell failed, in the extractor's own words when it said any (its last line of standard error), else the
-/// runner's.
+/// Why a swept cell failed, in the extractor's own words when it said any (its last line of standard error that isn't
+/// part of a stack trace), else the runner's.
 pub fn failure_reason(cell: &Value) -> String {
-    let said = cell["stderr"]
-        .as_str()
-        .and_then(|stderr| stderr.lines().rev().map(str::trim).find(|line| !line.is_empty()));
+    let said = cell["stderr"].as_str().and_then(|stderr| {
+        // A kept tail (`…` and the end of stderr) starts partway through a line, which says nothing whole.
+        let whole = match stderr.strip_prefix('…') {
+            Some(tail) => tail.split_once('\n').map_or("", |(_, rest)| rest),
+            None => stderr,
+        };
+        whole
+            .lines()
+            .rev()
+            .filter(|line| !stack_frame(line))
+            .map(str::trim)
+            .find(|line| !line.is_empty())
+    });
     said.or(cell["error"].as_str()).unwrap_or("it failed").to_owned()
+}
+
+/// Whether a line is part of a .NET, Java or JavaScript stack trace (`   at Program.Main()`,
+/// `   ... N more`, or `--- End of ...`) rather than an error message.
+fn stack_frame(line: &str) -> bool {
+    let trimmed = line.trim_start();
+    (trimmed.len() < line.len() && (trimmed.starts_with("at ") || trimmed.starts_with("... "))) || trimmed.starts_with("--- End of ")
 }
 
 /// The last `count` lines of `text`.

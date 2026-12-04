@@ -14,6 +14,8 @@ export interface FixturesContext {
   rules?: RulesRuntime
   /** Built-in renderer bundles of the Inspector. */
   builtins: readonly RendererEntry[]
+  /** Why the built-in renderer bundles couldn't load, if they couldn't. */
+  rendererFailure?: string | undefined
 }
 
 /**
@@ -94,7 +96,7 @@ export class FixturesStore {
   }
 
   bundle(scenario: FixtureScenario): RendererEntry {
-    const resolution = scenarioRenderer(scenario, this.catalog, this.context.builtins)
+    const resolution = scenarioRenderer(scenario, this.catalog, this.context.builtins, this.context.rendererFailure)
     if (!resolution.renderer) throw new Error(resolution.notice ?? `No renderer bundle presents ${scenario.key}`)
     return resolution.renderer
   }

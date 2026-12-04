@@ -384,10 +384,13 @@ toolchain: Projections never installs anything. Every path in the definition
 Read the examined revision under `repository.root`, the project's files in its
 `repository.project` directory (empty for the root). **Be correct in place:**
 the working tree is extracted in the user's own checkout (`"mode": "in-place"`),
-so `root` also holds ignored files (`node_modules`, build output). List the
-revision's files the way Git does (`git ls-files --cached --others
---exclude-standard` in `root`) instead of walking the directory, and write only
-ignored scratch files there. Other commits run in a workspace or a copy. Read
+so `root` also holds ignored files (`node_modules`, build output). Other
+commits run in a workspace or in a copy (`"mode": "materialized"`) that holds
+only the revision's files and has no `.git`, where `git ls-files` fails. List
+the revision's files with the helpers' `request.files()` (below), or, in
+another language, walk `root` in a copy and run `git ls-files --cached --others
+--exclude-standard` there otherwise, never walking a checkout. Write only
+ignored scratch files in `root`. Read
 installed dependencies from `repository.checkout`, read-only. **Never read the
 repository relative to the working directory or the extractor's own
 location:** that is the definition's revision on both sides of a comparison,
@@ -435,7 +438,8 @@ are closed, with a link to every field.
 `projections` module on the extractor's `PYTHONPATH` (nothing to install):
 `request` is the request (a `dict`; `request.root` is the project's directory
 in the examined revision, `request.checkout` where its dependencies are,
-`request.inputs` the definition's inputs), and
+`request.inputs` the definition's inputs, `request.files()` the project's
+files in the revision, project-relative), and
 `result(entities=..., relationships=...)` writes the extraction, items as lists
 with an `id` or as dicts keyed by ID, sorted, `graph/v0` unless
 `schema="..."`, with optional `metadata`, `volatile` and `missing_inputs`:
@@ -452,7 +456,7 @@ result(entities={"service:payments": {"kind": "service", "label": "Payments"}},
 `node`, Projections provides `@githubnext/projections/extractor` (nothing to
 install; install the `@githubnext/projections` package only for its types):
 the same `request`, with camelCase accessors (`request.root`,
-`request.checkout`, `request.inputs`), and
+`request.checkout`, `request.inputs`, `request.files()`), and
 `result({entities, relationships})`, with `schema`, `metadata`, `volatile` and
 `missingInputs`:
 

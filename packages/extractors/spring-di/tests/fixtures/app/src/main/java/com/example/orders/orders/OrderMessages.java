@@ -4,7 +4,7 @@ import java.util.Locale;
 import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Component;
 
-/** Wording from messages.properties, so Spring Boot auto-configures a MessageSource from a bundle on the classpath. */
+/** Wording from the common module's messages.properties, so Spring Boot auto-configures a MessageSource from a bundle on the classpath. */
 @Component
 public class OrderMessages {
     private final MessageSource messages;

@@ -12,6 +12,7 @@ import {workflowFacts} from '../node_modules/.cache/test/summary.js'
 import {JobCard} from '../node_modules/.cache/test/job.js'
 import {TriggerCard} from '../node_modules/.cache/test/trigger.js'
 import {straighten} from '../node_modules/.cache/test/straighten.js'
+import {changesFirst} from '../node_modules/.cache/test/order.js'
 
 const engine = createNativeEngine()
 const fixture = name =>
@@ -433,4 +434,42 @@ test('a card stays put where sliding would crowd a neighbour in its row or leave
   const forked = jogging({x: 420, y: 200})
   forked.edges.push({id: 'u', from: 'trigger', to: 'b'})
   assert.deepEqual(straighten(forked.layout, forked.edges, forked.sizes).points.get('trigger'), {x: 300, y: 40})
+})
+
+test('changed jobs taken out of a block keep its reading order, across its lines', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f']
+  const row = (id, status) => ({id, before: {id}, after: {id}, status})
+  const rows = ids.map(id => row(id, ['c', 'd'].includes(id) ? 'modified' : 'unchanged'))
+  // Three columns of two lines: c ends the first line and d starts the second, left of it.
+  const points = new Map(ids.map((id, index) => [id, {x: 100 + (index % 3) * 100, y: index < 3 ? 100 : 200}]))
+  const layout = {points, blocks: new Map([['block', {x: 200, y: 150, width: 300, height: 200, members: ids}]])}
+  const sizes = new Map(ids.map(id => [id, {width: 80, height: 80}]))
+  const ordered = changesFirst(layout, rows, sizes)
+  const across = id => ordered.hints.get(id).x
+  assert.ok(across('c') < across('d'), 'c reads before d')
+  assert.ok(across('d') < across('a'), 'the changed jobs come first')
+  assert.deepEqual(ordered.blocks.get('block'), ['a', 'b', 'e', 'f'])
+})
+
+test('the hints keep each layer on one centre line and the layers apart, whatever the jobs’ heights', () => {
+  const ids = ['a', 'b', 'c', 'd']
+  const rows = ids.map(id => ({id, before: {id}, after: {id}, status: id === 'b' ? 'modified' : 'unchanged'}))
+  // Two jobs of different heights in a layer, and a layer one card below.
+  const points = new Map([
+    ['a', {x: 100, y: 140}],
+    ['b', {x: 300, y: 100}],
+    ['c', {x: 100, y: 300}],
+    ['d', {x: 300, y: 300}],
+  ])
+  const sizes = new Map([
+    ['a', {width: 80, height: 160}],
+    ['b', {width: 80, height: 80}],
+    ['c', {width: 80, height: 80}],
+    ['d', {width: 80, height: 80}],
+  ])
+  const {hints} = changesFirst({points, blocks: new Map()}, rows, sizes)
+  assert.equal(hints.get('a').y, hints.get('b').y)
+  assert.ok(hints.get('b').x < hints.get('a').x, 'the changed job comes first')
+  assert.equal(hints.get('c').y, hints.get('d').y)
+  assert.ok(hints.get('c').y - hints.get('a').y > 100, 'the layers stay apart')
 })

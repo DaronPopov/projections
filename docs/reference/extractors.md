@@ -46,7 +46,7 @@ it was removed) isn't an error: the extractor describes that revision without it
 
 ## `workspace-dependencies`
 
-**Workspace dependencies.** Node workspace packages, declared dependency ranges and lockfile resolutions for npm, pnpm and Yarn. See [its page](../builtins/extractors/workspace-dependencies.md).
+**Workspace dependencies.** Node workspace packages, declared dependency ranges and lockfile resolutions for npm, pnpm, Yarn and Bun. See [its page](../builtins/extractors/workspace-dependencies.md).
 
 - Schema: `graph/v0`
 - Default renderer: `dependencies`
@@ -54,7 +54,7 @@ it was removed) isn't an error: the extractor describes that revision without it
 
 | Input | Meaning |
 |---|---|
-| `packageManager` | npm, pnpm or yarn; default from package.json packageManager or the lockfile present. |
+| `packageManager` | npm, pnpm, yarn or bun; default from package.json packageManager or the lockfile present. |
 | `root` | Repository-relative workspace root; default ".". |
 
 A definition to start from:

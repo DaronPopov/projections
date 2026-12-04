@@ -30,6 +30,27 @@
       "title": "A build and test workflow",
       "description": "One revision: what starts the workflow, its two jobs side by side, and the build matrix as a grid of six named runs.",
       "extraction": "../../extractors/github-actions-jobs/tests/fixtures/matrix/after.expected.json"
+    },
+    {
+      "id": "release",
+      "title": "Ship two more release targets",
+      "description": "A release workflow whose build matrix lists every target by include alone, 14 runs growing to 16 with two new targets; checkout moves to v5 and the build gains a strip step.",
+      "before": "../../extractors/github-actions-jobs/tests/fixtures/release/before.expected.json",
+      "after": "../../extractors/github-actions-jobs/tests/fixtures/release/after.expected.json"
+    },
+    {
+      "id": "wide",
+      "title": "Drop two of ten parallel jobs",
+      "description": "A CI workflow of ten jobs that all start from the trigger, one of them a 12-run test matrix, loses its docs and legacy types jobs and moves the matrix from Node 18 to Node 26.",
+      "before": "../../extractors/github-actions-jobs/tests/fixtures/wide/before.expected.json",
+      "after": "../../extractors/github-actions-jobs/tests/fixtures/wide/after.expected.json"
+    },
+    {
+      "id": "many",
+      "title": "Add a fuzzing job to a 22-job workflow",
+      "description": "A CI workflow of 22 jobs, 15 of them started by the trigger, with three matrix jobs and publish jobs that need most of the rest, gains a fuzzing job and moves its matrices to newer Go versions.",
+      "before": "../../extractors/github-actions-jobs/tests/fixtures/many/before.expected.json",
+      "after": "../../extractors/github-actions-jobs/tests/fixtures/many/after.expected.json"
     }
   ]
 }

@@ -19,24 +19,24 @@ relative to it; so are evidence paths.
 Projections provides the `projections` module: there is nothing to install.
 """
 
-import os
-
 from projections import request, result
 
-
-def count_files(directory):
-    return sum(len(files) for _, _, files in os.walk(directory))
-
+# request.files() lists the revision's files, in place as Git does (leaving out
+# ignored files such as installed dependencies) and in a copy of another commit.
+counts = {}
+for file in request.files():
+    directory, _, rest = file.partition("/")
+    if rest and not directory.startswith("."):
+        counts[directory] = counts.get(directory, 0) + 1
 
 entities = {}
-for name in os.listdir(request.root):
-    if os.path.isdir(os.path.join(request.root, name)) and not name.startswith("."):
-        entities[f"directory:{name}"] = {
-            "kind": "directory",
-            "label": name,
-            "data": {"files": count_files(os.path.join(request.root, name))},
-            "evidence": [{"kind": "file", "source": name}],
-        }
+for name, files in counts.items():
+    entities[f"directory:{name}"] = {
+        "kind": "directory",
+        "label": name,
+        "data": {"files": files},
+        "evidence": [{"kind": "file", "source": name}],
+    }
 
 # In the general graph/v0 schema, result()'s default; schema="..." picks a closer one.
 result(entities=entities)

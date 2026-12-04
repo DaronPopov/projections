@@ -1,4 +1,4 @@
-//! The same workspace, locked by npm, pnpm, Yarn classic and Yarn Berry. Each
+//! The same workspace, locked by npm, pnpm, Yarn classic, Yarn Berry and Bun. Each
 //! fixture's lockfile was written by the package manager itself; regenerate the
 //! golden extractions with
 //! `PROJECTIONS_UPDATE_GOLDEN=1 cargo test -p projections-extractor-workspace-dependencies`.
@@ -173,6 +173,48 @@ fn every_manager_reports_the_same_graph_for_the_same_workspace() {
         assert_eq!(extraction["metadata"]["lockfileVersion"], version);
         assert_eq!(extraction["metadata"]["unresolved"], json!([]));
     }
+}
+
+#[test]
+fn bun_text_lockfiles_resolve_the_same_graph_as_npm() {
+    // Bun 1.4 wrote the fixture's bun.lock (registry URLs blanked, as for the default registry).
+    let bun = manager("bun");
+    assert_eq!(bun["metadata"]["packageManager"], "bun");
+    assert_eq!(bun["metadata"]["lockfile"], "bun.lock");
+    assert_eq!(bun["metadata"]["lockfileVersion"], "2");
+    assert_eq!(bun["metadata"]["unresolved"], json!([]));
+    // Bun records the dependencies it locked with their ranges and installs peers, as npm does.
+    assert_eq!(edges(&bun), edges(&manager("npm")));
+    assert_eq!(entity(&bun, "package:is-number@3")["data"]["version"], "3.0.0");
+}
+
+#[test]
+fn a_binary_bun_lockfile_leaves_versions_unresolved_and_says_why() {
+    let root = Scratch::new(
+        "bun-binary",
+        &[
+            (
+                "package.json",
+                r#"{"name":"app","workspaces":["packages/*"],"dependencies":{"is-number":"^7.0.0"}}"#,
+            ),
+            ("packages/a/package.json", r#"{"name":"a","dependencies":{"app":"workspace:*"}}"#),
+            ("bun.lockb", "#!/usr/bin/env bun\nbun-lockfile-format-v0\n"),
+        ],
+    );
+    let extraction = extract(&root.0, json!({})).unwrap();
+    assert_eq!(extraction["metadata"]["packageManager"], "bun");
+    assert_eq!(extraction["metadata"]["lockfile"], Value::Null);
+    assert!(
+        extraction["metadata"]["limitations"][0]
+            .as_str()
+            .unwrap()
+            .contains("bun install --save-text-lockfile")
+    );
+    assert!(edges(&extraction).contains(r#""workspace:app" "dependencies" "package:is-number" null "^7.0.0" null"#));
+    // Declared by package.json alone, Bun is still detected.
+    fs::remove_file(root.0.join("bun.lockb")).unwrap();
+    fs::write(root.0.join("package.json"), r#"{"name":"app","packageManager":"bun@1.2.23"}"#).unwrap();
+    assert_eq!(extract(&root.0, json!({})).unwrap()["metadata"]["packageManager"], "bun");
 }
 
 struct Scratch(PathBuf);

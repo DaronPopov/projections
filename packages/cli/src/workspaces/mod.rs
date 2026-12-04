@@ -196,14 +196,34 @@ pub fn automatic(runner: &Runner) -> Result<Choice> {
         _ if clones(&root) => Ok(Choice {
             strategy: Strategy::Clone,
             source: "automatic",
-            reason: format!("{size}, with little free disk space; the filesystem clones copy-on-write"),
+            reason: format!("{size}, {}; the filesystem clones copy-on-write", room(free, bytes, &base)),
         }),
         _ => Ok(Choice {
             strategy: Strategy::None,
             source: "automatic",
-            reason: format!("{size}, with too little free disk space for a second copy"),
+            reason: format!("{size}, {}", room(free, bytes, &base)),
         }),
     }
+}
+
+/// Why `free` bytes on the disk holding `base` can't hold a second copy of
+/// `bytes` tracked: how much is free and how much a copy needs, so a full disk
+/// reads as one rather than as a repository too big to copy.
+fn room(free: Option<u64>, bytes: u64, base: &Path) -> String {
+    match free {
+        Some(free) => format!(
+            "and only {} free on the disk holding {}, less than the {} a second copy needs (four times the tracked size)",
+            gib(free),
+            base.display(),
+            gib(bytes.saturating_mul(4))
+        ),
+        None => format!("and the free space on the disk holding {} can't be measured", base.display()),
+    }
+}
+
+/// `bytes` in GiB, to a tenth.
+pub fn gib(bytes: u64) -> String {
+    format!("{:.1} GiB", bytes as f64 / 1_073_741_824.0)
 }
 
 /// Free bytes on the filesystem holding `path`.
@@ -263,4 +283,22 @@ pub fn directory(runner: &Runner) -> Result<PathBuf> {
         .cache_base()?
         .join("workspaces")
         .join(crate::extraction_cache::repository_name(&runner.common_directory()?)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn too_little_room_says_how_much_is_free_and_needed() {
+        let base = Path::new("/home/dev/.cache/projections");
+        assert_eq!(
+            room(Some(200 * 1024 * 1024), 512 * 1024 * 1024, base),
+            "and only 0.2 GiB free on the disk holding /home/dev/.cache/projections, less than the 2.0 GiB a second copy needs (four times the tracked size)"
+        );
+        assert_eq!(
+            room(None, 1, base),
+            "and the free space on the disk holding /home/dev/.cache/projections can't be measured"
+        );
+    }
 }

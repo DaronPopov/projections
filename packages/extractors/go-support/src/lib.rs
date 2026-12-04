@@ -45,8 +45,8 @@ pub fn patterns(definition: &Value) -> Result<Vec<String>> {
 /// With `inputs.goHelperPath` the prebuilt helper runs directly. Otherwise the
 /// shipped helper source runs with `go run` using the repository's Go
 /// (`inputs.goPath`, default `go`), which must be at least [`MINIMUM_GO`]; Go
-/// uses the user's own module and build caches, a private `GOPATH` and
-/// `GOTOOLCHAIN=local`, plus any `GOCACHE`, `GOPATH`, `GOMODCACHE`,
+/// uses the user's own module and build caches, a private `GOPATH`, a private
+/// `GOTMPDIR` in the temporary directory and `GOTOOLCHAIN=local`, plus any `GOCACHE`, `GOPATH`, `GOMODCACHE`,
 /// `GOTOOLCHAIN` and `GOFLAGS` granted through `execution.environment`.
 pub fn run_helper(cx: &Context, mode: &str, patterns: Vec<String>) -> Result<Value> {
     cx.require_trust()?;
@@ -73,7 +73,13 @@ pub fn run_helper(cx: &Context, mode: &str, patterns: Vec<String>) -> Result<Val
     } else {
         executable.to_owned()
     };
+    // Go builds in `go-build*` directories under GOTMPDIR (default: the system's
+    // temporary directory) and leaves them behind when it is killed, for example
+    // on a timeout. This one is removed when the extraction ends, and the runner
+    // removes the temporary directory it gave the extractor however it ends.
+    let work = Scratch::new(&std::env::temp_dir(), "go-work")?;
     let mut env = go_environment(d, cx, &scratch.0, &executable)?;
+    env.insert("GOTMPDIR".into(), work.0.to_string_lossy().into_owned());
     let output = execute(
         cx,
         &helper,
@@ -409,6 +415,14 @@ mod tests {
         assert_eq!(env["GOMODCACHE"], format!("{FAKE_HOME}/go/pkg/mod"));
         assert_eq!(env["GOCACHE"], format!("{FAKE_HOME}/.cache/go-build"));
         assert!(env["GOPATH"].contains(".projections-go-"));
+        // Go's build directories go in a private directory, removed afterwards.
+        let work = Path::new(&env["GOTMPDIR"]);
+        assert!(work.starts_with(std::env::temp_dir()), "{}", work.display());
+        assert!(!work.exists(), "{}", work.display());
+        assert!(
+            runs.iter()
+                .all(|(_, environment)| environment.get("GOTMPDIR") == Some(&env["GOTMPDIR"]))
+        );
         assert!(!env.contains_key("GOFLAGS"));
         assert!(!env.contains_key("HOME"));
         assert!(env["PATH"].starts_with(Path::new(FAKE_GO).parent().unwrap().to_str().unwrap()));

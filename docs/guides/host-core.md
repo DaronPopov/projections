@@ -6,7 +6,7 @@ filtering, selection, and sandboxed renderer frames without dictating any chrome
 of its own:
 
 ```tsx
-import {ProjectionStage, loadRendererCatalog, resolveRenderer, useProjection} from '@githubnext/projections-host'
+import {ProjectionStage, rendererCatalog, resolveRenderer, useProjection} from '@githubnext/projections-host'
 
 function Review({subject, renderer}) {
   const projection = useProjection({subject, projection: {id: 'deps', title: 'Dependencies'},

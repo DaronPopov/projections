@@ -20,6 +20,8 @@ export class SourceFiles {
   // `realpath` maps an alias to the real file, so each file is one source; aliases
   // are never program roots, tsconfig matches or packages.
   readonly aliases = new Map<string, string>()
+  /** Directories that are themselves links (a workspace package under `node_modules`), to their real directory. */
+  readonly linkedDirectories = new Map<string, string>()
   // Types of installed dependencies come from the checkout. A materialized
   // revision has no ignored `node_modules`, so a path under one that the revision
   // lacks is read, read-only, from the same place in the repository checkout,
@@ -112,8 +114,20 @@ export class SourceFiles {
     if (key !== file) {
       this.aliases.set(file, key)
       this.texts.set(key, text)
+      await this.linkDirectory(path.dirname(file))
     }
     return true
+  }
+
+  /** Records where `directory` really is, when it resolves elsewhere: a linked file alone doesn't link its directory. */
+  private async linkDirectory(directory: string): Promise<void> {
+    if (this.linkedDirectories.has(directory) || !this.within(directory) || directory === this.root) return
+    try {
+      const {key} = await this.locate(slash(path.relative(this.root, directory)))
+      this.linkedDirectories.set(directory, key)
+    } catch (error) {
+      if (!absent(error)) throw error
+    }
   }
 
   /** Loads what the compiler asked for since the last call; reports whether anything new appeared. */

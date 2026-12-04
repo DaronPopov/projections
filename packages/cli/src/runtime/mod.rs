@@ -18,6 +18,7 @@ mod placement;
 mod portable;
 mod process;
 mod revision;
+mod temporary;
 mod upstream;
 
 pub use batch::{DefinitionChoice, batch_document};

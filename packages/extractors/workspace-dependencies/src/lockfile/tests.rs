@@ -1,3 +1,4 @@
+use super::bun::{bun, segments, strict_json};
 use super::pnpm::{pnpm_package, pnpm_target, relative};
 use super::yarn_berry::berry_descriptor;
 use super::yarn_classic::descriptor_name;
@@ -75,4 +76,48 @@ fn unsupported_lockfile_versions_fail() {
     assert!(pnpm("lockfileVersion: '4.0'\n").is_err());
     assert!(yarn_classic("foo@^1:\n  version \"1.0.0\"\n").is_err());
     assert!(yarn_berry("foo@npm:^1:\n  version: 1.0.0\n").is_err());
+}
+
+#[test]
+fn bun_lockfiles_drop_trailing_commas_and_comments_but_not_strings() {
+    assert_eq!(strict_json("{\"a\": [1, 2,],\n}"), "{\"a\": [1, 2]\n}");
+    assert_eq!(
+        strict_json("{\"a,}\": \"x\\\",]\", // note\n \"b\": 1 /* c */ ,}"),
+        "{\"a,}\": \"x\\\",]\", \"b\": 1 }"
+    );
+    assert_eq!(segments("@types/node-fetch/@types/node"), ["@types/node-fetch", "@types/node"]);
+    assert_eq!(segments("is-even/is-odd/is-number"), ["is-even", "is-odd", "is-number"]);
+    assert_eq!(segments("@scope/pkg"), ["@scope/pkg"]);
+}
+
+#[test]
+fn bun_dependencies_resolve_from_the_nearest_install_path_and_workspace_overrides() {
+    let lock = bun(r#"{
+        "lockfileVersion": 1,
+        "workspaces": {"": {"name": "app"}, "packages/a": {"name": "a"}},
+        "packages": {
+            "a": ["a@workspace:packages/a"],
+            "b": ["b@2.0.0", "", {"dependencies": {"c": "^1"}}, "sha512-x"],
+            "c": ["c@1.0.0", "", {}, "sha512-x"],
+            "a/b": ["b@1.0.0", "", {"dependencies": {"c": "^2"}}, "sha512-x"],
+            "a/b/c": ["c@2.0.0", "", {}, "sha512-x"],
+            "alias": ["c@1.0.0", "", {}, "sha512-x"],
+        },
+    }"#)
+    .unwrap();
+    let versions: Vec<String> = lock.packages.iter().map(|p| format!("{}@{}", p.name, p.version)).collect();
+    assert_eq!(versions, ["b@1.0.0", "b@2.0.0", "c@1.0.0", "c@2.0.0"]);
+    // A workspace's own install comes first, then the top level; the root reads the top level.
+    assert_eq!(lock.resolve("packages/a", "b", "^1", false), Some(Target::Package(0)));
+    assert_eq!(lock.resolve("", "b", "^2", false), Some(Target::Package(1)));
+    assert_eq!(
+        lock.resolve("", "a", "workspace:*", true),
+        Some(Target::Workspace("packages/a".into()))
+    );
+    assert_eq!(lock.resolve("", "alias", "npm:c@1", false), Some(Target::Package(2)));
+    assert_eq!(lock.resolve("", "missing", "1", false), None);
+    // Transitive dependencies resolve from where the package is installed.
+    assert_eq!(lock.packages[0].dependencies[0].target, Some(Target::Package(3)));
+    assert_eq!(lock.packages[1].dependencies[0].target, Some(Target::Package(2)));
+    assert!(bun(r#"{"lockfileVersion": 9, "workspaces": {}, "packages": {}}"#).is_err());
 }

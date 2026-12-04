@@ -65,11 +65,9 @@ fn describe_extractor(id: Option<&str>) -> Answer {
             let _ = writeln!(out, "- {name}: {}", text(description));
         }
     }
-    let _ = writeln!(
-        out,
-        "Definition template:\n{}",
-        serde_json::to_string_pretty(&extractor["template"]).unwrap_or_default()
-    );
+    #[expect(clippy::disallowed_methods, reason = "serializing a JSON value can't fail")]
+    let template = serde_json::to_string_pretty(&extractor["template"]).unwrap_or_default();
+    let _ = writeln!(out, "Definition template:\n{template}");
     Ok(Outcome::new(out, json!({"part": "extractor", "extractor": extractor})))
 }
 

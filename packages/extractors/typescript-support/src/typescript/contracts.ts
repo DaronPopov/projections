@@ -84,9 +84,9 @@ export function typeFacts(checker: ts.TypeChecker, text: TypeText) {
   return {fact, textFact, signatureFact}
 }
 
-/** Declaration text and contract facts for the types `checker` sees. */
-export function renderer(checker: ts.TypeChecker, exported: Set<ts.Symbol>) {
-  const text = typeText(checker, exported)
+/** Declaration text and contract facts for the types `checker` sees; `local` says which files are the API's own package. */
+export function renderer(checker: ts.TypeChecker, exported: Set<ts.Symbol>, local?: (file: string) => boolean) {
+  const text = typeText(checker, exported, local)
   return {...text, ...typeFacts(checker, text)}
 }
 

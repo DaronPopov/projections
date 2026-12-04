@@ -55,10 +55,11 @@ SDK, through the context (`files`, `entry`, `read_source`), which handles every
 mode transparently. **An extractor must behave correctly in place.** In
 `in-place` mode, `root` is the user's live checkout and may contain ignored
 files (installed dependencies, build artifacts, editor files) that are not part
-of the revision. List files the way Git does
-(`git ls-files --cached --others --exclude-standard`) or through the SDK instead
-of walking the directory, and never write into `root` except to ignored scratch
-or build directories.
+of the revision. List the revision's files through the SDK or the helpers'
+`request.files()`, which handle every mode. Otherwise, list them the way Git
+does (`git ls-files --cached --others --exclude-standard`) in `in-place` and
+`workspace` mode, and walk `root` only in `materialized` mode, whose copy has no
+`.git`. Never write into `root` except to ignored scratch or build directories.
 
 The process working directory is always the definition's project in the revision
 that supplied the projection definition, so relative command paths in
@@ -123,14 +124,23 @@ which was the only option before nested projects).
 
 The runner gives the extractor process a minimal, explicit environment:
 
-| Variable                             | Value                                                        |
-| ------------------------------------ | ------------------------------------------------------------ |
-| `LANG`, `LC_ALL`                     | `C.UTF-8`                                                    |
-| `TZ`                                 | `UTC`                                                        |
-| `PATH`, `SystemRoot` (Windows)       | The runner's own                                             |
-| Each name in `execution.environment` | The runner's own, when set                                   |
-| `PYTHONPATH` (custom extractors)     | See below                                                    |
-| `GIT_EXEC_PATH`, `GIT_TEMPLATE_DIR`  | The runner's own, only for a built-in that reads Git objects |
+| Variable                             | Value                                                          |
+| ------------------------------------ | -------------------------------------------------------------- |
+| `LANG`, `LC_ALL`                     | `C.UTF-8`                                                      |
+| `TZ`                                 | `UTC`                                                          |
+| `PATH`, `SystemRoot` (Windows)       | The runner's own                                               |
+| Each name in `execution.environment` | The runner's own, when set                                     |
+| `PYTHONPATH` (custom extractors)     | See below                                                      |
+| `GIT_EXEC_PATH`, `GIT_TEMPLATE_DIR`  | The runner's own, only for a built-in that reads Git objects   |
+| `TMPDIR`, `TMP`, `TEMP`              | A private directory the runner removes when the extractor ends |
+
+Each extractor run gets a new temporary directory inside the one granted by
+`execution.environment`, or the system temp directory if none is granted. The
+runner removes it when the extractor finishes or is killed (including on timeout
+or cancellation), so interrupted build tools leave nothing behind. If the runner
+itself is killed, the next run removes the directory. Containerized runs keep
+the container's `/tmp`. The Rust extractor SDK passes `TMPDIR`, `TMP` and `TEMP`
+on to every tool an extractor runs, so a built-in's tools use the directory too.
 
 Nothing else is inherited—no `HOME`, tokens, proxies, or loader hooks unless the
 definition explicitly lists them (aside from the runner's own preload for

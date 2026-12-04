@@ -18,13 +18,14 @@ function kindLine(input: DiffCardInput): KindLine {
   const entity = (input.after ?? input.before)!
   const note = [input.kind?.note, entity.confidence === 'inferred' ? 'Inferred' : undefined].filter(Boolean).join(' · ')
   const details = [input.before, input.after].map(side => (side ? input.detail?.(side) : undefined))
-  const changed = details[0] !== undefined && details[1] !== undefined && details[0] !== details[1]
+  // A detail one revision of the item has and the other doesn't (a version dropped or pinned again) changed too.
+  const changed = Boolean(input.before && input.after) && details[0] !== details[1]
   return {
     kind: input.kind?.text ?? entity.kind,
     identifier: input.kind?.identifier ?? false,
     note,
     noteText: note ? ` · ${note}` : '',
-    detail: changed ? `${details[0]} → ${details[1]}` : (details[1] ?? details[0]),
+    detail: changed && details[0] !== undefined && details[1] !== undefined ? `${details[0]} → ${details[1]}` : (details[1] ?? details[0]),
     details,
     changed,
     indent: input.icon ? cardIconRoom : 0,

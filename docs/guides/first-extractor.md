@@ -64,8 +64,9 @@ module on `PYTHONPATH` automatically, so there's nothing to install. The
 convenient attributes: `request.root` points to the examined revision (or the
 project subdirectory for a
 [nested project](../runner/execution.md#nested-projects)), `request.checkout`
-points to where dependencies are installed, and `request.inputs` holds the
-definition's `inputs`.
+points to where dependencies are installed, `request.inputs` holds the
+definition's `inputs`, and `request.files()` lists the project's files in the
+examined revision (see [step 5](#5-make-it-correct-in-place)).
 
 `result()` serializes the extraction for you. Pass entities and relationships
 either as lists where each entry has an `id`, or as dicts keyed by ID. It
@@ -238,9 +239,12 @@ artifacts, editor files—that aren't part of the Git revision. A clean commit a
 from Git objects (for file-only built-ins) or checked out in a managed
 workspace. To stay accurate in both cases:
 
-- List the revision's files the way Git does
-  (`git ls-files --cached --others --exclude-standard`), or through the Rust
-  SDK's context, rather than recursively walking `root`.
+- List the revision's files with `request.files()` from the Python or JavaScript
+  helpers, or through the Rust SDK's context, rather than recursively walking
+  `root`. They list what Git lists in a checkout and every file in a copy of
+  another commit, which has no `.git`, so `git ls-files` fails there. In another
+  language, check `repository.mode`: walk `root` when it is `materialized`, and
+  run `git ls-files --cached --others --exclude-standard` otherwise.
 - Don't write to `root` except ignored scratch or build files. In a Go
   repository, you can still compile a probe program against the revision's own
   packages: keep the probe in a temporary directory and map it into the module

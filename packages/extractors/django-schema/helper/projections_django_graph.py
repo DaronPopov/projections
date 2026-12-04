@@ -58,27 +58,12 @@ def add_model(graph, model, connection):
     for field in opts.local_fields:
         if not field.column:
             continue
-        params = field.db_parameters(connection)
-        data = {
-            "table": table, "type": field.get_internal_type(),
-            "databaseType": params.get("type"), "nullable": field.null,
-            "primaryKey": field.primary_key, "unique": field.unique,
-            "maxLength": field.max_length, "autoCreated": field.auto_created,
-            "hasDefault": field.has_default(),
-            "default": serialize(field.default) if field.has_default() else None,
-            "dbDefault": serialize(field.db_default) if getattr(field, "db_default", NOT_PROVIDED) is not NOT_PROVIDED else None,
-            "precision": getattr(field, "max_digits", None),
-            "scale": getattr(field, "decimal_places", None),
-            "autoNow": getattr(field, "auto_now", False),
-            "autoNowAdd": getattr(field, "auto_now_add", False),
-            "comment": getattr(field, "db_comment", None),
-            "collation": params.get("collation"), "check": params.get("check"),
-            "tablespace": field.db_tablespace or None,
-            "generated": serialize(field.expression) if getattr(field, "generated", False) else None,
-            "persisted": getattr(field, "db_persist", None),
-        }
+        try:
+            data = column(table, field, connection, NOT_PROVIDED)
+        except Exception as error:
+            raise RuntimeError(opts.label + "." + field.name + ": " + str(error)) from error
         key = column_id(model, field)
-        graph.node("column", key, field.column, serialize(data), model)
+        graph.node("column", key, field.column, data, model)
         graph.edge("contains", table, key)
         if field.primary_key:
             graph.constraint(model, "primary-key", [field.column])
@@ -86,6 +71,39 @@ def add_model(graph, model, connection):
             graph.constraint(model, "unique", [field.column])
         if field.db_index and not field.unique:
             graph.constraint(model, "index", [field.column])
+    try:
+        add_constraints(graph, model)
+    except Exception as error:
+        raise RuntimeError(opts.label + ": " + str(error)) from error
+
+
+def column(table, field, connection, NOT_PROVIDED):
+    """A column's data, its defaults serialized, never evaluated."""
+    params = field.db_parameters(connection)
+    data = {
+        "table": table, "type": field.get_internal_type(),
+        "databaseType": params.get("type"), "nullable": field.null,
+        "primaryKey": field.primary_key, "unique": field.unique,
+        "maxLength": field.max_length, "autoCreated": field.auto_created,
+        "hasDefault": field.has_default(),
+        "default": serialize(field.default) if field.has_default() else None,
+        "dbDefault": serialize(field.db_default) if getattr(field, "db_default", NOT_PROVIDED) is not NOT_PROVIDED else None,
+        "precision": getattr(field, "max_digits", None),
+        "scale": getattr(field, "decimal_places", None),
+        "autoNow": getattr(field, "auto_now", False),
+        "autoNowAdd": getattr(field, "auto_now_add", False),
+        "comment": getattr(field, "db_comment", None),
+        "collation": params.get("collation"), "check": params.get("check"),
+        "tablespace": field.db_tablespace or None,
+        "generated": serialize(field.expression) if getattr(field, "generated", False) else None,
+        "persisted": getattr(field, "db_persist", None),
+    }
+    return serialize(data)
+
+
+def add_constraints(graph, model):
+    """A model's composite keys, indexes and constraints."""
+    opts = model._meta
     # Django 5.2 CompositePrimaryKey has no physical column of its own.
     if getattr(opts.pk, "field_names", None):
         graph.constraint(model, "primary-key", columns(model, opts.pk.field_names))

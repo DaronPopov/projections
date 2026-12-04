@@ -1,0 +1,6 @@
+# Turning a failed Result into its default (empty list, `false`, `0`) hides errors as missing data. Match or propagate
+# the error, or return a typed outcome; use `#[expect(clippy::disallowed_methods, reason = "…")]` only when an error
+# genuinely means the default.
+disallowed-methods = [
+  { path = "core::result::Result::unwrap_or_default", reason = "hides errors as default values; handle or propagate the error" },
+]

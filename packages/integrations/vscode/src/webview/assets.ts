@@ -29,25 +29,26 @@ export async function webviewAssets(): Promise<InspectorAssets> {
     bytes(at('engine/engine.wasm')),
     bytes(at('engine/default-comparator.wasm')),
   ])
+  // Loaded once for the page; a failure is reported, forgotten, and asked again by the next view that mounts.
+  const catalog = mount.rendererCatalog(async () => {
+    const entries = await mount.loadRendererCatalog({base: at('renderers/')})
+    return Promise.all(
+      entries.map(async entry => {
+        // Each bundle is one self-contained document; its scripts get this page's nonce, which the policy it
+        // inherits as a Blob document requires. Its own policy (no network, no frames) still applies. A renderer
+        // that nests it (`document-request`) gets the same text: its frame inherits the nesting renderer's policy.
+        const html = mount.rendererDocumentHtml(await (await fetchOk(entry.url)).text(), config.nonce)
+        return {...entry, url: URL.createObjectURL(new Blob([html], {type: 'text/html'})), document: () => Promise.resolve(html)}
+      }),
+    )
+  })
   return {
     engine: {workerUrl: engineWorker, wasm: {module: engineWasm}, comparator: {module: defaultComparatorWasm}},
     comparator: {workerUrl: comparatorWorker, rulesInterpreterUrl: at('comparator/rules.wasm')},
     async renderers() {
-      try {
-        const entries = await mount.loadRendererCatalog({base: at('renderers/')})
-        return await Promise.all(
-          entries.map(async entry => {
-            // Each bundle is one self-contained document; its scripts get this page's nonce, which the policy it
-            // inherits as a Blob document requires. Its own policy (no network, no frames) still applies. A renderer
-            // that nests it (`document-request`) gets the same text: its frame inherits the nesting renderer's policy.
-            const html = mount.rendererDocumentHtml(await (await fetchOk(entry.url)).text(), config.nonce)
-            return {...entry, url: URL.createObjectURL(new Blob([html], {type: 'text/html'})), document: () => Promise.resolve(html)}
-          }),
-        )
-      } catch (error) {
-        reportError(new Error('Projections: built-in renderers are unavailable', {cause: error}))
-        return []
-      }
+      const result = await catalog.load()
+      if ('failure' in result) reportError(new Error(`Projections: built-in renderers are unavailable: ${result.failure}`))
+      return result
     },
   }
 }

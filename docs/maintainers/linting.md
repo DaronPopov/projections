@@ -161,6 +161,15 @@ Left out:
   in a regular expression literal is written `\x60`. Considered's scc provider
   reads a bare one as the start of a template string and stops counting the
   file, so its size and complexity limits would quietly not apply.
+- `npm run check:silent-failures` (`tools/scripts/check-silent-failures.mjs`, a
+  `tools check --fast` gate): `.catch(() => undefined)` and
+  `catch { return undefined }` hide errors as missing data. Return a typed
+  outcome instead (absent vs. failed with a reason) and report the error.
+  Intentional probes, where a failure means absence, are allowlisted in
+  `.silent-failures.yaml` with per-file counts and reasons.
+- `clippy.toml` in `packages/cli` disallows `Result::unwrap_or_default` for the
+  same reason. Call sites where an error genuinely means the default must use
+  `#[expect(clippy::disallowed_methods, reason = "…")]`.
 
 ## eslint-plugin-unicorn
 

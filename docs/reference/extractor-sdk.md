@@ -479,7 +479,7 @@ same whoever starts it.
 | `diagnostics` | `pub fn diagnostics(&self) -> String` | The diagnostics recorded so far, bounded. |
 | `directory` | `pub fn directory(&self) -> Option<&Path>` | The project's directory, or `None` when the revision is read from Git objects. |
 | `entry` | `pub fn entry(&self, relative: &str) -> Result<FileEntry>` | One of the revision's files: whether it is a symlink, and its size. |
-| `environment` | `pub fn environment(&self, names: &[String]) -> BTreeMap<String, String>` | The base tool environment (a UTF-8 locale, UTC, `PATH` and `SystemRoot`) plus each of `names` this process received. |
+| `environment` | `pub fn environment(&self, names: &[String]) -> BTreeMap<String, String>` | The base tool environment (a UTF-8 locale, UTC, `PATH`, `SystemRoot`, and the temporary directory the runner gives the extractor in `TMPDIR`, `TMP` and `TEMP`) plus each of `names` this process received. |
 | `exists` | `pub fn exists(&self, relative: &str) -> Result<bool>` | Whether `relative` is a file or directory of the examined revision: one of its files, or a directory some file is inside. A path Git ignores in a checkout isn't part of the revision. |
 | `extractor` | `pub fn extractor(&self) -> &str` | The name of the extractor this process runs. |
 | `files` | `pub fn files(&self) -> Result<&[String]>` | The project's files, as project-relative POSIX paths in byte order: everything materialized under it, what Git lists in a checkout (tracked and untracked, not ignored), or the Git tree's blobs; only those in the scope when one is declared. Files outside the project aren't listed, but a scope that includes them lets them be read with `..` paths. |

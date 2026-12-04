@@ -2,8 +2,9 @@
 // the request read the first time it is used, with accessors for what extractors usually read. The Python module
 // (packages/cli/python/projections) does the same, with the same messages; the conformance fixtures in
 // packages/schemas/fixtures/extractor-helpers.json hold both to it.
-import {readFileSync} from 'node:fs'
-import {sep} from 'node:path'
+import {execFileSync} from 'node:child_process'
+import {lstatSync, readFileSync, readdirSync} from 'node:fs'
+import {join, sep} from 'node:path'
 import {isatty} from 'node:tty'
 import type {Definition, Extraction, ExtractorRequest} from '@githubnext/projections-schemas'
 import {quoted} from './messages.ts'
@@ -14,6 +15,40 @@ function within(directory: string, project: string): string {
   if (!project) return directory
   const separated = directory.endsWith('/') || (sep === '\\' && directory.endsWith('\\'))
   return `${directory}${separated ? '' : sep}${project.split('/').join(sep)}`
+}
+
+/** Files and symlinks under `directory`, `/`-separated and relative to it, without following symlinked directories. */
+function walk(directory: string, prefix = ''): string[] {
+  return readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
+    const name = `${prefix}${entry.name}`
+    if (entry.isDirectory()) return walk(join(directory, entry.name), `${name}/`)
+    return entry.isFile() || entry.isSymbolicLink() ? [name] : []
+  })
+}
+
+/** What Git lists in the checkout directory `directory`, relative to it: tracked files and untracked ones it doesn't ignore. */
+function listed(directory: string): string[] {
+  const output = execFileSync('git', ['-c', 'core.fsmonitor=false', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    cwd: directory,
+    encoding: 'utf8',
+    maxBuffer: 1024 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  // A tracked file deleted from the working tree is listed too, and a nested repository as `name/`.
+  return output.split('\0').filter(name => {
+    if (!name || name.endsWith('/')) return false
+    try {
+      const stat = lstatSync(join(directory, name))
+      return stat.isFile() || stat.isSymbolicLink()
+    } catch {
+      return false
+    }
+  })
+}
+
+/** UTF-8 byte order, as the Rust SDK and Python sort paths. */
+function byBytes(a: string, b: string): number {
+  return Buffer.compare(Buffer.from(a), Buffer.from(b))
 }
 
 /**
@@ -82,6 +117,24 @@ export class Request {
   /** The project's directory in the examined revision: read its files here, and give evidence relative to it. */
   get root(): string {
     return within(this.repositoryRoot, this.project)
+  }
+
+  /**
+   * The project's files in the examined revision: project-relative, `/`-separated and in byte order, only those in
+   * `repository.scope` when it declares one. In a checkout (the working tree in place, or a workspace) they are what
+   * Git lists, tracked files and untracked ones it doesn't ignore, so installed dependencies and build output are left
+   * out; in a copy (`materialized`, which has no `.git`) they are every file under `root`. List the revision's files
+   * with this rather than walking `root` or running `git ls-files` yourself, which fails in a copy.
+   */
+  files(): string[] {
+    // Listed from the repository's root, so a revision from before a nested project existed has no files in it.
+    const root = this.repositoryRoot
+    const names = this.repository.mode === 'materialized' ? walk(root) : listed(root)
+    const scope = this.repository.scope
+    const prefix = this.project ? `${this.project}/` : ''
+    const inScope = (path: string): boolean => !scope || scope.some(entry => path === entry || path.startsWith(`${entry}/`))
+    const files = names.filter(path => path.startsWith(prefix) && inScope(path)).map(path => path.slice(prefix.length))
+    return [...new Set(files)].toSorted(byBytes)
   }
 
   /** The project's directory where its dependencies (`node_modules`, a virtualenv) are installed, if anywhere. */

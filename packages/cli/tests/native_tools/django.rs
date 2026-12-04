@@ -17,6 +17,15 @@ fn native_django_registry_includes_implicit_objects_stable_moves_and_meaningful_
     copy(&fixtures("django-schema").join("django"), root, &["__pycache__"]);
     let input = json!({"settings":"settings","python":python});
     let collect = |inputs: &Value| collect(root, &definition("django-schema", inputs.clone(), json!({})), true);
+    let models = root.join("schemaapp/models.py");
+    let declared = fs::read_to_string(&models).unwrap();
+    fs::write(
+        &models,
+        format!(
+            "import datetime\n{declared}\n\nclass Event(models.Model):\n    day = models.DateField(default=datetime.date.today)\n\n    class Meta:\n        db_table = \"events\"\n"
+        ),
+    )
+    .unwrap();
     let before = collect(&input).unwrap();
     let node = |state: &Value, predicate: &dyn Fn(&Value) -> bool| items(state, "entities").iter().any(predicate);
     assert!(node(&before, &|n| n["label"] == "posts_tags" && n["data"]["autoCreated"] == true));
@@ -32,7 +41,14 @@ fn native_django_registry_includes_implicit_objects_stable_moves_and_meaningful_
             .unwrap()["data"]["default"],
         json!({"callable":"schemaapp.defaults.default_title"})
     );
-    let models = root.join("schemaapp/models.py");
+    // A built-in class's method is named by its import path too.
+    assert_eq!(
+        items(&before, "entities")
+            .iter()
+            .find(|n| n["kind"] == "column" && n["label"] == "day")
+            .unwrap()["data"]["default"],
+        json!({"callable":"datetime.date.today"})
+    );
     let entities = root.join("schemaapp/entities.py");
     fs::rename(&models, &entities).unwrap();
     fs::write(&models, "from .entities import *\n").unwrap();
@@ -57,6 +73,13 @@ fn native_django_registry_includes_implicit_objects_stable_moves_and_meaningful_
     .unwrap();
     let error = collect(&input).unwrap_err();
     assert!(format!("{error:#}").contains("forbids database access"), "{error:#}");
+    // A default with no import path fails, naming its model and field.
+    fs::write(&entities, source.replace("default=datetime.date.today", "default=lambda: None")).unwrap();
+    let error = collect(&input).unwrap_err();
+    assert!(
+        format!("{error:#}").contains("schemaapp.Event.day: Cannot stably serialize callable Event.<lambda>"),
+        "{error:#}"
+    );
     let mut wrong = input.clone();
     wrong["settings"] = json!("not_real_settings");
     let error = collect(&wrong).unwrap_err();

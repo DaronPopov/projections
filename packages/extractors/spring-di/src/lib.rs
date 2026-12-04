@@ -21,11 +21,12 @@ pub const ID: &str = "spring-di";
 const SCHEMA: &str = "architecture/v0";
 
 /// The helper's sources, relative to the helper directory.
-const SOURCES: [&str; 11] = [
+const SOURCES: [&str; 12] = [
     "projections/spring/Extractor.java",
     "projections/spring/MainClass.java",
     "projections/spring/Composition.java",
     "projections/spring/BootReports.java",
+    "projections/spring/ClasspathNames.java",
     "projections/spring/Registration.java",
     "projections/spring/DefinitionFacts.java",
     "projections/spring/Injections.java",

@@ -432,3 +432,25 @@ fn a_schema_that_exists_but_does_not_parse_is_still_an_error() {
     assert!(collect(&cx).is_err());
     assert!(cx.missing_inputs().is_empty());
 }
+
+#[test]
+fn a_single_field_without_brackets_is_a_one_field_list() {
+    // As in dub's schema: Prisma accepts a bare field wherever it expects a field list.
+    let schema = |list: &dyn Fn(&str) -> String| {
+        format!(
+            "datasource db {{\n  provider = \"postgresql\"\n  url = env(\"DATABASE_URL\")\n}}\n\
+             model User {{\n  id Int @id\n  clicks Click[]\n}}\n\
+             model Click {{\n  linkId String\n  userId Int\n  at DateTime\n  user User @relation(fields: {}, references: {})\n\
+             \x20 @@id({})\n  @@unique({})\n  @@index({})\n  @@index({}, map: \"by_time\")\n}}\n",
+            list("userId"),
+            list("id"),
+            list("linkId"),
+            list("at"),
+            list("userId"),
+            list("at(sort: Desc)"),
+        )
+    };
+    let bracketed = extract(&[("schema.prisma".into(), schema(&|field| format!("[{field}]")))]).unwrap();
+    let bare = extract(&[("schema.prisma".into(), schema(&|field| field.to_owned()))]).unwrap();
+    assert_eq!(digest(&bracketed), digest(&bare));
+}

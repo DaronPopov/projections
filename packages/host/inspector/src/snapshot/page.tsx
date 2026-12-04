@@ -9,6 +9,7 @@ import {
   endpointHoldMs,
   playbackTurn,
   resolveRenderer,
+  withCatalogFailure,
   stepHoldMs,
   twoPaneMode,
   useProjection,
@@ -33,11 +34,13 @@ export interface SnapshotPageProps {
   settings: SnapshotSettings
   /** Built-in renderer bundles. */
   renderers: readonly RendererEntry[]
+  /** Why the built-in renderer bundles couldn't load, if they couldn't. */
+  rendererFailure?: string | undefined
   /** Same-origin prefix of custom renderer bundles, `<prefix><revision>/<projection>/index.html`. */
   customRendererBase?: string | undefined
 }
 
-export function SnapshotPage({document: snapshot, settings, renderers, customRendererBase}: SnapshotPageProps) {
+export function SnapshotPage({document: snapshot, settings, renderers, rendererFailure, customRendererBase}: SnapshotPageProps) {
   const comparing = snapshot.format === 'projections.comparison'
   const shown = comparing ? snapshot.after : snapshot
   const requested = shown.projection.renderer
@@ -62,8 +65,8 @@ export function SnapshotPage({document: snapshot, settings, renderers, customRen
     )
   }, [requested, settings.withheld, settings.definition, customRendererBase, shown.projection.id, shown.projection.title])
   const resolution = useMemo(
-    () => resolveRenderer(requested, renderers, custom, shown.extraction),
-    [requested, renderers, custom, shown.extraction],
+    () => withCatalogFailure(resolveRenderer(requested, renderers, custom, shown.extraction), requested, rendererFailure),
+    [requested, renderers, custom, shown.extraction, rendererFailure],
   )
   const rendererDocuments = useMemo(() => builtinRendererDocuments(renderers), [renderers])
   const available = useMemo(() => compatibleRenderers(shown, renderers, resolution.renderer), [shown, renderers, resolution.renderer])
@@ -114,6 +117,7 @@ export function SnapshotPage({document: snapshot, settings, renderers, customRen
     requested,
     custom: Boolean(custom),
     notice: resolution.notice,
+    catalogFailure: rendererFailure,
     panes,
   })
   // The first failure is the snapshot's.

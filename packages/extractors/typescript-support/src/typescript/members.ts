@@ -39,11 +39,16 @@ export class MemberNodes {
       )
       this.constructors(exportId, declaration, constructor)
     }
+    // Distinct unique symbols may share a name (`key` in two modules); the later ones are numbered in declaration order.
+    const named = new Map<string, number>()
     for (const member of members) {
       if (privateMember(member.symbol)) continue
       const name = memberName(member.symbol)
+      const side = member.static ? 'static' : 'instance'
+      const count = (named.get(`${side} ${name}`) ?? 0) + 1
+      named.set(`${side} ${name}`, count)
       const at = member.symbol.valueDeclaration ?? member.symbol.declarations?.[0] ?? declaration
-      this.node(exportId, id(exportId, member.static ? 'static' : 'instance', name), {
+      this.node(exportId, id(exportId, side, count > 1 ? `${name} #${count}` : name), {
         label: name,
         data: {
           signature: `${member.static ? 'static ' : ''}${this.render.member(member.symbol)}`,

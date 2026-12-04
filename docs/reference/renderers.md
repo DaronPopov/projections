@@ -90,7 +90,7 @@ Built-in Projections GitHub Actions renderer: a workflow's triggers, its jobs an
 - Handles: `github-actions`
 - Comparison modes: `diff`, `side-by-side`
 - Package: `@githubnext/projections-renderer-github-actions`
-- Example scenarios ([`scenarios.json`](../../packages/renderers/github-actions/scenarios.json)): Narrow a build matrix to one runtime; Sign a release before publishing it; Test on newer Node.js and deploy the worker on its own; A build and test workflow
+- Example scenarios ([`scenarios.json`](../../packages/renderers/github-actions/scenarios.json)): Narrow a build matrix to one runtime; Sign a release before publishing it; Test on newer Node.js and deploy the worker on its own; A build and test workflow; Ship two more release targets; Drop two of ten parallel jobs; Add a fuzzing job to a 22-job workflow
 
 ## `graph`
 

@@ -3,7 +3,13 @@ import {createRoot} from 'react-dom/client'
 import {createWorkerEngine, type WorkerEngine, type WorkerEngineOptions} from '@githubnext/projections-engine/worker'
 import {loadArtifact} from '@githubnext/projections-engine/artifacts'
 import {createRulesRuntime} from '@githubnext/projections-comparator-runtime/browser'
-import {LoadingStatus, loadRendererCatalog, type RendererEntry} from '@githubnext/projections-host'
+import {
+  LoadingStatus,
+  catalogRenderers,
+  rendererCatalog,
+  type RendererCatalogResult,
+  type RendererEntry,
+} from '@githubnext/projections-host'
 import {Alert, AlertDescription, Button, ScopedRoot, useColorMode} from '@githubnext/projections-host/ui/components'
 import {CircleAlert} from 'lucide-react'
 import {InspectorApp, type InspectorAppProps, type InspectorOpenedOn} from './index.js'
@@ -34,8 +40,12 @@ export type {
   InspectorSummary,
 } from './control.js'
 export type {InspectorTransport, InspectorTransportRequest, InspectorChangeChannel, TransportMessage, TransportReply} from './transport.js'
-/** The host's renderer catalog loader, for hosts that supply their own `InspectorAssets.renderers`. */
-export {loadRendererCatalog} from '@githubnext/projections-host'
+/**
+ * The host's renderer catalog loaders, for hosts that supply their own `InspectorAssets.renderers`: `rendererCatalog`
+ * loads once and retries after a failure; `loadRendererCatalog` is the single request it makes.
+ */
+export {loadRendererCatalog, rendererCatalog} from '@githubnext/projections-host'
+export type {RendererCatalog, RendererCatalogResult} from '@githubnext/projections-host'
 /** Renderer documents as Blob URLs with the page's script nonce, for hosts whose frames load them that way. */
 export {rendererBlobDocument, rendererDocumentHtml} from '@githubnext/projections-host'
 export {relayRendererFrames} from './frames.js'
@@ -57,13 +67,30 @@ export {
 export interface InspectorAssets {
   engine: Pick<WorkerEngineOptions, 'workerUrl' | 'wasm' | 'comparator'>
   comparator: {workerUrl: URL | string; rulesInterpreterUrl: URL | string}
-  /** The built-in renderer bundles; without any, the host's table and text views still present everything. */
-  renderers: () => Promise<RendererEntry[]>
+  /**
+   * The built-in renderer bundles: a list, or a `RendererCatalogResult` (`rendererCatalog(...).load()`), whose
+   * `failure` the views show instead of saying no renderer fits. Without any, the host's table and text views still
+   * present everything.
+   */
+  renderers: () => Promise<readonly RendererEntry[] | RendererCatalogResult>
+}
+
+/** `assets`' built-in renderers as a catalog result: a list is its renderers, and a rejection is a failure to retry. */
+function loadCatalog(assets: InspectorAssets): Promise<RendererCatalogResult> {
+  // Inside the chain, so a host's `renderers` that throws before it returns a promise fails like one that rejects.
+  return Promise.resolve()
+    .then(() => assets.renderers())
+    .then(
+      answer => ('failure' in answer || 'renderers' in answer ? answer : {renderers: answer}),
+      (error: unknown) => ({failure: error instanceof Error ? error.message : String(error), retry: () => loadCatalog(assets)}),
+    )
 }
 
 /** The assets as the Inspector's build lays them out under `base` (by default, beside the page). */
 export function webAssets(base: URL | string = new URL('./', document.baseURI)): InspectorAssets {
   const at = (path: string) => new URL(path, base)
+  // Shared by every mount of these assets; a failure is forgotten, so the next mount asks again.
+  const catalog = rendererCatalog({base: at('renderers/')})
   return {
     engine: {
       workerUrl: at('engine/worker-entry.js'),
@@ -71,13 +98,7 @@ export function webAssets(base: URL | string = new URL('./', document.baseURI)):
       comparator: {url: at('engine/default-comparator.wasm')},
     },
     comparator: {workerUrl: at('comparator/worker-entry.js'), rulesInterpreterUrl: at('comparator/rules.wasm')},
-    async renderers() {
-      try {
-        return await loadRendererCatalog({base: at('renderers/')})
-      } catch {
-        return []
-      }
-    },
+    renderers: catalog.load,
   }
 }
 
@@ -257,11 +278,14 @@ export function mountInspector(element: HTMLElement, options: MountInspectorOpti
       }
       const engine = workerEngine
       const decode = (json: string) => loadArtifact(json, {engine})
-      const renderers = assets.renderers()
+      // A failure to load is kept apart from an empty catalog, so the views can say why no renderer presents.
+      const renderers = loadCatalog(assets)
+      const builtins = renderers.then(catalogRenderers)
+      const rendererFailure = renderers.then(result => ('failure' in result ? result.failure : undefined))
       // A viewer's server presents a repository, never fixtures, and doesn't answer for them.
       const fixtures = options.chrome === 'viewer' ? null : await api.fixtures()
       if (fixtures) {
-        const context = {api, engine, rules, builtins: await renderers}
+        const context = {api, engine, rules, builtins: await builtins, rendererFailure: await rendererFailure}
         const store = new FixturesStore(context, fixtures)
         void store.watch()
         const stop = () => store.stop()
@@ -291,7 +315,15 @@ export function mountInspector(element: HTMLElement, options: MountInspectorOpti
           settings.definition && !settings.withheld
             ? customRendererPrefix(await transport.request({method: 'GET', path: '/api/renderers'}), transport.origin)
             : undefined
-        render(<SnapshotPage document={snapshot} settings={settings} renderers={await renderers} customRendererBase={custom} />)
+        render(
+          <SnapshotPage
+            document={snapshot}
+            settings={settings}
+            renderers={await builtins}
+            rendererFailure={await rendererFailure}
+            customRendererBase={custom}
+          />,
+        )
         return
       }
       const initialDocument = supplied ? await decode(JSON.stringify(supplied)) : undefined
@@ -300,7 +332,8 @@ export function mountInspector(element: HTMLElement, options: MountInspectorOpti
           {...(supplied ? {} : {api})}
           engine={engine}
           loadArtifact={decode}
-          renderers={await renderers}
+          renderers={await builtins}
+          rendererFailure={await rendererFailure}
           rules={rules}
           handleRef={handleRef}
           {...(options.projectionView ? {projectionView: options.projectionView} : {})}

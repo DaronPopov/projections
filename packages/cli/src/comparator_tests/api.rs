@@ -13,11 +13,15 @@ use std::{collections::BTreeMap, path::Path};
 
 /// The comparator files with a test file beside them, and the projections using
 /// each: every comparator file in the working tree, and every one a definition names.
-fn test_files(runner: &Runner, root: &Path) -> Vec<(String, String, Vec<Value>)> {
-    let definitions = runner.discover("working-tree").unwrap_or_default();
+fn test_files(runner: &Runner, root: &Path) -> Result<Vec<(String, String, Vec<Value>)>> {
+    // A repository without commits has no definitions to read yet; failing to read them otherwise is reported.
+    let definitions = if runner.resolve(root, "HEAD").is_err() {
+        Vec::new()
+    } else {
+        runner.discover("working-tree")?
+    };
     let mut rules: BTreeMap<String, Vec<Value>> = runner
-        .rules_files("working-tree")
-        .unwrap_or_default()
+        .rules_files("working-tree")?
         .into_iter()
         .map(|path| (path, Vec::new()))
         .collect();
@@ -26,13 +30,13 @@ fn test_files(runner: &Runner, root: &Path) -> Vec<(String, String, Vec<Value>)>
             rules.entry(path).or_default().push(definition);
         }
     }
-    rules
+    Ok(rules
         .into_iter()
         .filter_map(|(rules, definitions)| {
             let tests = suite::tests_path(&rules)?;
             root.join(&tests).is_file().then_some((tests, rules, definitions))
         })
-        .collect()
+        .collect())
 }
 
 fn ids(definitions: &[Value]) -> Vec<Value> {
@@ -43,7 +47,7 @@ fn ids(definitions: &[Value]) -> Vec<Value> {
 /// not run.
 pub fn list(runner: &Runner) -> Result<Value> {
     let root = runner.repository_root()?;
-    let files: Vec<Value> = test_files(runner, &root)
+    let files: Vec<Value> = test_files(runner, &root)?
         .into_iter()
         .map(|(tests, rules, definitions)| {
             let (cases, diagnostics) = match read_suite(&root, &root.join(&tests)) {
@@ -130,7 +134,7 @@ impl RunRequest {
 /// default), once per projection using each, or once alone when none does.
 pub fn run(runner: &Runner, request: &RunRequest) -> Result<Value> {
     let root = runner.repository_root()?;
-    let mut files = test_files(runner, &root);
+    let mut files = test_files(runner, &root)?;
     if let Some(path) = &request.path {
         files.retain(|(tests, _, _)| tests == path);
         ensure!(

@@ -21,6 +21,8 @@ export interface InspectorAppProps {
   initialDocument?: InspectorDocument
   /** Built-in renderer bundles. Without any, the host's table and text views are shown. */
   renderers?: readonly RendererEntry[]
+  /** Why the built-in renderer bundles couldn't load, if they couldn't: the view says so instead of that none fits. */
+  rendererFailure?: string | undefined
   /** Checks and runs custom comparators in a sandbox. Without it, projections with a custom comparator cannot be compared. */
   rules?: RulesRuntime
   /** Same-origin prefix of custom renderer bundles, `<prefix><projection>/index.html?ref=<definition revision>`. */

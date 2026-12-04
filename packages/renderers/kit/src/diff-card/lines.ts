@@ -54,9 +54,10 @@ export interface KindLine {
   /** The note, and the note as it follows the kind (` · note`), or empty. */
   note: string
   noteText: string
-  /** The detail as shown (`was → now` when it changed), and per revision. */
+  /** The detail as shown (`was → now` when it changed, or the one revision's that has it), and per revision. */
   detail: string | undefined
   details: (string | undefined)[]
+  /** Whether the item's two revisions have different details, one of them possibly none. */
   changed: boolean
   /** Room before the kind's text for the card's icon (see `GraphCanvasProps.icon`); 0 without one. */
   indent: number
@@ -97,9 +98,14 @@ export function writeDetail(card: CardLines, kind: KindLine, beside: boolean): v
       spans,
     })
   const [before, after] = kind.details
-  if (beside) detailLine(kind.changed ? inlineChange(before!, after!) : [{text: kind.detail!}], true)
-  else if (kind.changed) for (const spans of changeLines(before!, after!, card.room)) detailLine(spans, false)
-  else for (const part of wrapText(kind.detail!, card.room)) detailLine([{text: part}], false)
+  // A detail only one revision has is struck where it went away and marked new where it appeared.
+  const tone = !kind.changed ? undefined : before === undefined ? 'now' : after === undefined ? 'was' : undefined
+  const span = (text: string): DiffCardSpan => (tone ? {text, tone} : {text})
+  if (kind.changed && !tone) {
+    if (beside) detailLine(inlineChange(before!, after!), true)
+    else for (const spans of changeLines(before!, after!, card.room)) detailLine(spans, false)
+  } else if (beside) detailLine([span(kind.detail!)], true)
+  else for (const part of wrapText(kind.detail!, card.room)) detailLine([span(part)], false)
 }
 
 /** Lays out a card's field changes, at most `fieldLineLimit`, then how many more there are. */

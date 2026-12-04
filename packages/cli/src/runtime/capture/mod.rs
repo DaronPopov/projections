@@ -156,6 +156,10 @@ impl Runner {
         let root = self.repository_root()?;
         let indexed = self.git(&root, &["ls-files", "-z", "--cached"], None, 64 * 1024 * 1024)?;
         // A checkout can't hold a path its platform can't write, so the index may lack one HEAD has.
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "a repository without commits has no HEAD tree, and then the index is all that is tracked"
+        )]
         let committed = self
             .git(
                 &root,

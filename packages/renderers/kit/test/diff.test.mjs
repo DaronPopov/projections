@@ -329,3 +329,30 @@ test('a diff card lays out its text whole and grows to hold it', () => {
     diffCardText({before, after, detail: revision => revision.data.version}),
   )
 })
+
+test('a detail only one revision has reads as a change: struck where it went away, marked new where it appeared', () => {
+  const version = revision => revision.data?.version
+  const pin = data => ({id: 'package:swift-issue-reporting', kind: 'package', label: 'swift-issue-reporting', data})
+  const detail = card => card.lines.filter(line => line.className === 'node-detail').map(line => line.spans)
+  // Dropped from the lockfile, and pinned again.
+  assert.deepEqual(detail(diffCardText({before: pin({version: '2.1.0'}), after: pin({}), detail: version})), [
+    [{text: '2.1.0', tone: 'was'}],
+  ])
+  assert.deepEqual(detail(diffCardText({before: pin({}), after: pin({version: '2.1.2'}), detail: version})), [
+    [{text: '2.1.2', tone: 'now'}],
+  ])
+  // Either way it is a change, as from one version to another is; the same detail, or none, is not.
+  assert.deepEqual(detail(diffCardText({before: pin({version: '2.1.0'}), after: pin({version: '2.1.2'}), detail: version})), [
+    [
+      {text: '2.1.0', tone: 'was'},
+      {text: ' → ', tone: 'arrow'},
+      {text: '2.1.2', tone: 'now'},
+    ],
+  ])
+  assert.deepEqual(detail(diffCardText({before: pin({version: '2.1.0'}), after: pin({version: '2.1.0'}), detail: version})), [
+    [{text: '2.1.0'}],
+  ])
+  assert.deepEqual(detail(diffCardText({before: pin({}), after: pin({}), detail: version})), [])
+  // An added item's detail is its own, not a change of it.
+  assert.deepEqual(detail(diffCardText({after: pin({version: '2.1.2'}), detail: version})), [[{text: '2.1.2'}]])
+})

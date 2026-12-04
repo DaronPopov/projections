@@ -87,6 +87,12 @@ export const gates: Gate[] = [
     plan: () => ({commands: [npm('run', '--silent', 'check:portability')]}),
   },
   {
+    name: 'silent-failures',
+    fast: true,
+    description: 'No caught failure reads as absence beyond the probes in .silent-failures.yaml (npm run check:silent-failures)',
+    plan: () => ({commands: [npm('run', '--silent', 'check:silent-failures')]}),
+  },
+  {
     name: 'styles',
     fast: true,
     description:

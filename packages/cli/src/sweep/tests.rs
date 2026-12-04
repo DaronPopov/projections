@@ -186,6 +186,31 @@ fn a_failure_is_said_in_the_extractor_s_own_words() {
         "stderr": "warming up\nDuplicate workspace package name \"superego\"\n\n"});
     assert_eq!(super::failure_reason(&cell), "Duplicate workspace package name \"superego\"");
     assert_eq!(super::failure_reason(&json!({"error": "Timed out"})), "Timed out");
+    // What went wrong, not where: a .NET helper's exception ends with its stack trace.
+    let stderr = [
+        "System.InvalidOperationException: Source generation failed:",
+        "error CS8785: Generator 'ValueObjectGenerator' failed to generate source.",
+        "   at Projections.Dotnet.PublicApi.Compile(Arguments arguments)",
+        "--- End of stack trace from previous location ---",
+        "   at Projections.Dotnet.Program.Main(String[] args)",
+    ]
+    .join("\n");
+    let cell = json!({"status": "failed", "stderr": stderr});
+    assert_eq!(
+        super::failure_reason(&cell),
+        "error CS8785: Generator 'ValueObjectGenerator' failed to generate source."
+    );
+    // A trace longer than the stderr a cell keeps: its tail starts inside a frame, so the runner's error says why.
+    let frames: String = (0..60)
+        .map(|step| format!("   at Projections.Dotnet.Generator.Step{step:03}(String[] args)\n"))
+        .collect();
+    let stderr = super::run::tail(&format!("error CS8785: the generator failed.\n{frames}"), 2048);
+    assert!(stderr.starts_with('…') && !stderr.contains("CS8785"), "{stderr}");
+    let cell = json!({"status": "failed", "error": "Extractor dotnet-public-api exited with exit status: 1", "stderr": stderr});
+    assert_eq!(
+        super::failure_reason(&cell),
+        "Extractor dotnet-public-api exited with exit status: 1"
+    );
 }
 
 #[test]
@@ -272,6 +297,28 @@ fn a_change_that_only_moves_versions_is_told_apart() {
         "{advice}"
     );
     assert!(!advice.contains("Worth a look"), "{advice}");
+}
+
+#[test]
+fn a_history_without_pull_request_numbers_says_it_looks_rebase_merged() {
+    let change = |number: Option<u64>, kind: &'static str| super::Change {
+        before: "a".repeat(40),
+        after: "b".repeat(40),
+        title: "Fix the parser".into(),
+        number,
+        kind,
+        date: "2026-12-01T00:00:00Z".into(),
+    };
+    let rebased = vec![change(None, "commit"); 3];
+    let note = super::history_note(&rebased).unwrap();
+    assert!(
+        note.starts_with("None of these 3 commits ends with the pull request that merged it (`(#N)`), so this branch looks rebase-merged"),
+        "{note}"
+    );
+    // Squash merges and merge commits name theirs; one change is too few to tell.
+    assert_eq!(super::history_note(&[change(Some(12), "commit"), change(None, "commit")]), None);
+    assert_eq!(super::history_note(&[change(None, "merge"), change(None, "merge")]), None);
+    assert_eq!(super::history_note(&[change(None, "commit")]), None);
 }
 
 #[test]

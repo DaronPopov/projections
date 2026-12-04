@@ -292,18 +292,20 @@ assemblies, including its dependency injection, from the installed framework.
   build's compiler arguments: sources, references, defines, language version,
   nullable context, warning options, `.editorconfig`/`.globalconfig` severities
   and the project's source generators, so generated members are part of the API.
-  Namespace/type/member identity includes the assembly's simple name, not its
-  version or file path. Nested private/internal types and private/internal
-  members are excluded. Method bodies and private setters do not become
-  signatures. Source paths and locations occur only in evidence/metadata and are
-  ignored by semantic comparison; generated sources keep their
-  generator-relative paths. Assembly renames change identity; type/member
-  renames are additions/removals, not guessed correspondence. Only the selected
-  project's assembly is exported, not every referenced assembly. Analyzers and
-  diagnostic suppressors do not run, as before. MSBuild reports about 1 KB per
-  compiler argument; through a results file that allows very large projects,
-  while SDKs before 8.0.300 report on stdout, bounded to 8 MiB (roughly 5,000
-  source files and references), and fail explicitly beyond it.
+  As in the compiler, a generator resolves dependencies from its own directory
+  or the build's other analyzer references (such as `Vogen.SharedTypes.dll` for
+  Vogen). Namespace/type/member identity includes the assembly's simple name,
+  not its version or file path. Nested private/internal types and
+  private/internal members are excluded. Method bodies and private setters do
+  not become signatures. Source paths and locations occur only in
+  evidence/metadata and are ignored by semantic comparison; generated sources
+  keep their generator-relative paths. Assembly renames change identity;
+  type/member renames are additions/removals, not guessed correspondence. Only
+  the selected project's assembly is exported, not every referenced assembly.
+  Analyzers and diagnostic suppressors do not run, as before. MSBuild reports
+  about 1 KB per compiler argument; through a results file that allows very
+  large projects, while SDKs before 8.0.300 report on stdout, bounded to 8 MiB
+  (roughly 5,000 source files and references), and fail explicitly beyond it.
 - **`architecture/v0`:** actual `ServiceDescriptor` values produce service,
   registration and implementation entities. Each descriptor retains its
   lifetime, keyed/unkeyed status, registration kind and registration order

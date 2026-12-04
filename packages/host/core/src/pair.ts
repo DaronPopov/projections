@@ -10,6 +10,7 @@ import {
   type RendererResolution,
   type WithheldRenderer,
 } from './registry.js'
+import {withCatalogFailure} from './catalog.js'
 import type {ViewSubject} from './model.js'
 import type {PresentationDefaults} from './projection.js'
 
@@ -33,6 +34,11 @@ export interface ComparisonPairOptions {
   rules?: RulesRuntime
   /** Built-in renderer bundles. */
   renderers: readonly RendererEntry[]
+  /**
+   * Why the built-in renderers couldn't load (`RendererCatalogResult`'s `failure`), if they couldn't: a built-in
+   * renderer's projection then says so, rather than that its renderer isn't available.
+   */
+  rendererFailure?: string | undefined
   /**
    * Built-in renderer documents for renderers that nest them (`document-request`). Defaults to the built-in entries of
    * `renderers`; a host that offers fewer bundles than it has passes its whole catalog's.
@@ -119,7 +125,7 @@ function failure(error: unknown): ComparisonError | Error {
  * `outcome`, never replaced by another comparison.
  */
 export function useComparisonPair(options: ComparisonPairOptions): ComparisonPair {
-  const {extractions, engine, renderers, customRenderer} = options
+  const {extractions, engine, renderers, customRenderer, rendererFailure} = options
   // Callbacks are read at call time so that new function identities don't recompute the comparison.
   const callbacks = useRef(options)
   useLayoutEffect(() => {
@@ -193,8 +199,15 @@ export function useComparisonPair(options: ComparisonPairOptions): ComparisonPai
 
   const document = after?.document
   const resolution = useMemo<RendererResolution>(
-    () => (document ? resolveRenderer(document.projection.renderer, renderers, customRenderer?.(document), document.extraction) : {}),
-    [document, renderers, customRenderer],
+    () =>
+      document
+        ? withCatalogFailure(
+            resolveRenderer(document.projection.renderer, renderers, customRenderer?.(document), document.extraction),
+            document.projection.renderer,
+            rendererFailure,
+          )
+        : {},
+    [document, renderers, customRenderer, rendererFailure],
   )
   const supplied = options.rendererDocuments
   const rendererDocuments = useMemo(() => supplied ?? builtinRendererDocuments(renderers), [supplied, renderers])

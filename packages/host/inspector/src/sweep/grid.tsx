@@ -1,6 +1,7 @@
 // The history sweep: its statistics, thumbnails, the table and the grid (here).
 
-import {useEffect, useMemo, useRef, useState} from 'react'
+import {useMemo, useState} from 'react'
+import {useMachine} from '@githubnext/projections-machine/react'
 import {
   Alert,
   AlertDescription,
@@ -14,10 +15,13 @@ import {
 } from '@githubnext/projections-host/ui/components'
 import {History, LoaderCircle} from 'lucide-react'
 import type {InspectorApi} from '../client/api.js'
-import type {Sweep, SweepCell} from '../types.js'
+import type {SweepCell} from '../types.js'
 import {bySignal, signalCounts} from './stats.js'
 import {SweepTable, type Adoptable} from './table.js'
 import {useThumbnailQueue} from './thumbnails.js'
+import {sweepPollMachine} from './poll.js'
+
+const message = (failure: unknown) => (failure instanceof Error ? failure.message : String(failure))
 
 /** The recent-changes grid's button and empty-state copy, which a host may name in its own words. */
 export interface SweepLabels {
@@ -49,44 +53,31 @@ export function SweepGrid({
   selected: ReadonlySet<string>
   onSelect: (id: string, selected: boolean) => void
 }) {
-  const [sweep, setSweep] = useState<Sweep | null | undefined>()
-  const [error, setError] = useState<string | undefined>()
   const [last, setLast] = useState(20)
   const [order, setOrder] = useState<'signal' | 'name'>('signal')
   const [changedOnly, setChangedOnly] = useState(false)
   const queue = useThumbnailQueue(api)
-  const started = useRef(false)
-
-  const run = (count: number) => {
-    setError(undefined)
-    api.startSweep({last: count}).then(
-      () => api.sweep().then(setSweep),
-      (failure: unknown) => setError(failure instanceof Error ? failure.message : String(failure)),
-    )
-  }
-  useEffect(() => {
-    const abort = new AbortController()
-    api.sweep(abort.signal).then(
-      current => {
-        setSweep(current)
-        if (!current && start && !started.current) {
-          started.current = true
-          run(last)
-        }
+  const [poll, sendPoll] = useMachine(sweepPollMachine, {
+    state: {kind: 'loading', sweep: undefined, error: undefined, autoStart: start ? last : null},
+    effects: {
+      start: ({count}, {send, signal}) =>
+        api.startSweep({last: count}, signal).then(
+          () => send({type: 'started'}),
+          (failure: unknown) => send({type: 'failed', message: message(failure)}),
+        ),
+    },
+    activities: {
+      read: (_activity, {send, signal}) => {
+        api.sweep(signal).then(
+          sweep => send({type: 'read', sweep}),
+          (failure: unknown) => send({type: 'failed', message: message(failure)}),
+        )
       },
-      (failure: unknown) => !abort.signal.aborted && setError(failure instanceof Error ? failure.message : String(failure)),
-    )
-    return () => abort.abort()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on first load: later sweeps start from the button.
-  }, [api])
+    },
+  })
+  const {sweep, error} = poll
+  const run = (count: number) => sendPoll({type: 'run', count})
   const running = sweep?.status === 'running'
-  useEffect(() => {
-    if (!running) return undefined
-    const timer = setInterval(() => {
-      api.sweep().then(setSweep, () => undefined)
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [api, running])
 
   const cells = useMemo(() => {
     const map = new Map<string, SweepCell>()

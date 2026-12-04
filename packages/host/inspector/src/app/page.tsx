@@ -25,6 +25,14 @@ export function mentionsPath(text: string): boolean {
   return pathStart.test(text) || nestedPath(text) || fileName(text)
 }
 
+/**
+ * Why the renderers couldn't load, as a view shows it: the viewer never shows a path (`mentionsPath`), so a failure
+ * that names one still says the renderers couldn't load, without it.
+ */
+export function shownCatalogFailure(failure: string | undefined, viewer: boolean): string | undefined {
+  return viewer && failure !== undefined && mentionsPath(failure) ? "the server didn't serve them" : failure
+}
+
 const fileExtension = /^(?:json|ya?ml|[cm]?[jt]sx?|py|go|rs|cs|java|rb|toml|lock|md|html|css|sh)$/u
 const wordCharacter = /\w/u
 

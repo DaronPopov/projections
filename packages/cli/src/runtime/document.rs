@@ -121,22 +121,87 @@ impl Runner {
 }
 
 /// Sets each aliased item's `previousIds` from the definition's
-/// correspondence, which must name only items the extraction has.
+/// correspondence. The correspondence spans the project's history, so one
+/// revision may have only the current ID, only a previous one, both or
+/// neither: an entry applies to the items this revision has and claims only
+/// previous IDs it no longer has, and the comparison pairs a claim only when
+/// the other revision has the previous ID.
 fn apply_correspondence(extraction: &mut Value, aliases: &serde_json::Map<String, Value>) -> Result<()> {
-    let mut matched = BTreeSet::new();
+    let mut current = BTreeSet::new();
     for collection in ["entities", "relationships"] {
-        for item in extraction[collection].as_array_mut().context("Invalid extraction items")? {
-            let item_id = item["id"].as_str().context("Missing item ID")?.to_owned();
-            if let Some(previous) = aliases.get(&item_id) {
-                ensure!(
-                    item.get("previousIds").is_none() || item["previousIds"] == *previous,
-                    "Conflicting correspondence"
-                );
-                item["previousIds"] = previous.clone();
-                matched.insert(item_id);
-            }
+        for item in extraction[collection].as_array().context("Invalid extraction items")? {
+            current.insert(item["id"].as_str().context("Missing item ID")?.to_owned());
         }
     }
-    ensure!(matched.len() == aliases.len(), "Correspondence references absent entity");
+    for collection in ["entities", "relationships"] {
+        for item in extraction[collection].as_array_mut().context("Invalid extraction items")? {
+            let item_id = item["id"].as_str().context("Missing item ID")?;
+            let Some(previous) = aliases.get(item_id) else {
+                continue;
+            };
+            let previous: Vec<Value> = previous
+                .as_array()
+                .context("Invalid correspondence aliases")?
+                .iter()
+                .filter(|id| id.as_str().is_none_or(|id| !current.contains(id)))
+                .cloned()
+                .collect();
+            if previous.is_empty() {
+                continue;
+            }
+            let previous = Value::Array(previous);
+            ensure!(
+                item.get("previousIds").is_none() || item["previousIds"] == previous,
+                "Conflicting correspondence"
+            );
+            item["previousIds"] = previous;
+        }
+    }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::apply_correspondence;
+    use serde_json::{Value, json};
+
+    fn entity(id: &str) -> Value {
+        json!({"id": id, "kind": "package", "label": id})
+    }
+
+    /// The extraction after applying `{"new": ["old"]}` to one with `ids`.
+    fn applied(ids: &[&str]) -> Value {
+        let mut extraction = json!({"entities": ids.iter().map(|id| entity(id)).collect::<Vec<_>>(), "relationships": []});
+        let aliases = json!({"new": ["old"]});
+        apply_correspondence(&mut extraction, aliases.as_object().unwrap()).unwrap();
+        extraction
+    }
+
+    #[test]
+    fn a_revision_before_the_rename_has_only_the_previous_id() {
+        assert_eq!(applied(&["old", "other"])["entities"], json!([entity("old"), entity("other")]));
+    }
+
+    #[test]
+    fn a_revision_after_the_rename_claims_the_previous_id() {
+        assert_eq!(applied(&["new"])["entities"][0]["previousIds"], json!(["old"]));
+    }
+
+    #[test]
+    fn a_revision_with_both_ids_claims_nothing() {
+        assert_eq!(applied(&["new", "old"])["entities"], json!([entity("new"), entity("old")]));
+    }
+
+    #[test]
+    fn a_revision_with_neither_id_is_unchanged() {
+        assert_eq!(applied(&["other"])["entities"], json!([entity("other")]));
+    }
+
+    #[test]
+    fn only_previous_ids_the_revision_lacks_are_claimed() {
+        let mut extraction = json!({"entities": [entity("new"), entity("older")], "relationships": []});
+        let aliases = json!({"new": ["old", "older"]});
+        apply_correspondence(&mut extraction, aliases.as_object().unwrap()).unwrap();
+        assert_eq!(extraction["entities"][0]["previousIds"], json!(["old"]));
+    }
 }

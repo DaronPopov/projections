@@ -159,6 +159,10 @@ pub fn state(runner: &Runner, root: &Path) -> State {
     }
     // What extractors examine: the status itself, and every file it lists, so
     // editing an already modified file is a change too.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the fingerprint still covers HEAD and the index: a status that fails only misses unstaged edits until it reads again"
+    )]
     let status = runner
         .git(
             root,

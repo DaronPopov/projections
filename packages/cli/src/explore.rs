@@ -10,11 +10,15 @@ pub use named::adoptable;
 use serde_json::{Value, json};
 use std::path::Path;
 
+mod authored;
 mod django;
 mod dotnet;
 mod named;
+mod rust;
 mod typescript;
 mod vendored;
+
+use authored::authored;
 
 /// Files listed at most, so discovery stays bounded in very large checkouts.
 const MAX_FILES: usize = 200_000;
@@ -116,7 +120,7 @@ pub fn candidates(runner: &Runner, root: &Path) -> Result<Vec<Value>> {
     let marked: std::collections::BTreeSet<String> = marked.iter().map(project).collect();
     let exclusions = vendored::exclusions(&listed, &marked);
     let files: Vec<String> = listed.into_iter().filter(|file| !marked.contains(file)).collect();
-    let definitions = authored(runner, root);
+    let definitions = authored(runner, root)?;
     let authored: Vec<&Value> = definitions.iter().collect();
     let mut specific = Vec::new();
     let mut general = Vec::new();
@@ -154,7 +158,9 @@ pub fn candidates(runner: &Runner, root: &Path) -> Result<Vec<Value>> {
             specific.extend(per_file(descriptor, input, &matched, &authored));
             continue;
         }
-        if let Some(found) = dotnet::candidates(descriptor, &matched, &files, &authored) {
+        if let Some(found) =
+            dotnet::candidates(descriptor, &matched, &files, &authored).or_else(|| rust::candidates(root, descriptor, &files, &authored))
+        {
             specific.extend(found);
             continue;
         }
@@ -185,14 +191,6 @@ pub fn candidates(runner: &Runner, root: &Path) -> Result<Vec<Value>> {
     // Each proposal guessed adoption its own way (some by extractor alone); count them all by what they read.
     named::recount(&mut specific, &definitions);
     Ok(specific)
-}
-
-/// The definitions the repository authors, never a session's trials.
-fn authored(runner: &Runner, root: &Path) -> Vec<Value> {
-    if !crate::workspace::authored(root) {
-        return Vec::new();
-    }
-    runner.without_trials().discover("working-tree").unwrap_or_default()
 }
 
 fn candidate(descriptor: &Value, id: &str, basis: Value, adopted: Option<&str>, definition: Value) -> Value {

@@ -44,7 +44,9 @@ export interface GraphCanvasProps extends RendererProps {
   /**
    * A short code identifier drawn in monospace at the right of a card's kind
    * line, such as a package version. When it differs between revisions, the
-   * two crossfade with the card's own step.
+   * two crossfade with the card's own step; in the diff, a modified card shows
+   * `was → now`, or, when only one revision has a detail, strikes it where it
+   * went away and marks it new where it appeared.
    */
   detail?: ((entity: Entity) => string | undefined) | undefined
   /**

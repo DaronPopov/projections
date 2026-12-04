@@ -214,6 +214,10 @@ impl Runner {
         if args.first() == Some(&"config") {
             return message;
         }
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "a hint added to a timeout already reported: a failed probe adds no hint"
+        )]
         let filters = self
             .git_text(root, &["config", "--get-regexp", r"^remote\..*\.partialclonefilter$"])
             .unwrap_or_default();

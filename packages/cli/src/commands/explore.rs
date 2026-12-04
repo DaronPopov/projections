@@ -120,6 +120,7 @@ pub fn adopt(directory: &Path, args: Adopt) -> Result<()> {
         };
         let changes = sweep::changes(&runner, &root, last)?;
         notes.extend(sweep::shallow_note(&runner, &root, changes.len(), last));
+        notes.extend(sweep::history_note(&changes));
         if !changes.is_empty() {
             let trial = Runner::new(root.clone(), args.trust).with_trials(explore::trials(&candidates))?;
             install_cancellation(&trial)?;
@@ -200,7 +201,8 @@ fn explore_sweep(root: &Path, args: Explore, candidates: Vec<Value>) -> Result<(
             shallow.unwrap_or_else(|| "This repository has no changes to sweep yet: it needs at least two commits".to_owned())
         );
     }
-    if let Some(note) = &shallow {
+    let notes: Vec<String> = shallow.into_iter().chain(sweep::history_note(&changes)).collect();
+    for note in &notes {
         eprintln!("projections: note: {note}");
     }
     sweep::record(&runner, last);
@@ -251,7 +253,7 @@ fn explore_sweep(root: &Path, args: Explore, candidates: Vec<Value>) -> Result<(
         output(
             &json!({"format": "projections.sweep", "version": 0,
                 "changes": changes.iter().map(sweep::Change::json).collect::<Vec<_>>(),
-                "projections": rows, "cells": cells, "notes": shallow.into_iter().collect::<Vec<_>>()}),
+                "projections": rows, "cells": cells, "notes": notes}),
             None,
             32 * 1024 * 1024,
         )?;

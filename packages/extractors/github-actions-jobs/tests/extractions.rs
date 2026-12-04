@@ -124,3 +124,47 @@ fn a_matrix_over_one_dimension_moves_to_newer_versions() {
     assert_eq!(versions(&after), [json!(22), json!(24)]);
     assert!(edges(&after, "precedes").contains(&("job:test".into(), "job:deploy-worker".into())));
 }
+
+#[test]
+fn a_release_matrix_lists_its_targets_by_include_alone() {
+    let runs = |side| {
+        case("release", side)["entities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|item| item["id"] == "job:build-release")
+            .unwrap()["data"]["matrix"]["runs"]
+            .as_array()
+            .unwrap()
+            .len()
+    };
+    assert_eq!((runs("before"), runs("after")), (14, 16));
+}
+
+#[test]
+fn a_wide_workflow_loses_two_of_its_parallel_jobs() {
+    let before = case("wide", "before");
+    let after = case("wide", "after");
+    let jobs = |extraction: &Value| {
+        extraction["entities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|item| item["kind"] == "job")
+            .count()
+    };
+    assert_eq!((jobs(&before), jobs(&after)), (10, 8));
+}
+
+#[test]
+fn a_workflow_of_many_jobs_gains_one() {
+    let jobs = |side| {
+        case("many", side)["entities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|item| item["kind"] == "job")
+            .count()
+    };
+    assert_eq!((jobs("before"), jobs("after")), (21, 22));
+}

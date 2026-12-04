@@ -21,6 +21,7 @@ import (
 	"encoding/json"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -28,6 +29,7 @@ import (
 
 type request struct {
 	Repository struct {
+		Mode    string `json:"mode"`
 		Root    string `json:"root"`
 		Project string `json:"project"`
 	} `json:"repository"`
@@ -65,40 +67,81 @@ func fail(err error) {
 	os.Exit(1)
 }
 
+// files lists the revision's files under root, relative to it and
+// /-separated. A copy of another commit ("materialized" mode) holds the
+// revision's files and nothing else, and has no .git: every file under root is
+// one. A checkout (the working tree, or a workspace) also holds ignored files
+// such as installed dependencies, so its files are what Git lists there.
+func files(mode, root string) ([]string, error) {
+	var names []string
+	if mode == "materialized" {
+		err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+			if err != nil || entry.IsDir() {
+				return err
+			}
+			name, err := filepath.Rel(root, path)
+			names = append(names, filepath.ToSlash(name))
+			return err
+		})
+		return names, err
+	}
+	git := exec.Command("git", "-c", "core.fsmonitor=false", "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+	git.Dir = root
+	git.Stderr = os.Stderr
+	output, err := git.Output()
+	if err != nil {
+		return nil, err
+	}
+	// A conflicted file is listed once per stage.
+	seen := map[string]bool{}
+	for _, name := range strings.Split(string(output), "\x00") {
+		// A tracked file deleted from the working tree is listed too, and a nested repository as name/.
+		// Only regular files and symlinks: not a tracked file replaced by a directory, nor a submodule.
+		info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(name)))
+		if name != "" && !strings.HasSuffix(name, "/") && !seen[name] && err == nil && (info.Mode().IsRegular() || info.Mode()&fs.ModeSymlink != 0) {
+			seen[name] = true
+			names = append(names, name)
+		}
+	}
+	return names, nil
+}
+
 func main() {
 	var req request
 	if err := json.NewDecoder(os.Stdin).Decode(&req); err != nil {
 		fail(err)
 	}
-	root := filepath.Join(req.Repository.Root, filepath.FromSlash(req.Repository.Project))
-	entries, err := os.ReadDir(root)
+	// Listed from the repository's root, so a revision from before a nested project existed has no files in it.
+	listed, err := files(req.Repository.Mode, req.Repository.Root)
 	if err != nil {
 		fail(err)
 	}
-	var names []string
-	for _, entry := range entries {
-		if entry.IsDir() && !strings.HasPrefix(entry.Name(), ".") {
-			names = append(names, entry.Name())
+	prefix := ""
+	if req.Repository.Project != "" {
+		prefix = req.Repository.Project + "/"
+	}
+	counts := map[string]int{}
+	for _, path := range listed {
+		file, inProject := strings.CutPrefix(path, prefix)
+		if !inProject {
+			continue
 		}
+		if directory, _, nested := strings.Cut(file, "/"); nested && !strings.HasPrefix(directory, ".") {
+			counts[directory]++
+		}
+	}
+	var names []string
+	for name := range counts {
+		names = append(names, name)
 	}
 	sort.Strings(names)
 	result := extraction{ProtocolVersion: 0, Schema: "graph/v0", Entities: []entity{}, Relationships: []relationship{}}
 	for _, name := range names {
-		files := 0
-		err := filepath.WalkDir(filepath.Join(root, name), func(_ string, entry fs.DirEntry, err error) error {
-			if err == nil && entry.Type().IsRegular() {
-				files++
-			}
-			return err
-		})
-		if err != nil {
-			fail(err)
-		}
 		result.Entities = append(result.Entities, entity{
 			ID:       "directory:" + name,
 			Kind:     "directory",
 			Label:    name,
-			Data:     map[string]any{"files": files},
+			Data:     map[string]any{"files": counts[name]},
 			Evidence: []evidence{{Kind: "file", Source: name}},
 		})
 	}

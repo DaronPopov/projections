@@ -233,7 +233,12 @@ impl HttpResponse {
         let headers = response
             .headers()
             .iter()
-            .map(|(name, value)| (name.as_str().to_ascii_lowercase(), value.to_str().unwrap_or_default().to_owned()))
+            .map(|(name, value)| {
+                (
+                    name.as_str().to_ascii_lowercase(),
+                    String::from_utf8_lossy(value.as_bytes()).into_owned(),
+                )
+            })
             .collect();
         let body = axum::body::to_bytes(response.into_body(), 256 * 1024 * 1024)
             .await

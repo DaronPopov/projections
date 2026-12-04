@@ -240,6 +240,10 @@ pub fn prepare(
         records.record(&step.id, record)?;
         if let Some(failure) = failure {
             progress(json!({"step": step.id, "event": "failed", "error": failure, "log": log}));
+            #[expect(
+                clippy::disallowed_methods,
+                reason = "the log's tail only adds to a failure already reported; an unreadable log adds nothing"
+            )]
             let tail = fs::read(&log)
                 .map(|bytes| {
                     let text = String::from_utf8_lossy(&bytes).into_owned();

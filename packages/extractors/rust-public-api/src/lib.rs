@@ -71,12 +71,50 @@ pub fn collect(cx: &Context) -> Result<Value> {
             Some(serde_json::json!({"ecosystem": "rust"})),
         ));
     }
+    // Nor does one without the requested package: a crate a change adds or removes.
+    if definition["inputs"].get("rustdocJson").is_none()
+        && definition["inputs"].get("package").is_some()
+        && !declares_package(cx, input(definition, "package", None)?)?
+    {
+        return Ok(projections_extractor_sdk::extraction(
+            "api/v0",
+            vec![],
+            vec![],
+            Some(serde_json::json!({"ecosystem": "rust"})),
+        ));
+    }
     let (document, base) = if definition["inputs"].get("rustdocJson").is_some() {
         (read_json(root, declared)?, ".".to_owned())
     } else {
         rustdoc(root, definition, cx)?
     };
     api(&document, &base)
+}
+
+/// Whether a `Cargo.toml` in the revision names package `name` in its `[package]` table.
+fn declares_package(cx: &Context, name: &str) -> Result<bool> {
+    for file in cx.files()?.iter().filter(|file| file.rsplit('/').next() == Some("Cargo.toml")) {
+        if package_name(&cx.read_source(file)?).as_deref() == Some(name) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// The `[package] name` a manifest declares, read line by line.
+fn package_name(manifest: &str) -> Option<String> {
+    let mut section = "";
+    for line in manifest.lines().map(|line| line.split('#').next().unwrap_or_default().trim()) {
+        if line.starts_with('[') {
+            section = line;
+        } else if section == "[package]"
+            && let Some((key, value)) = line.split_once('=')
+            && key.trim() == "name"
+        {
+            return Some(value.trim().trim_matches(['"', '\'']).to_owned());
+        }
+    }
+    None
 }
 
 /// Runs `cargo rustdoc` for the package's library and reads its JSON output.
@@ -226,6 +264,25 @@ mod tests {
         let definition = json!({"id": "api", "extractor": ID, "inputs": {}});
         let error = format!("{:#}", collect(&context(&root, definition, true, Arc::default())).unwrap_err());
         assert!(error.contains("requires a nightly toolchain"), "{error}");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_revision_without_the_package_has_no_api_and_runs_nothing() {
+        let root = scratch_root();
+        let runs: Arc<Mutex<Vec<Run>>> = Arc::default();
+        // A crate a change adds: the workspace is there, the package isn't yet.
+        let definition = json!({"id": "api", "extractor": ID, "inputs": {"toolchain": "nightly", "package": "acme-new"}});
+        let extraction = collect(&context(&root, definition, false, Arc::clone(&runs))).unwrap();
+        assert_eq!(extraction["entities"], json!([]));
+        assert!(runs.lock().unwrap().is_empty());
+        // The package is declared, in either quotes: cargo runs for it.
+        fs::create_dir_all(root.join("crates/new")).unwrap();
+        fs::write(root.join("crates/new/Cargo.toml"), "[package]\nname = 'acme-new' # added\n").unwrap();
+        let definition = json!({"id": "api", "extractor": ID, "inputs": {"toolchain": "nightly", "package": "acme-new"}});
+        collect(&context(&root, definition, false, Arc::clone(&runs))).unwrap();
+        assert!(runs.lock().unwrap()[0].0.windows(2).any(|pair| pair == ["--package", "acme-new"]));
+        assert_eq!(package_name("[workspace]\n[dependencies]\nname = \"x\"\n"), None);
         fs::remove_dir_all(root).unwrap();
     }
 

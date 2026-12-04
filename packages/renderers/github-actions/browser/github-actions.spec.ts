@@ -178,6 +178,29 @@ test('a view opens on the job the host asks it to focus', async ({page}) => {
   expect(await visible(focused), `${lowest.id} is in the opening view`).toBe(true)
 })
 
+test('a wide workflow’s diff opens on its changed jobs, each layer’s changes first', async ({page}) => {
+  await page.setViewportSize({width: 1280, height: 800})
+  const renderer = await open(page, fixture('wide/before'), fixture('wide/after'), 'diff')
+  await layout(renderer)
+  const changed = ['job:docs', 'job:types-legacy', 'job:unit']
+  const seen = await renderer.frame.locator('.gha-scroll').evaluate((scroller, ids) => {
+    const view = scroller.getBoundingClientRect()
+    return ids.filter(id => {
+      const card = scroller.querySelector(`[data-entity-id="${id}"]`)?.getBoundingClientRect()
+      return card !== undefined && card.left >= view.left && card.right <= view.right && card.top >= view.top && card.bottom <= view.bottom
+    })
+  }, changed)
+  expect(seen.toSorted(), 'every changed job is wholly in the opening view').toEqual(changed)
+})
+
+test('a matrix listed by include wraps its runs rather than widening its card', async ({page}) => {
+  const renderer = await open(page, fixture('release/before'), fixture('release/after'), 'diff')
+  await layout(renderer)
+  const width = await renderer.frame.locator('[data-entity-id="job:build-release"]').evaluate(card => card.getBoundingClientRect().width)
+  expect(width, 'the card is about as wide as its facts, not its 16 runs side by side').toBeLessThan(900)
+  await expect(renderer.frame.locator('[data-entity-id="job:build-release"] .gha-run')).toHaveCount(16)
+})
+
 /** An arrow's shaft as its first and last points. */
 async function shaft(renderer: RendererHandle, id: string) {
   const d = await renderer.frame.locator(`.gha-arrow[data-entity-id="${id}"] .gha-arrow-shaft`).getAttribute('d')

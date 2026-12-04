@@ -142,7 +142,9 @@ instead.
   rather than a SQL `ON DELETE` clause.
 - Generic relations do not produce foreign keys.
 - Defaults that cannot be serialized stably (objects without a stable
-  representation, lambdas, or local functions) cause the extraction to fail.
+  representation, lambdas, or local functions) cause the extraction to fail with
+  an error naming the model and field. Methods of built-in classes such as
+  `datetime.date.today` are recorded by import path like any other function.
 - Importing your project executes its code with your user's privileges—blocking
   ORM queries is not a sandbox. Use a settings module with safe startup behavior
   and only trust repositories you have reviewed.

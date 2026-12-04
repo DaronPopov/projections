@@ -201,8 +201,6 @@
   border-radius: var(--projections-radius-sm);
   background: var(--raised);
   box-shadow: inset 0 0 0 var(--stroke) var(--border);
-  font-family: var(--font-mono);
-  font-size: calc(1em - 1px);
   line-height: var(--projections-line-height-tight);
   white-space: nowrap;
 }
@@ -215,11 +213,13 @@
   outline: var(--stroke) dashed color-mix(in srgb, var(--pk-region-edge) calc(var(--emphasis, 1) * 100%), transparent);
   outline-offset: calc(-1 * var(--stroke));
 }
+/* At most as wide as the facts, so a matrix that lists its runs by include wraps them rather than widening the card. */
 .gha-extra {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--projections-space-1) var(--projections-space-2);
+  max-width: 44rem;
 }
 .gha-runs {
   display: flex;

@@ -88,7 +88,7 @@ export async function projectFor(context: ExtractorContext): Promise<Project> {
   }
   const libraries = await readLibraries()
   const programs = await buildPrograms(files, createHosts(files, libraries), configs, entryFiles)
-  const packages = apiPackages(files, programs, entryFiles)
+  const packages = apiPackages(files, programs, entryFiles, configs)
   return {
     context,
     root,

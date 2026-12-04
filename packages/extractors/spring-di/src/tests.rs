@@ -159,6 +159,70 @@ fn maven_compiles_and_reports_runtime_dependencies() {
     assert_eq!([runs[1][0].as_str(), runs[2][0].as_str()], ["javac", "java"]);
 }
 
+/// The helper's ClasspathNames, compiled and run with the user's JDK (no Spring and no build): the class loader's
+/// own URLs for a jar and a directory whose paths contain spaces and characters URLs encode, given through a symbolic
+/// link where there is one, name neither where it is.
+#[test]
+fn classpath_files_are_named_without_where_the_build_or_caches_put_them() {
+    use std::process::Command;
+    let java_home = std::env::var("JAVA_HOME").ok().filter(|home| !home.is_empty());
+    let jdk = |tool: &str| jdk_tool(java_home.as_deref(), tool, std::env::consts::EXE_SUFFIX);
+    let run = |command: &mut Command| {
+        let output = command
+            .output()
+            .unwrap_or_else(|error| panic!("A JDK (17 or newer) is required to check the Spring helper: {error}"));
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let root = std::env::temp_dir().join(format!("projections spring-di {}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    // Characters the class loader encodes as no other URL does (`%3d`, `%5b`, `%c3%bc`); `;` separates Windows classpaths.
+    let odd = if cfg!(windows) { "=[1]" } else { "=;[1] ü" };
+    let (classes, library, output) = (
+        root.join(format!("build dir{odd}/classes")),
+        root.join(format!("lib dir{odd}")),
+        root.join("helper"),
+    );
+    for directory in [&classes, &library, &output] {
+        fs::create_dir_all(directory).unwrap();
+    }
+    fs::write(classes.join("messages.properties"), "greeting=Hello\n").unwrap();
+    run(Command::new(jdk("jar"))
+        .args(["--create", "--file"])
+        .arg(library.join("common lib.jar"))
+        .arg("-C")
+        .arg(&classes)
+        .arg("messages.properties"));
+    #[cfg(unix)]
+    let library = {
+        std::os::unix::fs::symlink(&library, root.join("linked lib")).unwrap();
+        root.join("linked lib")
+    };
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
+    run(Command::new(jdk("javac"))
+        .args(["--release", RELEASE, "-d"])
+        .arg(&output)
+        .arg(manifest.join("helper/projections/spring/ClasspathNames.java"))
+        .arg(manifest.join("tests/ClasspathNamesCheck.java")));
+    let classpath = std::env::join_paths([output, classes, library.join("common lib.jar")]).unwrap();
+    let printed = run(Command::new(jdk("java"))
+        .arg("-cp")
+        .arg(classpath)
+        .arg("projections.spring.ClasspathNamesCheck"));
+    let _ = fs::remove_dir_all(&root);
+    assert_eq!(
+        printed.lines().collect::<Vec<_>>(),
+        [
+            "URL [file:messages.properties]",
+            "file [messages.properties]",
+            "URL [jar:common lib.jar!/messages.properties]",
+            "file [messages.properties]",
+            "URL [jar:common lib.jar!/messages.properties]",
+            "found common lib.jar",
+        ]
+    );
+}
+
 /// The error a build that fails the way `stdout` and `stderr` say gives.
 fn failed_build(build: &'static str, stdout: &'static str, stderr: &'static str) -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))

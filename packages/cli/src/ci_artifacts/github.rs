@@ -14,7 +14,7 @@ use crate::{
     artifact,
     runtime::{ProcessFailure, Runner},
 };
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{
     cell::RefCell,
@@ -135,7 +135,8 @@ impl<'a> GitHub<'a> {
 
     /// Downloads into `base/<run>` the `name` artifact of the newest
     /// successful run for `commit` whose artifact is this repository's own CI
-    /// output, recording the run beside it (`base/<run>.json`).
+    /// output, recording the run beside it (`base/<run>.json`). `None` when no
+    /// such run has the artifact; an artifact without its manifest fails.
     pub fn download(&self, commit: &str, base: &Path) -> Result<Option<PathBuf>> {
         let runs = self.api(&format!(
             "repos/{}/actions/runs?head_sha={commit}&status=success&per_page=20",
@@ -180,9 +181,12 @@ impl<'a> GitHub<'a> {
                     let _ = fs::remove_dir_all(&staged);
                 }
             }
-            if !target.join(super::MANIFEST).is_file() {
-                return Ok(None);
-            }
+            // A run with no artifact is `None`; an artifact without its manifest is broken, not absent.
+            ensure!(
+                target.join(super::MANIFEST).is_file(),
+                "Run {id}'s projections artifact has no {}: it isn't a Projections CI artifact, or it didn't download whole",
+                super::MANIFEST
+            );
             // The record, not the artifact's own manifest, says whose run it is,
             // and on what basis its workflow was accepted.
             let record = json!({"host": self.host, "repository": self.repository, "run": id,

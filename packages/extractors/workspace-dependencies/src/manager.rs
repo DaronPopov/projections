@@ -6,7 +6,17 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 
 /// The lockfiles a workspace root may hold, in the order they are listed.
-pub(crate) const LOCKFILES: [&str; 4] = ["package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"];
+pub(crate) const LOCKFILES: [&str; 6] = [
+    "package-lock.json",
+    "npm-shrinkwrap.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "bun.lock",
+    "bun.lockb",
+];
+
+/// Bun's binary lockfile, which Bun before 1.2 wrote and which isn't read.
+pub(crate) const BUN_BINARY: &str = "bun.lockb";
 
 /// The package manager whose rules select workspaces and resolve versions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -15,6 +25,7 @@ pub enum Manager {
     Pnpm,
     YarnClassic,
     YarnBerry,
+    Bun,
 }
 
 impl Manager {
@@ -24,6 +35,7 @@ impl Manager {
             Self::Pnpm => "pnpm",
             Self::YarnClassic => "yarn-classic",
             Self::YarnBerry => "yarn-berry",
+            Self::Bun => "bun",
         }
     }
 
@@ -36,6 +48,7 @@ impl Manager {
                 .or_else(|| lockfiles.iter().find(|n| **n == "package-lock.json")),
             Self::Pnpm => lockfiles.iter().find(|n| **n == "pnpm-lock.yaml"),
             Self::YarnClassic | Self::YarnBerry => lockfiles.iter().find(|n| **n == "yarn.lock"),
+            Self::Bun => lockfiles.iter().find(|n| **n == "bun.lock"),
         }
         .copied()
     }
@@ -63,6 +76,7 @@ pub(crate) fn detect(
         .map(|name| match *name {
             "pnpm-lock.yaml" => "pnpm",
             "yarn.lock" => "yarn",
+            "bun.lock" | "bun.lockb" => "bun",
             _ => "npm",
         })
         .collect();
@@ -83,7 +97,8 @@ fn named(name: &str, version: Option<&str>, lockfiles: &[&str], read_text: &dyn 
         "npm" => Ok(Manager::Npm),
         "pnpm" => Ok(Manager::Pnpm),
         "yarn" => yarn(version, lockfiles, read_text),
-        other => bail!("Unsupported package manager {other}; expected npm, pnpm or yarn"),
+        "bun" => Ok(Manager::Bun),
+        other => bail!("Unsupported package manager {other}; expected npm, pnpm, yarn or bun"),
     }
 }
 

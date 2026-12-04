@@ -21,7 +21,7 @@ play button, or draw every control with its own design system.
 <!-- prettier-ignore -->
 | Import | What it is |
 |---|---|
-| `@githubnext/projections-host` | The headless core: `useProjection`, `ProjectionStage`, `RendererFrame`, renderer catalogs (`loadRendererCatalog`, `resolveRenderer`), targets and annotations, settings, `rendererContentSecurityPolicy`, and theming: `hostTheme`, the contrast-keeping color helpers and `copilotCanvasThemeTokens` (the GitHub Copilot app's canvas theme as renderer tokens) |
+| `@githubnext/projections-host` | The headless core: `useProjection`, `ProjectionStage`, `RendererFrame`, renderer catalogs (`rendererCatalog`, `resolveRenderer`), targets and annotations, settings, `rendererContentSecurityPolicy`, and theming: `hostTheme`, the contrast-keeping color helpers and `copilotCanvasThemeTokens` (the GitHub Copilot app's canvas theme as renderer tokens) |
 | `@githubnext/projections-host/ui` | The default UI: `ProjectionView`, `ComparisonExplorer` and the layer-2 blocks |
 | `@githubnext/projections-host/ui/components` | The default UI's components, for hosts that compose their own |
 | `@githubnext/projections-host/ui.css` | The default UI's styles (also exported as `/styles.css`) |

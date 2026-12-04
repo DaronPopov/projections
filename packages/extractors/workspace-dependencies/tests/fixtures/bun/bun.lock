@@ -1,0 +1,66 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "acme",
+      "devDependencies": {
+        "is-number": "^7.0.0",
+      },
+    },
+    "packages/api": {
+      "name": "@acme/api",
+      "version": "1.0.0",
+      "dependencies": {
+        "@acme/shared": "^2.0.0",
+        "is-odd": "^3.0.1",
+        "number-check": "npm:is-number@^6.0.0",
+      },
+    },
+    "packages/shared": {
+      "name": "@acme/shared",
+      "version": "2.1.0",
+      "dependencies": {
+        "is-number": "^7.0.0",
+      },
+      "peerDependencies": {
+        "is-odd": "*",
+      },
+    },
+    "tools/cli": {
+      "name": "@acme/cli",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@acme/api": "^1.0.0",
+      },
+      "optionalDependencies": {
+        "is-even": "1.0.0",
+      },
+    },
+  },
+  "packages": {
+    "@acme/api": ["@acme/api@workspace:packages/api"],
+
+    "@acme/cli": ["@acme/cli@workspace:tools/cli"],
+
+    "@acme/shared": ["@acme/shared@workspace:packages/shared"],
+
+    "is-buffer": ["is-buffer@1.1.6", "", {}, "sha1-76ouqdqg16suoTqXsritUf776L4="],
+
+    "is-even": ["is-even@1.0.0", "", { "dependencies": { "is-odd": "^0.1.2" } }, "sha1-drUFX7rY0pSoa2qUkBXhyXtxfAY="],
+
+    "is-number": ["is-number@7.0.0", "", {}, "sha1-dTU0W4lnNNX4DE0GxQlVUnoU8Ss="],
+
+    "is-odd": ["is-odd@3.0.1", "", { "dependencies": { "is-number": "^6.0.0" } }, "sha1-ZRAbrzcn1yi2b6YvUM2n8tOYlgE="],
+
+    "kind-of": ["kind-of@3.2.2", "", { "dependencies": { "is-buffer": "^1.1.5" } }, "sha1-MeohpzS6ubuw8yRm2JOupR5KPGQ="],
+
+    "number-check": ["is-number@6.0.0", "", {}, "sha1-5tFa0x/CYoh8zPIXrl+TFvgbGZU="],
+
+    "is-even/is-odd": ["is-odd@0.1.2", "", { "dependencies": { "is-number": "^3.0.0" } }, "sha1-vFc7XONx7yqtbm9JeZtyvvE5eKc="],
+
+    "is-odd/is-number": ["is-number@6.0.0", "", {}, "sha1-5tFa0x/CYoh8zPIXrl+TFvgbGZU="],
+
+    "is-even/is-odd/is-number": ["is-number@3.0.0", "", { "dependencies": { "kind-of": "^3.0.2" } }, "sha1-JP1iAaR4LPUFYcgQJ2r8fRLXEZU="],
+  }
+}

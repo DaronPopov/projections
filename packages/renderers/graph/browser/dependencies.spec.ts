@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs'
-import {expect, test} from '@playwright/test'
+import {expect, test, type FrameLocator} from '@playwright/test'
 import {harnessInspector, openRenderer} from '@githubnext/projections-renderer-harness/playwright'
 import type {Extraction} from '@githubnext/projections-schemas'
 import {paneStatusSuite} from '../../kit/browser/status.js'
@@ -105,6 +105,27 @@ test('every change is shown with the path that pulls it in, and version bumps re
   }
   expect(upgraded, 'express states its upgrade as icon and word').toBe(true)
   await expect(frame.locator('[data-entity-id="package:express"]')).toHaveAttribute('aria-label', /Modified, Upgraded/u)
+})
+
+test('a version a lockfile drops, then pins again, reads as a change on the diff card', async ({page}) => {
+  // Package.resolved loses a package's pin, then a later change pins it again.
+  const lockfile = (version?: string): Extraction => ({
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    entities: [
+      {id: 'workspace:app', kind: 'workspace-package', label: 'app', data: {workspaceMember: true}},
+      {id: 'package:swift-issue-reporting', kind: 'external-package', label: 'swift-issue-reporting', data: version ? {version} : {}},
+    ],
+    relationships: [{id: 'uses', kind: 'dependencies', label: 'from: 1.0.0', from: 'workspace:app', to: 'package:swift-issue-reporting'}],
+  })
+  const detail = (renderer: {frame: FrameLocator}) =>
+    renderer.frame.locator('[data-entity-id="package:swift-issue-reporting"] .node-detail')
+  const dropped = await openRenderer(page, {renderer: 'dependencies', before: lockfile('2.1.0'), after: lockfile(), comparisonMode: 'diff'})
+  await expect(detail(dropped).locator('.pk-svg-was')).toHaveText('2.1.0')
+  await expect(detail(dropped).locator('.pk-svg-now')).toHaveCount(0)
+  const pinned = await openRenderer(page, {renderer: 'dependencies', before: lockfile(), after: lockfile('2.1.2'), comparisonMode: 'diff'})
+  await expect(detail(pinned).locator('.pk-svg-now')).toHaveText('2.1.2')
+  await expect(detail(pinned).locator('.pk-svg-was')).toHaveCount(0)
 })
 
 test('a shared package keeps the edge that pulls it in and counts its other dependents; selecting it brings them forward', async ({

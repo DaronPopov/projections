@@ -435,6 +435,42 @@ fn with_gh(repository: &Repository, gh: &Path) -> Runner {
 const USES_ACTION: &str = "printf 'jobs:\\n  build:\\n    steps:\\n      - uses: githubnext/projections@v0\\n'";
 
 #[test]
+fn a_downloaded_ci_artifact_without_its_manifest_fails_with_why() {
+    let (repository, first, _, _published) = published();
+    let bin = tempfile::tempdir().unwrap();
+    let runs = format!("{{\"workflow_runs\":[{}]}}", workflow_run(4242, "push", "acme/demo"));
+    let gh = fake_gh(
+        bin.path(),
+        &[
+            (&format!("*\"actions/runs?head_sha={first}\"*"), &format!("printf '%s' '{runs}'")),
+            ("*\"contents/.github/workflows/ci.yml\"*", USES_ACTION),
+            (
+                "*\"actions/runs/4242/artifacts\"*",
+                r#"printf '%s' '{"artifacts":[{"name":"projections","expired":false}]}'"#,
+            ),
+            // The artifact downloads, but holds no manifest.
+            ("\"run download 4242\"*", "shift 8; echo '{}' > \"$1/other.json\""),
+            ("*", r#"printf '%s' '{"workflow_runs":[]}'"#),
+        ],
+    );
+    let cache = tempfile::tempdir().unwrap();
+    let runner = with_gh(&repository, &gh)
+        .with_cache_in(cache.path())
+        .unwrap()
+        .with_artifacts(Vec::new(), true);
+    // A later read of the commit with the same runner fails the same way, rather than extracting locally.
+    for _ in 0..2 {
+        let error = runner.show("probe", &first, None).unwrap_err();
+        let message = format!("{error:#}");
+        assert!(
+            message.contains("Run 4242's projections artifact has no projections.artifact.json"),
+            "{message}"
+        );
+        assert!(!repository.probe_ran());
+    }
+}
+
+#[test]
 fn ci_artifacts_are_downloaded_from_the_repository_runs_for_the_commit() {
     let (repository, first, _, published) = published();
     let bin = tempfile::tempdir().unwrap();
@@ -1256,6 +1292,52 @@ fn an_extractor_out_of_time_is_told_about_execution_timeout_ms() {
 }
 
 #[test]
+fn an_extractor_stopped_on_timeout_leaves_no_temporary_files() {
+    let repository = Repository::new("");
+    let marker = tempfile::tempdir().unwrap();
+    let said = marker.path().join("tmpdir");
+    // What a killed `go run` leaves: a build directory in the temporary directory.
+    let script = format!(
+        "mkdir \"$TMPDIR/go-build1\" && touch \"$TMPDIR/go-build1/main\" && printf %s \"$TMPDIR\" > '{}' && /bin/sleep 5",
+        said.display()
+    );
+    fs::write(
+        repository.path().join(".projections/slow.json"),
+        serde_json::to_vec(&json!({"id":"slow","renderer":"graph",
+            "extractor":{"command":["/bin/sh","-c",script]},"execution":{"timeoutMs":2000}}))
+        .unwrap(),
+    )
+    .unwrap();
+    let error = repository.runner().show("slow", "working-tree", None).unwrap_err();
+    assert!(format!("{error:#}").contains("timed out"), "{error:#}");
+    let temporary = fs::read_to_string(&said).unwrap();
+    assert!(
+        Path::new(&temporary).starts_with(std::env::temp_dir()) && temporary.contains("projections-extraction-"),
+        "{temporary}"
+    );
+    assert!(!Path::new(&temporary).exists(), "{temporary} is left behind");
+}
+
+#[test]
+fn an_extractor_out_of_disk_space_says_the_disk_is_full() {
+    let repository = Repository::new("");
+    fs::write(
+        repository.path().join(".projections/full.json"),
+        serde_json::to_vec(&json!({"id":"full","renderer":"graph",
+            "extractor":{"command":["/bin/sh","-c","echo 'write /tmp/go-build1/a: no space left on device' >&2; exit 1"]}}))
+        .unwrap(),
+    )
+    .unwrap();
+    let error = repository.runner().show("full", "working-tree", None).unwrap_err();
+    let message = format!("{error:#}");
+    assert!(message.contains("The disk is full: "), "{message}");
+    assert!(message.contains("where the extractor's temporary files go"), "{message}");
+    // What the terminal and --json show.
+    let report = projections_cli::diagnostics::report(&error);
+    assert!(report["message"].as_str().unwrap().contains("The disk is full: "), "{report}");
+}
+
+#[test]
 fn built_in_defaults_stay_addressable_by_id_beside_authored_definitions() {
     let repository = Repository::new("");
     fs::write(repository.path().join("package.json"), r#"{"name":"fixture"}"#).unwrap();
@@ -1409,6 +1491,59 @@ fn each_side_of_a_comparison_reads_its_own_revision_through_the_root() {
             );
         }
     }
+}
+
+#[test]
+fn a_declared_rename_applies_only_to_pairs_with_both_ids() {
+    let root = tempfile::tempdir().unwrap();
+    git(root.path(), &["init", "--template=", "--quiet"]);
+    fs::create_dir_all(root.path().join("tools")).unwrap();
+    fs::create_dir_all(root.path().join("data")).unwrap();
+    fs::create_dir_all(root.path().join(".projections")).unwrap();
+    fs::write(
+        root.path().join("tools/extract.mjs"),
+        "import {readFileSync} from 'node:fs'
+import {join} from 'node:path'
+const request = JSON.parse(readFileSync(0, 'utf8'))
+const items = JSON.parse(readFileSync(join(request.repository.root, request.repository.project, 'data/items.json'), 'utf8'))
+process.stdout.write(JSON.stringify({protocolVersion: 0, schema: 'graph/v0', entities: items.map(id => ({id: `item:${id}`, kind: 'item', label: id})), relationships: []}))
+",
+    )
+    .unwrap();
+    let node = std::env::var("PROJECTIONS_TEST_NODE").unwrap_or_else(|_| "node".into());
+    let definition = json!({"id":"items","renderer":"graph",
+        "extractor":{"command":[node,"tools/extract.mjs"],"sources":["tools/extract.mjs"]},
+        "correspondence":{"item:new":["item:old"]}});
+    fs::write(
+        root.path().join(".projections/items.json"),
+        serde_json::to_vec(&definition).unwrap(),
+    )
+    .unwrap();
+    // Neither ID, the previous one only, both, the current one only.
+    for items in [r#"["x"]"#, r#"["x","old"]"#, r#"["x","old","new"]"#, r#"["x","new"]"#, r#"["new"]"#] {
+        fs::write(root.path().join("data/items.json"), items).unwrap();
+        commit(root.path());
+    }
+    let changes = |range: &str| -> Vec<(String, String, String)> {
+        let output = run_cli(root.path(), &["compare", range, "-p", "items", "--trust", "--json"]);
+        assert!(output.status.success(), "{range}: {output:?}");
+        let document: Value = serde_json::from_slice(&output.stdout).unwrap();
+        document["comparison"]["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|change| {
+                let text = |key: &str| change[key].as_str().unwrap().to_owned();
+                (text("id"), text("status"), text("correspondence"))
+            })
+            .collect()
+    };
+    let change = |id: &str, status: &str, correspondence: &str| (id.to_owned(), status.to_owned(), correspondence.to_owned());
+    assert_eq!(changes("HEAD~4..HEAD~3"), [change("item:old", "added", "none")]);
+    assert_eq!(changes("HEAD~3..HEAD~2"), [change("item:new", "added", "none")]);
+    assert_eq!(changes("HEAD~2..HEAD~1"), [change("item:old", "removed", "none")]);
+    assert_eq!(changes("HEAD~3..HEAD~1"), [change("item:new", "modified", "declared")]);
+    assert_eq!(changes("HEAD~1..HEAD"), [change("item:x", "removed", "none")]);
 }
 
 fn own_files_step(report: &Value) -> Value {

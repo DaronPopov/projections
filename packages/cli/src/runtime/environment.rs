@@ -14,11 +14,12 @@ use super::{
 };
 
 /// Lockfiles that say which dependencies a revision installs.
-const LOCKFILES: [&str; 13] = [
+const LOCKFILES: [&str; 14] = [
     "package-lock.json",
     "npm-shrinkwrap.json",
     "pnpm-lock.yaml",
     "yarn.lock",
+    "bun.lock",
     "bun.lockb",
     "Cargo.lock",
     "go.sum",
@@ -140,8 +141,12 @@ impl Runner {
                 Ok(choice) => json!({"strategy": choice.strategy.as_str(), "source": choice.source, "reason": choice.reason}),
                 Err(error) => json!({"error": format!("{error:#}")}),
             },
-            "workspaces": crate::workspaces::list(self).unwrap_or_default(),
         });
+        // A listing that fails says why, rather than reading as no workspaces kept.
+        match crate::workspaces::list(self) {
+            Ok(workspaces) => report["workspaces"] = json!(workspaces),
+            Err(error) => report["workspacesError"] = json!(format!("{error:#}")),
+        }
         match self.working_environment() {
             Ok(None) => report["declared"] = Value::Null,
             Err(error) => report["error"] = json!(format!("{error:#}")),
@@ -280,6 +285,10 @@ impl Runner {
                 let Ok(root) = self.repository_root() else {
                     return String::new();
                 };
+                #[expect(
+                    clippy::disallowed_methods,
+                    reason = "with no names beyond the fixed ones, the environment can't fail"
+                )]
                 let environment = self.environment(&[]).unwrap_or_default();
                 let mut hasher = Sha256::new();
                 for command in commands {

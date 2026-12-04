@@ -15,7 +15,7 @@ The VS Code extension also opens these pages when you select a built-in part.
 <!-- prettier-ignore -->
 | Extractor | What it reads | Schema | Drawn with |
 |---|---|---|---|
-| [`workspace-dependencies`](extractors/workspace-dependencies.md) | Node workspace packages, declared dependency ranges and lockfile resolutions for npm, pnpm and Yarn. | `graph/v0` | [`dependencies`](renderers/graph.md) |
+| [`workspace-dependencies`](extractors/workspace-dependencies.md) | Node workspace packages, declared dependency ranges and lockfile resolutions for npm, pnpm, Yarn and Bun. | `graph/v0` | [`dependencies`](renderers/graph.md) |
 | [`repository-map`](extractors/repository-map.md) | Tracked and untracked nonignored file hierarchy. | `graph/v0` | [`file-packing`](renderers/file-packing.md) |
 | [`typescript-public-api`](extractors/typescript-public-api.md) | TypeScript compiler public export model. | `api/v0` | [`api`](renderers/api.md) |
 | [`rust-public-api`](extractors/rust-public-api.md) | rustdoc JSON public items. | `api/v0` | [`api`](renderers/api.md) |

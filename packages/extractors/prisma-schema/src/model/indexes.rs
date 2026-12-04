@@ -85,9 +85,7 @@ fn index_field(context: &Context, span: Span, item: &Expr, operator_classes: boo
 }
 
 fn index_fields(context: &Context, model: &Model, span: Span, value: &Expr, operator_classes: bool) -> Result<Vec<IndexField>> {
-    let Expr::Array(items) = value else {
-        return context.fail(span, "index fields must be a list");
-    };
+    let items = super::attributes::list(value);
     if items.is_empty() {
         return context.fail(span, "index fields must not be empty");
     }

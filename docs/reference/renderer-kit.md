@@ -28,7 +28,7 @@ A card's box for routing arrows, in drawing units with y growing downward: its t
 ### `arrowEnding`
 
 ```ts
-arrowEnding(points: Array<Point>, target: FaceBox, outset?: number): { "base": Point; "direction": Point; "head": string; "shaft": Array<Point>; "tip": Point }
+arrowEnding(points: Spline, target: FaceBox, outset?: number): { "base": Point; "direction": Point; "head": string; "shaft": Spline; "tip": Point }
 ```
 
 Where a relationship's arrowhead goes and the shaft that leads to it. The
@@ -137,7 +137,7 @@ icon and the space after it; and the gap between quiet tags.
 ### `badgeText`
 
 ```ts
-badgeText(badge: string | { "prose"?: true; "text": string; "tone"?: "highlight" | "quiet" }): string
+badgeText(badge: CardBadge): string
 ```
 
 A badge's text.
@@ -381,7 +381,7 @@ The icons a graph card can show before its kind line (`GraphCanvasProps.icon`), 
 ### `cardIconNode`
 
 ```ts
-cardIconNode(name: "activity" | "app-window" | "binary" | "blocks" | "book-open" | "bot" | "box" | "boxes" | "braces" | "brain" | "cable" | "chart-bar" | "cloud" | "code" | "code-xml" | "component" | "container" | "cpu" | "database" | "file" | "file-code" | "file-text" | "flask-conical" | "folder" | "folder-tree" | "gauge" | "git-branch" | "git-compare" | "git-merge" | "git-pull-request" | "globe" | "hammer" | "hard-drive" | "key-round" | "layers" | "layout-dashboard" | "library" | "list-tree" | "lock" | "mail" | "message-square" | "monitor" | "network" | "package" | "palette" | "panel-right" | "pickaxe" | "play" | "plug" | "puzzle" | "rocket" | "route" | "scan" | "scan-search" | "search" | "server" | "settings" | "shapes" | "shield" | "smartphone" | "sparkles" | "square-terminal" | "table" | "terminal" | "test-tube" | "user" | "users" | "webhook" | "workflow" | "wrench" | "zap"): Array<[string, SVGProps]>
+cardIconNode(name: "activity" | "app-window" | "binary" | "blocks" | "book-open" | "bot" | "box" | "boxes" | "braces" | "brain" | "cable" | "chart-bar" | "cloud" | "code" | "code-xml" | "component" | "container" | "cpu" | "database" | "file" | "file-code" | "file-text" | "flask-conical" | "folder" | "folder-tree" | "gauge" | "git-branch" | "git-compare" | "git-merge" | "git-pull-request" | "globe" | "hammer" | "hard-drive" | "key-round" | "layers" | "layout-dashboard" | "library" | "list-tree" | "lock" | "mail" | "message-square" | "monitor" | "network" | "package" | "palette" | "panel-right" | "pickaxe" | "play" | "plug" | "puzzle" | "rocket" | "route" | "scan" | "scan-search" | "search" | "server" | "settings" | "shapes" | "shield" | "smartphone" | "sparkles" | "square-terminal" | "table" | "terminal" | "test-tube" | "user" | "users" | "webhook" | "workflow" | "wrench" | "zap"): IconNode
 ```
 
 The SVG elements a card icon draws, in Lucide's 24-unit box, each a tag and its attributes.
@@ -425,7 +425,7 @@ The style text is drawn in on a card: code in monospace, human text in sans, and
 ### `cardTextWidth`
 
 ```ts
-cardTextWidth(text: string, style: "label" | "mono" | "prose", textScale?: number): number
+cardTextWidth(text: string, style: CardTextStyle, textScale?: number): number
 ```
 
 Width of `text` drawn in `style`, in card units, at `textScale` times the default size.
@@ -485,10 +485,10 @@ How `categoriesOf` colors and keys its categories.
 
 | Member | Signature | Description |
 |---|---|---|
-| `colorMode` | `"colorMode"?: "dark" \| "light"` | The host theme's color mode (`RendererProps.colorMode`), for language colors. |
+| `colorMode` | `"colorMode"?: ColorMode` | The host theme's color mode (`RendererProps.colorMode`), for language colors. |
 | `distinct` | `"distinct"?: false \| true` | Choose each color to stand as far as possible from those already used (`PaletteOptions.distinct`). |
 | `limit` | `"limit"?: number` | How many categories the legend names before "N other types"; 14 by default. |
-| `pinned` | `"pinned"?: ReadonlyMap<string, "border-width" \| "border-width-thick" \| "chart-1" \| "chart-10" \| "chart-11" \| "chart-12" \| "chart-13" \| "chart-14" \| "chart-15" \| "chart-16" \| "chart-2" \| "chart-3" \| "chart-4" \| "chart-5" \| "chart-6" \| "chart-7" \| "chart-8" \| "chart-9" \| "color-accent" \| "color-accent-emphasis" \| "color-accent-muted" \| "color-added" \| "color-added-border" \| "color-added-emphasis" \| "color-added-highlight" \| "color-added-muted" \| "color-bg" \| "color-bg-inset" \| "color-bg-overlay" \| "color-bg-subtle" \| "color-border" \| "color-border-emphasis" \| "color-border-muted" \| "color-divider" \| "color-fg" \| "color-fg-muted" \| "color-fg-on-emphasis" \| "color-fg-subtle" \| "color-focus" \| "color-highlight" \| "color-modified" \| "color-modified-border" \| "color-modified-emphasis" \| "color-modified-highlight" \| "color-modified-muted" \| "color-moved" \| "color-moved-border" \| "color-moved-emphasis" \| "color-moved-highlight" \| "color-moved-muted" \| "color-removed" \| "color-removed-border" \| "color-removed-emphasis" \| "color-removed-highlight" \| "color-removed-muted" \| "color-surface-canvas" \| "color-surface-header" \| "color-surface-inset" \| "color-surface-raised" \| "control-height" \| "control-height-lg" \| "control-height-sm" \| "focus-ring-offset" \| "focus-ring-width" \| "font-family" \| "font-family-mono" \| "font-size" \| "font-size-lg" \| "font-size-sm" \| "font-size-xl" \| "font-size-xs" \| "font-weight-bold" \| "font-weight-medium" \| "font-weight-normal" \| "font-weight-semibold" \| "icon-added" \| "icon-additive" \| "icon-agent" \| "icon-application" \| "icon-blocked" \| "icon-breaking" \| "icon-bytecode" \| "icon-changed" \| "icon-collapse" \| "icon-comparator" \| "icon-compatible" \| "icon-credential" \| "icon-downgraded" \| "icon-enforced" \| "icon-error" \| "icon-exclude" \| "icon-expand" \| "icon-extractor" \| "icon-file" \| "icon-generated" \| "icon-hidden" \| "icon-host" \| "icon-import" \| "icon-include" \| "icon-info" \| "icon-modified" \| "icon-module" \| "icon-moved" \| "icon-namespace" \| "icon-network" \| "icon-other" \| "icon-policy" \| "icon-process" \| "icon-read" \| "icon-redeploy" \| "icon-removed" \| "icon-renamed" \| "icon-renderer" \| "icon-replace" \| "icon-rescoped" \| "icon-settings" \| "icon-unenforced" \| "icon-unknown" \| "icon-upgraded" \| "icon-varied" \| "icon-visible" \| "icon-warning" \| "icon-workload" \| "label-font-size" \| "label-font-weight" \| "label-height" \| "label-padding-x" \| "label-radius" \| "line-height" \| "line-height-relaxed" \| "line-height-tight" \| "radius" \| "radius-full" \| "radius-lg" \| "radius-sm" \| "shadow-lg" \| "shadow-md" \| "shadow-sm" \| "space-1" \| "space-2" \| "space-3" \| "space-4" \| "space-5" \| "space-6" \| "space-7" \| "space-8">` | Categories whose color is set, such as a definition's kind colors (`PaletteOptions.pinned`). |
+| `pinned` | `"pinned"?: ReadonlyMap<string, ThemeTokenName>` | Categories whose color is set, such as a definition's kind colors (`PaletteOptions.pinned`). |
 | `title` | `"title": string` | The legend's title, such as `Languages` or `Tools`. |
 | `weight` | `"weight"?: { (item: T): number }` | An item's weight, for ranking; 1 by default, so categories rank by how many items they have in both revisions. |
 
@@ -539,7 +539,7 @@ from Before to After.
 ### `categoryPalette`
 
 ```ts
-categoryPalette(categories: Iterable<{ "category": Category; "weight": number }, any, any>, colorMode?: "dark" | "light", options?: PaletteOptions): Palette
+categoryPalette(categories: Iterable<{ "category": Category; "weight": number }, any, any>, colorMode?: ColorMode, options?: PaletteOptions): Palette
 ```
 
 Assigns colors to weighted categories (see the module notes). `colorMode`
@@ -558,7 +558,7 @@ Identity change and content change are orthogonal; presentation folds them into 
 ### `changeMark`
 
 ```ts
-changeMark(change: "added" | "modified" | "removed" | "renamed" | "unchanged" | { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged" }): { "data-change"?: "added" | "modified" | "removed" | "renamed" }
+changeMark(change: "added" | "modified" | "removed" | "renamed" | "unchanged" | { "renamed"?: false | true | undefined; "status": ChangeStatus }): { "data-change"?: "added" | "modified" | "removed" | "renamed" }
 ```
 
 The standard change marking for one item of a diff view: `data-change`
@@ -607,7 +607,7 @@ clampZoom(value: number, fit: number): number
 ### `classifyChange`
 
 ```ts
-classifyChange(change: { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }): "added" | "modified" | "removed" | "renamed" | "unchanged"
+classifyChange(change: { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }): ChangeClassification
 ```
 
 The one change a row presents: its status, except that a renamed row whose content is unchanged is `renamed`. A
@@ -624,7 +624,7 @@ A polyline without repeated points and with collinear runs merged.
 ### `codeStatisticsControls`
 
 ```ts
-codeStatisticsControls: readonly [{ "choices": Array<{ "label": string; "value": "blank" | "code" | "comment" | "files" | "lines" }>; "default": "blank" | "code" | "comment" | "files" | "lines"; "description": "What each language row counts"; "group": "statistics"; "groupLabel": "Statistics"; "id": "measure"; "label": "Measure"; "type": "choice" }, { "default": false | true; "description": "One row per language, or the code, comment and blank composition"; "group": "statistics"; "groupLabel": "Statistics"; "id": "byLanguage"; "label": "By language"; "type": "toggle" }, { "choices": [{ "label": "Bars"; "value": "bars" }, { "label": "Share"; "value": "share" }, { "label": "Table"; "value": "table" }]; "default": "bars" | "share" | "table"; "group": "statistics"; "groupLabel": "Statistics"; "id": "chart"; "label": "Chart"; "type": "choice" }]
+codeStatisticsControls: readonly [{ "choices": Array<{ "label": string; "value": CodeStatisticsMeasure }>; "default": CodeStatisticsMeasure; "description": "What each language row counts"; "group": "statistics"; "groupLabel": "Statistics"; "id": "measure"; "label": "Measure"; "type": "choice" }, { "default": false | true; "description": "One row per language, or the code, comment and blank composition"; "group": "statistics"; "groupLabel": "Statistics"; "id": "byLanguage"; "label": "By language"; "type": "toggle" }, { "choices": [{ "label": "Bars"; "value": "bars" }, { "label": "Share"; "value": "share" }, { "label": "Table"; "value": "table" }]; "default": "bars" | "share" | "table"; "group": "statistics"; "groupLabel": "Statistics"; "id": "chart"; "label": "Chart"; "type": "choice" }]
 ```
 
 Code-statistics display controls, drawn by the host: `measure` (by language
@@ -635,7 +635,7 @@ control that splits test files.
 ### `codeStatisticsControlsFor`
 
 ```ts
-codeStatisticsControlsFor(entities: Iterable<Entity | undefined, any, any>): Array<ControlBase & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } | ControlBase & { "default": false | true; "type": "toggle" } | ControlBase & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } | ControlBase & { "icon"?: "collapse" | "download" | "expand" | "filter" | "fit" | "next" | "previous" | "reset" | "search" | "settings" | "zoom-in" | "zoom-out"; "type": "action" }>
+codeStatisticsControlsFor(entities: Iterable<Entity | undefined, any, any>): Array<RendererControl>
 ```
 
 The code-statistics controls for these entities: the scope control joins when they carry test counts. Generic
@@ -644,7 +644,7 @@ measurements (`genericMetrics`: values without line or file counts) have one val
 ### `codeStatisticsOptions`
 
 ```ts
-codeStatisticsOptions(values: Record<string, false | number | string | true>): CodeStatisticsOptions
+codeStatisticsOptions(values: Record<string, ControlValue>): CodeStatisticsOptions
 ```
 
 Code-statistics options from control values (see `controlValues`).
@@ -652,7 +652,7 @@ Code-statistics options from control values (see `controlValues`).
 ### `codeStatisticsScopeControl`
 
 ```ts
-codeStatisticsScopeControl: { "choices": Array<{ "label": string; "value": "all" | "other" | "tests" }>; "default": "all" | "other" | "tests"; "description": "Count every file, only the files classified as tests, or the rest"; "group": "statistics"; "groupLabel": "Statistics"; "id": "scope"; "label": "Files"; "type": "choice" }
+codeStatisticsScopeControl: { "choices": Array<{ "label": string; "value": CodeStatisticsScope }>; "default": CodeStatisticsScope; "description": "Count every file, only the files classified as tests, or the rest"; "group": "statistics"; "groupLabel": "Statistics"; "id": "scope"; "label": "Files"; "type": "choice" }
 ```
 
 The "Files" control (all files, tests, non-tests), offered only when the
@@ -951,7 +951,7 @@ frame. An extraction has one layout, so every frame is the same. `schedule` is t
 ### `createModel`
 
 ```ts
-createModel<X extends Extraction>(init: RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "after": X; "before": X; "comparison": Comparison; "comparisonMode"?: "animated" | "diff" | "side-by-side" | "swipe"; "mode": "comparison" } | RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "extraction": X; "mode": "extraction" }): ComparisonModel<X>
+createModel<X extends Extraction>(init: InitPayload<X>): ComparisonModel<X>
 ```
 
 Presents an extraction (one state) or a comparison (two states) from the host's `init`.
@@ -1002,7 +1002,7 @@ The default theme's widths, used before the document's are read.
 ### `describeChange`
 
 ```ts
-describeChange(change: { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }): string
+describeChange(change: { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }): string
 ```
 
 A change in words for titles and accessible names: its label, or both for a renamed and changed row.
@@ -1123,7 +1123,7 @@ One entity of a diff view: its row, its change and, when it is on both sides, wh
 |---|---|---|
 | `after` | `"after"?: Entity` | The After version; absent for a removed entity. |
 | `before` | `"before"?: Entity` | The Before version; absent for an added entity. |
-| `change` | `"change": "added" \| "modified" \| "removed" \| "renamed" \| "unchanged"` | The row's change, from `classifyChange`. |
+| `change` | `"change": ChangeClassification` | The row's change, from `classifyChange`. |
 | `entity` | `"entity": Entity` | The version to draw: After when it exists, otherwise Before (a removed entity stays as it was). |
 | `fields` | `"fields": Array<FieldChange>` | What differs between the two versions, label first, then `data` fields by name; empty unless both exist. |
 | `id` | `"id": string` | The comparison's entity row ID, which the host selects by (`data-entity-id`). |
@@ -1171,7 +1171,7 @@ whose endpoint has no entity row is not drawn.
 
 | Member | Signature | Description |
 |---|---|---|
-| `change` | `"change": "added" \| "modified" \| "removed" \| "renamed" \| "unchanged"` | This part's change: a rewired relationship's old part is removed and its new part added. |
+| `change` | `"change": ChangeClassification` | This part's change: a rewired relationship's old part is removed and its new part added. |
 | `from` | `"from": string` | Entity row ID of the source endpoint. |
 | `id` | `"id": string` | The comparison's relationship row ID, shared by both parts of a rewired relationship. |
 | `key` | `"key": string` | Unique per drawn part: the relationship ID, or `<id>:before` and `<id>:after` for a rewired one (the graph layout's route keys). |
@@ -1341,7 +1341,7 @@ A document-unique marker ID for an arbitrary key, safe in `url(#…)`.
 ### `edgePaint`
 
 ```ts
-edgePaint(change: { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }, emphasis: number, weight: number, base?: string): { "stroke": string; "strokeWidth": string }
+edgePaint(change: { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }, emphasis: number, weight: number, base?: string): { "stroke": string; "strokeWidth": string }
 ```
 
 Explicit stroke paint for a relationship, blended toward its change color by
@@ -1384,7 +1384,7 @@ How far a change border (`strong`) is inset from the card's box, so its outer ed
 ### `EmphasisOf`
 
 ```ts
-type EmphasisOf = { (change: { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined } & { "id"?: string }, id?: string | undefined): number }
+type EmphasisOf = { (change: { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined } & { "id"?: string }, id?: string | undefined): number }
 ```
 
 Step-scoped emphasis for one row: pass the row, and its row ID when the row object has none.
@@ -1392,7 +1392,7 @@ Step-scoped emphasis for one row: pass the row, and its row ID when the row obje
 ### `emphasisRise`
 
 ```ts
-emphasisRise(step: Pick<ScheduledStep, "radius" | "time"> & Partial<Pick<ScheduledStep, "lead" | "tail" | "travel">> | undefined, progress: number): number
+emphasisRise(step: Timed | undefined, progress: number): number
 ```
 
 How much of the host's change highlighting a change in `step` shows at
@@ -1616,7 +1616,7 @@ follow it, and it is the way to fold them again.
 ### `foldList`
 
 ```ts
-foldList<T>(items: Array<T>, idOf: { (item: T): string }, shown: ReadonlySet<string> | undefined, expanded?: ReadonlySet<string>): Array<{ "item": T; "type": "item" } | { "items": Array<T>; "key": string; "open"?: false | true; "type": "fold" }>
+foldList<T>(items: Array<T>, idOf: { (item: T): string }, shown: ReadonlySet<string> | undefined, expanded?: ReadonlySet<string>): Array<Folded<T>>
 ```
 
 A list with every run of items `shown` leaves out folded into one entry, keyed by its first item; a run `expanded`
@@ -1645,7 +1645,7 @@ probe, the probe's policy and the hook it attaches to.
 ### `followEndpoints`
 
 ```ts
-followEndpoints(points: Array<Point>, source: Point, target: Point): Array<Point>
+followEndpoints(points: Spline, source: Point, target: Point): Spline
 ```
 
 Moves a chain with its endpoints: each control point follows the source
@@ -1679,7 +1679,7 @@ An extracted value as it is written: strings as they are, everything else as JSO
 ### `gappedBend`
 
 ```ts
-gappedBend(start: Point, end: Point, axis: Point, from: number, to: number, options?: RouteOptions): Array<Point> | undefined
+gappedBend(start: Point, end: Point, axis: Point, from: number, to: number, options?: RouteOptions): Spline | undefined
 ```
 
 The S confined to `[from, to]` along the axis (distances from `start`):
@@ -1776,7 +1776,7 @@ A laid-out graph from `layoutGraph`, in layout units (CSS px at a zoom of 1). Sh
 | `layerGap` | `"layerGap": number` | The space between layers this layout used (see `GraphLayoutOptions.layerGap`). |
 | `points` | `"points": Map<string, Point>` | Card and boundary centres. |
 | `ports` | `"ports": Map<string, RoutePorts>` | Where each route leaves and enters its cards, and where its S bends (see `RoutePorts`). |
-| `routes` | `"routes": Map<string, Array<Point>>` | Relationship routes by layout edge ID (see `Spline`), in the cards' coordinates. |
+| `routes` | `"routes": Map<string, Spline>` | Relationship routes by layout edge ID (see `Spline`), in the cards' coordinates. |
 | `shared` | `"shared": Set<string>` | Edges routed through a junction. |
 | `sizes` | `"sizes": Map<string, { "height": number; "width": number }>` | Card and boundary sizes, keyed like `points`; a boundary is as large as it needs to enclose its members. |
 | `width` | `"width": number` | The width of the drawing, everything in it, its padding included. |
@@ -1891,7 +1891,7 @@ identifiers draw in the monospace font: `GET /api/cart`, `app.js` and the
 ### `inflections`
 
 ```ts
-inflections(route: Array<Point>, threshold?: number): number
+inflections(route: Spline, threshold?: number): number
 ```
 
 How many times a route visibly changes the way it turns: the route is
@@ -1903,7 +1903,7 @@ count is how often the remaining runs change sign. One clean S has one.
 ### `interpolateSpline`
 
 ```ts
-interpolateSpline(before: Array<Point>, after: Array<Point>, progress: number): Array<Point>
+interpolateSpline(before: Spline, after: Spline, progress: number): Spline
 ```
 
 Morphs one route into another by interpolating control points, after
@@ -1930,7 +1930,7 @@ Whether a value names a card icon (`cardIconNames`).
 ### `isChanged`
 
 ```ts
-isChanged(change: { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }): false | true
+isChanged(change: { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }): false | true
 ```
 
 Whether a row carries a change worth emphasizing.
@@ -1962,7 +1962,7 @@ Whether a column can be sorted: it has a comparison, or a value to compare, and 
 ### `joinSplines`
 
 ```ts
-joinSplines(first: Array<Point>, second: Array<Point>): Array<Point>
+joinSplines(first: Spline, second: Spline): Spline
 ```
 
 Joins two chains end to start, bridging any gap with a straight cubic.
@@ -1970,7 +1970,7 @@ Joins two chains end to start, bridging any gap with a straight cubic.
 ### `kindColorToken`
 
 ```ts
-kindColorToken(color: "amber" | "blue" | "citron" | "cyan" | "danger" | "emerald" | "green" | "indigo" | "info" | "lime" | "neutral" | "orange" | "pink" | "purple" | "red" | "rose" | "sky" | "success" | "teal" | "violet" | "warning"): "border-width" | "border-width-thick" | "chart-1" | "chart-10" | "chart-11" | "chart-12" | "chart-13" | "chart-14" | "chart-15" | "chart-16" | "chart-2" | "chart-3" | "chart-4" | "chart-5" | "chart-6" | "chart-7" | "chart-8" | "chart-9" | "color-accent" | "color-accent-emphasis" | "color-accent-muted" | "color-added" | "color-added-border" | "color-added-emphasis" | "color-added-highlight" | "color-added-muted" | "color-bg" | "color-bg-inset" | "color-bg-overlay" | "color-bg-subtle" | "color-border" | "color-border-emphasis" | "color-border-muted" | "color-divider" | "color-fg" | "color-fg-muted" | "color-fg-on-emphasis" | "color-fg-subtle" | "color-focus" | "color-highlight" | "color-modified" | "color-modified-border" | "color-modified-emphasis" | "color-modified-highlight" | "color-modified-muted" | "color-moved" | "color-moved-border" | "color-moved-emphasis" | "color-moved-highlight" | "color-moved-muted" | "color-removed" | "color-removed-border" | "color-removed-emphasis" | "color-removed-highlight" | "color-removed-muted" | "color-surface-canvas" | "color-surface-header" | "color-surface-inset" | "color-surface-raised" | "control-height" | "control-height-lg" | "control-height-sm" | "focus-ring-offset" | "focus-ring-width" | "font-family" | "font-family-mono" | "font-size" | "font-size-lg" | "font-size-sm" | "font-size-xl" | "font-size-xs" | "font-weight-bold" | "font-weight-medium" | "font-weight-normal" | "font-weight-semibold" | "icon-added" | "icon-additive" | "icon-agent" | "icon-application" | "icon-blocked" | "icon-breaking" | "icon-bytecode" | "icon-changed" | "icon-collapse" | "icon-comparator" | "icon-compatible" | "icon-credential" | "icon-downgraded" | "icon-enforced" | "icon-error" | "icon-exclude" | "icon-expand" | "icon-extractor" | "icon-file" | "icon-generated" | "icon-hidden" | "icon-host" | "icon-import" | "icon-include" | "icon-info" | "icon-modified" | "icon-module" | "icon-moved" | "icon-namespace" | "icon-network" | "icon-other" | "icon-policy" | "icon-process" | "icon-read" | "icon-redeploy" | "icon-removed" | "icon-renamed" | "icon-renderer" | "icon-replace" | "icon-rescoped" | "icon-settings" | "icon-unenforced" | "icon-unknown" | "icon-upgraded" | "icon-varied" | "icon-visible" | "icon-warning" | "icon-workload" | "label-font-size" | "label-font-weight" | "label-height" | "label-padding-x" | "label-radius" | "line-height" | "line-height-relaxed" | "line-height-tight" | "radius" | "radius-full" | "radius-lg" | "radius-sm" | "shadow-lg" | "shadow-md" | "shadow-sm" | "space-1" | "space-2" | "space-3" | "space-4" | "space-5" | "space-6" | "space-7" | "space-8"
+kindColorToken(color: "amber" | "blue" | "citron" | "cyan" | "danger" | "emerald" | "green" | "indigo" | "info" | "lime" | "neutral" | "orange" | "pink" | "purple" | "red" | "rose" | "sky" | "success" | "teal" | "violet" | "warning"): ThemeTokenName
 ```
 
 The theme token a definition's kind color paints with (`presentation.kinds.<kind>.color`).
@@ -2046,7 +2046,7 @@ variant keeps its own key (TSX beside TypeScript is two rows), so the palette te
 ### `largestTurn`
 
 ```ts
-largestTurn(route: Array<Point>): number
+largestTurn(route: Spline): number
 ```
 
 The largest turn a route makes one way without turning back, in degrees: 90
@@ -2159,7 +2159,7 @@ an entity kind, and has no `shape`.
 | `color` | `"color"?: string` | The swatch as a fixed CSS color, for colors no token names. |
 | `label` | `"label": string` | What the swatch means, 1 to `rendererLimits.legendLabel` characters. |
 | `shape` | `"shape"?: "circle" \| "dashed" \| "dotted" \| "line" \| "square"` | Default `square`. |
-| `token` | `"token"?: "border-width" \| "border-width-thick" \| "chart-1" \| "chart-10" \| "chart-11" \| "chart-12" \| "chart-13" \| "chart-14" \| "chart-15" \| "chart-16" \| "chart-2" \| "chart-3" \| "chart-4" \| "chart-5" \| "chart-6" \| "chart-7" \| "chart-8" \| "chart-9" \| "color-accent" \| "color-accent-emphasis" \| "color-accent-muted" \| "color-added" \| "color-added-border" \| "color-added-emphasis" \| "color-added-highlight" \| "color-added-muted" \| "color-bg" \| "color-bg-inset" \| "color-bg-overlay" \| "color-bg-subtle" \| "color-border" \| "color-border-emphasis" \| "color-border-muted" \| "color-divider" \| "color-fg" \| "color-fg-muted" \| "color-fg-on-emphasis" \| "color-fg-subtle" \| "color-focus" \| "color-highlight" \| "color-modified" \| "color-modified-border" \| "color-modified-emphasis" \| "color-modified-highlight" \| "color-modified-muted" \| "color-moved" \| "color-moved-border" \| "color-moved-emphasis" \| "color-moved-highlight" \| "color-moved-muted" \| "color-removed" \| "color-removed-border" \| "color-removed-emphasis" \| "color-removed-highlight" \| "color-removed-muted" \| "color-surface-canvas" \| "color-surface-header" \| "color-surface-inset" \| "color-surface-raised" \| "control-height" \| "control-height-lg" \| "control-height-sm" \| "focus-ring-offset" \| "focus-ring-width" \| "font-family" \| "font-family-mono" \| "font-size" \| "font-size-lg" \| "font-size-sm" \| "font-size-xl" \| "font-size-xs" \| "font-weight-bold" \| "font-weight-medium" \| "font-weight-normal" \| "font-weight-semibold" \| "icon-added" \| "icon-additive" \| "icon-agent" \| "icon-application" \| "icon-blocked" \| "icon-breaking" \| "icon-bytecode" \| "icon-changed" \| "icon-collapse" \| "icon-comparator" \| "icon-compatible" \| "icon-credential" \| "icon-downgraded" \| "icon-enforced" \| "icon-error" \| "icon-exclude" \| "icon-expand" \| "icon-extractor" \| "icon-file" \| "icon-generated" \| "icon-hidden" \| "icon-host" \| "icon-import" \| "icon-include" \| "icon-info" \| "icon-modified" \| "icon-module" \| "icon-moved" \| "icon-namespace" \| "icon-network" \| "icon-other" \| "icon-policy" \| "icon-process" \| "icon-read" \| "icon-redeploy" \| "icon-removed" \| "icon-renamed" \| "icon-renderer" \| "icon-replace" \| "icon-rescoped" \| "icon-settings" \| "icon-unenforced" \| "icon-unknown" \| "icon-upgraded" \| "icon-varied" \| "icon-visible" \| "icon-warning" \| "icon-workload" \| "label-font-size" \| "label-font-weight" \| "label-height" \| "label-padding-x" \| "label-radius" \| "line-height" \| "line-height-relaxed" \| "line-height-tight" \| "radius" \| "radius-full" \| "radius-lg" \| "radius-sm" \| "shadow-lg" \| "shadow-md" \| "shadow-sm" \| "space-1" \| "space-2" \| "space-3" \| "space-4" \| "space-5" \| "space-6" \| "space-7" \| "space-8"` | The swatch as a theme token, which follows the host's theme. |
+| `token` | `"token"?: ThemeTokenName` | The swatch as a theme token, which follows the host's theme. |
 
 ### `LegendShape`
 
@@ -2172,7 +2172,7 @@ One of `legendShapes`: a filled `square` or `circle`, or a solid, `dashed` or `d
 ### `lineSpline`
 
 ```ts
-lineSpline(from: Point, to: Point): Array<Point>
+lineSpline(from: Point, to: Point): Spline
 ```
 
 A straight segment as one cubic, so every route is a uniform chain.
@@ -2188,7 +2188,7 @@ The largest zoom multiple for a stage fitted at `fit`.
 ### `mixedChange`
 
 ```ts
-mixedChange(change: { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }): false | true
+mixedChange(change: { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }): false | true
 ```
 
 Whether a row changed in two ways, renamed and changed: no one hue is right for it, so a card draws it neutral and
@@ -2215,7 +2215,7 @@ emptied by removals stays a boundary rather than turning into a card).
 ### `motionWindow`
 
 ```ts
-motionWindow(step: Pick<ScheduledStep, "radius" | "time"> & Partial<Pick<ScheduledStep, "lead" | "tail" | "travel">>): { "radius": number; "time": number }
+motionWindow(step: Timed): { "radius": number; "time": number }
 ```
 
 The part of a step's window in which things move: all of it, less its
@@ -2235,7 +2235,7 @@ clock as their cards.
 ### `nextSort`
 
 ```ts
-nextSort<T>(sort: null | { "column": string; "direction": "ascending" | "descending" }, column: SortableColumn<T>): { "column": string; "direction": "ascending" | "descending" }
+nextSort<T>(sort: TableSort, column: SortableColumn<T>): { "column": string; "direction": SortDirection }
 ```
 
 The sort a heading's activation asks for: the other direction for the sorted column, else its first direction.
@@ -2365,7 +2365,7 @@ One category's place in a `Palette`: its color and how it was chosen.
 | `paint` | `"paint": string` | CSS paint: a language's color, `var(--projections-chart-n)` or the neutral "other" token. |
 | `pinned` | `"pinned"?: false \| true` | Whether the color was set (`PaletteOptions.pinned`) rather than assigned. |
 | `slot` | `"slot": number` | The palette slot, 0 for a language color or "other". |
-| `swatch` | `"swatch": { "color": string } \| { "token": "border-width" \| "border-width-thick" \| "chart-1" \| "chart-10" \| "chart-11" \| "chart-12" \| "chart-13" \| "chart-14" \| "chart-15" \| "chart-16" \| "chart-2" \| "chart-3" \| "chart-4" \| "chart-5" \| "chart-6" \| "chart-7" \| "chart-8" \| "chart-9" \| "color-accent" \| "color-accent-emphasis" \| "color-accent-muted" \| "color-added" \| "color-added-border" \| "color-added-emphasis" \| "color-added-highlight" \| "color-added-muted" \| "color-bg" \| "color-bg-inset" \| "color-bg-overlay" \| "color-bg-subtle" \| "color-border" \| "color-border-emphasis" \| "color-border-muted" \| "color-divider" \| "color-fg" \| "color-fg-muted" \| "color-fg-on-emphasis" \| "color-fg-subtle" \| "color-focus" \| "color-highlight" \| "color-modified" \| "color-modified-border" \| "color-modified-emphasis" \| "color-modified-highlight" \| "color-modified-muted" \| "color-moved" \| "color-moved-border" \| "color-moved-emphasis" \| "color-moved-highlight" \| "color-moved-muted" \| "color-removed" \| "color-removed-border" \| "color-removed-emphasis" \| "color-removed-highlight" \| "color-removed-muted" \| "color-surface-canvas" \| "color-surface-header" \| "color-surface-inset" \| "color-surface-raised" \| "control-height" \| "control-height-lg" \| "control-height-sm" \| "focus-ring-offset" \| "focus-ring-width" \| "font-family" \| "font-family-mono" \| "font-size" \| "font-size-lg" \| "font-size-sm" \| "font-size-xl" \| "font-size-xs" \| "font-weight-bold" \| "font-weight-medium" \| "font-weight-normal" \| "font-weight-semibold" \| "icon-added" \| "icon-additive" \| "icon-agent" \| "icon-application" \| "icon-blocked" \| "icon-breaking" \| "icon-bytecode" \| "icon-changed" \| "icon-collapse" \| "icon-comparator" \| "icon-compatible" \| "icon-credential" \| "icon-downgraded" \| "icon-enforced" \| "icon-error" \| "icon-exclude" \| "icon-expand" \| "icon-extractor" \| "icon-file" \| "icon-generated" \| "icon-hidden" \| "icon-host" \| "icon-import" \| "icon-include" \| "icon-info" \| "icon-modified" \| "icon-module" \| "icon-moved" \| "icon-namespace" \| "icon-network" \| "icon-other" \| "icon-policy" \| "icon-process" \| "icon-read" \| "icon-redeploy" \| "icon-removed" \| "icon-renamed" \| "icon-renderer" \| "icon-replace" \| "icon-rescoped" \| "icon-settings" \| "icon-unenforced" \| "icon-unknown" \| "icon-upgraded" \| "icon-varied" \| "icon-visible" \| "icon-warning" \| "icon-workload" \| "label-font-size" \| "label-font-weight" \| "label-height" \| "label-padding-x" \| "label-radius" \| "line-height" \| "line-height-relaxed" \| "line-height-tight" \| "radius" \| "radius-full" \| "radius-lg" \| "radius-sm" \| "shadow-lg" \| "shadow-md" \| "shadow-sm" \| "space-1" \| "space-2" \| "space-3" \| "space-4" \| "space-5" \| "space-6" \| "space-7" \| "space-8" }` | The swatch the host's legend draws: the same color or token. |
+| `swatch` | `"swatch": { "color": string } \| { "token": ThemeTokenName }` | The swatch the host's legend draws: the same color or token. |
 | `weight` | `"weight": number` | The category's total weight: the sum of every weight given for its key. |
 
 ### `paletteLegend`
@@ -2389,7 +2389,7 @@ How `categoryPalette` assigns colors beyond its defaults.
 | Member | Signature | Description |
 |---|---|---|
 | `distinct` | `"distinct"?: false \| true` | Choose each free slot to be as far as possible from every color already used (OKLab, in both themes), rather than by its preferred slot: for categories with no conventional color, such as entity kinds, so no two look alike. |
-| `pinned` | `"pinned"?: ReadonlyMap<string, "border-width" \| "border-width-thick" \| "chart-1" \| "chart-10" \| "chart-11" \| "chart-12" \| "chart-13" \| "chart-14" \| "chart-15" \| "chart-16" \| "chart-2" \| "chart-3" \| "chart-4" \| "chart-5" \| "chart-6" \| "chart-7" \| "chart-8" \| "chart-9" \| "color-accent" \| "color-accent-emphasis" \| "color-accent-muted" \| "color-added" \| "color-added-border" \| "color-added-emphasis" \| "color-added-highlight" \| "color-added-muted" \| "color-bg" \| "color-bg-inset" \| "color-bg-overlay" \| "color-bg-subtle" \| "color-border" \| "color-border-emphasis" \| "color-border-muted" \| "color-divider" \| "color-fg" \| "color-fg-muted" \| "color-fg-on-emphasis" \| "color-fg-subtle" \| "color-focus" \| "color-highlight" \| "color-modified" \| "color-modified-border" \| "color-modified-emphasis" \| "color-modified-highlight" \| "color-modified-muted" \| "color-moved" \| "color-moved-border" \| "color-moved-emphasis" \| "color-moved-highlight" \| "color-moved-muted" \| "color-removed" \| "color-removed-border" \| "color-removed-emphasis" \| "color-removed-highlight" \| "color-removed-muted" \| "color-surface-canvas" \| "color-surface-header" \| "color-surface-inset" \| "color-surface-raised" \| "control-height" \| "control-height-lg" \| "control-height-sm" \| "focus-ring-offset" \| "focus-ring-width" \| "font-family" \| "font-family-mono" \| "font-size" \| "font-size-lg" \| "font-size-sm" \| "font-size-xl" \| "font-size-xs" \| "font-weight-bold" \| "font-weight-medium" \| "font-weight-normal" \| "font-weight-semibold" \| "icon-added" \| "icon-additive" \| "icon-agent" \| "icon-application" \| "icon-blocked" \| "icon-breaking" \| "icon-bytecode" \| "icon-changed" \| "icon-collapse" \| "icon-comparator" \| "icon-compatible" \| "icon-credential" \| "icon-downgraded" \| "icon-enforced" \| "icon-error" \| "icon-exclude" \| "icon-expand" \| "icon-extractor" \| "icon-file" \| "icon-generated" \| "icon-hidden" \| "icon-host" \| "icon-import" \| "icon-include" \| "icon-info" \| "icon-modified" \| "icon-module" \| "icon-moved" \| "icon-namespace" \| "icon-network" \| "icon-other" \| "icon-policy" \| "icon-process" \| "icon-read" \| "icon-redeploy" \| "icon-removed" \| "icon-renamed" \| "icon-renderer" \| "icon-replace" \| "icon-rescoped" \| "icon-settings" \| "icon-unenforced" \| "icon-unknown" \| "icon-upgraded" \| "icon-varied" \| "icon-visible" \| "icon-warning" \| "icon-workload" \| "label-font-size" \| "label-font-weight" \| "label-height" \| "label-padding-x" \| "label-radius" \| "line-height" \| "line-height-relaxed" \| "line-height-tight" \| "radius" \| "radius-full" \| "radius-lg" \| "radius-sm" \| "shadow-lg" \| "shadow-md" \| "shadow-sm" \| "space-1" \| "space-2" \| "space-3" \| "space-4" \| "space-5" \| "space-6" \| "space-7" \| "space-8">` | Categories whose color is set (a definition's kind colors), by key: they keep it, and the rest keep clear of it. |
+| `pinned` | `"pinned"?: ReadonlyMap<string, ThemeTokenName>` | Categories whose color is set (a definition's kind colors), by key: they keep it, and the rest keep clear of it. |
 
 ### `parseStageCover`
 
@@ -2403,7 +2403,7 @@ the host sends none (the renderer keeps to `stage-inset-top`, if any); empty whe
 ### `parseTableSort`
 
 ```ts
-parseTableSort(value: false | number | string | true | undefined): null | { "column": string; "direction": "ascending" | "descending" }
+parseTableSort(value: false | number | string | true | undefined): TableSort
 ```
 
 The sort a sort control's value names; `null` for `none` or anything else.
@@ -2434,7 +2434,7 @@ about 4 to their stems. Measured from rendered pixels with the renderer testing 
 ### `placeBadges`
 
 ```ts
-placeBadges(values: Array<string | { "prose"?: true; "text": string; "tone"?: "highlight" | "quiet" }>, room: number, textScale?: number): Array<{ "prose": false | true; "row": number; "text": string; "tone": "highlight" | "quiet" | undefined; "width": number; "x": number }>
+placeBadges(values: Array<CardBadge>, room: number, textScale?: number): Array<{ "prose": false | true; "row": number; "text": string; "tone": "highlight" | "quiet" | undefined; "width": number; "x": number }>
 ```
 
 Badges in rows `room` wide, each as wide as its text; one too wide for a row ends in an ellipsis. Quiet tags start a
@@ -2520,7 +2520,7 @@ Most space between the ports of neighbouring routes on one side of a card.
 ### `presentedEmphasis`
 
 ```ts
-presentedEmphasis(change: { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }, highlighting: number): number
+presentedEmphasis(change: { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }, highlighting: number): number
 ```
 
 How strongly to emphasize a change, ignoring steps: the host's
@@ -2626,7 +2626,7 @@ A renderer's legend: an optional title and its items; no items clears it.
 ### `rendererSummary`
 
 ```ts
-rendererSummary(init: RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "after": Extraction; "before": Extraction; "comparison": Comparison; "comparisonMode"?: "animated" | "diff" | "side-by-side" | "swipe"; "mode": "comparison" } | RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "extraction": Extraction; "mode": "extraction" }, nouns?: Readonly<Record<string, SummaryKindCount | SummaryNoun | false>> | undefined | { (kind: string, collection: "entities" | "relationships"): SummaryKindCount | SummaryNoun | false | undefined }, facts?: Array<SummaryFactItem>): RendererSummary
+rendererSummary(init: InitPayload, nouns?: Readonly<Record<string, SummaryKindCount | SummaryNoun | false>> | undefined | { (kind: string, collection: "entities" | "relationships"): SummaryKindCount | SummaryNoun | false | undefined }, facts?: Array<SummaryFactItem>): RendererSummary
 ```
 
 The summary a kit renderer posts for a document: a figure per extraction kind with its counts, worded with the
@@ -2644,12 +2644,12 @@ A renderer's summary: its figures in display order; no items returns the bar to 
 
 | Member | Signature | Description |
 |---|---|---|
-| `items` | `"items": Array<SummaryCountItem \| SummaryFactItem>` | The figures, at most `rendererLimits.summaryItems`, in the order the bar shows them. |
+| `items` | `"items": Array<SummaryItem>` | The figures, at most `rendererLimits.summaryItems`, in the order the bar shows them. |
 
 ### `roundedSpline`
 
 ```ts
-roundedSpline(polyline: Array<Point>, radius?: number): Array<Point>
+roundedSpline(polyline: Array<Point>, radius?: number): Spline
 ```
 
 An orthogonal route as one smooth chain of cubics: collinear and repeated
@@ -2671,7 +2671,7 @@ throw a `RangeError`.
 ### `routeCrossings`
 
 ```ts
-routeCrossings(a: Array<Point>, b: Array<Point>, ignore?: Array<Point>, radius?: number): Array<Point>
+routeCrossings(a: Spline, b: Spline, ignore?: Array<Point>, radius?: number): Array<Point>
 ```
 
 Where two routes cross: their sampled courses pass from one side of each
@@ -2727,7 +2727,7 @@ drafted S, tight enough that layers stay close (see `layerGap`).
 ### `routesCross`
 
 ```ts
-routesCross(a: Array<Point>, b: Array<Point>, ignore?: Array<Point>, radius?: number): false | true
+routesCross(a: Spline, b: Spline, ignore?: Array<Point>, radius?: number): false | true
 ```
 
 Whether two routes cross (see `routeCrossings`).
@@ -2773,7 +2773,7 @@ Structural equality of extracted JSON values; object key order never matters.
 ### `sampleSpline`
 
 ```ts
-sampleSpline(points: Array<Point>, spacing?: number): Array<Point>
+sampleSpline(points: Spline, spacing?: number): Array<Point>
 ```
 
 Points along a chain, about `spacing` apart, for geometry checks.
@@ -2781,7 +2781,7 @@ Points along a chain, about `spacing` apart, for geometry checks.
 ### `sBend`
 
 ```ts
-sBend(start: Point, end: Point, axis: Point, options?: RouteOptions): Array<Point> | undefined
+sBend(start: Point, end: Point, axis: Point, options?: RouteOptions): Spline | undefined
 ```
 
 The S from `start` to `end`, leaving and arriving along `axis` (a unit
@@ -2826,11 +2826,11 @@ to leave is emphasized and read before it goes.
 | Member | Signature | Description |
 |---|---|---|
 | `adds` | `"adds"?: false \| true` | Whether the step adds an entity or relationship (absent: whether `kind` is `add`). |
-| `declaredKind` | `"declaredKind"?: "add" \| "remove" \| "restructure"` | The kind the comparator declared, when it declared one. |
+| `declaredKind` | `"declaredKind"?: StepKind` | The kind the comparator declared, when it declared one. |
 | `entities` | `"entities": Array<string>` | Presented entity row IDs that change in this step. |
 | `hold` | `"hold": number` | Length of the still interval between this window and a neighbouring one. |
 | `index` | `"index": number` | The step's position in its order, from 0; a final step for unplaced changes comes last. |
-| `kind` | `"kind": "add" \| "remove" \| "restructure"` | The kind the step animates as, inferred from its entity rows. |
+| `kind` | `"kind": StepKind` | The kind the step animates as, inferred from its entity rows. |
 | `lead` | `"lead"?: number` | Length of the still part at the start of the step's window (lowest progress) in which what it removes is emphasized and read before it fades. 0 or absent for a step that removes nothing, and travelling backward. |
 | `radius` | `"radius": number` | Half-width of the step's window, its reading lead and tail included. |
 | `relationships` | `"relationships": Array<string>` | Presented relationship row IDs that change in this step. |
@@ -2858,7 +2858,7 @@ backward travel enters first. Use a `DirectionLatch` to choose `direction`.
 ### `scopedModel`
 
 ```ts
-scopedModel<X extends Extraction>(model: ComparisonModel<X>, shown: ReadonlySet<string>, parts?: "fold" | "omit" | "whole", open?: ReadonlySet<string>): ScopedModel<X>
+scopedModel<X extends Extraction>(model: ComparisonModel<X>, shown: ReadonlySet<string>, parts?: ScopedParts, open?: ReadonlySet<string>): ScopedModel<X>
 ```
 
 A model of only what a scope shows, for a canvas to lay out: the shown entities and their `parts` (left out, whole or
@@ -2991,7 +2991,7 @@ are both zero at either end, so a move starts and stops without a jolt.
 ### `smoothJoins`
 
 ```ts
-smoothJoins(route: Array<Point>): Array<Point>
+smoothJoins(route: Spline): Spline
 ```
 
 A route with every join made tangent-continuous: at each join between
@@ -3001,7 +3001,7 @@ interpolated routes never show a kink.
 ### `smoothRoute`
 
 ```ts
-smoothRoute(polyline: Array<Point>, axis: Point, options?: RouteOptions): Array<Point> | undefined
+smoothRoute(polyline: Array<Point>, axis: Point, options?: RouteOptions): Spline | undefined
 ```
 
 An orthogonal route (legs along and across the axis, as ELK's router draws
@@ -3029,11 +3029,11 @@ What the table's ordering needs of a column.
 
 | Member | Signature | Description |
 |---|---|---|
-| `firstDirection` | `"firstDirection"?: "ascending" \| "descending"` | The direction a first click on the heading sorts in; `ascending` by default. |
+| `firstDirection` | `"firstDirection"?: SortDirection` | The direction a first click on the heading sorts in; `ascending` by default. |
 | `id` | `"id": string` | Stable ID: letters, digits, `_`, `.` and `-`, at most 48 characters. It names the column in the sort control. |
 | `label` | `"label": string` | The column's heading, in words. |
-| `sort` | `"sort"?: "number" \| "string" \| false \| { (a: T, b: T): number }` | How the column orders rows (see `ColumnSort`). |
-| `value` | `"value"?: { (item: T): false \| null \| number \| string \| true \| undefined }` | The cell's value in one version of a row: what the column sorts by, and shows unless the column renders its own. |
+| `sort` | `"sort"?: ColumnSort<T>` | How the column orders rows (see `ColumnSort`). |
+| `value` | `"value"?: { (item: T): TableValue }` | The cell's value in one version of a row: what the column sorts by, and shows unless the column renders its own. |
 
 ### `SortDirection`
 
@@ -3068,7 +3068,7 @@ Options of `sortTableRows`.
 ### `sortTableRows`
 
 ```ts
-sortTableRows<T, R extends TableRow<T>>(rows: Array<R>, columns: Array<SortableColumn<T>>, sort: null | { "column": string; "direction": "ascending" | "descending" }, options?: SortTableOptions<T>): Array<R>
+sortTableRows<T, R extends TableRow<T>>(rows: Array<R>, columns: Array<SortableColumn<T>>, sort: TableSort, options?: SortTableOptions<T>): Array<R>
 ```
 
 Rows in the table's order: by `sort`'s column (`null` keeps the given order), with rows missing a value last in
@@ -3097,7 +3097,7 @@ start on the source card's face and end on the target card's face.
 ### `splinePath`
 
 ```ts
-splinePath(points: Array<Point>): string
+splinePath(points: Spline): string
 ```
 
 The SVG path data of a chain.
@@ -3172,13 +3172,13 @@ Where `useStageZoom` opens the view; by default fitted, or at the text floor whe
 |---|---|---|
 | `floor` | `"floor"?: number` | The scale at which the smallest text reaches `openingFloorPx` (see `useOpeningFloor`): content whose fit is smaller opens at it instead and scrolls. Measure it over everything the stage frames (both endpoints of a transition), so it never changes while scrubbing. |
 | `hold` | `"hold"?: { "key": unknown; "scale": number }` | A drawn scale (CSS px per content unit) to keep: whenever `key` changes, the zoom becomes the multiple of the fit that draws at `scale` (within the zoom range), as though the person had zoomed there, so a view that changes its content's size, and with it the fit, keeps its zoom. |
-| `opening` | `"opening"?: { "centred"?: false \| true; "start": { "x": number; "y": number } \| { (view: { "height": number; "scale": number; "width": number }): { "left": number; "top": number } }; "zoom": number }` | An opening view chosen by the caller instead, for example on a focus (see `RendererFocus`): its zoom multiple of the fit (clamped to the zoom range) and where it starts. Like the default, it holds until the person zooms or pans. `centred`: the start centres a focus in the view, so it isn't moved clear of a stage cover as a reading start is. |
-| `start` | `"start"?: { "x": number; "y": number } \| { (view: { "height": number; "scale": number; "width": number }): { "left": number; "top": number } }` | Where content that overflows the opening view starts (default the top left; see `ScrollStart`). |
+| `opening` | `"opening"?: { "centred"?: false \| true; "start": ScrollStart; "zoom": number }` | An opening view chosen by the caller instead, for example on a focus (see `RendererFocus`): its zoom multiple of the fit (clamped to the zoom range) and where it starts. Like the default, it holds until the person zooms or pans. `centred`: the start centres a focus in the view, so it isn't moved clear of a stage cover as a reading start is. |
+| `start` | `"start"?: ScrollStart` | Where content that overflows the opening view starts (default the top left; see `ScrollStart`). |
 
 ### `statusGlyphs`
 
 ```ts
-statusGlyphs: Record<"added" | "modified" | "removed" | "renamed" | "unchanged", string>
+statusGlyphs: Record<ChangeClassification, string>
 ```
 
 Text glyphs for each change (`+` added, `−` removed, `~` modified, `→`
@@ -3196,7 +3196,7 @@ The icon that accompanies each change's word (see `Icon`).
 ### `statusLabels`
 
 ```ts
-statusLabels: Record<"added" | "modified" | "removed" | "renamed" | "unchanged", string>
+statusLabels: Record<ChangeClassification, string>
 ```
 
 The word for each change, in sentence case, as status text and accessible names say it (`Added`, `Renamed`).
@@ -3216,12 +3216,12 @@ as long as glyph and word say what the color says.
 | `glyph` | `"glyph": string` | The part as a text glyph, for plain-text contexts (titles, keys); rendered status shows `icon`. |
 | `icon` | `"icon": "added" \| "additive" \| "agent" \| "application" \| "blocked" \| "breaking" \| "bytecode" \| "changed" \| "collapse" \| "comparator" \| "compatible" \| "credential" \| "downgraded" \| "enforced" \| "error" \| "exclude" \| "expand" \| "extractor" \| "file" \| "generated" \| "hidden" \| "host" \| "import" \| "include" \| "info" \| "modified" \| "module" \| "moved" \| "namespace" \| "network" \| "other" \| "policy" \| "process" \| "read" \| "redeploy" \| "removed" \| "renamed" \| "renderer" \| "replace" \| "rescoped" \| "settings" \| "unenforced" \| "unknown" \| "upgraded" \| "varied" \| "visible" \| "warning" \| "workload"` | The icon drawn beside the word (see `Icon`). |
 | `label` | `"label": string` | The word, in sentence case (`Added`, or a domain's own such as `Replace`). |
-| `status` | `"status": "added" \| "modified" \| "removed" \| "renamed" \| "unchanged"` | The change this part stands for, which chooses its color. |
+| `status` | `"status": ChangeClassification` | The change this part stands for, which chooses its color. |
 
 ### `statusParts`
 
 ```ts
-statusParts(change: { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }): Array<StatusPart>
+statusParts(change: { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }): Array<StatusPart>
 ```
 
 A change's status as glyph-and-word parts: one, or two for a renamed and otherwise changed item.
@@ -3289,7 +3289,7 @@ the gap; `add` makes room, then fades items in; `restructure` moves and rewires 
 ### `stepProgress`
 
 ```ts
-stepProgress(step: Pick<ScheduledStep, "radius" | "time"> & Partial<Pick<ScheduledStep, "lead" | "tail" | "travel">>, progress: number): number
+stepProgress(step: Timed, progress: number): number
 ```
 
 Progress through a step's motion (`motionWindow`): 0 until it starts moving,
@@ -3393,8 +3393,8 @@ What a renderer's summary facts are computed from (`MountOptions.facts`): the do
 
 | Member | Signature | Description |
 |---|---|---|
-| `controls` | `"controls": Record<string, false \| number \| string \| true>` | The value of every declared control, defaults filled in, for facts worded by a control (such as a measure). |
-| `init` | `"init": RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "after": Extraction; "before": Extraction; "comparison": Comparison; "comparisonMode"?: "animated" \| "diff" \| "side-by-side" \| "swipe"; "mode": "comparison" } \| RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "extraction": Extraction; "mode": "extraction" }` | The host's `init` message: the extraction, or both revisions and their comparison. |
+| `controls` | `"controls": Record<string, ControlValue>` | The value of every declared control, defaults filled in, for facts worded by a control (such as a measure). |
+| `init` | `"init": InitPayload` | The host's `init` message: the extraction, or both revisions and their comparison. |
 | `model` | `"model": ComparisonModel<Extraction>` | The shell's model of the document (`createModel`). |
 | `rendererName` | `"rendererName": string` | The definition's renderer name (`init.projection.renderer`), for a bundle that presents several. |
 
@@ -3493,7 +3493,7 @@ revision, `12 workspaces +1 −1 · 18 dependencies +2` for a comparison (change
 ### `svgStatusWidth`
 
 ```ts
-svgStatusWidth(parts: Array<StatusPart>, change?: undefined | { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }, textScale?: number): number
+svgStatusWidth(parts: Array<StatusPart>, change?: undefined | { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }, textScale?: number): number
 ```
 
 The width an SVG status line (`SvgChangeStatus`) takes with its words estimated rather than measured: per part an
@@ -3514,12 +3514,12 @@ A table row: one item across a comparison, as the kit's model pairs it (`EntityC
 | `before` | `"before"?: T \| undefined` | The item in Before; absent for an addition. |
 | `id` | `"id": string` | The row's selection ID, its `data-entity-id`. |
 | `renamed` | `"renamed"?: false \| true \| undefined` | True when the item kept its identity under another ID. |
-| `status` | `"status": "added" \| "modified" \| "removed" \| "unchanged"` | The row's change: `unchanged` in a snapshot. |
+| `status` | `"status": ChangeStatus` | The row's change: `unchanged` in a snapshot. |
 
 ### `TableSort`
 
 ```ts
-type TableSort = null | { "column": string; "direction": "ascending" | "descending" }
+type TableSort = null | { "column": string; "direction": SortDirection }
 ```
 
 The column a table is sorted by, and which way; `null` keeps the rows' own order.
@@ -3527,7 +3527,7 @@ The column a table is sorted by, and which way; `null` keeps the rows' own order
 ### `tableSortControls`
 
 ```ts
-tableSortControls<T>(options: TableSortControlsOptions<T>): Array<ControlBase & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } | ControlBase & { "default": false | true; "type": "toggle" } | ControlBase & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } | ControlBase & { "icon"?: "collapse" | "download" | "expand" | "filter" | "fit" | "next" | "previous" | "reset" | "search" | "settings" | "zoom-in" | "zoom-out"; "type": "action" }>
+tableSortControls<T>(options: TableSortControlsOptions<T>): Array<RendererControl>
 ```
 
 A table's sort as renderer controls, which the host draws in its settings menu, remembers and lets agents read and
@@ -3548,14 +3548,14 @@ Options of `tableSortControls`.
 | `changesFirst` | `"changesFirst"?: false \| true` | Offer the "Changes first" toggle, on by default; `false` leaves it out. |
 | `changesFirstDefault` | `"changesFirstDefault"?: false \| true` | The changes-first toggle's default; off unless set. |
 | `columns` | `"columns": Array<SortableColumn<T>>` | The table's columns; each sortable one is offered both ways (24 at most). |
-| `default` | `"default"?: null \| { "column": string; "direction": "ascending" \| "descending" }` | The sort the table opens with; `null` (the default) keeps the rows' own order. |
+| `default` | `"default"?: TableSort` | The sort the table opens with; `null` (the default) keeps the rows' own order. |
 | `group` | `"group"?: { "id": string; "label": string }` | The controls' group and its label in the host's settings menu: `sort` and "Sort" by default. |
 | `id` | `"id"?: string` | The sort control's ID, `sort` by default; the changes-first toggle's is `<id>ChangesFirst`. |
 
 ### `tableSortOf`
 
 ```ts
-tableSortOf(values: Readonly<Record<string, false | number | string | true>>, id?: string): { "changesFirst": false | true; "sort": null | { "column": string; "direction": "ascending" | "descending" } }
+tableSortOf(values: Readonly<Record<string, ControlValue>>, id?: string): { "changesFirst": false | true; "sort": TableSort }
 ```
 
 A table's sort from control values (`RendererProps.controls`), for the controls `tableSortControls` declares.
@@ -3563,7 +3563,7 @@ A table's sort from control values (`RendererProps.controls`), for the controls 
 ### `tableSortValue`
 
 ```ts
-tableSortValue(sort: null | { "column": string; "direction": "ascending" | "descending" }): string
+tableSortValue(sort: TableSort): string
 ```
 
 The sort control's value for a sort: `<column>:ascending`, `<column>:descending`, or `none`.
@@ -3588,7 +3588,7 @@ starting at `x` or, anchored at its `end`, ending there. The pill is a whole num
 ### `tidyRoute`
 
 ```ts
-tidyRoute(route: Array<Point>, shortest?: number): Array<Point>
+tidyRoute(route: Spline, shortest?: number): Spline
 ```
 
 A route without stretches shorter than half a unit (the slivers floating-point
@@ -3610,7 +3610,7 @@ the motion around it.
 ### `token`
 
 ```ts
-token: { readonly "chart": { (index: number): string }; readonly "color": { (name: "accent" | "accent-emphasis" | "accent-muted" | "added" | "added-border" | "added-emphasis" | "added-highlight" | "added-muted" | "bg" | "bg-inset" | "bg-overlay" | "bg-subtle" | "border" | "border-emphasis" | "border-muted" | "divider" | "fg" | "fg-muted" | "fg-on-emphasis" | "fg-subtle" | "focus" | "highlight" | "modified" | "modified-border" | "modified-emphasis" | "modified-highlight" | "modified-muted" | "moved" | "moved-border" | "moved-emphasis" | "moved-highlight" | "moved-muted" | "removed" | "removed-border" | "removed-emphasis" | "removed-highlight" | "removed-muted" | "surface-canvas" | "surface-header" | "surface-inset" | "surface-raised"): string }; readonly "fontSize": { (step: "lg" | "md" | "sm" | "xl" | "xs"): string }; readonly "fontWeight": { (step: "bold" | "medium" | "normal" | "semibold"): string }; readonly "radius": { (step: "full" | "lg" | "md" | "sm"): string }; readonly "space": { (step: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8): string }; readonly "var": tokenVar }
+token: { readonly "chart": { (index: number): string }; readonly "color": { (name: ColorTokenName): string }; readonly "fontSize": { (step: FontSizeStep): string }; readonly "fontWeight": { (step: FontWeightStep): string }; readonly "radius": { (step: RadiusStep): string }; readonly "space": { (step: SpaceStep): string }; readonly "var": tokenVar }
 ```
 
 Theme tokens as CSS values, typed so a name that isn't a token doesn't compile. Prefer the kit's components and
@@ -3620,7 +3620,7 @@ renderer checks (`palette`, `type-scale`, `spacing`) hold every painted value to
 ### `tokenVar`
 
 ```ts
-tokenVar(name: "border-width" | "border-width-thick" | "chart-1" | "chart-10" | "chart-11" | "chart-12" | "chart-13" | "chart-14" | "chart-15" | "chart-16" | "chart-2" | "chart-3" | "chart-4" | "chart-5" | "chart-6" | "chart-7" | "chart-8" | "chart-9" | "color-accent" | "color-accent-emphasis" | "color-accent-muted" | "color-added" | "color-added-border" | "color-added-emphasis" | "color-added-highlight" | "color-added-muted" | "color-bg" | "color-bg-inset" | "color-bg-overlay" | "color-bg-subtle" | "color-border" | "color-border-emphasis" | "color-border-muted" | "color-divider" | "color-fg" | "color-fg-muted" | "color-fg-on-emphasis" | "color-fg-subtle" | "color-focus" | "color-highlight" | "color-modified" | "color-modified-border" | "color-modified-emphasis" | "color-modified-highlight" | "color-modified-muted" | "color-moved" | "color-moved-border" | "color-moved-emphasis" | "color-moved-highlight" | "color-moved-muted" | "color-removed" | "color-removed-border" | "color-removed-emphasis" | "color-removed-highlight" | "color-removed-muted" | "color-surface-canvas" | "color-surface-header" | "color-surface-inset" | "color-surface-raised" | "control-height" | "control-height-lg" | "control-height-sm" | "focus-ring-offset" | "focus-ring-width" | "font-family" | "font-family-mono" | "font-size" | "font-size-lg" | "font-size-sm" | "font-size-xl" | "font-size-xs" | "font-weight-bold" | "font-weight-medium" | "font-weight-normal" | "font-weight-semibold" | "icon-added" | "icon-additive" | "icon-agent" | "icon-application" | "icon-blocked" | "icon-breaking" | "icon-bytecode" | "icon-changed" | "icon-collapse" | "icon-comparator" | "icon-compatible" | "icon-credential" | "icon-downgraded" | "icon-enforced" | "icon-error" | "icon-exclude" | "icon-expand" | "icon-extractor" | "icon-file" | "icon-generated" | "icon-hidden" | "icon-host" | "icon-import" | "icon-include" | "icon-info" | "icon-modified" | "icon-module" | "icon-moved" | "icon-namespace" | "icon-network" | "icon-other" | "icon-policy" | "icon-process" | "icon-read" | "icon-redeploy" | "icon-removed" | "icon-renamed" | "icon-renderer" | "icon-replace" | "icon-rescoped" | "icon-settings" | "icon-unenforced" | "icon-unknown" | "icon-upgraded" | "icon-varied" | "icon-visible" | "icon-warning" | "icon-workload" | "label-font-size" | "label-font-weight" | "label-height" | "label-padding-x" | "label-radius" | "line-height" | "line-height-relaxed" | "line-height-tight" | "radius" | "radius-full" | "radius-lg" | "radius-sm" | "shadow-lg" | "shadow-md" | "shadow-sm" | "space-1" | "space-2" | "space-3" | "space-4" | "space-5" | "space-6" | "space-7" | "space-8"): string
+tokenVar(name: ThemeTokenName): string
 ```
 
 `var(--projections-<name>)`: a theme token as a CSS value, for the rare inline style.
@@ -3648,7 +3648,7 @@ default tone adds nothing. The kit's styles color and weight the element by it.
 ### `tones`
 
 ```ts
-tones: Array<"default" | "flag" | "quiet">
+tones: Array<Tone>
 ```
 
 The tones, in order of attention.
@@ -3711,18 +3711,18 @@ faint to see, or with an endpoint the frame has no card for, is left out of the 
 | `before` | `"before"?: Relationship` | The item in the `before` extraction; absent for an addition and a further split part. |
 | `containment` | `"containment": false \| true` | A `contains` relationship from a compound boundary: drawn by the boundary enclosing its member, so it has no route (`points` is empty) and the canvas draws no link for it. |
 | `context` | `"context"?: ChangeContext` | The comparison's `change.context`: the other items, by ID in each revision, a person needs to read the change. Absent for unchanged items and in a comparison saved without it; `changeContext` derives it from the structure then. |
-| `correspondence` | `"correspondence"?: "declared" \| "exact" \| "merge" \| "none" \| "split"` | How the comparison matched `before` to `after`; absent in a snapshot (`snapshotChanges`). |
+| `correspondence` | `"correspondence"?: Correspondence` | How the comparison matched `before` to `after`; absent in a snapshot (`snapshotChanges`). |
 | `fromId` | `"fromId": string` | Entity row ID of the source, as used by `TransitionNode.id`. |
 | `id` | `"id": string` | The row's stable ID: the comparison change's ID, or the item's own ID for an item the comparison doesn't mention and for the further parts of a split or merge (suffixed `~1`, `~2`… only if that collides). |
 | `key` | `"key": string` | Unique per drawn edge: a rewired relationship draws its old and new route separately. |
 | `local` | `"local": number` | Progress through this relationship's own step, as `TransitionNode.local`. |
 | `opacity` | `"opacity": number` | How present the route is, 0 to 1: never more than either endpoint's card, so it fades with what brings it. |
 | `part` | `"part"?: "after" \| "before"` | Which revision's route of a rewired relationship this is, in the diff frame: its old route (removed) or its new one (added). Absent otherwise. |
-| `points` | `"points": Array<Point>` | Route as a cubic Bézier chain (see `Spline`), on the same clock as its cards: from the source card's face to the target card's face. |
+| `points` | `"points": Spline` | Route as a cubic Bézier chain (see `Spline`), on the same clock as its cards: from the source card's face to the target card's face. |
 | `previousId` | `"previousId"?: string` | The `before` item's ID when `renamed`, for showing what it was called. |
 | `renamed` | `"renamed"?: false \| true` | True when the item kept its identity under another ID (a `declared`, `split` or `merge` correspondence). |
 | `shared` | `"shared": false \| true` | Routed through a shared-prerequisite junction (see `GraphLayoutOptions.junctions`). |
-| `status` | `"status": "added" \| "modified" \| "removed" \| "unchanged"` | The comparison's status for the item; `unchanged` for items it doesn't mention and in a snapshot. |
+| `status` | `"status": ChangeStatus` | The comparison's status for the item; `unchanged` for items it doesn't mention and in a snapshot. |
 | `toId` | `"toId": string` | Entity row ID of the target, as used by `TransitionNode.id`. |
 | `varied` | `"varied"?: Array<Varied>` | The comparison's `change.varied`: volatile values that differ between the two sides, each within its tolerance or beyond it. An `unchanged` row with `varied` varied only within tolerance and is presented as unchanged; a `modified` one with a value beyond tolerance carries the volatile marker (`variedBeyond`). |
 
@@ -3740,7 +3740,7 @@ how present it is. A row too faint to see at this progress is left out of the fr
 | `after` | `"after"?: Entity` | The item in the `after` extraction; absent for a removal and a further merged part. |
 | `before` | `"before"?: Entity` | The item in the `before` extraction; absent for an addition and a further split part. |
 | `context` | `"context"?: ChangeContext` | The comparison's `change.context`: the other items, by ID in each revision, a person needs to read the change. Absent for unchanged items and in a comparison saved without it; `changeContext` derives it from the structure then. |
-| `correspondence` | `"correspondence"?: "declared" \| "exact" \| "merge" \| "none" \| "split"` | How the comparison matched `before` to `after`; absent in a snapshot (`snapshotChanges`). |
+| `correspondence` | `"correspondence"?: Correspondence` | How the comparison matched `before` to `after`; absent in a snapshot (`snapshotChanges`). |
 | `group` | `"group": false \| true` | A compound module boundary rather than a card. |
 | `height` | `"height": number` | The card's height, interpolated between the layouts the frame moves between. |
 | `id` | `"id": string` | The row's stable ID: the comparison change's ID, or the item's own ID for an item the comparison doesn't mention and for the further parts of a split or merge (suffixed `~1`, `~2`… only if that collides). |
@@ -3748,7 +3748,7 @@ how present it is. A row too faint to see at this progress is left out of the fr
 | `opacity` | `"opacity": number` | How present the card is, 0 to 1: fading in over its arrival window and out over its departure window. |
 | `previousId` | `"previousId"?: string` | The `before` item's ID when `renamed`, for showing what it was called. |
 | `renamed` | `"renamed"?: false \| true` | True when the item kept its identity under another ID (a `declared`, `split` or `merge` correspondence). |
-| `status` | `"status": "added" \| "modified" \| "removed" \| "unchanged"` | The comparison's status for the item; `unchanged` for items it doesn't mention and in a snapshot. |
+| `status` | `"status": ChangeStatus` | The comparison's status for the item; `unchanged` for items it doesn't mention and in a snapshot. |
 | `varied` | `"varied"?: Array<Varied>` | The comparison's `change.varied`: volatile values that differ between the two sides, each within its tolerance or beyond it. An `unchanged` row with `varied` varied only within tolerance and is presented as unchanged; a `modified` one with a value beyond tolerance carries the volatile marker (`variedBeyond`). |
 | `width` | `"width": number` | The card's width, interpolated between the layouts the frame moves between. |
 | `x` | `"x": number` | Distance rightward. |
@@ -3784,7 +3784,7 @@ identifier, path or expression; `meta` a secondary fact ("40 min"); `figure` a n
 ### `typeRoleClass`
 
 ```ts
-typeRoleClass(role: "code" | "figure" | "heading" | "kind" | "label" | "meta" | "title" | "value"): string
+typeRoleClass(role: TypeRole): string
 ```
 
 The class that sets a type role on any element (`pk-type-<role>`), for markup without the kit's `Text`.
@@ -3875,7 +3875,7 @@ A span of progress, centred on `time` and reaching `radius` either side: `[time 
 ### `withDefinitionNouns`
 
 ```ts
-withDefinitionNouns<T extends SummaryCountItem | SummaryFactItem>(items: Array<T>, kinds: Record<string, RendererKind> | undefined): Array<T>
+withDefinitionNouns<T extends SummaryItem>(items: Array<T>, kinds: Record<string, RendererKind> | undefined): Array<T>
 ```
 
 Count figures worded with the definition's nouns (`presentation.kinds.<kind>.noun`, sent as
@@ -3893,7 +3893,7 @@ Progress through a window `[start, end]`, clamped to [0, 1].
 ### `withSegments`
 
 ```ts
-withSegments(points: Array<Point>, segments: number): Array<Point>
+withSegments(points: Spline, segments: number): Spline
 ```
 
 A chain with exactly `segments` segments drawing the same curve.
@@ -3948,7 +3948,7 @@ legible size.
 ### `Badge`
 
 ```ts
-Badge(__0: { "emphasis"?: number; "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }): Element | null
+Badge(__0: { "emphasis"?: number; "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }): Element | null
 ```
 
 Change badges, faded by emphasis. At zero emphasis they render nothing, so
@@ -3957,7 +3957,7 @@ endpoints carry no change decoration and release the badge's footprint.
 ### `CardChangeMarks`
 
 ```ts
-CardChangeMarks(__0: { "change": { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }; "classification": "added" | "modified" | "removed" | "renamed" | "unchanged"; "emphasis": number; "fill"?: false | true; "footer"?: number; "height": number; "inset": number; "parts"?: Array<StatusPart> | undefined; "width": number; "x": number; "y": number }): Element | null
+CardChangeMarks(__0: { "change": { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }; "classification": ChangeClassification; "emphasis": number; "fill"?: false | true; "footer"?: number; "height": number; "inset": number; "parts"?: Array<StatusPart> | undefined; "width": number; "x": number; "y": number }): Element | null
 ```
 
 A changed card's marks, as every kit card draws them: the card filled with its change's soft hue under a strong
@@ -3983,7 +3983,7 @@ The corner radius a graph card's shape is drawn with, in card units, where the t
 ### `CardGrid`
 
 ```ts
-CardGrid(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "label"?: string }): Element
+CardGrid(__0: { "children": ReactNode; "label"?: string }): Element
 ```
 
 Cards in a responsive grid: as many columns as fit, one on a phone.
@@ -4001,12 +4001,12 @@ What `useCategories` returns: `categoriesOf`'s palette, colors and legend, and a
 | `color` | `"color": { (key: string): string }` | A category key's color, as CSS paint; the neutral "other" color for a key the items don't have. |
 | `legend` | `"legend": RendererLegend` | The host's legend: the categories ranked over both revisions. Report it with `useLegend`. |
 | `palette` | `"palette": Palette` | The palette, for anything beyond the color and the legend (`Palette.entry`, `Palette.ranked`). |
-| `swatch` | `"swatch": { (key: string): ReactElement<unknown, string \| { (props: any): Iterable<Iterable \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined, any, any> \| Promise<Iterable<Iterable<ReactNode, any, any> \| Promise \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> }` | A category's color as a dot (`Swatch`). |
+| `swatch` | `"swatch": { (key: string): ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<AwaitedReactNode> \| Promise<ReactNode> \| ReactElement<unknown, string \| JSXElementConstructor<any>> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> }` | A category's color as a dot (`Swatch`). |
 
 ### `ChangeFooter`
 
 ```ts
-ChangeFooter(__0: { "change": { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }; "className"?: string; "emphasis": number }): Element
+ChangeFooter(__0: { "change": { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }; "className"?: string; "emphasis": number }): Element
 ```
 
 A change-status strip at the bottom of an item (a card, chip, tile or row).
@@ -4028,7 +4028,7 @@ context. Each says its change to assistive technology. Pills with an `entityId` 
 ### `ChangeStatus`
 
 ```ts
-ChangeStatus(__0: { "change": { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }; "className"?: string; "emphasis": number }): Element
+ChangeStatus(__0: { "change": { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }; "className"?: string; "emphasis": number }): Element
 ```
 
 A change-status cell of fixed width, for table-like rows that keep their
@@ -4058,26 +4058,26 @@ Props of `Chip`.
 |---|---|---|
 | `category` | `"category"?: string \| undefined` | The dot's category key, set as `data-projections-category` (as `Swatch` does) so renderer checks treat the dot as a category color rather than change paint. Pass it whenever the dot's color comes from a palette ranked over both revisions (`useCategories`, `categoriesOf`): the checks compare the key, not the color, which re-ranking changes. When omitted, the key is the `dot` color itself, which holds only for a color fixed per category. |
 | `change` | `"change"?: "added" \| "modified" \| "removed" \| "renamed" \| "unchanged" \| undefined` | The chip's own change. Unchanged (the default) draws it plain. |
-| `children` | `"children"?: Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | What follows the label: a count, a note. |
+| `children` | `"children"?: ReactNode` | What follows the label: a count, a note. |
 | `className` | `"className"?: string \| undefined` | More classes on the chip. |
 | `description` | `"description"?: string \| undefined` | Extra words for assistive technology, after the label. |
 | `dot` | `"dot"?: string \| undefined` | A category's color (a CSS color, such as `useCategories`' `color(key)`), as a dot before the label. |
 | `emphasis` | `"emphasis"?: number \| undefined` | How strongly the change is shown (`RendererProps.emphasis`), 0 to 1: the hue and the status tab fade with it. Left out, the chip follows the `--emphasis` of the item around it (fully shown when there is none). |
 | `font` | `"font"?: "code" \| "text" \| undefined` | `code` (the default) sets the label in the monospace font as an identifier; `text` keeps the UI font. |
 | `id` | `"id"?: string \| undefined` | Makes the chip a button that selects this ID (`data-entity-id`), with `onSelect`. |
-| `label` | `"label": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | What the chip names. |
+| `label` | `"label": ReactNode` | What the chip names. |
 | `onSelect` | `"onSelect"?: undefined \| { (id: string): void }` | Selects the chip's item (`RendererProps.onSelect`). |
 | `paint` | `"paint"?: false \| true \| undefined` | Paints the change: the chip's edge and fill in its hue (the default). Turn it off for a chip that arrives or leaves with an item already marked around it, so change colors never nest; its sign and words still say it. |
 | `selected` | `"selected"?: false \| true \| undefined` | Whether the host has selected the chip's item (`RendererProps.selectedId`). |
 | `sign` | `"sign"?: false \| true \| undefined` | Puts the change's sign (`+`, `−`, `~`) before the label, as a diff does. |
-| `status` | `"status"?: undefined \| { "renamed"?: false \| true \| undefined; "status": "added" \| "modified" \| "removed" \| "unchanged"; "varied"?: Array<Varied> \| undefined }` | A status tab hanging under the chip (`StatusTab`), for its change in words; keep its room with `<Chips tabs>`. The chip reserves the tab's width from `status`, so the chip's width doesn't change as the tab fades in or out. Pass `status` to every chip in a comparison at every progress, including the endpoints: either the item's change row or `{status: 'unchanged'}` (which reserves nothing and shows no tab). Passing `status` only while a change is visible makes the chip narrow when the tab disappears. |
+| `status` | `"status"?: undefined \| { "renamed"?: false \| true \| undefined; "status": ChangeStatus; "varied"?: Array<Varied> \| undefined }` | A status tab hanging under the chip (`StatusTab`), for its change in words; keep its room with `<Chips tabs>`. The chip reserves the tab's width from `status`, so the chip's width doesn't change as the tab fades in or out. Pass `status` to every chip in a comparison at every progress, including the endpoints: either the item's change row or `{status: 'unchanged'}` (which reserves nothing and shows no tab). Passing `status` only while a change is visible makes the chip narrow when the tab disappears. |
 | `tone` | `"tone"?: "default" \| "flag" \| "quiet" \| undefined` | How much the chip asks for attention apart from its change (`Tone`). |
 | `unit` | `"unit"?: false \| true \| undefined` | Marks the chip as a ring unit of its own (`data-projections-unit`), for a chip that is an item. By default a selectable chip is a part (`pk-part`) of the unit around it. |
 
 ### `Chips`
 
 ```ts
-Chips(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "className"?: string | undefined; "label": string; "tabs"?: false | true | undefined }): Element
+Chips(__0: { "children": ReactNode; "className"?: string | undefined; "label": string; "tabs"?: false | true | undefined }): Element
 ```
 
 Chips in a wrapping list, each a list item. `tabs` keeps a status tab's room under every line, so nothing moves
@@ -4086,7 +4086,7 @@ when a chip's status appears.
 ### `Code`
 
 ```ts
-Code(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "className"?: string }): Element
+Code(__0: { "children": ReactNode; "className"?: string }): Element
 ```
 
 Code inside running text or a value: an expression, a path, a version. Set in the monospace font in the color of the
@@ -4095,7 +4095,7 @@ text around it, with no fill or edge, so it adds one treatment, not three. `Iden
 ### `ContentView`
 
 ```ts
-ContentView(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "scroll"?: string }): Element
+ContentView(__0: { "children": ReactNode; "scroll"?: string }): Element
 ```
 
 The renderer's content root: scrolls as the host's main view (`data-projections-scroll`) and starts at the top of
@@ -4130,13 +4130,13 @@ One column of a `DataTable`: its heading, what its cells show and how it sorts.
 |---|---|---|
 | `align` | `"align"?: "end" \| "start"` | The cells' alignment: `end` for numbers (the default for a numeric `sort`), else `start`. |
 | `changed` | `"changed"?: { (before: T, after: T): false \| true }` | Whether the cell changed between a row's two versions: drawn as a value change (was, now) in the diff and tinted in the progress modes. By default, whether `value` differs. |
-| `firstDirection` | `"firstDirection"?: "ascending" \| "descending"` | The direction a first click on the heading sorts in; `ascending` by default. |
+| `firstDirection` | `"firstDirection"?: SortDirection` | The direction a first click on the heading sorts in; `ascending` by default. |
 | `font` | `"font"?: "code" \| "text"` | `code` for identifiers and other symbols (names, paths, versions), in the monospace font; `text` (default) for words. |
 | `id` | `"id": string` | Stable ID: letters, digits, `_`, `.` and `-`, at most 48 characters. It names the column in the sort control. |
 | `label` | `"label": string` | The column's heading, in words. |
-| `render` | `"render"?: { (item: T): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined }` | A cell's content for one version of a row; the formatted `value` by default. |
-| `sort` | `"sort"?: "number" \| "string" \| false \| { (a: T, b: T): number }` | How the column orders rows (see `ColumnSort`). |
-| `value` | `"value"?: { (item: T): false \| null \| number \| string \| true \| undefined }` | The cell's value in one version of a row: what the column sorts by, and shows unless the column renders its own. |
+| `render` | `"render"?: { (item: T): ReactNode }` | A cell's content for one version of a row; the formatted `value` by default. |
+| `sort` | `"sort"?: ColumnSort<T>` | How the column orders rows (see `ColumnSort`). |
+| `value` | `"value"?: { (item: T): TableValue }` | The cell's value in one version of a row: what the column sorts by, and shows unless the column renders its own. |
 | `width` | `"width"?: "fill" \| "fit"` | `fill` takes the width the table has to spare (the first column's default); `fit` (the others') fits the content. |
 
 ### `DataTableProps`
@@ -4159,14 +4159,14 @@ Props of `DataTable`.
 | `locale` | `"locale"?: string` | BCP 47 locale for numbers and comparing strings (`RendererProps.locale`). |
 | `noun` | `"noun"?: string` | The rows' plural noun, for a fold's words ("12 unchanged languages"); `rows` by default. |
 | `onSelect` | `"onSelect"?: { (id: string): void }` | Selects a row (`RendererProps.onSelect`), when its heading is activated. |
-| `onSortChange` | `"onSortChange"?: { (sort: { "column": string; "direction": "ascending" \| "descending" }): void }` | A heading was activated: the sort it asks for. Without it, headings don't sort. |
+| `onSortChange` | `"onSortChange"?: { (sort: { "column": string; "direction": SortDirection }): void }` | A heading was activated: the sort it asks for. Without it, headings don't sort. |
 | `progress` | `"progress"?: number` | The frame's progress, 0 (Before) to 1 (After), outside diff mode: each row shows the version it has reached. |
 | `rowProgress` | `"rowProgress"?: { (row: TableRow<T>): number }` | A row's progress through its own step (a staged timeline's `local`), for rows that change at different times. |
 | `rows` | `"rows": Array<TableRow<T>>` | The rows, in their own order (kept while unsorted): the kit's model rows (`model.entities`) or rows like them. |
 | `scope` | `"scope"?: ChangesScope \| undefined` | The Changes scope (`RendererProps.scope`): each run of rows it doesn't show, in the sorted order, folds into one row that opens in place. |
 | `selectedId` | `"selectedId"?: null \| string` | The host's selection (`RendererProps.selectedId`). |
-| `sort` | `"sort"?: null \| { "column": string; "direction": "ascending" \| "descending" }` | The sort; the rows' own order when `null` or absent. |
-| `tone` | `"tone"?: { (item: T): "default" \| "flag" \| "quiet" }` | A row's tone (`Tone`), from the version it shows: `quiet` mutes a lesser row's text, `flag` sets a flagged row's text semibold. A changed cell's value change keeps its own colors. |
+| `sort` | `"sort"?: TableSort` | The sort; the rows' own order when `null` or absent. |
+| `tone` | `"tone"?: { (item: T): Tone }` | A row's tone (`Tone`), from the version it shows: `quiet` mutes a lesser row's text, `flag` sets a flagged row's text semibold. A changed cell's value change keeps its own colors. |
 
 ### `EdgeArrowMarker`
 
@@ -4219,7 +4219,7 @@ shares it.
 ### `EmptyDomain`
 
 ```ts
-EmptyDomain(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "title"?: string }): Element
+EmptyDomain(__0: { "children": ReactNode; "title"?: string }): Element
 ```
 
 A domain renderer's empty state, announced as a status: `title` as its heading (`No visible entities` by default)
@@ -4246,26 +4246,26 @@ Props of `EntityCard`: one entity's card, its selection and its change.
 
 | Member | Signature | Description |
 |---|---|---|
-| `aside` | `"aside"?: Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | A muted fact at the end of the card's first line (the `meta` role), such as a timeout ("40 min"). |
-| `change` | `"change"?: { "renamed"?: false \| true \| undefined; "status": "added" \| "modified" \| "removed" \| "unchanged" }` | The row, for its change status: stated in words in the footer, in proportion to `emphasis`. |
-| `children` | `"children"?: Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | Relationships and fields, below the name. |
+| `aside` | `"aside"?: ReactNode` | A muted fact at the end of the card's first line (the `meta` role), such as a timeout ("40 min"). |
+| `change` | `"change"?: { "renamed"?: false \| true \| undefined; "status": ChangeStatus }` | The row, for its change status: stated in words in the footer, in proportion to `emphasis`. |
+| `children` | `"children"?: ReactNode` | Relationships and fields, below the name. |
 | `emphasis` | `"emphasis"?: number` | The host's emphasis for this change (`props.emphasis(row)`): 0 at both endpoints and before its step. |
 | `holdsChanges` | `"holdsChanges"?: false \| true` | Changes are drawn inside it that no `data-change` marks (a nested renderer's frame): the card is drawn neutral (`pk-holds-changes`), so change colors never nest. |
 | `id` | `"id": string` | The selection ID: the card's `data-entity-id`. |
 | `identifier` | `"identifier"?: string` | A code name shown under the label in the monospace font, usually the entity's ID. |
-| `kind` | `"kind"?: Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | What kind of thing it is, a muted word above the name ("Job", "Matrix job", "Service"): the `kind` role. |
-| `label` | `"label": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | The entity's name, as text or as a `ValueChange` in the diff: the card's `title`, which leads it. |
-| `mark` | `"mark"?: "added" \| "modified" \| "removed" \| "renamed" \| "unchanged" \| { "renamed"?: false \| true \| undefined; "status": "added" \| "modified" \| "removed" \| "unchanged" }` | In diff mode: the change this card marks, filled and edged in its hue (`changeMark`). |
+| `kind` | `"kind"?: ReactNode` | What kind of thing it is, a muted word above the name ("Job", "Matrix job", "Service"): the `kind` role. |
+| `label` | `"label": ReactNode` | The entity's name, as text or as a `ValueChange` in the diff: the card's `title`, which leads it. |
+| `mark` | `"mark"?: "added" \| "modified" \| "removed" \| "renamed" \| "unchanged" \| { "renamed"?: false \| true \| undefined; "status": ChangeStatus }` | In diff mode: the change this card marks, filled and edged in its hue (`changeMark`). |
 | `onSelect` | `"onSelect": { (id: string): void }` | Selects the entity (the renderer's `onSelect`) with `id`, when the card's button is activated. |
 | `presence` | `"presence"?: number` | Presence 0..1 while an entity is added or removed by the playing step (`timeline.presence`); 1 by default. |
 | `selected` | `"selected": false \| true` | Whether the entity is the host's selection (`props.selectedId === id`): the card's button is pressed. |
-| `subtitle` | `"subtitle"?: Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | One muted line under the name (the `meta` role): its most telling secondary facts ("6 runs · fail-fast off"). |
+| `subtitle` | `"subtitle"?: ReactNode` | One muted line under the name (the `meta` role): its most telling secondary facts ("6 runs · fail-fast off"). |
 | `titleFont` | `"titleFont"?: "code" \| "text"` | The name's font: `code` for a name that is an identifier (a job, a function), in monospace; `text` by default. |
 
 ### `Fact`
 
 ```ts
-Fact(__0: { "change"?: "added" | "modified" | "removed" | "renamed" | "unchanged"; "children"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "emphasis"?: number; "label": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "meta"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined }): Element
+Fact(__0: { "change"?: ChangeClassification; "children"?: ReactNode; "emphasis"?: number; "label": ReactNode; "meta"?: ReactNode }): Element
 ```
 
 One row of `Facts`: its label, its value and, optionally, a muted note after the value (`meta`: "and 8 run steps"),
@@ -4275,7 +4275,7 @@ so a count or a note sits beside a label rather than alone on a line. A row that
 ### `Facts`
 
 ```ts
-Facts(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "className"?: string; "label"?: string; "labelFont"?: "code" | "text" }): Element
+Facts(__0: { "children": ReactNode; "className"?: string; "label"?: string; "labelFont"?: "code" | "text" }): Element
 ```
 
 A key-value list: each row a label in the UI font, muted, and its value, the labels in one column so every value
@@ -4285,7 +4285,7 @@ labels that are data keys (`Fields` is that).
 ### `Field`
 
 ```ts
-Field(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "name": string }): Element
+Field(__0: { "children": ReactNode; "name": string }): Element
 ```
 
 One row of `Fields`: the name is a code name, in the monospace font.
@@ -4293,7 +4293,7 @@ One row of `Fields`: the name is a code name, in the monospace font.
 ### `Fields`
 
 ```ts
-Fields(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined }): Element
+Fields(__0: { "children": ReactNode }): Element
 ```
 
 Name and value rows whose names are data keys, such as an entity's raw `data`: `Facts` with code labels. For human
@@ -4302,7 +4302,7 @@ labels ("Runs on"), use `Facts` and `Fact`.
 ### `Fold`
 
 ```ts
-Fold(__0: { "as"?: "a" | "abbr" | "address" | "animate" | "animateMotion" | "animateTransform" | "area" | "article" | "aside" | "audio" | "b" | "base" | "bdi" | "bdo" | "big" | "blockquote" | "body" | "br" | "button" | "canvas" | "caption" | "center" | "circle" | "cite" | "clipPath" | "code" | "col" | "colgroup" | "data" | "datalist" | "dd" | "defs" | "del" | "desc" | "details" | "dfn" | "dialog" | "div" | "dl" | "dt" | "ellipse" | "em" | "embed" | "feBlend" | "feColorMatrix" | "feComponentTransfer" | "feComposite" | "feConvolveMatrix" | "feDiffuseLighting" | "feDisplacementMap" | "feDistantLight" | "feDropShadow" | "feFlood" | "feFuncA" | "feFuncB" | "feFuncG" | "feFuncR" | "feGaussianBlur" | "feImage" | "feMerge" | "feMergeNode" | "feMorphology" | "feOffset" | "fePointLight" | "feSpecularLighting" | "feSpotLight" | "feTile" | "feTurbulence" | "fieldset" | "figcaption" | "figure" | "filter" | "footer" | "foreignObject" | "form" | "g" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "head" | "header" | "hgroup" | "hr" | "html" | "i" | "iframe" | "image" | "img" | "input" | "ins" | "kbd" | "keygen" | "label" | "legend" | "li" | "line" | "linearGradient" | "link" | "main" | "map" | "mark" | "marker" | "mask" | "menu" | "menuitem" | "meta" | "metadata" | "meter" | "mpath" | "nav" | "noindex" | "noscript" | "object" | "ol" | "optgroup" | "option" | "output" | "p" | "param" | "path" | "pattern" | "picture" | "polygon" | "polyline" | "pre" | "progress" | "q" | "radialGradient" | "rect" | "rp" | "rt" | "ruby" | "s" | "samp" | "script" | "search" | "section" | "select" | "set" | "slot" | "small" | "source" | "span" | "stop" | "strong" | "style" | "sub" | "summary" | "sup" | "svg" | "switch" | "symbol" | "table" | "tbody" | "td" | "template" | "text" | "textPath" | "textarea" | "tfoot" | "th" | "thead" | "time" | "title" | "tr" | "track" | "tspan" | "u" | "ul" | "use" | "var" | "video" | "view" | "wbr" | "webview" | ComponentClass<any, any> | FunctionComponent<any>; "className"?: string; "columns"?: number; "count": number; "noun": string; "onToggle": { (): void }; "open"?: false | true | undefined }): Element
+Fold(__0: { "as"?: ElementType; "className"?: string; "columns"?: number; "count": number; "noun": string; "onToggle": { (): void }; "open"?: false | true | undefined }): Element
 ```
 
 A fold: "12 unchanged declarations", a button that opens the run in place; `open`, "Hide 12 unchanged declarations"
@@ -4400,17 +4400,17 @@ Everything but the renderer props is optional; the defaults draw every entity as
 | `accent` | `"accent"?: undefined \| { (entity: Entity): CardAccent \| undefined }` | A card's accent: a band in its paint along the card's leading edge, its meaning in the card's accessible name. |
 | `aliases` | `"aliases"?: undefined \| { (id: string): Array<string> \| undefined }` | Other items a row's card presents besides its own, by their IDs, such as a project drawn on its one target framework's card: the card carries them in `data-entity-aliases` (the SDK's `entityAliasesAttribute`), so the host's hover, selection, filter and annotations of them find it. The card still reports its own row's ID. |
 | `anchor` | `"anchor"?: GraphAnchor \| undefined` | What the next view of the same document (`source`) keeps in place, when the person changed the view by activating a card, such as a summary card that expands its group: see `GraphAnchor`. Pass a new object for each activation. |
-| `badges` | `"badges"?: undefined \| { (entity: Entity): Array<string \| { "prose"?: true; "text": string; "tone"?: "highlight" \| "quiet" }> \| undefined }` | Short facts drawn as badges in rows under a card's text, such as a data field's values: the card grows a row for each row of badges either revision needs. They crossfade with the card's own step when they change; in the diff, badges a modified card gained or lost are marked added or removed. A badge is code, in monospace (`network`), or `{text, prose: true}` for human words, in sans (`property tests`). Pass a stable function: a new one lays out again. |
+| `badges` | `"badges"?: undefined \| { (entity: Entity): Array<CardBadge> \| undefined }` | Short facts drawn as badges in rows under a card's text, such as a data field's values: the card grows a row for each row of badges either revision needs. They crossfade with the card's own step when they change; in the diff, badges a modified card gained or lost are marked added or removed. A badge is code, in monospace (`network`), or `{text, prose: true}` for human words, in sans (`property tests`). Pass a stable function: a new one lays out again. |
 | `changedFields` | `"changedFields"?: undefined \| { (row: EntityChange<Entity>): Array<FieldLine> \| undefined }` | Diff mode's field changes of a modified entity, drawn inline on its card (the name, then the old value struck through and the new one), which grows to hold them: at most three, then a count of the rest. Values are shown verbatim and whole (see `diffCardText`). |
-| `colorMode` | `"colorMode": "dark" \| "light"` | The host theme's color mode, for colors a renderer computes itself (see `categoryPalette`). |
+| `colorMode` | `"colorMode": ColorMode` | The host theme's color mode, for colors a renderer computes itself (see `categoryPalette`). |
 | `comparing` | `"comparing": false \| true` | Whether this is a comparison (`init.mode === 'comparison'`). |
 | `comparisonMode` | `"comparisonMode": "animated" \| "diff" \| "side-by-side" \| "swipe" \| undefined` | The comparison mode the host announced in `init`, if any. |
 | `compound` | `"compound"?: Array<string> \| false \| true` | Group containment-only entities into boundaries: `true` for modules (architecture), or the kinds that may become boundaries. |
-| `controls` | `"controls": Record<string, false \| number \| string \| true>` | The value of every declared control (from `MountOptions.controls` or `declareControls`), defaults filled in. The host draws the controls and sends their values; renderers draw no settings controls of their own. |
-| `declareControls` | `"declareControls": { (controls: Array<ControlBase & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } \| ControlBase & { "default": false \| true; "type": "toggle" } \| ControlBase & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } \| ControlBase & { "icon"?: "collapse" \| "download" \| "expand" \| "filter" \| "fit" \| "next" \| "previous" \| "reset" \| "search" \| "settings" \| "zoom-in" \| "zoom-out"; "type": "action" }>): void }` | Replaces the declared controls, for controls that depend on the document (for example a filter listing its kinds). Repeated identical declarations are ignored. |
+| `controls` | `"controls": Record<string, ControlValue>` | The value of every declared control (from `MountOptions.controls` or `declareControls`), defaults filled in. The host draws the controls and sends their values; renderers draw no settings controls of their own. |
+| `declareControls` | `"declareControls": { (controls: Array<RendererControl>): void }` | Replaces the declared controls, for controls that depend on the document (for example a filter listing its kinds). Repeated identical declarations are ignored. |
 | `declareNouns` | `"declareNouns": { (nouns: Readonly<Record<string, SummaryKindCount \| SummaryNoun \| false>> \| undefined \| { (kind: string, collection: "entities" \| "relationships"): SummaryKindCount \| SummaryNoun \| false \| undefined }): void }` | Names the document's kinds in the host's summary bar, replacing `MountOptions.nouns` (see `useSummaryNouns`). The shell counts every kind and posts the summary itself; without nouns, the host words kinds from their names. |
 | `describeStatus` | `"describeStatus"?: undefined \| { (node: TransitionNode): Array<StatusPart> \| undefined }` | The domain's wording of a row's change in its status footer and accessible name (see `StatusPart`). |
-| `detail` | `"detail"?: undefined \| { (entity: Entity): string \| undefined }` | A short code identifier drawn in monospace at the right of a card's kind line, such as a package version. When it differs between revisions, the two crossfade with the card's own step. |
+| `detail` | `"detail"?: undefined \| { (entity: Entity): string \| undefined }` | A short code identifier drawn in monospace at the right of a card's kind line, such as a package version. When it differs between revisions, the two crossfade with the card's own step; in the diff, a modified card shows `was → now`, or, when only one revision has a detail, strikes it where it went away and marks it new where it appeared. |
 | `diff` | `"diff": false \| true` | Whether the host presents this comparison in `diff` mode: one static frame showing both subjects, with no progress (`progress` stays 1 and `schedule` is empty). Draw the renderer's own static comparison; `highlighting` is the host's change emphasis for it (1 unless the host turned highlighting off). |
 | `direction` | `"direction": -1 \| 1` | The host's playback direction (`ProgressPayload.direction`): 1 toward After, -1 back toward Before. Always 1 for an extraction and in diff mode. `schedule` is already ordered for the direction the transition presents. |
 | `emphasis` | `"emphasis": EmphasisOf` | A change's emphasis now: 0 until its comparison step begins, then the host's highlighting; in a held pane, the host's highlighting (see `stepEmphasis`). Pass the row ID as the second argument when the object passed has none. |
@@ -4421,7 +4421,7 @@ Everything but the renderer props is optional; the defaults draw every entity as
 | `highlighting` | `"highlighting": number` | Host-chosen change emphasis, exactly 0 at both endpoints and for extractions. Use `emphasis(row)` for a change's own emphasis: it is scoped to the change's step. |
 | `hoveredId` | `"hoveredId": null \| string` | The entity the host says is hovered, in this frame or another pane, or `null`. The shell already marks its elements with `data-projections-hovered`; use this only for richer hover presentation. |
 | `icon` | `"icon"?: undefined \| { (entity: Entity): string \| undefined }` | A small icon before a card's kind line, and before a boundary's heading, that says at a glance what the entity is: a name in `cardIconNames` (Lucide's, such as `terminal` or `database`), drawn 14 units square in the muted text color. Any other name draws nothing, so a renderer may pass a data field's value as it is; the kind line keeps room for the icon wherever either revision has one. A changed icon crossfades with the card's own step; the diff shows the After revision's. Pass a stable function: a new one lays out again. |
-| `init` | `"init": RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "after": Extraction; "before": Extraction; "comparison": Comparison; "comparisonMode"?: "animated" \| "diff" \| "side-by-side" \| "swipe"; "mode": "comparison" } \| RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "extraction": Extraction; "mode": "extraction" }` | The host's `init` message as received: the extraction, or both revisions and their comparison. |
+| `init` | `"init": InitPayload<Extraction>` | The host's `init` message as received: the extraction, or both revisions and their comparison. |
 | `kindLine` | `"kindLine"?: undefined \| { (entity: Entity): KindLineText \| undefined }` | A card's kind line (and a boundary's heading) instead of the entity's kind, for example a resource type. `identifier` draws it in the monospace font; a long one keeps its end, the most specific part. `note` follows it in the text font (`aws_db_instance · Replace`). |
 | `labelLines` | `"labelLines"?: number \| undefined` | Most lines a card's label takes (default 1). A label longer than the widest card holds on one line wraps after its dots, slashes and other separators onto up to this many lines (see `cardLabelLines`), the last ending in an ellipsis if that isn't enough, instead of being cut on one; the card grows a line (`cardTextMetrics.labelLine`) for each line beyond the first either revision needs, and the graph's shared card width holds only its labels' widest wrapped line, so a graph of long dotted names (`Microsoft.Extensions.Logging.Abstractions`) is narrower and shows them whole. A file card's path stays on one line; diff cards wrap their text whole anyway. |
 | `locale` | `"locale": string` | BCP 47 locale for formatting numbers and dates, for example `en-US`. |
@@ -4443,7 +4443,7 @@ Everything but the renderer props is optional; the defaults draw every entity as
 | `schedule` | `"schedule": Array<ScheduledStep>` | The comparison's steps on the progress axis for the direction this transition presents (see `DirectionLatch`). Empty for extractions. |
 | `scope` | `"scope": ScopeView \| undefined` | The Changes scope, while the host shows a comparison's changes and their context (`changesScope`): its `shown` items, with the parts the person opened (`expand`). A list folds the rest (`useFolds`, `Fold`); a canvas that declares `MountOptions.scope` `subset` receives a `model` of only what is shown and lays that out. Nothing is faded: what is shown is drawn at full strength, and what isn't takes no room. Undefined while every item is shown. |
 | `selectedId` | `"selectedId": null \| string` | The selected item's ID (an entity row ID, or a part's `data-entity-id`), or `null` when nothing is selected. |
-| `setControl` | `"setControl": { (id: string, value: false \| number \| string \| true): void }` | Sets a declared control from the renderer's own content, as the person changed it there (a sortable column header): the host applies it as if they had set it in its settings, remembers it and sends it back in `controls`. The new value shows at once. |
+| `setControl` | `"setControl": { (id: string, value: ControlValue): void }` | Sets a declared control from the renderer's own content, as the person changed it there (a sortable column header): the host applies it as if they had set it in its settings, remembers it and sends it back in `controls`. The new value shows at once. |
 | `source` | `"source"?: unknown` | What `model` is a view of, when a renderer derives it (for example with groups expanded or collapsed): while a new model of the same document is laid out, the current layout stays on screen, and keyboard focus with it, instead of the loading state. |
 | `subtitle` | `"subtitle"?: undefined \| { (entity: Entity): string \| undefined }` | A few words under a card's label, such as what the entity is for: human text in sans, wrapped to the card on at most `subtitleMetrics.lines` lines and ending in an ellipsis when longer (the tooltip has it whole). The card grows a line for each line either revision needs; a changed one crossfades with the card's own step. Pass a stable function: a new one lays out again. |
 | `synthetic` | `"synthetic"?: undefined \| { (id: string): false \| true }` | Presentation-only cards and links that stand for no extracted entity or relationship, such as a summary of collapsed items: drawn and activated (through `onSelect`) like the others, but carrying no selection ID (`data-graph-synthetic` instead of `data-entity-id`), so hosts never see them. |
@@ -4483,22 +4483,22 @@ Props of `Group`: only `title` and `children` are required.
 
 | Member | Signature | Description |
 |---|---|---|
-| `actions` | `"actions"?: Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | Content buttons at the header's end, before the status: never settings, which the host draws. |
-| `change` | `"change"?: { "renamed"?: false \| true \| undefined; "status": "added" \| "modified" \| "removed" \| "unchanged"; "varied"?: Array<Varied> \| undefined }` | In a comparison, the change of the item the group presents: stated in words at the header's end, in a cell of `--pk-status-width` that every group reserves, so status fading in or out never moves the title. |
-| `children` | `"children": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | The body: a table, list or rows, which reach the group's sides under its header band; a card grid keeps its inset. |
+| `actions` | `"actions"?: ReactNode` | Content buttons at the header's end, before the status: never settings, which the host draws. |
+| `change` | `"change"?: { "renamed"?: false \| true \| undefined; "status": ChangeStatus; "varied"?: Array<Varied> \| undefined }` | In a comparison, the change of the item the group presents: stated in words at the header's end, in a cell of `--pk-status-width` that every group reserves, so status fading in or out never moves the title. |
+| `children` | `"children": ReactNode` | The body: a table, list or rows, which reach the group's sides under its header band; a card grid keeps its inset. |
 | `className` | `"className"?: string` | The renderer's own class, for styling its body. |
 | `emphasis` | `"emphasis"?: number` | The host's emphasis for `change` (`props.emphasis(row)`): 0 at both endpoints and before its step. |
 | `holdsChanges` | `"holdsChanges"?: false \| true` | Changes are drawn inside it that no `data-change` marks (a nested renderer's frame): drawn neutral, as `EntityCard`'s. |
 | `icon` | `"icon"?: "added" \| "additive" \| "agent" \| "application" \| "blocked" \| "breaking" \| "bytecode" \| "changed" \| "collapse" \| "comparator" \| "compatible" \| "credential" \| "downgraded" \| "enforced" \| "error" \| "exclude" \| "expand" \| "extractor" \| "file" \| "generated" \| "hidden" \| "host" \| "import" \| "include" \| "info" \| "modified" \| "module" \| "moved" \| "namespace" \| "network" \| "other" \| "policy" \| "process" \| "read" \| "redeploy" \| "removed" \| "renamed" \| "renderer" \| "replace" \| "rescoped" \| "settings" \| "unenforced" \| "unknown" \| "upgraded" \| "varied" \| "visible" \| "warning" \| "workload"` | The subject the group holds, as an icon before its title (`file` for files, `workload` for workloads): muted and decorative, since the title names it. Give every group of a view one, or none. |
 | `id` | `"id"?: string` | The selection ID of the item the group presents: the group becomes a ring unit and its title selects it. |
 | `level` | `"level"?: 2 \| 3 \| 4` | The title's heading level; 2 by default. |
-| `mark` | `"mark"?: "added" \| "modified" \| "removed" \| "renamed" \| "unchanged" \| { "renamed"?: false \| true \| undefined; "status": "added" \| "modified" \| "removed" \| "unchanged" }` | In diff mode: the change the group marks (`changeMark`); a removed group's title is struck through and muted. |
-| `meta` | `"meta"?: Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | Secondary text after the title, muted: a qualifier such as a source or a kind. |
+| `mark` | `"mark"?: "added" \| "modified" \| "removed" \| "renamed" \| "unchanged" \| { "renamed"?: false \| true \| undefined; "status": ChangeStatus }` | In diff mode: the change the group marks (`changeMark`); a removed group's title is struck through and muted. |
+| `meta` | `"meta"?: ReactNode` | Secondary text after the title, muted: a qualifier such as a source or a kind. |
 | `onSelect` | `"onSelect"?: { (id: string): void }` | Selects the item (the renderer's `onSelect`), when its title is activated. |
 | `padded` | `"padded"?: false \| true` | Inset the body by the kit's standard inset, the header band's own, so prose, chips or a list line up with the title. By default the body is flush with the group's sides, as a table's rows are. |
 | `selected` | `"selected"?: false \| true` | Whether the item is the host's selection: its title is pressed. |
 | `style` | `"style"?: CSSProperties` | Inline style, such as custom properties the body reads. |
-| `title` | `"title": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | What the group holds, in a few words or as a code name. |
+| `title` | `"title": ReactNode` | What the group holds, in a few words or as a code name. |
 | `titleFont` | `"titleFont"?: "code" \| "text"` | The title's font: `code` for a title that is code (a command, a kind, a path or another identifier), drawn in the monospace font and marked as an identifier; `text` (the default) for a title in human words, in the UI font. |
 
 ### `Icon`
@@ -4534,7 +4534,7 @@ A human label whose identifiers (`GET /api/cart`, `main.js`, `Client.request`) d
 ### `Inline`
 
 ```ts
-Inline(__0: { "align"?: "baseline" | "center" | "end" | "start" | "stretch"; "as"?: "a" | "abbr" | "address" | "animate" | "animateMotion" | "animateTransform" | "area" | "article" | "aside" | "audio" | "b" | "base" | "bdi" | "bdo" | "big" | "blockquote" | "body" | "br" | "button" | "canvas" | "caption" | "center" | "circle" | "cite" | "clipPath" | "code" | "col" | "colgroup" | "data" | "datalist" | "dd" | "defs" | "del" | "desc" | "details" | "dfn" | "dialog" | "div" | "dl" | "dt" | "ellipse" | "em" | "embed" | "feBlend" | "feColorMatrix" | "feComponentTransfer" | "feComposite" | "feConvolveMatrix" | "feDiffuseLighting" | "feDisplacementMap" | "feDistantLight" | "feDropShadow" | "feFlood" | "feFuncA" | "feFuncB" | "feFuncG" | "feFuncR" | "feGaussianBlur" | "feImage" | "feMerge" | "feMergeNode" | "feMorphology" | "feOffset" | "fePointLight" | "feSpecularLighting" | "feSpotLight" | "feTile" | "feTurbulence" | "fieldset" | "figcaption" | "figure" | "filter" | "footer" | "foreignObject" | "form" | "g" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "head" | "header" | "hgroup" | "hr" | "html" | "i" | "iframe" | "image" | "img" | "input" | "ins" | "kbd" | "keygen" | "label" | "legend" | "li" | "line" | "linearGradient" | "link" | "main" | "map" | "mark" | "marker" | "mask" | "menu" | "menuitem" | "meta" | "metadata" | "meter" | "mpath" | "nav" | "noindex" | "noscript" | "object" | "ol" | "optgroup" | "option" | "output" | "p" | "param" | "path" | "pattern" | "picture" | "polygon" | "polyline" | "pre" | "progress" | "q" | "radialGradient" | "rect" | "rp" | "rt" | "ruby" | "s" | "samp" | "script" | "search" | "section" | "select" | "set" | "slot" | "small" | "source" | "span" | "stop" | "strong" | "style" | "sub" | "summary" | "sup" | "svg" | "switch" | "symbol" | "table" | "tbody" | "td" | "template" | "text" | "textPath" | "textarea" | "tfoot" | "th" | "thead" | "time" | "title" | "tr" | "track" | "tspan" | "u" | "ul" | "use" | "var" | "video" | "view" | "wbr" | "webview" | ComponentClass<any, any> | FunctionComponent<any>; "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "gap"?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 }): Element
+Inline(__0: { "align"?: "baseline" | "center" | "end" | "start" | "stretch"; "as"?: ElementType; "children": ReactNode; "gap"?: SpaceStep }): Element
 ```
 
 Children in a row that wraps, `gap` steps of the space scale apart.
@@ -4551,7 +4551,7 @@ Outside a kit renderer it draws them as compact chips.
 ### `KitRenderer`
 
 ```ts
-KitRenderer(__0: { "component": ComponentClass<RendererProps<undefined>, any> | FunctionComponent<RendererProps<undefined>>; "options": MountOptions }): Element
+KitRenderer(__0: { "component": ComponentType<RendererProps<undefined>>; "options": MountOptions }): Element
 ```
 
 Connects a kit renderer component to its host through the renderer frame protocol.
@@ -4567,7 +4567,7 @@ One axis of a `MatrixGrid`: its name, in words, and its values.
 | Member | Signature | Description |
 |---|---|---|
 | `code` | `"code"?: false \| true` | Sets its values as code (identifiers, versions), in the monospace font. |
-| `name` | `"name": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | What the axis is ("os", "compiler"), in the label role. |
+| `name` | `"name": ReactNode` | What the axis is ("os", "compiler"), in the label role. |
 | `values` | `"values": Array<MatrixValue>` | The axis's values, in the order their headings run. |
 
 ### `MatrixCell`
@@ -4581,13 +4581,13 @@ What one cell holds: whether something is there, its change, and anything its he
 | Member | Signature | Description |
 |---|---|---|
 | `change` | `"change"?: "added" \| "modified" \| "removed" \| "renamed" \| "unchanged" \| undefined` | The cell's own change: it arrives or leaves while its row and column stay. |
-| `content` | `"content"?: Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | What tells the cell apart beyond its headings; a mark is drawn when there is nothing to show. |
+| `content` | `"content"?: ReactNode` | What tells the cell apart beyond its headings; a mark is drawn when there is nothing to show. |
 | `title` | `"title"?: string` | The cell's whole name, for a pointer and assistive technology (its headings needn't repeat it on screen). |
 
 ### `MatrixGrid`
 
 ```ts
-MatrixGrid(__0: { "across"?: false | true; "caption"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "cell": { (row: string, column: string | undefined): MatrixCell | null }; "columns"?: MatrixAxis; "emphasis"?: number; "label": string; "present"?: string; "rows": MatrixAxis; "vacant"?: string }): Element
+MatrixGrid(__0: { "across"?: false | true; "caption"?: ReactNode; "cell": { (row: string, column: string | undefined): MatrixCell | null }; "columns"?: MatrixAxis; "emphasis"?: number; "label": string; "present"?: string; "rows": MatrixAxis; "vacant"?: string }): Element
 ```
 
 A grid over two axes, as a table: the axes' names in its corner (`os × compiler`), each axis's values once along its
@@ -4610,7 +4610,7 @@ One value along a `MatrixGrid` axis.
 |---|---|---|
 | `change` | `"change"?: "added" \| "modified" \| "removed" \| "renamed" \| "unchanged" \| undefined` | The value's own change: it arrives or leaves along with its row or column. |
 | `key` | `"key": string` | Stable key: unique along its axis. |
-| `label` | `"label"?: Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | What the heading says; the key when left out. |
+| `label` | `"label"?: ReactNode` | What the heading says; the key when left out. |
 
 ### `MountOptions`
 
@@ -4624,18 +4624,18 @@ How `mountRenderer` connects a renderer component to its host.
 |---|---|---|
 | `accepts` | `"accepts"?: Array<RendererAccepts>` | The extractions the renderer presents, the same list its `vite.config.ts` passes to `rendererConfig`. An extraction outside it shows a failure naming what the renderer accepts. Omit it to accept any. |
 | `capabilities` | `"capabilities": RendererCapabilities` | What the renderer supports, declared to the host in `ready` (see `RendererCapabilities`); the shell adds the interaction capabilities unless `interactions` is `false`. |
-| `controls` | `"controls"?: Array<ControlBase & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } \| ControlBase & { "default": false \| true; "type": "toggle" } \| ControlBase & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } \| ControlBase & { "icon"?: "collapse" \| "download" \| "expand" \| "filter" \| "fit" \| "next" \| "previous" \| "reset" \| "search" \| "settings" \| "zoom-in" \| "zoom-out"; "type": "action" }>` | Controls the host draws for this renderer, declared in `ready` (see `declareControls` for document-dependent ones). |
+| `controls` | `"controls"?: Array<RendererControl>` | Controls the host draws for this renderer, declared in `ready` (see `declareControls` for document-dependent ones). |
 | `facts` | `"facts"?: SummaryFacts` | The renderer's domain facts for the host's summary bar (`SummaryFacts`), computed from the document and the control values whenever either changes, and posted after the kind counts. A renderer draws no summary line of its own: what it would count goes here. |
 | `interactions` | `"interactions"?: false` | Hover, anchors, scroll mirroring, the host's filter and annotation badges through `connectInteractions` over elements carrying `data-entity-id` (default on). `false` opts out and declares none of the interaction capabilities. |
 | `name` | `"name": string` | Bundle name, used for `data-renderer` on the root element. |
-| `nouns` | `"nouns"?: Readonly<Record<string, SummaryKindCount \| SummaryNoun \| false>> \| { (kind: string, collection: "entities" \| "relationships"): SummaryKindCount \| SummaryNoun \| false \| undefined }` | The renderer's words for extraction kinds in the host's summary bar (`SummaryNouns`), for every document; see `declareNouns` for words that depend on the document. |
-| `scope` | `"scope"?: { "context"?: { (all: ComparisonModel<Extraction>, changes: ReadonlySet<string>, renderer: string): Iterable<string, any, any> }; "layout": "subset"; "parts"?: "fold" \| "omit" \| "whole" } \| { "layout": "fold" }` | How the Changes scope reaches the renderer. `fold` (the default): `model` holds every item and the renderer folds what `scope` leaves out, as a list does. `subset`: `model` holds only what the scope shows (`scopedModel`), with the shown entities' `parts` left out, kept whole or folded, so a canvas lays out only that; `scope.all` holds every item. A subset renderer that needs more to place a change than its relationships' endpoints and containers (a package's path from the workspace, a selector's probe and hook) returns those items' row IDs from `context`, given every item, the changes in scope and its renderer name; they show as context. Passing it declares the `changesScope` capability; a renderer that folds `RendererProps.scope` without it (`useFolds`, `DataTable`) declares `capabilities: {changesScope: true}`. Without either, the host opens comparisons on All and offers no Changes scope. |
+| `nouns` | `"nouns"?: SummaryNouns` | The renderer's words for extraction kinds in the host's summary bar (`SummaryNouns`), for every document; see `declareNouns` for words that depend on the document. |
+| `scope` | `"scope"?: { "context"?: { (all: ComparisonModel<Extraction>, changes: ReadonlySet<string>, renderer: string): Iterable<string, any, any> }; "layout": "subset"; "parts"?: ScopedParts } \| { "layout": "fold" }` | How the Changes scope reaches the renderer. `fold` (the default): `model` holds every item and the renderer folds what `scope` leaves out, as a list does. `subset`: `model` holds only what the scope shows (`scopedModel`), with the shown entities' `parts` left out, kept whole or folded, so a canvas lays out only that; `scope.all` holds every item. A subset renderer that needs more to place a change than its relationships' endpoints and containers (a package's path from the workspace, a selector's probe and hook) returns those items' row IDs from `context`, given every item, the changes in scope and its renderer name; they show as context. Passing it declares the `changesScope` capability; a renderer that folds `RendererProps.scope` without it (`useFolds`, `DataTable`) declares `capabilities: {changesScope: true}`. Without either, the host opens comparisons on All and offers no Changes scope. |
 | `steps` | `"steps"?: "manual" \| "schedule"` | `schedule` (default) reports the end of each scheduled step to the host; `manual` leaves it to the component through `reportSteps`. |
 
 ### `mountRenderer`
 
 ```ts
-mountRenderer<A extends Array<RendererAccepts> | undefined = undefined>(component: ComponentClass<RendererProps<NoInfer<A>>, any> | FunctionComponent<RendererProps<NoInfer<A>>>, options: MountOptions & { "accepts"?: A }): { "unmount": { (): void } }
+mountRenderer<A extends Array<RendererAccepts> | undefined = undefined>(component: ComponentType<RendererProps<NoInfer<A>>>, options: MountOptions & { "accepts"?: A }): { "unmount": { (): void } }
 ```
 
 Mounts a kit renderer into the bundle's `#root`, from the renderer's entry
@@ -4647,7 +4647,7 @@ effects would connect to the host, and post `ready`, twice.
 ### `NameLine`
 
 ```ts
-NameLine(__0: { "badges"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "className"?: string }): Element
+NameLine(__0: { "badges"?: ReactNode; "children": ReactNode; "className"?: string }): Element
 ```
 
 One line holding a name and its change badges: the name takes the room
@@ -4676,7 +4676,7 @@ One pill of a `ChangePills` list.
 | `change` | `"change"?: "added" \| "modified" \| "removed" \| "unchanged"` | Changed pills carry a sign (+, − or ~) and their hue; unchanged ones are plain. |
 | `entityId` | `"entityId"?: string` | Makes the pill a selectable part (`data-entity-id`), activated with `onSelect`. |
 | `key` | `"key": string` | React key for the pill: unique within the list and stable across renders. |
-| `label` | `"label": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | The pill's content. |
+| `label` | `"label": ReactNode` | The pill's content. |
 
 ### `Prose`
 
@@ -4693,7 +4693,7 @@ inserted as HTML. For a title, label or assistive text, use `plainProse`.
 ### `RelationshipItem`
 
 ```ts
-RelationshipItem(__0: { "changeText"?: string; "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "emphasis"?: number; "id": string; "mark"?: "added" | "modified" | "removed" | "renamed" | "unchanged" | { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged" }; "onSelect": { (id: string): void }; "presence"?: number; "selected": false | true }): Element
+RelationshipItem(__0: { "changeText"?: string; "children": ReactNode; "emphasis"?: number; "id": string; "mark"?: "added" | "modified" | "removed" | "renamed" | "unchanged" | { "renamed"?: false | true | undefined; "status": ChangeStatus }; "onSelect": { (id: string): void }; "presence"?: number; "selected": false | true }): Element
 ```
 
 A relationship as a row: an item of its own, marked with its ID, selectable and focusable. In the progress modes it
@@ -4703,7 +4703,7 @@ change to assistive technology.
 ### `RelationshipList`
 
 ```ts
-RelationshipList(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "label"?: string }): Element
+RelationshipList(__0: { "children": ReactNode; "label"?: string }): Element
 ```
 
 A card's relationships, one selectable row each (`RelationshipItem`).
@@ -4711,7 +4711,7 @@ A card's relationships, one selectable row each (`RelationshipItem`).
 ### `RendererBoundary`
 
 ```ts
-class RendererBoundary extends Component<{ "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "onError"?: undefined | { (message: string): void }; "resetKey": unknown }, { "error": null | string; "resetKey": unknown }, any, RendererBoundary>
+class RendererBoundary extends Component<{ "children": ReactNode; "onError"?: undefined | { (message: string): void }; "resetKey": unknown }, { "error": null | string; "resetKey": unknown }, any, RendererBoundary>
 ```
 
 Contains a presentation failure and reports it; the host's table and text views stay available.
@@ -4720,27 +4720,27 @@ Contains a presentation failure and reports it; the host's table and text views 
 |---|---|---|
 | `componentDidCatch` | `"componentDidCatch"(error: Error, _info: ErrorInfo): void` | Reports the failure's message through `onError`, if given. |
 | `componentDidMount` | `"componentDidMount"?(): void` |  |
-| `componentDidUpdate` | `"componentDidUpdate"?(prevProps: Readonly<{ "children": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>, prevState: Readonly<{ "error": null \| string; "resetKey": unknown }>, snapshot?: any): void` |  |
+| `componentDidUpdate` | `"componentDidUpdate"?(prevProps: Readonly<{ "children": ReactNode; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>, prevState: Readonly<{ "error": null \| string; "resetKey": unknown }>, snapshot?: any): void` |  |
 | `componentWillMount` | `"componentWillMount"?(): void` |  |
-| `componentWillReceiveProps` | `"componentWillReceiveProps"?(nextProps: Readonly<{ "children": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>, nextContext: any): void` |  |
+| `componentWillReceiveProps` | `"componentWillReceiveProps"?(nextProps: Readonly<{ "children": ReactNode; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>, nextContext: any): void` |  |
 | `componentWillUnmount` | `"componentWillUnmount"?(): void` |  |
-| `componentWillUpdate` | `"componentWillUpdate"?(nextProps: Readonly<{ "children": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>, nextState: Readonly<{ "error": null \| string; "resetKey": unknown }>, nextContext: any): void` |  |
-| `constructor` | `new (props: { "children": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }): RendererBoundary; new (props: { "children": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }, context: any): RendererBoundary` |  |
+| `componentWillUpdate` | `"componentWillUpdate"?(nextProps: Readonly<{ "children": ReactNode; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>, nextState: Readonly<{ "error": null \| string; "resetKey": unknown }>, nextContext: any): void` |  |
+| `constructor` | `new (props: { "children": ReactNode; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }): RendererBoundary; new (props: { "children": ReactNode; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }, context: any): RendererBoundary` |  |
 | `context` | `"context": unknown` |  |
 | `contextType` | `static "contextType"?: Context<any> \| undefined` |  |
 | `forceUpdate` | `"forceUpdate"(callback?: undefined \| { (): void }): void` |  |
 | `getDerivedStateFromError` | `static "getDerivedStateFromError"(error: unknown): { "error": string }` | Keeps a thrown error's message (or its string form, for a non-`Error`) to show in place of the children. |
-| `getDerivedStateFromProps` | `static "getDerivedStateFromProps"(props: { "children": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }, state: { "error": null \| string; "resetKey": unknown }): null \| { "error": null; "resetKey": unknown }` | Clears a caught failure when `resetKey` changes, so the children render again. |
-| `getSnapshotBeforeUpdate` | `"getSnapshotBeforeUpdate"?(prevProps: Readonly<{ "children": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>, prevState: Readonly<{ "error": null \| string; "resetKey": unknown }>): any` |  |
-| `props` | `readonly "props": Readonly<{ "children": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>` |  |
+| `getDerivedStateFromProps` | `static "getDerivedStateFromProps"(props: { "children": ReactNode; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }, state: { "error": null \| string; "resetKey": unknown }): null \| { "error": null; "resetKey": unknown }` | Clears a caught failure when `resetKey` changes, so the children render again. |
+| `getSnapshotBeforeUpdate` | `"getSnapshotBeforeUpdate"?(prevProps: Readonly<{ "children": ReactNode; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>, prevState: Readonly<{ "error": null \| string; "resetKey": unknown }>): any` |  |
+| `props` | `readonly "props": Readonly<{ "children": ReactNode; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>` |  |
 | `propTypes` | `static "propTypes"?: any` |  |
-| `render` | `"render"(): Element \| Iterable<Iterable \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined, any, any> \| Promise<Iterable<Iterable<ReactNode, any, any> \| Promise \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<Iterable \| Promise \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined, any, any> \| Promise \| Promise<Iterable<ReactNode, any, any> \| Promise \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| bigint \| false \| null \| number \| string \| true \| undefined` | The children, or after a failure an alert with its message that points to the host's table and text views. |
-| `setState` | `"setState"<K extends keyof S>(state: Pick<{ "error": null \| string; "resetKey": unknown }, K> \| null \| { "error": null \| string; "resetKey": unknown } \| { (prevState: Readonly<{ "error": null \| string; "resetKey": unknown }>, props: Readonly<{ "children": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>): Pick<{ "error": null \| string; "resetKey": unknown }, K> \| null \| { "error": null \| string; "resetKey": unknown } }, callback?: undefined \| { (): void }): void` |  |
-| `shouldComponentUpdate` | `"shouldComponentUpdate"?(nextProps: Readonly<{ "children": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>, nextState: Readonly<{ "error": null \| string; "resetKey": unknown }>, nextContext: any): false \| true` |  |
+| `render` | `"render"(): Element \| Iterable<ReactNode, any, any> \| Promise<AwaitedReactNode> \| bigint \| false \| null \| number \| string \| true \| undefined` | The children, or after a failure an alert with its message that points to the host's table and text views. |
+| `setState` | `"setState"<K extends keyof S>(state: Pick<{ "error": null \| string; "resetKey": unknown }, K> \| null \| { "error": null \| string; "resetKey": unknown } \| { (prevState: Readonly<{ "error": null \| string; "resetKey": unknown }>, props: Readonly<{ "children": ReactNode; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>): Pick<{ "error": null \| string; "resetKey": unknown }, K> \| null \| { "error": null \| string; "resetKey": unknown } }, callback?: undefined \| { (): void }): void` |  |
+| `shouldComponentUpdate` | `"shouldComponentUpdate"?(nextProps: Readonly<{ "children": ReactNode; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>, nextState: Readonly<{ "error": null \| string; "resetKey": unknown }>, nextContext: any): false \| true` |  |
 | `state` | `"state": { "error": null \| string; "resetKey": unknown }` | The caught failure's message, or `null` while the children render; the `resetKey` it was caught under. |
 | `UNSAFE_componentWillMount` | `"UNSAFE_componentWillMount"?(): void` |  |
-| `UNSAFE_componentWillReceiveProps` | `"UNSAFE_componentWillReceiveProps"?(nextProps: Readonly<{ "children": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>, nextContext: any): void` |  |
-| `UNSAFE_componentWillUpdate` | `"UNSAFE_componentWillUpdate"?(nextProps: Readonly<{ "children": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>, nextState: Readonly<{ "error": null \| string; "resetKey": unknown }>, nextContext: any): void` |  |
+| `UNSAFE_componentWillReceiveProps` | `"UNSAFE_componentWillReceiveProps"?(nextProps: Readonly<{ "children": ReactNode; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>, nextContext: any): void` |  |
+| `UNSAFE_componentWillUpdate` | `"UNSAFE_componentWillUpdate"?(nextProps: Readonly<{ "children": ReactNode; "onError"?: undefined \| { (message: string): void }; "resetKey": unknown }>, nextState: Readonly<{ "error": null \| string; "resetKey": unknown }>, nextContext: any): void` |  |
 
 ### `RendererExtraction`
 
@@ -4762,11 +4762,11 @@ Everything a kit renderer component receives for one host state.
 
 | Member | Signature | Description |
 |---|---|---|
-| `colorMode` | `"colorMode": "dark" \| "light"` | The host theme's color mode, for colors a renderer computes itself (see `categoryPalette`). |
+| `colorMode` | `"colorMode": ColorMode` | The host theme's color mode, for colors a renderer computes itself (see `categoryPalette`). |
 | `comparing` | `"comparing": false \| true` | Whether this is a comparison (`init.mode === 'comparison'`). |
 | `comparisonMode` | `"comparisonMode": "animated" \| "diff" \| "side-by-side" \| "swipe" \| undefined` | The comparison mode the host announced in `init`, if any. |
-| `controls` | `"controls": Record<string, false \| number \| string \| true>` | The value of every declared control (from `MountOptions.controls` or `declareControls`), defaults filled in. The host draws the controls and sends their values; renderers draw no settings controls of their own. |
-| `declareControls` | `"declareControls": { (controls: Array<ControlBase & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } \| ControlBase & { "default": false \| true; "type": "toggle" } \| ControlBase & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } \| ControlBase & { "icon"?: "collapse" \| "download" \| "expand" \| "filter" \| "fit" \| "next" \| "previous" \| "reset" \| "search" \| "settings" \| "zoom-in" \| "zoom-out"; "type": "action" }>): void }` | Replaces the declared controls, for controls that depend on the document (for example a filter listing its kinds). Repeated identical declarations are ignored. |
+| `controls` | `"controls": Record<string, ControlValue>` | The value of every declared control (from `MountOptions.controls` or `declareControls`), defaults filled in. The host draws the controls and sends their values; renderers draw no settings controls of their own. |
+| `declareControls` | `"declareControls": { (controls: Array<RendererControl>): void }` | Replaces the declared controls, for controls that depend on the document (for example a filter listing its kinds). Repeated identical declarations are ignored. |
 | `declareNouns` | `"declareNouns": { (nouns: Readonly<Record<string, SummaryKindCount \| SummaryNoun \| false>> \| undefined \| { (kind: string, collection: "entities" \| "relationships"): SummaryKindCount \| SummaryNoun \| false \| undefined }): void }` | Names the document's kinds in the host's summary bar, replacing `MountOptions.nouns` (see `useSummaryNouns`). The shell counts every kind and posts the summary itself; without nouns, the host words kinds from their names. |
 | `diff` | `"diff": false \| true` | Whether the host presents this comparison in `diff` mode: one static frame showing both subjects, with no progress (`progress` stays 1 and `schedule` is empty). Draw the renderer's own static comparison; `highlighting` is the host's change emphasis for it (1 unless the host turned highlighting off). |
 | `direction` | `"direction": -1 \| 1` | The host's playback direction (`ProgressPayload.direction`): 1 toward After, -1 back toward Before. Always 1 for an extraction and in diff mode. `schedule` is already ordered for the direction the transition presents. |
@@ -4776,7 +4776,7 @@ Everything a kit renderer component receives for one host state.
 | `focusRequest` | `"focusRequest": RendererFocus \| undefined` | Where the host wants the opening view (`InitPayload.focus`), or a comparison's changes while the host shows changes only; undefined for the renderer's own choice. The shell scrolls the first focused item of a list into view itself; a renderer that places its own view (`useStageZoom`) frames what it names. |
 | `highlighting` | `"highlighting": number` | Host-chosen change emphasis, exactly 0 at both endpoints and for extractions. Use `emphasis(row)` for a change's own emphasis: it is scoped to the change's step. |
 | `hoveredId` | `"hoveredId": null \| string` | The entity the host says is hovered, in this frame or another pane, or `null`. The shell already marks its elements with `data-projections-hovered`; use this only for richer hover presentation. |
-| `init` | `"init": RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "after": RendererExtraction<T>; "before": RendererExtraction<T>; "comparison": Comparison; "comparisonMode"?: "animated" \| "diff" \| "side-by-side" \| "swipe"; "mode": "comparison" } \| RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "extraction": RendererExtraction<T>; "mode": "extraction" }` | The host's `init` message as received: the extraction, or both revisions and their comparison. |
+| `init` | `"init": InitPayload<RendererExtraction<T>>` | The host's `init` message as received: the extraction, or both revisions and their comparison. |
 | `locale` | `"locale": string` | BCP 47 locale for formatting numbers and dates, for example `en-US`. |
 | `model` | `"model": ComparisonModel<RendererExtraction<T>>` | `init` resolved for presentation (see `createModel`): rows keyed by identity, built once per document. |
 | `onAction` | `"onAction": { (listener: { (id: string): void }): { (): void } }` | Subscribes to the host's `action` messages for declared action controls; returns an unsubscribe function. |
@@ -4793,7 +4793,7 @@ Everything a kit renderer component receives for one host state.
 | `schedule` | `"schedule": Array<ScheduledStep>` | The comparison's steps on the progress axis for the direction this transition presents (see `DirectionLatch`). Empty for extractions. |
 | `scope` | `"scope": ScopeView \| undefined` | The Changes scope, while the host shows a comparison's changes and their context (`changesScope`): its `shown` items, with the parts the person opened (`expand`). A list folds the rest (`useFolds`, `Fold`); a canvas that declares `MountOptions.scope` `subset` receives a `model` of only what is shown and lays that out. Nothing is faded: what is shown is drawn at full strength, and what isn't takes no room. Undefined while every item is shown. |
 | `selectedId` | `"selectedId": null \| string` | The selected item's ID (an entity row ID, or a part's `data-entity-id`), or `null` when nothing is selected. |
-| `setControl` | `"setControl": { (id: string, value: false \| number \| string \| true): void }` | Sets a declared control from the renderer's own content, as the person changed it there (a sortable column header): the host applies it as if they had set it in its settings, remembers it and sends it back in `controls`. The new value shows at once. |
+| `setControl` | `"setControl": { (id: string, value: ControlValue): void }` | Sets a declared control from the renderer's own content, as the person changed it there (a sortable column header): the host applies it as if they had set it in its settings, remembers it and sends it back in `controls`. The new value shows at once. |
 | `viewport` | `"viewport": undefined \| { "height": number; "width": number }` | The frame's width and the host window's height, CSS px, as the host last reported them; undefined until then. |
 
 ### `selectControlAttribute`
@@ -4816,7 +4816,7 @@ What `useSelectControl` returns for one control: spread after the element's own 
 ### `SlantedHeading`
 
 ```ts
-SlantedHeading(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined }): Element
+SlantedHeading(__0: { "children": ReactNode }): Element
 ```
 
 A column heading slanted at 45°, reading up and to the right from its column's bottom centre, so a column is only
@@ -4828,7 +4828,7 @@ its right for the last one's: its following columns, or the space beside it.
 ### `Slot`
 
 ```ts
-Slot(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "title"?: string }): Element
+Slot(__0: { "children": ReactNode; "title"?: string }): Element
 ```
 
 A named blank in a template, such as a matrix value a run's name is spelled from (`Build on os`): its name as code,
@@ -4837,7 +4837,7 @@ muted, with no brackets or accent color. `title` says what fills it, for a point
 ### `Stack`
 
 ```ts
-Stack(__0: { "align"?: "baseline" | "center" | "end" | "start" | "stretch"; "as"?: "a" | "abbr" | "address" | "animate" | "animateMotion" | "animateTransform" | "area" | "article" | "aside" | "audio" | "b" | "base" | "bdi" | "bdo" | "big" | "blockquote" | "body" | "br" | "button" | "canvas" | "caption" | "center" | "circle" | "cite" | "clipPath" | "code" | "col" | "colgroup" | "data" | "datalist" | "dd" | "defs" | "del" | "desc" | "details" | "dfn" | "dialog" | "div" | "dl" | "dt" | "ellipse" | "em" | "embed" | "feBlend" | "feColorMatrix" | "feComponentTransfer" | "feComposite" | "feConvolveMatrix" | "feDiffuseLighting" | "feDisplacementMap" | "feDistantLight" | "feDropShadow" | "feFlood" | "feFuncA" | "feFuncB" | "feFuncG" | "feFuncR" | "feGaussianBlur" | "feImage" | "feMerge" | "feMergeNode" | "feMorphology" | "feOffset" | "fePointLight" | "feSpecularLighting" | "feSpotLight" | "feTile" | "feTurbulence" | "fieldset" | "figcaption" | "figure" | "filter" | "footer" | "foreignObject" | "form" | "g" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "head" | "header" | "hgroup" | "hr" | "html" | "i" | "iframe" | "image" | "img" | "input" | "ins" | "kbd" | "keygen" | "label" | "legend" | "li" | "line" | "linearGradient" | "link" | "main" | "map" | "mark" | "marker" | "mask" | "menu" | "menuitem" | "meta" | "metadata" | "meter" | "mpath" | "nav" | "noindex" | "noscript" | "object" | "ol" | "optgroup" | "option" | "output" | "p" | "param" | "path" | "pattern" | "picture" | "polygon" | "polyline" | "pre" | "progress" | "q" | "radialGradient" | "rect" | "rp" | "rt" | "ruby" | "s" | "samp" | "script" | "search" | "section" | "select" | "set" | "slot" | "small" | "source" | "span" | "stop" | "strong" | "style" | "sub" | "summary" | "sup" | "svg" | "switch" | "symbol" | "table" | "tbody" | "td" | "template" | "text" | "textPath" | "textarea" | "tfoot" | "th" | "thead" | "time" | "title" | "tr" | "track" | "tspan" | "u" | "ul" | "use" | "var" | "video" | "view" | "wbr" | "webview" | ComponentClass<any, any> | FunctionComponent<any>; "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "gap"?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 }): Element
+Stack(__0: { "align"?: "baseline" | "center" | "end" | "start" | "stretch"; "as"?: ElementType; "children": ReactNode; "gap"?: SpaceStep }): Element
 ```
 
 Children in a column, `gap` steps of the space scale apart.
@@ -4845,7 +4845,7 @@ Children in a column, `gap` steps of the space scale apart.
 ### `StatusTab`
 
 ```ts
-StatusTab(__0: { "change": { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }; "emphasis": number; "measure"?: false | true }): Element
+StatusTab(__0: { "change": { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }; "emphasis": number; "measure"?: false | true }): Element
 ```
 
 A pill's or chip's status as a tab hanging off its bottom edge: the icon and
@@ -4871,7 +4871,7 @@ assistive technology.
 ### `SvgChangeStatus`
 
 ```ts
-SvgChangeStatus(__0: { "anchor"?: "end" | "middle" | "start"; "change": { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }; "emphasis": number; "parts"?: Array<StatusPart> | undefined; "room"?: number | undefined; "x": number; "y": number }): Element | null
+SvgChangeStatus(__0: { "anchor"?: "end" | "middle" | "start"; "change": { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }; "emphasis": number; "parts"?: Array<StatusPart> | undefined; "room"?: number | undefined; "x": number; "y": number }): Element | null
 ```
 
 `StatusText` for SVG cards: one line at `x`, `y` (the text baseline) with
@@ -4884,7 +4884,7 @@ line is centred exactly from its first frame. Empty at zero emphasis.
 ### `SvgFooterRow`
 
 ```ts
-SvgFooterRow(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "className"?: string | undefined; "x"?: number; "y": number }): Element
+SvgFooterRow(__0: { "children": ReactNode; "className"?: string | undefined; "x"?: number; "y": number }): Element
 ```
 
 One row of an SVG card's footer band, such as a change line (`Lifetime Scoped → Singleton`) above the status:
@@ -4937,7 +4937,7 @@ What `useTableProps` reads from a kit renderer's props.
 | Member | Signature | Description |
 |---|---|---|
 | `comparing` | `"comparing": false \| true` | Whether this is a comparison (`RendererProps.comparing`). |
-| `controls` | `"controls": Record<string, false \| number \| string \| true>` | The declared controls' values, the sort among them (`RendererProps.controls`). |
+| `controls` | `"controls": Record<string, ControlValue>` | The declared controls' values, the sort among them (`RendererProps.controls`). |
 | `diff` | `"diff": false \| true` | Whether the host shows the comparison in diff mode (`RendererProps.diff`). |
 | `emphasis` | `"emphasis": { (row: TableRow<unknown> & { "id"?: string }): number }` | A row's change emphasis (`RendererProps.emphasis`). |
 | `locale` | `"locale": string` | BCP 47 locale for numbers and comparing strings (`RendererProps.locale`). |
@@ -4945,12 +4945,12 @@ What `useTableProps` reads from a kit renderer's props.
 | `progress` | `"progress": number` | The frame's progress, 0 (Before) to 1 (After) (`RendererProps.progress`). |
 | `scope` | `"scope"?: ChangesScope \| undefined` | The Changes scope, which the table folds by (`RendererProps.scope`). |
 | `selectedId` | `"selectedId": null \| string` | The host's selection (`RendererProps.selectedId`). |
-| `setControl` | `"setControl": { (id: string, value: false \| number \| string \| true): void }` | Sets a control from the content, as a heading does the sort (`RendererProps.setControl`). |
+| `setControl` | `"setControl": { (id: string, value: ControlValue): void }` | Sets a control from the content, as a heading does the sort (`RendererProps.setControl`). |
 
 ### `Tag`
 
 ```ts
-Tag(__0: { "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "code"?: false | true; "title"?: string }): Element
+Tag(__0: { "children": ReactNode; "code"?: false | true; "title"?: string }): Element
 ```
 
 A quiet categorical label (a lifetime, a kind, a mode): a recessed fill with no edge, in the `label` role. Unlike a
@@ -4959,7 +4959,7 @@ A quiet categorical label (a lifetime, a kind, a mode): a recessed fill with no 
 ### `Text`
 
 ```ts
-Text(__0: { "as"?: "a" | "abbr" | "address" | "animate" | "animateMotion" | "animateTransform" | "area" | "article" | "aside" | "audio" | "b" | "base" | "bdi" | "bdo" | "big" | "blockquote" | "body" | "br" | "button" | "canvas" | "caption" | "center" | "circle" | "cite" | "clipPath" | "code" | "col" | "colgroup" | "data" | "datalist" | "dd" | "defs" | "del" | "desc" | "details" | "dfn" | "dialog" | "div" | "dl" | "dt" | "ellipse" | "em" | "embed" | "feBlend" | "feColorMatrix" | "feComponentTransfer" | "feComposite" | "feConvolveMatrix" | "feDiffuseLighting" | "feDisplacementMap" | "feDistantLight" | "feDropShadow" | "feFlood" | "feFuncA" | "feFuncB" | "feFuncG" | "feFuncR" | "feGaussianBlur" | "feImage" | "feMerge" | "feMergeNode" | "feMorphology" | "feOffset" | "fePointLight" | "feSpecularLighting" | "feSpotLight" | "feTile" | "feTurbulence" | "fieldset" | "figcaption" | "figure" | "filter" | "footer" | "foreignObject" | "form" | "g" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "head" | "header" | "hgroup" | "hr" | "html" | "i" | "iframe" | "image" | "img" | "input" | "ins" | "kbd" | "keygen" | "label" | "legend" | "li" | "line" | "linearGradient" | "link" | "main" | "map" | "mark" | "marker" | "mask" | "menu" | "menuitem" | "meta" | "metadata" | "meter" | "mpath" | "nav" | "noindex" | "noscript" | "object" | "ol" | "optgroup" | "option" | "output" | "p" | "param" | "path" | "pattern" | "picture" | "polygon" | "polyline" | "pre" | "progress" | "q" | "radialGradient" | "rect" | "rp" | "rt" | "ruby" | "s" | "samp" | "script" | "search" | "section" | "select" | "set" | "slot" | "small" | "source" | "span" | "stop" | "strong" | "style" | "sub" | "summary" | "sup" | "svg" | "switch" | "symbol" | "table" | "tbody" | "td" | "template" | "text" | "textPath" | "textarea" | "tfoot" | "th" | "thead" | "time" | "title" | "tr" | "track" | "tspan" | "u" | "ul" | "use" | "var" | "video" | "view" | "wbr" | "webview" | ComponentClass<any, any> | FunctionComponent<any>; "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "size"?: "lg" | "md" | "sm" | "xl" | "xs"; "tone"?: "default" | "flag" | "muted" | "quiet" | "subtle"; "variant"?: "code" | "figure" | "heading" | "kind" | "label" | "meta" | "title" | "value"; "weight"?: "bold" | "medium" | "normal" | "semibold" }): Element
+Text(__0: { "as"?: ElementType; "children": ReactNode; "size"?: FontSizeStep; "tone"?: "default" | "flag" | "muted" | "quiet" | "subtle"; "variant"?: TypeRole; "weight"?: FontWeightStep }): Element
 ```
 
 Text in the theme's type. Prefer a role (`variant`: `title`, `heading`, `kind`, `label`, `value`, `code`, `meta`,
@@ -5053,7 +5053,7 @@ is drawn at its scale, so a host never measures a scale about to change
 ### `useFolds`
 
 ```ts
-useFolds<T>(items: Array<T>, idOf: { (item: T): string }, scope: ChangesScope | undefined): { "collapse": { (key: string): void }; "entries": Array<{ "item": T; "type": "item" } | { "items": Array<T>; "key": string; "open"?: false | true; "type": "fold" }>; "expand": { (key: string): void } }
+useFolds<T>(items: Array<T>, idOf: { (item: T): string }, scope: ChangesScope | undefined): { "collapse": { (key: string): void }; "entries": Array<Folded<T>>; "expand": { (key: string): void } }
 ```
 
 Folds a list for the Changes scope (`foldList`) and keeps which folds the person expanded, until the scope's shown
@@ -5141,7 +5141,7 @@ returns to release. Outside a kit renderer it holds nothing.
 ### `useScrollAnchor`
 
 ```ts
-useScrollAnchor(scrollerRef: RefObject<HTMLElement | null>, scale: number, opening?: false | true, start?: { "x": number; "y": number } | { (view: { "height": number; "scale": number; "width": number }): { "left": number; "top": number } }, onMove?: undefined | { (): void }, clearCover?: false | true): { (): void }
+useScrollAnchor(scrollerRef: RefObject<HTMLElement | null>, scale: number, opening?: false | true, start?: ScrollStart, onMove?: undefined | { (): void }, clearCover?: false | true): { (): void }
 ```
 
 Keeps the point at the middle of a scroll container in the middle when the
@@ -5179,7 +5179,7 @@ an embed or a picture, where nothing should keep room for what a selection would
 ### `useSelectControl`
 
 ```ts
-useSelectControl(): { (selected: false | true): { "aria-disabled": true; "data-projections-select": ""; "tabIndex": -1 } | { "aria-pressed": false | true; "data-projections-select": "" } }
+useSelectControl(): { (selected: false | true): SelectControlProps }
 ```
 
 The attributes of a control that selects an item, given whether that item is selected: `aria-pressed` with it, where
@@ -5298,7 +5298,7 @@ order. Pass a stable value (memoize a function); `undefined` returns to `MountOp
 ### `useTableProps`
 
 ```ts
-useTableProps(props: TablePropsSource, id?: string): { "changesFirst": false | true; "comparing": false | true; "diff": false | true; "emphasis": { (row: TableRow<unknown> & { "id"?: string }): number }; "locale": string; "onSelect": { (id: string): void }; "onSortChange": { (next: { "column": string; "direction": "ascending" | "descending" }): void }; "progress": number; "scope": ChangesScope | undefined; "selectedId": null | string; "sort": null | { "column": string; "direction": "ascending" | "descending" } }
+useTableProps(props: TablePropsSource, id?: string): { "changesFirst": false | true; "comparing": false | true; "diff": false | true; "emphasis": { (row: TableRow<unknown> & { "id"?: string }): number }; "locale": string; "onSelect": { (id: string): void }; "onSortChange": { (next: { "column": string; "direction": SortDirection }): void }; "progress": number; "scope": ChangesScope | undefined; "selectedId": null | string; "sort": TableSort }
 ```
 
 A `DataTable`'s props from a kit renderer's (`RendererProps`): the comparison, mode, progress, emphasis, selection,
@@ -5309,7 +5309,7 @@ and set it. Spread them: `<DataTable {...useTableProps(props)} label columns row
 ### `ValueChange`
 
 ```ts
-ValueChange(__0: { "after"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "before"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "className"?: string; "code"?: false | true; "layout"?: "inline" | "stacked"; "variant"?: "pills" | "text" }): Element
+ValueChange(__0: { "after"?: ReactNode; "before"?: ReactNode; "className"?: string; "code"?: false | true; "layout"?: "inline" | "stacked"; "variant"?: "pills" | "text" }): Element
 ```
 
 A value that changed: the old one struck through in a removed pill, then
@@ -5334,8 +5334,8 @@ One item of a `ValueList`.
 | `change` | `"change"?: "added" \| "modified" \| "removed" \| "renamed" \| "unchanged" \| undefined` | The item's own change. Unchanged (the default) draws it plain. |
 | `entityId` | `"entityId"?: string \| undefined` | Makes the item a selectable part (`data-entity-id`), with the list's `onSelect`. |
 | `key` | `"key": string` | React key: unique within the list and stable across renders. |
-| `label` | `"label": Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | What the item says: its value now (or, removed, its last value). |
-| `was` | `"was"?: Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise \| Promise<ReactNode> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| ReactElement<unknown, string \| { (props: any): Iterable<ReactNode, any, any> \| Promise<Iterable<ReactNode, any, any> \| ReactElement<unknown, recursive> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined> \| Promise<ReactNode> \| ReactElement \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined } \| { new (props: any, context: any): Component<any, any, any> }> \| ReactPortal \| bigint \| false \| null \| number \| string \| true \| undefined` | A modified item's previous value: drawn struck through before `label`, with an arrow (`ValueChange variant="text"`). |
+| `label` | `"label": ReactNode` | What the item says: its value now (or, removed, its last value). |
+| `was` | `"was"?: ReactNode` | A modified item's previous value: drawn struck through before `label`, with an arrow (`ValueChange variant="text"`). |
 
 ### `ValueList`
 
@@ -5353,7 +5353,7 @@ items a reader picks out or selects, such as tools or services, `display="chips"
 ### `ValueMark`
 
 ```ts
-ValueMark(__0: { "change"?: "added" | "modified" | "removed" | "renamed" | "unchanged"; "children": Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "emphasis"?: number; "sign"?: false | true }): Element
+ValueMark(__0: { "change"?: ChangeClassification; "children": ReactNode; "emphasis"?: number; "sign"?: false | true }): Element
 ```
 
 One value marked with its own change, inline, as `ValueList` marks its items: its change's hue on the text, its sign
@@ -5363,7 +5363,7 @@ Unchanged, it is the value alone.
 ### `ValueText`
 
 ```ts
-ValueText(__0: { "after"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "before"?: Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise | Promise<ReactNode> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined> | ReactElement<unknown, string | { (props: any): Iterable<ReactNode, any, any> | Promise<Iterable<ReactNode, any, any> | ReactElement<unknown, recursive> | ReactPortal | bigint | false | null | number | string | true | undefined> | Promise<ReactNode> | ReactElement | ReactPortal | bigint | false | null | number | string | true | undefined } | { new (props: any, context: any): Component<any, any, any> }> | ReactPortal | bigint | false | null | number | string | true | undefined; "className"?: string }): Element
+ValueText(__0: { "after"?: ReactNode; "before"?: ReactNode; "className"?: string }): Element
 ```
 
 A value that changed in place, as text: the old one struck through in the removed hue, an arrow, then the new one
@@ -5372,7 +5372,7 @@ in the added hue, with no pills. `ValueChange variant="text"` is this.
 ### `VariedMarker`
 
 ```ts
-VariedMarker(__0: { "change"?: { "renamed"?: false | true | undefined; "status": "added" | "modified" | "removed" | "unchanged"; "varied"?: Array<Varied> | undefined }; "emphasis"?: number }): Element | null
+VariedMarker(__0: { "change"?: { "renamed"?: false | true | undefined; "status": ChangeStatus; "varied"?: Array<Varied> | undefined }; "emphasis"?: number }): Element | null
 ```
 
 The volatile marker: a `modified` change with a volatile value beyond its

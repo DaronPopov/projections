@@ -2,8 +2,10 @@
 // module, as the runner gives it (on PYTHONPATH), and through @githubnext/projections/extractor, as the runner gives it
 // (preloaded into `node`), and both give the expected values, extraction or message.
 import assert from 'node:assert/strict'
-import {spawnSync} from 'node:child_process'
-import {readFileSync} from 'node:fs'
+import {execFileSync, spawnSync} from 'node:child_process'
+import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {test} from 'node:test'
 
@@ -53,3 +55,57 @@ for (const testCase of cases) {
     }
   })
 }
+
+// files() lists the revision the way it is given: what Git lists in a checkout, everything in a copy without `.git`.
+test('files lists a checkout the way Git does and a copy whole', {skip: python ? false : 'no Python 3.9 or later'}, t => {
+  const base = mkdtempSync(join(tmpdir(), 'projections-files-'))
+  t.after(() => rmSync(base, {recursive: true, force: true}))
+  const checkout = join(base, 'checkout')
+  const write = (root, files) => {
+    for (const [name, text] of Object.entries(files)) {
+      mkdirSync(join(root, name, '..'), {recursive: true})
+      writeFileSync(join(root, name), text)
+    }
+  }
+  write(checkout, {
+    '.gitignore': 'node_modules/\n*.log\n',
+    'a.txt': 'a',
+    'src/b.js': 'b',
+    'gone.txt': 'x',
+    'packages/app/package.json': '{}',
+  })
+  const git = (...args) =>
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], {
+      cwd: checkout,
+      env: environment,
+    })
+  git('init', '-q')
+  git('add', '-A')
+  git('commit', '-qm', 'one')
+  rmSync(join(checkout, 'gone.txt'))
+  write(checkout, {'c.txt': 'untracked', 'node_modules/x/index.js': 'installed', 'debug.log': 'ignored'})
+  // A materialized copy holds the revision's files and nothing else, without `.git`.
+  const copy = join(base, 'copy')
+  cpSync(checkout, copy, {recursive: true, filter: source => !/[\\/](?:\.git|node_modules)$|\.log$/u.test(source)})
+  const request = repository => ({
+    protocolVersion: 0,
+    projection: {id: 'files', definition: {id: 'files'}},
+    repository: {revision: {kind: 'working-tree', ref: 'WORKTREE'}, ...repository},
+    capabilities: {trusted: true, network: false},
+  })
+  const listings = [
+    [{mode: 'in-place', root: checkout}, ['.gitignore', 'a.txt', 'c.txt', 'packages/app/package.json', 'src/b.js']],
+    [{mode: 'workspace', root: checkout, project: 'packages/app'}, ['package.json']],
+    // A revision from before the project existed has none of its files.
+    [{mode: 'in-place', root: checkout, project: 'packages/later'}, []],
+    [{mode: 'materialized', root: copy, project: 'packages/app'}, ['package.json']],
+    [{mode: 'in-place', root: checkout, scope: ['src', 'a.txt']}, ['a.txt', 'src/b.js']],
+    [{mode: 'materialized', root: copy}, ['.gitignore', 'a.txt', 'c.txt', 'packages/app/package.json', 'src/b.js']],
+  ]
+  for (const [repository, files] of listings) {
+    for (const helper of Object.keys(helpers)) {
+      const outcome = run(helper, {stdin: request(repository), calls: ['files']})
+      assert.deepEqual(outcome, {value: {files}}, `${helper} ${JSON.stringify(repository)}`)
+    }
+  }
+})

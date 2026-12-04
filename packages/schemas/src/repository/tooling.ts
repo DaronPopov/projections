@@ -30,6 +30,34 @@ export const ChangeHuesSchema = Closed({
   ),
 })
 
+/**
+ * `.silent-failures.yaml`: the files whose failures read as `undefined` on purpose, with how many each has
+ * (tools/scripts/check-silent-failures.mjs).
+ */
+export const SilentFailuresSchema = Closed({
+  allow: Type.Array(
+    Closed({
+      path: RepositoryPath,
+      count: Type.Integer({minimum: 1, description: 'How many failures the file reads as undefined.'}),
+      reason: Type.String({
+        minLength: 1,
+        pattern: '\\S',
+        description: 'Why a failure there means absence, or only drops an optional detail.',
+      }),
+    }),
+  ),
+})
+
+/** `packages/cli/clippy.toml`: the methods Clippy refuses in the CLI crate (`disallowed_methods`). */
+export const ClippySchema = Closed({
+  'disallowed-methods': Type.Array(
+    Closed({
+      path: Type.String({pattern: '^[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)+$', description: "The method's full path."}),
+      reason: Type.String({minLength: 1, pattern: '\\S', description: 'Why it is refused, which Clippy prints.'}),
+    }),
+  ),
+})
+
 /** `packages/engine/verified/verus.toml`: the Verus release that proves the verified crate (scripts/verify.mjs). */
 export const VerusSchema = Closed({
   release: Type.String({pattern: '^[0-9][0-9A-Za-z.]*$', description: "Verus's release name, such as `0.2026.11.02.8bf68ee`."}),

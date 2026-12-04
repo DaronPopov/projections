@@ -279,9 +279,13 @@ impl Runner {
                 None => argv,
             };
             let directory = crate::project::directory(program);
+            let parent = super::temporary::parent(&environment);
+            // Removed once the extractor has ended, however it ended.
+            let _temporary = super::temporary::Temporary::within(&parent, &mut environment);
             self.run_argv(argv, &directory, Some(&serde_json::to_string(&request)?), timeout, &environment)
                 .map_err(timeout_advice)
-                .map_err(|error| start_advice(definition, error))?
+                .map_err(|error| start_advice(definition, error))
+                .map_err(|error| super::temporary::disk_advice(error, &parent))?
         };
         self.record_output(
             self.current.lock().expect("revision lock")["ref"].as_str().unwrap_or(""),

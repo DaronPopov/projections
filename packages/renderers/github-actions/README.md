@@ -37,7 +37,8 @@ change regions in its layered graph layout.
   Each cell represents one run, showing only a small mark or the values its row
   and column don't already name, with its evaluated name on hover. Combinations
   removed by `exclude` appear as hatched gaps, and standalone runs added by
-  `include` are listed after the grid.
+  `include` are listed after the grid, wrapping at the width of the job's facts
+  so a matrix that lists every run by `include` stays readable.
 - **Runtime expressions.** Expressions that can only be evaluated at run time
   stay as written in muted monospace. A matrix built with `fromJSON`, a `needs`
   output, or an `if:` condition is shown verbatim rather than guessed.
@@ -53,7 +54,9 @@ struck through or dashed in the removed color. Dashed means removed and nothing
 else. A value that changes in place reads old → new. Matrix axes combine the
 values from both revisions, so adding or removing dimension values reads as
 rows, columns, or grids appearing or disappearing, with each run matched by its
-position in the grid (`18 runs → 6 runs`). In Side by side mode, each pane
+position in the grid (`18 runs → 6 runs`). In a comparison, each layer of jobs
+lists its changed jobs first, and the diff opens on them, so a wide workflow's
+changes are in view rather than past its edge. In Side by side mode, each pane
 renders its own revision and tints what differs from the other side when the
 host's change highlighting is on.
 

@@ -44,9 +44,13 @@ export const config = {plugins: [stylelint.createPlugin(ruleName, rule)], rules:
 /** The hosts' stylesheets. */
 export const files = ['packages/host/*/src/**/*.css']
 
+// Usage: `node tools/scripts/check-styles.mjs [glob…]`. Defaults to this repo's host stylesheets;
+// pass cwd-relative globs to lint external hosts built on these packages.
 if (import.meta.main) {
-  const root = fileURLToPath(new URL('../../', import.meta.url))
-  const {results} = await stylelint.lint({files, config, cwd: root})
+  const globs = process.argv.slice(2)
+  const root = globs.length ? process.cwd() : fileURLToPath(new URL('../../', import.meta.url))
+  const {results} = await stylelint.lint({files: globs.length ? globs : files, config, cwd: root})
+  if (!results.length) throw new Error(`No stylesheets match ${(globs.length ? globs : files).join(' ')}`)
   const problems = results.flatMap(({source, warnings}) =>
     warnings.map(warning => `${relative(root, source)}:${warning.line}: ${warning.text}`),
   )

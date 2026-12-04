@@ -1,0 +1,85 @@
+# Intentional `undefined` fallbacks (checked by tools/scripts/check-silent-failures.mjs via npm run check:silent-failures).
+# Each entry lists a file, its exact count, and why an error means absence or drops only an optional detail.
+# Higher counts fail (new sites need a reason), and lower counts fail too so stale entries get pruned.
+allow:
+  - path: packages/extractors/typescript-support/src/worker.ts
+    count: 1
+    reason: Probes paths listed by git; a path that fails lstat was removed and cannot be read.
+  - path: packages/host/core/src/targets/encoding.ts
+    count: 1
+    reason: Decodes a target from a URL fragment; invalid input is not a target.
+  - path: packages/host/inspector/src/app/extraction-coordinator.ts
+    count: 1
+    reason: Cancels an unwanted job; if cancellation fails, the finished result is simply ignored.
+  - path: packages/host/inspector/src/app/persistence.ts
+    count: 1
+    reason: Reads a saved preference from localStorage; unavailable storage or corrupt JSON is treated as unset.
+  - path: packages/host/inspector/src/app/use-live-changes.ts
+    count: 1
+    reason: Refreshes the revision list after a working-tree change; on failure, the current refs stay visible.
+  - path: packages/host/inspector/src/host.tsx
+    count: 1
+    reason: Parses a host-supplied link; invalid URL text is ignored.
+  - path: packages/host/inspector/src/mount.tsx
+    count: 1
+    reason: Checks for an active explore session to pick the initial view; defaults to the Inspector on error.
+  - path: packages/host/inspector/src/sweep/thumbnails.tsx
+    count: 1
+    reason: Serializes thumbnail fetches; each cell's promise still rejects, while the queue ignores failures.
+  - path: packages/integrations/copilot-canvas/extension.mjs
+    count: 1
+    reason: Reads the last viewer from the canvas record; corrupt data is treated as none.
+  - path: packages/integrations/vscode/src/develop-model.ts
+    count: 1
+    reason: parseScenarios checks whether text is a scenarios document; non-JSON text is not one.
+  - path: packages/integrations/vscode/src/folder-model/requests.ts
+    count: 1
+    reason: Fetches the current change generation; if it fails, the first changes-stream notification sets it.
+  - path: packages/integrations/vscode/src/language-model-tools/open-projection.ts
+    count: 2
+    reason: Polls a tab page until its modes are available, retrying failed responses until the deadline.
+  - path: packages/integrations/vscode/src/language-model-tools/view-tools.ts
+    count: 1
+    reason: Polls a tab page until extraction finishes, retrying failed responses until the deadline.
+  - path: packages/integrations/vscode/src/panels/projection-tab/facts.ts
+    count: 3
+    reason: Optional tab facts (page view, side descriptions, definition file); a hidden tab or a ref git can't describe omits them and keeps the last reported values.
+  - path: packages/integrations/vscode/src/pulls.ts
+    count: 1
+    reason: Queries gh for the branch's pull request; missing gh, auth, or PR means nothing to link.
+  - path: packages/integrations/vscode/src/refs.ts
+    count: 5
+    reason: Optional git facts (working tree, changed files and counts, checkout location, edit hashes); outside a repo or without git, views omit them and fall back to non-repo behavior.
+  - path: packages/integrations/vscode/src/scope.ts
+    count: 1
+    reason: Hashes scope files for staleness; an unreadable file produces no digest, so the tab cannot mark its result current.
+  - path: packages/integrations/vscode/src/viewing/recent-commits.ts
+    count: 1
+    reason: Fetches a sweep thumbnail; on failure, the cell renders without an image.
+  - path: tools/cli/src/commands/link.ts
+    count: 1
+    reason: Checks whether the link path exists before writing it.
+  - path: tools/cli/src/lib/ci-change.ts
+    count: 1
+    reason: Reads current file contents; files deleted by the change do not exist.
+  - path: tools/cli/src/lib/link.ts
+    count: 1
+    reason: Reads .node-version, which a checkout may not have.
+  - path: tools/cli/src/lib/links.ts
+    count: 1
+    reason: Checks a link target's type; a missing target is neither a file nor a directory.
+  - path: tools/cli/src/lib/repo.ts
+    count: 1
+    reason: readText reads an optional file; callers treat a missing file as absent.
+  - path: tools/scripts/product-icons.mjs
+    count: 1
+    reason: Compares a generated file against disk; a missing file counts as different.
+  - path: tools/scripts/reference-docs.mjs
+    count: 1
+    reason: Compares a generated page against disk; a missing file counts as different.
+  - path: tools/scripts/reference-docs/shared.mjs
+    count: 1
+    reason: Checks whether a path exists.
+  - path: tools/storybook/harness/host/params.ts
+    count: 2
+    reason: Parses user-supplied Storybook URL parameters; invalid JSON is ignored.

@@ -152,6 +152,8 @@ export type {RendererDocumentOpener} from './frame/documents.js'
 export type {RendererFrameEvent, RendererFrameOptions, RendererFrameStatus} from './frame/types.js'
 export {ComparisonError, compareExtractions, computeComparison, explainDefinitionMismatch, sha256} from './compare.js'
 export type {ComparatorSource, ComparisonErrorCode, ComputedComparison, RulesRuntime} from './compare.js'
+export {catalogFailureNotice, catalogRenderers, rendererCatalog, withCatalogFailure} from './catalog.js'
+export type {RendererCatalog, RendererCatalogResult} from './catalog.js'
 export {
   builtinRendererDocuments,
   compatibleRenderers,

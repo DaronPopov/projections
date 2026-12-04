@@ -18,29 +18,23 @@
 //
 // Projections provides @githubnext/projections/extractor to an extractor it
 // runs with `node`: there is nothing to install.
-import {readdirSync} from 'node:fs'
-import {join} from 'node:path'
 import {request, result} from '@githubnext/projections/extractor'
 
-function countFiles(directory) {
-  let count = 0
-  for (const entry of readdirSync(directory, {withFileTypes: true})) {
-    if (entry.isDirectory()) count += countFiles(join(directory, entry.name))
-    else if (entry.isFile()) count += 1
-  }
-  return count
+// request.files() lists the revision's files, in place as Git does (leaving out
+// ignored files such as installed dependencies) and in a copy of another commit.
+const counts = new Map()
+for (const file of request.files()) {
+  const [directory, ...rest] = file.split('/')
+  if (rest.length > 0 && !directory.startsWith('.')) counts.set(directory, (counts.get(directory) ?? 0) + 1)
 }
 
 const entities = {}
-for (const entry of readdirSync(request.root, {withFileTypes: true})) {
-  if (entry.isDirectory() && !entry.name.startsWith('.')) {
-    const name = entry.name
-    entities[`directory:${name}`] = {
-      kind: 'directory',
-      label: name,
-      data: {files: countFiles(join(request.root, name))},
-      evidence: [{kind: 'file', source: name}],
-    }
+for (const [name, files] of counts) {
+  entities[`directory:${name}`] = {
+    kind: 'directory',
+    label: name,
+    data: {files},
+    evidence: [{kind: 'file', source: name}],
   }
 }
 

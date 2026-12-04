@@ -1,0 +1,414 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "events": [
+          {
+            "event": "push",
+            "filters": [
+              {
+                "key": "tags",
+                "values": [
+                  "v*"
+                ]
+              }
+            ]
+          }
+        ],
+        "workflow": "Release"
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "id": "trigger:on",
+      "kind": "trigger",
+      "label": "push"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "matrix": {
+          "dimensions": [],
+          "failFast": false,
+          "include": [
+            {
+              "build": "linux",
+              "os": "ubuntu-latest",
+              "target": "x86_64-unknown-linux-musl"
+            },
+            {
+              "build": "linux-arm",
+              "os": "ubuntu-latest",
+              "target": "arm-unknown-linux-gnueabihf"
+            },
+            {
+              "build": "linux-arm64",
+              "os": "ubuntu-latest",
+              "target": "aarch64-unknown-linux-gnu"
+            },
+            {
+              "build": "linux-i686",
+              "os": "ubuntu-latest",
+              "target": "i686-unknown-linux-gnu"
+            },
+            {
+              "build": "linux-ppc64",
+              "os": "ubuntu-latest",
+              "target": "powerpc64-unknown-linux-gnu"
+            },
+            {
+              "build": "linux-s390x",
+              "os": "ubuntu-latest",
+              "target": "s390x-unknown-linux-gnu"
+            },
+            {
+              "build": "linux-riscv64",
+              "os": "ubuntu-latest",
+              "target": "riscv64gc-unknown-linux-gnu"
+            },
+            {
+              "build": "linux-armv7",
+              "os": "ubuntu-latest",
+              "target": "armv7-unknown-linux-gnueabihf"
+            },
+            {
+              "build": "linux-musl-arm64",
+              "os": "ubuntu-latest",
+              "target": "aarch64-unknown-linux-musl"
+            },
+            {
+              "build": "macos",
+              "os": "macos-latest",
+              "target": "x86_64-apple-darwin"
+            },
+            {
+              "build": "macos-arm64",
+              "os": "macos-latest",
+              "target": "aarch64-apple-darwin"
+            },
+            {
+              "build": "win-msvc",
+              "os": "windows-latest",
+              "target": "x86_64-pc-windows-msvc"
+            },
+            {
+              "build": "win-gnu",
+              "os": "windows-latest",
+              "target": "x86_64-pc-windows-gnu"
+            },
+            {
+              "build": "win32-msvc",
+              "os": "windows-latest",
+              "target": "i686-pc-windows-msvc"
+            }
+          ],
+          "named": [],
+          "runs": [
+            {
+              "added": true,
+              "name": "build-release",
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "build": "linux",
+                "os": "ubuntu-latest",
+                "target": "x86_64-unknown-linux-musl"
+              }
+            },
+            {
+              "added": true,
+              "name": "build-release",
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "build": "linux-arm",
+                "os": "ubuntu-latest",
+                "target": "arm-unknown-linux-gnueabihf"
+              }
+            },
+            {
+              "added": true,
+              "name": "build-release",
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "build": "linux-arm64",
+                "os": "ubuntu-latest",
+                "target": "aarch64-unknown-linux-gnu"
+              }
+            },
+            {
+              "added": true,
+              "name": "build-release",
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "build": "linux-i686",
+                "os": "ubuntu-latest",
+                "target": "i686-unknown-linux-gnu"
+              }
+            },
+            {
+              "added": true,
+              "name": "build-release",
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "build": "linux-ppc64",
+                "os": "ubuntu-latest",
+                "target": "powerpc64-unknown-linux-gnu"
+              }
+            },
+            {
+              "added": true,
+              "name": "build-release",
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "build": "linux-s390x",
+                "os": "ubuntu-latest",
+                "target": "s390x-unknown-linux-gnu"
+              }
+            },
+            {
+              "added": true,
+              "name": "build-release",
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "build": "linux-riscv64",
+                "os": "ubuntu-latest",
+                "target": "riscv64gc-unknown-linux-gnu"
+              }
+            },
+            {
+              "added": true,
+              "name": "build-release",
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "build": "linux-armv7",
+                "os": "ubuntu-latest",
+                "target": "armv7-unknown-linux-gnueabihf"
+              }
+            },
+            {
+              "added": true,
+              "name": "build-release",
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "build": "linux-musl-arm64",
+                "os": "ubuntu-latest",
+                "target": "aarch64-unknown-linux-musl"
+              }
+            },
+            {
+              "added": true,
+              "name": "build-release",
+              "runsOn": [
+                "macos-latest"
+              ],
+              "values": {
+                "build": "macos",
+                "os": "macos-latest",
+                "target": "x86_64-apple-darwin"
+              }
+            },
+            {
+              "added": true,
+              "name": "build-release",
+              "runsOn": [
+                "macos-latest"
+              ],
+              "values": {
+                "build": "macos-arm64",
+                "os": "macos-latest",
+                "target": "aarch64-apple-darwin"
+              }
+            },
+            {
+              "added": true,
+              "name": "build-release",
+              "runsOn": [
+                "windows-latest"
+              ],
+              "values": {
+                "build": "win-msvc",
+                "os": "windows-latest",
+                "target": "x86_64-pc-windows-msvc"
+              }
+            },
+            {
+              "added": true,
+              "name": "build-release",
+              "runsOn": [
+                "windows-latest"
+              ],
+              "values": {
+                "build": "win-gnu",
+                "os": "windows-latest",
+                "target": "x86_64-pc-windows-gnu"
+              }
+            },
+            {
+              "added": true,
+              "name": "build-release",
+              "runsOn": [
+                "windows-latest"
+              ],
+              "values": {
+                "build": "win32-msvc",
+                "os": "windows-latest",
+                "target": "i686-pc-windows-msvc"
+              }
+            }
+          ]
+        },
+        "name": "build-release",
+        "runsOn": [
+          "${{ matrix.os }}"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v4"
+            },
+            {
+              "action": "dtolnay/rust-toolchain",
+              "count": 1,
+              "ref": "stable"
+            }
+          ],
+          "run": 2,
+          "total": 4
+        },
+        "timeoutMinutes": 60
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "id": "job:build-release",
+      "kind": "job",
+      "label": "build-release"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 1,
+          "total": 2
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "id": "job:create-release",
+      "kind": "job",
+      "label": "create-release"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [],
+          "run": 1,
+          "total": 1
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "id": "job:publish",
+      "kind": "job",
+      "label": "publish"
+    }
+  ],
+  "metadata": {
+    "limitations": [
+      "Declaration graph only: a matrix expands and its values fill names and runners, but other expressions, reusable workflows' own jobs, conditions and runtime scheduling are not evaluated."
+    ],
+    "source": "GitHub Actions workflow declaration",
+    "workflow": ".github/workflows/release.yml"
+  },
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "from": "job:create-release",
+      "id": "precedes:job%3Acreate-release:job%3Abuild-release",
+      "kind": "precedes",
+      "to": "job:build-release"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Acreate-release",
+      "kind": "triggers",
+      "to": "job:create-release"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/release.yml"
+        }
+      ],
+      "from": "job:build-release",
+      "id": "precedes:job%3Abuild-release:job%3Apublish",
+      "kind": "precedes",
+      "to": "job:publish"
+    }
+  ],
+  "schema": "dag/v0"
+}

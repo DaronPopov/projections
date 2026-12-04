@@ -14,16 +14,19 @@ export interface SnapshotState {
   /** Whether the custom renderer is served (or withheld) for this snapshot. */
   custom: boolean
   notice: string | undefined
+  /** Why the built-in renderers couldn't load, if they couldn't: then no build of Projections is to blame. */
+  catalogFailure?: string | undefined
   /** The shown panes' states. */
   panes: Pane[]
 }
 
 /** Why no renderer presents the snapshot, if none does. */
-function rendererFailure({projection, settings, requested, custom, notice}: SnapshotState): string | undefined {
+function rendererFailure({projection, settings, requested, custom, notice, catalogFailure}: SnapshotState): string | undefined {
   if (typeof requested !== 'string' && !settings.withheld && !custom) {
     return `The custom renderer ${requested.bundle} is not served for this snapshot`
   }
   if (!projection.renderer) {
+    if (typeof requested === 'string' && catalogFailure !== undefined) return `The renderers couldn't load: ${catalogFailure}`
     return typeof requested === 'string'
       ? `The renderer "${requested}" is not available in this build of Projections`
       : (notice ?? 'No renderer can present this projection')

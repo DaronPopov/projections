@@ -4,7 +4,7 @@ import {createWasmEngine} from '@githubnext/projections-engine/browser'
 import engineWasm from '@githubnext/projections-engine/engine.wasm?url'
 import defaultComparatorWasm from '@githubnext/projections-engine/default-comparator.wasm?url'
 import {createRulesRuntime} from '@githubnext/projections-comparator-runtime/browser'
-import {loadRendererCatalog, type ComparatorSource, type RendererEntry, type RulesRuntime} from '@githubnext/projections-host'
+import {rendererCatalog, type ComparatorSource, type RendererEntry, type RulesRuntime} from '@githubnext/projections-host'
 
 /** A static asset (`scripts/assets.mjs`), resolved against `iframe.html` at the Storybook root. */
 export const asset = (path: string) => new URL(path, document.baseURI)
@@ -13,17 +13,27 @@ export const asset = (path: string) => new URL(path, document.baseURI)
 export interface Runtime {
   engine: ProjectionEngine
   /** Every built-in renderer bundle and the example template (`renderers/index.json`). */
-  renderers: RendererEntry[]
+  renderers: readonly RendererEntry[]
 }
 
 let runtime: Promise<Runtime> | undefined
+const catalog = rendererCatalog({base: asset('renderers/')})
 
-/** Starts the engine and loads the renderer catalog once per page. */
+/** Starts the engine and loads the renderer catalog once per page; a failure is forgotten, so the next story retries. */
 export function loadRuntime(): Promise<Runtime> {
   runtime ??= Promise.all([
     createWasmEngine({url: new URL(engineWasm, location.href)}, {url: new URL(defaultComparatorWasm, location.href)}),
-    loadRendererCatalog({base: asset('renderers/')}),
-  ]).then(([engine, renderers]) => ({engine, renderers}))
+    catalog.load().then(result => {
+      if ('failure' in result) throw new Error(`The renderer catalog couldn't load: ${result.failure}`)
+      return result.renderers
+    }),
+  ]).then(
+    ([engine, renderers]) => ({engine, renderers}),
+    (error: unknown) => {
+      runtime = undefined
+      throw error
+    },
+  )
   return runtime
 }
 

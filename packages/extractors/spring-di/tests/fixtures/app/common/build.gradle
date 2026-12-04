@@ -1,0 +1,8 @@
+// The application's wording, in a module of its own: the application's runtime classpath has it as common.jar.
+plugins {
+    id 'java-library'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+}

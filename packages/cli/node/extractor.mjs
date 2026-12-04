@@ -2,8 +2,9 @@
 // `@githubnext/projections/extractor` as one module, which the runner gives custom extractors run with `node`.
 import {createHash} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
-import {readFileSync} from 'node:fs'
-import {sep} from 'node:path'
+import {execFileSync} from 'node:child_process'
+import {lstatSync, readFileSync, readdirSync} from 'node:fs'
+import {join, sep} from 'node:path'
 import {isatty} from 'node:tty'
 // src/extractor/messages.ts
 /** `value` as JSON, for messages. */
@@ -34,7 +35,7 @@ const singular = {
   entities: 'entity',
   relationships: 'relationship',
 }
-function listed(items, field) {
+function listed$1(items, field) {
   const keyed = (key, item) => {
     if (!isObject(item)) throw new TypeError(`${field}[${quoted(key)}] is ${described(item)}, not an object`)
     if (item.id !== void 0 && item.id !== key)
@@ -78,8 +79,8 @@ function extraction(fields = {}) {
   const document = {
     protocolVersion: 0,
     schema,
-    entities: listed(entities, 'entities'),
-    relationships: listed(relationships, 'relationships'),
+    entities: listed$1(entities, 'entities'),
+    relationships: listed$1(relationships, 'relationships'),
   }
   const seen = /* @__PURE__ */ new Set()
   for (const item of [...document.entities, ...document.relationships]) {
@@ -123,6 +124,37 @@ function result(fields = {}) {
 function within(directory, project) {
   if (!project) return directory
   return `${directory}${directory.endsWith('/') || (sep === '\\' && directory.endsWith('\\')) ? '' : sep}${project.split('/').join(sep)}`
+}
+/** Files and symlinks under `directory`, `/`-separated and relative to it, without following symlinked directories. */
+function walk(directory, prefix = '') {
+  return readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
+    const name = `${prefix}${entry.name}`
+    if (entry.isDirectory()) return walk(join(directory, entry.name), `${name}/`)
+    return entry.isFile() || entry.isSymbolicLink() ? [name] : []
+  })
+}
+/** What Git lists in the checkout directory `directory`, relative to it: tracked files and untracked ones it doesn't ignore. */
+function listed(directory) {
+  return execFileSync('git', ['-c', 'core.fsmonitor=false', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    cwd: directory,
+    encoding: 'utf8',
+    maxBuffer: 1073741824,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+    .split('\0')
+    .filter(name => {
+      if (!name || name.endsWith('/')) return false
+      try {
+        const stat = lstatSync(join(directory, name))
+        return stat.isFile() || stat.isSymbolicLink()
+      } catch {
+        return false
+      }
+    })
+}
+/** UTF-8 byte order, as the Rust SDK and Python sort paths. */
+function byBytes(a, b) {
+  return Buffer.compare(Buffer.from(a), Buffer.from(b))
 }
 /**
  * The extractor request: the protocol's JSON object, with accessors. `request.repository.root` and the rest of the
@@ -178,6 +210,22 @@ var Request = class {
   /** The project's directory in the examined revision: read its files here, and give evidence relative to it. */
   get root() {
     return within(this.repositoryRoot, this.project)
+  }
+  /**
+   * The project's files in the examined revision: project-relative, `/`-separated and in byte order, only those in
+   * `repository.scope` when it declares one. In a checkout (the working tree in place, or a workspace) they are what
+   * Git lists, tracked files and untracked ones it doesn't ignore, so installed dependencies and build output are left
+   * out; in a copy (`materialized`, which has no `.git`) they are every file under `root`. List the revision's files
+   * with this rather than walking `root` or running `git ls-files` yourself, which fails in a copy.
+   */
+  files() {
+    const root = this.repositoryRoot
+    const names = this.repository.mode === 'materialized' ? walk(root) : listed(root)
+    const scope = this.repository.scope
+    const prefix = this.project ? `${this.project}/` : ''
+    const inScope = path => !scope || scope.some(entry => path === entry || path.startsWith(`${entry}/`))
+    const files = names.filter(path => path.startsWith(prefix) && inScope(path)).map(path => path.slice(prefix.length))
+    return [...new Set(files)].toSorted(byBytes)
   }
   /** The project's directory where its dependencies (`node_modules`, a virtualenv) are installed, if anywhere. */
   get checkout() {

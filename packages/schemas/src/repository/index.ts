@@ -14,6 +14,8 @@ export interface RepositorySchema {
 export const repositorySchemas: RepositorySchema[] = [
   {name: 'portability', title: 'Portability exceptions', files: '.portability.yaml', schema: tooling.PortabilitySchema},
   {name: 'change-hues', title: 'Change hue exceptions', files: '.change-hues.yaml', schema: tooling.ChangeHuesSchema},
+  {name: 'silent-failures', title: 'Silent failure probes', files: '.silent-failures.yaml', schema: tooling.SilentFailuresSchema},
+  {name: 'clippy', title: 'Clippy configuration', files: 'packages/cli/clippy.toml', schema: tooling.ClippySchema},
   {name: 'verus', title: 'Verus pins', files: 'packages/engine/verified/verus.toml', schema: tooling.VerusSchema},
   {name: 'notices', title: 'Third-party notices', files: 'notices/notices.json', schema: tooling.NoticesSchema},
   {

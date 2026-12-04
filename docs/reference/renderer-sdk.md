@@ -72,7 +72,7 @@ A nested renderer frame, from `embedRenderer`: what to send it, and how to stop 
 | `ready` | `readonly "ready": Promise<RendererCapabilities>` | Resolves with the nested renderer's capabilities once it is ready; rejects when it fails. |
 | `select` | `"select": { (id: null \| string): void }` | Selects an item, by the nested renderer's own selection ID, or clears the selection (`null`). |
 | `setEnvironment` | `"setEnvironment": { (environment: RendererEnvironment): void }` | Sends a new theme, motion preference, locale or pane; `sizing` stays `fill` unless it says otherwise. |
-| `setInit` | `"setInit": { (init: RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "after": Extraction; "before": Extraction; "comparison": Comparison; "comparisonMode"?: "animated" \| "diff" \| "side-by-side" \| "swipe"; "mode": "comparison" } \| RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "extraction": Extraction; "mode": "extraction" }, progress?: ProgressPayload \| undefined): void }` | Replaces what it presents (a new `init`), and optionally the position. |
+| `setInit` | `"setInit": { (init: InitPayload, progress?: ProgressPayload \| undefined): void }` | Replaces what it presents (a new `init`), and optionally the position. |
 | `setOptions` | `"setOptions": { (options: RendererOptions): void }` | Replaces its settings. |
 | `setProgress` | `"setProgress": { (progress: ProgressPayload): void }` | Sends a new position to draw. |
 
@@ -86,10 +86,10 @@ What `embedRenderer` runs and how it reports back.
 
 | Member | Signature | Description |
 |---|---|---|
-| `colorMode` | `"colorMode"?: "dark" \| "light"` | The color mode its document paints before `init`, so its first paint matches; default `init`'s, else light. |
-| `init` | `"init": RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "after": Extraction; "before": Extraction; "comparison": Comparison; "comparisonMode"?: "animated" \| "diff" \| "side-by-side" \| "swipe"; "mode": "comparison" } \| RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "extraction": Extraction; "mode": "extraction" } \| { (capabilities: RendererCapabilities): RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "after": Extraction; "before": Extraction; "comparison": Comparison; "comparisonMode"?: "animated" \| "diff" \| "side-by-side" \| "swipe"; "mode": "comparison" } \| RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "extraction": Extraction; "mode": "extraction" } }` | What the nested renderer presents, and its environment; `sizing` defaults to `fill`, the frame's own size. A function is called with the renderer's capabilities once it is ready, to choose for them (diff or animated). |
+| `colorMode` | `"colorMode"?: ColorMode` | The color mode its document paints before `init`, so its first paint matches; default `init`'s, else light. |
+| `init` | `"init": RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "after": Extraction; "before": Extraction; "comparison": Comparison; "comparisonMode"?: "animated" \| "diff" \| "side-by-side" \| "swipe"; "mode": "comparison" } \| RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "extraction": Extraction; "mode": "extraction" } \| { (capabilities: RendererCapabilities): InitPayload }` | What the nested renderer presents, and its environment; `sizing` defaults to `fill`, the frame's own size. A function is called with the renderer's capabilities once it is ready, to choose for them (diff or animated). |
 | `onFailure` | `"onFailure"?: { (message: string): void }` | Called once when the frame can't run: the host refused its document, or it never became ready. |
-| `onMessage` | `"onMessage"?: { (message: { "capabilities": RendererCapabilities; "type": "ready" } \| { "controls": Array<{ "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } \| { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": false \| true; "type": "toggle" } \| { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } \| { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "icon"?: "collapse" \| "download" \| "expand" \| "filter" \| "fit" \| "next" \| "previous" \| "reset" \| "search" \| "settings" \| "zoom-in" \| "zoom-out"; "type": "action" }>; "type": "controls" } \| { "ends": Array<number>; "slots"?: number; "type": "steps" } \| { "generation"?: number; "progress": number; "type": "rendered" } \| { "id": null \| string; "path"?: string; "type": "select" } \| { "id": null \| string; "type": "hover" } \| { "id": string; "rect": AnchorRect \| null; "type": "anchor" } \| { "id": string; "type": "annotation" } \| { "id": string; "type": "control"; "value": false \| number \| string \| true } \| { "line"?: number; "path": string; "type": "open" } \| { "message": string; "type": "error" } \| { "px": number; "type": "height" } \| { "ratio": number; "type": "aspect" } \| { "renderer": string; "type": "document-request" } \| { "type": "legend" } & RendererLegend \| { "type": "summary" } & RendererSummary \| { "type": "viewport" } & ScrollPosition): void }` | Each valid message the nested renderer sends, after `embedRenderer` has handled it (`ready`, `rendered`, `height` and nested `document-request`s are handled; a host can follow `select`, `hover`, `error` and the rest). |
+| `onMessage` | `"onMessage"?: { (message: RendererMessage): void }` | Each valid message the nested renderer sends, after `embedRenderer` has handled it (`ready`, `rendered`, `height` and nested `document-request`s are handled; a host can follow `select`, `hover`, `error` and the rest). |
 | `options` | `"options"?: RendererOptions` | Its settings, as `options` would carry them. |
 | `progress` | `"progress"?: ProgressPayload \| { (capabilities: RendererCapabilities): ProgressPayload \| undefined }` | The position to draw, or a function of the capabilities; omitted, its opening state (an extraction, or a diff). |
 | `renderer` | `"renderer": string` | The built-in renderer to run, by name, for example `graph`. |
@@ -123,7 +123,7 @@ are rounded to hundredths of a pixel.
 | `annotation` | `"annotation": { (id: string): void }` | Reports that the person activated the annotation marker on an item (capability `annotations`); call `select(id)` first. |
 | `aspect` | `"aspect": { (ratio: number): void }` | Reports the shape (width / height) of the content the renderer fits to its stage, over the whole transition, so a host can arrange held panes for the larger fitted scale. Clamped to `rendererLimits.aspect`. |
 | `channel` | `readonly "channel": string` | The frame's channel nonce, from the URL fragment. |
-| `declareOptions` | `"declareOptions": { (controls: Array<{ "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } \| { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": false \| true; "type": "toggle" } \| { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } \| { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "icon"?: "collapse" \| "download" \| "expand" \| "filter" \| "fit" \| "next" \| "previous" \| "reset" \| "search" \| "settings" \| "zoom-in" \| "zoom-out"; "type": "action" }>): void }` | Replaces the controls the host draws for this renderer (initially those in `capabilities.controls`). Throws if a declaration is invalid. |
+| `declareOptions` | `"declareOptions": { (controls: Array<RendererControl>): void }` | Replaces the controls the host draws for this renderer (initially those in `capabilities.controls`). Throws if a declaration is invalid. |
 | `dispose` | `"dispose": { (): void }` | Stops listening for host messages. |
 | `error` | `"error": { (message: string): void }` | Reports a rendering failure. The host shows it and keeps its own views available. |
 | `height` | `"height": { (px: number): void }` | Requests a frame height in CSS pixels. The host clamps it. |
@@ -134,9 +134,9 @@ are rounded to hundredths of a pixel.
 | `rendered` | `"rendered": { (progress: number, init?: RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "after": Extraction; "before": Extraction; "comparison": Comparison; "comparisonMode"?: "animated" \| "diff" \| "side-by-side" \| "swipe"; "mode": "comparison" } \| RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "extraction": Extraction; "mode": "extraction" } \| undefined): void }` | Acknowledges that the frame for `progress` has been painted. Pass the `init` payload it painted when the acknowledgement is deferred (after a paint, say), so that a paint of a document the host has since replaced isn't taken for the new one; without it, the latest `init` is assumed. |
 | `requestDocument` | `"requestDocument": { (name: string): Promise<string> }` | Asks the host for the document of the built-in renderer `name` (for example `graph`), to run in a frame nested in this one (`embedRenderer` does both). Resolves with its `index.html` text, as the host runs it; rejects with the host's reason when it supplies none (an unknown or custom renderer, or a host without documents), or after `rendererLimits.documentTimeoutMs` without an answer. Repeated requests for one name share one answer. |
 | `select` | `"select": { (id: null \| string, path?: string \| undefined): void }` | Reports the renderer's selection, or `null` when it clears it. `path`, an RFC 6901 pointer such as `/data/owner`, selects a property of the item (capability `properties`); it is ignored with a `null` ID and throws if invalid. |
-| `setControl` | `"setControl": { (id: string, value: false \| number \| string \| true): void }` | Sets a declared control's value from the renderer's own content, as the person changed it there (a sortable column header, say). The host applies it as if they had set it in its settings and answers with `options`; it ignores a value the control doesn't accept. |
+| `setControl` | `"setControl": { (id: string, value: ControlValue): void }` | Sets a declared control's value from the renderer's own content, as the person changed it there (a sortable column header, say). The host applies it as if they had set it in its settings and answers with `options`; it ignores a value the control doesn't accept. |
 | `steps` | `"steps": { (ends: Array<number>, slots?: number \| undefined): void }` | Declares progress values at which the host may hold during playback, and optionally how many step slots the presentation spans (`timelineSlots`), for the host's default pace. |
-| `subscribe` | `"subscribe": { (listener: { (message: { "generation"?: number; "type": "init" } & RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "after": Extraction; "before": Extraction; "comparison": Comparison; "comparisonMode"?: "animated" \| "diff" \| "side-by-side" \| "swipe"; "mode": "comparison" } \| { "generation"?: number; "type": "init" } & RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "extraction": Extraction; "mode": "extraction" } \| { "height": number; "type": "viewport"; "width": number } \| { "id": null \| string; "path"?: string; "type": "select" } \| { "id": null \| string; "type": "hover" } \| { "id": string; "type": "action" } \| { "items": Array<AnnotationMark>; "type": "annotations" } \| { "options": RendererOptions; "type": "options" } \| { "type": "document" } & { "renderer": string } & { "error": string; "html"?: never } \| { "type": "document" } & { "renderer": string } & { "error"?: never; "html": string } \| { "type": "environment" } & RendererEnvironment \| { "type": "filter" } & FilterPayload \| { "type": "progress" } & ProgressPayload \| { "type": "scroll" } & ScrollPosition): void }): { (): void } }` | Observes every valid host message after the handlers run. Returns a function that stops observing. |
+| `subscribe` | `"subscribe": { (listener: { (message: HostMessage): void }): { (): void } }` | Observes every valid host message after the handlers run. Returns a function that stops observing. |
 | `summary` | `"summary": { (summary: RendererSummary): void }` | Gives the host the words for its summary bar: a figure per extraction kind in the renderer's vocabulary (`SummaryItem`), in display order; an empty list returns the bar to the host's own words. Throws when the summary is invalid. |
 | `viewport` | `"viewport": { (position: ScrollPosition): void }` | Reports that the person scrolled a container (capability `scrollSync`). |
 
@@ -175,7 +175,7 @@ Handlers for host messages. Each is optional; unknown or foreign messages never 
 | `environment` | `"environment"?: { (message: RendererEnvironment): void }` | A new theme, motion preference, locale, pane or sizing; `applyEnvironment` applies it to CSS. |
 | `filter` | `"filter"?: { (message: { scope?: string[] \| null; ids: string[] \| null; query: string; changesOnly: boolean; }): void }` | The host's find and "changes only" settings changed. |
 | `hover` | `"hover"?: { (message: { id: string \| null; }): void }` | The entity the person points at in any pane, or `null` (capability `hover`). |
-| `init` | `"init"?: { (message: RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "after": Extraction; "before": Extraction; "comparison": Comparison; "comparisonMode"?: "animated" \| "diff" \| "side-by-side" \| "swipe"; "mode": "comparison" } \| RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "extraction": Extraction; "mode": "extraction" }): void }` | The document to present and the environment, first after `ready` and again whenever the host replaces the document; reset any per-document state. |
+| `init` | `"init"?: { (message: InitPayload): void }` | The document to present and the environment, first after `ready` and again whenever the host replaces the document; reset any per-document state. |
 | `options` | `"options"?: { (options: RendererOptions): void }` | New settings, replacing the earlier ones: declared controls' values by `id` (see `controlValues`). |
 | `progress` | `"progress"?: { (message: ProgressPayload): void }` | A new position to draw; acknowledge it with `client.rendered` once painted. |
 | `scroll` | `"scroll"?: { (position: ScrollPosition): void }` | Scroll a container to mirror another pane (capability `scrollSync`); don't report that scroll as `viewport`. |
@@ -380,12 +380,12 @@ give them categorical colors.
 | `color` | `"color"?: { "dark": string; "light": string; "linguist": string }` | Linguist's own color, for programming and markup languages. |
 | `group` | `"group": string` | The language a variant is presented as (TSX is TypeScript); its own name otherwise. |
 | `name` | `"name": string` | Linguist's name, for example `TypeScript`. |
-| `type` | `"type": "data" \| "markup" \| "programming" \| "prose"` | Linguist's category: `programming` and `markup` languages have a `color`; `data` and `prose` don't. |
+| `type` | `"type": LinguistType` | Linguist's category: `programming` and `markup` languages have a `color`; `data` and `prose` don't. |
 
 ### `languageColor`
 
 ```ts
-languageColor(language: Language, colorMode: "dark" | "light"): string | undefined
+languageColor(language: Language, colorMode: ColorMode): string | undefined
 ```
 
 A language's color for a theme: the color of its group (TSX is drawn as
@@ -473,7 +473,7 @@ Which code-statistics count to show: lines of code, comment lines, blank lines, 
 ### `codeStatisticsMeasures`
 
 ```ts
-codeStatisticsMeasures: Array<{ "id": "blank" | "code" | "comment" | "files" | "lines"; "label": string; "unit": string }>
+codeStatisticsMeasures: Array<{ "id": CodeStatisticsMeasure; "label": string; "unit": string }>
 ```
 
 Every measure with its display label and the unit its rows carry, in menu order.
@@ -490,8 +490,8 @@ How a code-statistics view measures and charts its counts (`ViewerState.statisti
 |---|---|---|
 | `byLanguage` | `"byLanguage": false \| true` | One row per language, or `false` for the whole repository's code, comment and blank lines. |
 | `chart` | `"chart": "bars" \| "share" \| "table"` | `bars` for absolute values, `share` for each row's share of the total (`quantityShares`), `table` for every count in a sortable table. |
-| `measure` | `"measure": "blank" \| "code" \| "comment" \| "files" \| "lines"` | The count each language row shows; ignored without `byLanguage`, which always shows code, comments and blanks. |
-| `scope` | `"scope": "all" \| "other" \| "tests"` | Which files the counts cover. |
+| `measure` | `"measure": CodeStatisticsMeasure` | The count each language row shows; ignored without `byLanguage`, which always shows code, comments and blanks. |
+| `scope` | `"scope": CodeStatisticsScope` | Which files the counts cover. |
 
 ### `CodeStatisticsScope`
 
@@ -504,7 +504,7 @@ Which files a count covers: every file, files the extractor classified as tests,
 ### `codeStatisticsScopes`
 
 ```ts
-codeStatisticsScopes: Array<{ "id": "all" | "other" | "tests"; "label": string }>
+codeStatisticsScopes: Array<{ "id": CodeStatisticsScope; "label": string }>
 ```
 
 Every scope with its display label, in menu order.
@@ -611,11 +611,11 @@ by the comparison. This is presentation state, not a protocol document.
 | `after` | `"after"?: T` | The item in the `after` extraction; absent for a removal and a further merged part. |
 | `before` | `"before"?: T` | The item in the `before` extraction; absent for an addition and a further split part. |
 | `context` | `"context"?: ChangeContext` | The comparison's `change.context`: the other items, by ID in each revision, a person needs to read the change. Absent for unchanged items and in a comparison saved without it; `changeContext` derives it from the structure then. |
-| `correspondence` | `"correspondence"?: "declared" \| "exact" \| "merge" \| "none" \| "split"` | How the comparison matched `before` to `after`; absent in a snapshot (`snapshotChanges`). |
+| `correspondence` | `"correspondence"?: Correspondence` | How the comparison matched `before` to `after`; absent in a snapshot (`snapshotChanges`). |
 | `id` | `"id": string` | The row's stable ID: the comparison change's ID, or the item's own ID for an item the comparison doesn't mention and for the further parts of a split or merge (suffixed `~1`, `~2`… only if that collides). |
 | `previousId` | `"previousId"?: string` | The `before` item's ID when `renamed`, for showing what it was called. |
 | `renamed` | `"renamed"?: false \| true` | True when the item kept its identity under another ID (a `declared`, `split` or `merge` correspondence). |
-| `status` | `"status": "added" \| "modified" \| "removed" \| "unchanged"` | The comparison's status for the item; `unchanged` for items it doesn't mention and in a snapshot. |
+| `status` | `"status": ChangeStatus` | The comparison's status for the item; `unchanged` for items it doesn't mention and in a snapshot. |
 | `varied` | `"varied"?: Array<Varied>` | The comparison's `change.varied`: volatile values that differ between the two sides, each within its tolerance or beyond it. An `unchanged` row with `varied` varied only within tolerance and is presented as unchanged; a `modified` one with a value beyond tolerance carries the volatile marker (`variedBeyond`). |
 
 ### `entityLabels`
@@ -796,7 +796,7 @@ The numeric `data[key]` of an entity at `progress`: linear from the `before` val
 ### `isCodeStatisticsMeasure`
 
 ```ts
-isCodeStatisticsMeasure(value: string): value is "blank" | "code" | "comment" | "files" | "lines"
+isCodeStatisticsMeasure(value: string): value is CodeStatisticsMeasure
 ```
 
 Whether `value` is a `CodeStatisticsMeasure`, for validating a saved or declared option.
@@ -804,7 +804,7 @@ Whether `value` is a `CodeStatisticsMeasure`, for validating a saved or declared
 ### `isCodeStatisticsScope`
 
 ```ts
-isCodeStatisticsScope(value: unknown): value is "all" | "other" | "tests"
+isCodeStatisticsScope(value: unknown): value is CodeStatisticsScope
 ```
 
 Whether `value` is a `CodeStatisticsScope`, for validating a saved or declared option.
@@ -1029,10 +1029,10 @@ own label.
 | Member | Signature | Description |
 |---|---|---|
 | `adds` | `"adds"?: false \| true` | Whether the step adds an entity or relationship (absent: whether `kind` is `add`). |
-| `declaredKind` | `"declaredKind"?: "add" \| "remove" \| "restructure"` | The kind the comparator declared, when it declared one. |
+| `declaredKind` | `"declaredKind"?: StepKind` | The kind the comparator declared, when it declared one. |
 | `entities` | `"entities": Array<string>` | Presented entity row IDs that change in this step. |
 | `index` | `"index": number` | The step's position in its order, from 0; a final step for unplaced changes comes last. |
-| `kind` | `"kind": "add" \| "remove" \| "restructure"` | The kind the step animates as, inferred from its entity rows. |
+| `kind` | `"kind": StepKind` | The kind the step animates as, inferred from its entity rows. |
 | `relationships` | `"relationships": Array<string>` | Presented relationship row IDs that change in this step. |
 | `removes` | `"removes"?: false \| true` | Whether the step removes an entity or relationship (absent: whether `kind` is `remove`). |
 | `summary` | `"summary"?: string` | The comparator's one-line description of the step, for captions; absent when it gave none. |
@@ -1201,11 +1201,11 @@ to leave is emphasized and read before it goes.
 | Member | Signature | Description |
 |---|---|---|
 | `adds` | `"adds"?: false \| true` | Whether the step adds an entity or relationship (absent: whether `kind` is `add`). |
-| `declaredKind` | `"declaredKind"?: "add" \| "remove" \| "restructure"` | The kind the comparator declared, when it declared one. |
+| `declaredKind` | `"declaredKind"?: StepKind` | The kind the comparator declared, when it declared one. |
 | `entities` | `"entities": Array<string>` | Presented entity row IDs that change in this step. |
 | `hold` | `"hold": number` | Length of the still interval between this window and a neighbouring one. |
 | `index` | `"index": number` | The step's position in its order, from 0; a final step for unplaced changes comes last. |
-| `kind` | `"kind": "add" \| "remove" \| "restructure"` | The kind the step animates as, inferred from its entity rows. |
+| `kind` | `"kind": StepKind` | The kind the step animates as, inferred from its entity rows. |
 | `lead` | `"lead"?: number` | Length of the still part at the start of the step's window (lowest progress) in which what it removes is emphasized and read before it fades. 0 or absent for a step that removes nothing, and travelling backward. |
 | `radius` | `"radius": number` | Half-width of the step's window, its reading lead and tail included. |
 | `relationships` | `"relationships": Array<string>` | Presented relationship row IDs that change in this step. |
@@ -1284,7 +1284,7 @@ Rows for a single extraction's items: each `unchanged`, with only `after`, under
 ### `statisticsCount`
 
 ```ts
-statisticsCount(entity: Entity | undefined, key: "blank" | "code" | "comment" | "files" | "lines" | "value", scope?: "all" | "other" | "tests"): number | undefined
+statisticsCount(entity: Entity | undefined, key: StatisticsKey, scope?: CodeStatisticsScope): number | undefined
 ```
 
 A language's count of `key` within `scope`. Test counts (`testFiles`,
@@ -1411,7 +1411,7 @@ The counts of one extraction kind in one collection: its total (in `after` for a
 ### `summaryCounts`
 
 ```ts
-summaryCounts(subject: { "after": Extraction; "before": Extraction; "comparison": Comparison; "mode": "comparison" } | { "extraction": Extraction; "mode": "extraction" }): Array<SummaryCount>
+summaryCounts(subject: SummarySubject): Array<SummaryCount>
 ```
 
 Counts each extraction kind of a subject, per collection: its items in the extraction, or in `after` for a
@@ -1462,7 +1462,7 @@ A change count in words, for accessible names: `2 added`, `1 removed`, `3 modifi
 ### `summaryItems`
 
 ```ts
-summaryItems(subject: { "after": Extraction; "before": Extraction; "comparison": Comparison; "mode": "comparison" } | { "extraction": Extraction; "mode": "extraction" }, nouns?: Readonly<Record<string, SummaryKindCount | SummaryNoun | false>> | undefined | { (kind: string, collection: "entities" | "relationships"): SummaryKindCount | SummaryNoun | false | undefined }): Array<SummaryCountItem | SummaryFactItem>
+summaryItems(subject: SummarySubject, nouns?: Readonly<Record<string, SummaryKindCount | SummaryNoun | false>> | undefined | { (kind: string, collection: "entities" | "relationships"): SummaryKindCount | SummaryNoun | false | undefined }): Array<SummaryItem>
 ```
 
 A subject's summary, as a renderer posts it: a count figure (`type: 'count'`) per kind and collection (`summaryCounts`), worded with `nouns` where it gives
@@ -1619,7 +1619,7 @@ How a varied value relates to its tolerance, in words: `within tolerance` or `be
 ### `ViewerAction`
 
 ```ts
-type ViewerAction = { "direction": -1 | 1; "type": "play" } | { "durationMs": number; "elapsedMs": number; "type": "advance" } | { "id": null | string; "type": "select" } | { "id": string; "type": "collapse" } | { "progress"?: number; "type": "reset" } | { "type": "kind"; "value": string } | { "type": "pause" } | { "type": "presentation"; "value": "domain" | "graph" | "table" } | { "type": "search"; "value": string } | { "type": "seek"; "value": number } | { "type": "statistics"; "value": Partial<CodeStatisticsOptions> } | { "type": "status"; "value": "added" | "all" | "modified" | "removed" | "unchanged" }
+type ViewerAction = { "direction": -1 | 1; "type": "play" } | { "durationMs": number; "elapsedMs": number; "type": "advance" } | { "id": null | string; "type": "select" } | { "id": string; "type": "collapse" } | { "progress"?: number; "type": "reset" } | { "type": "kind"; "value": string } | { "type": "pause" } | { "type": "presentation"; "value": Presentation } | { "type": "search"; "value": string } | { "type": "seek"; "value": number } | { "type": "statistics"; "value": Partial<CodeStatisticsOptions> } | { "type": "status"; "value": "added" | "all" | "modified" | "removed" | "unchanged" }
 ```
 
 A change to `ViewerState`. `search`, `kind`, `status`, `presentation` and `select` set their field; `statistics`
@@ -1630,7 +1630,7 @@ of a `durationMs`-long transition; `reset` returns to `initialViewerState(progre
 ### `viewerReducer`
 
 ```ts
-viewerReducer(state: ViewerState, action: { "direction": -1 | 1; "type": "play" } | { "durationMs": number; "elapsedMs": number; "type": "advance" } | { "id": null | string; "type": "select" } | { "id": string; "type": "collapse" } | { "progress"?: number; "type": "reset" } | { "type": "kind"; "value": string } | { "type": "pause" } | { "type": "presentation"; "value": "domain" | "graph" | "table" } | { "type": "search"; "value": string } | { "type": "seek"; "value": number } | { "type": "statistics"; "value": Partial<CodeStatisticsOptions> } | { "type": "status"; "value": "added" | "all" | "modified" | "removed" | "unchanged" }): ViewerState
+viewerReducer(state: ViewerState, action: ViewerAction): ViewerState
 ```
 
 Applies `action` to `state` without mutating it, for `useReducer`. Progress is clamped to 0 to 1; `advance` is a
@@ -1651,7 +1651,7 @@ chosen view, local playback, selection, collapsed groups and code-statistics opt
 | `direction` | `"direction": -1 \| 1` | The direction local playback runs: `1` toward after, `-1` toward before. |
 | `kind` | `"kind": string` | The extraction kind to show, or an empty string for every kind. |
 | `playing` | `"playing": false \| true` | Whether local playback is running; `advance` stops it at the end it plays toward. |
-| `presentation` | `"presentation": "domain" \| "graph" \| "table"` | The view shown. |
+| `presentation` | `"presentation": Presentation` | The view shown. |
 | `progress` | `"progress": number` | Local presentation progress, from 0 (before) to 1 (after). |
 | `search` | `"search": string` | Free-text search, matched case-insensitively (`matchesFilter`); empty matches everything. |
 | `selectedId` | `"selectedId": null \| string` | The selected item's ID, or `null`. |
@@ -1669,7 +1669,7 @@ The scopes of a comparison view: every item, the changes and their context, or t
 ### `viewScopes`
 
 ```ts
-viewScopes: Array<"all" | "changes" | "noise">
+viewScopes: Array<ViewScope>
 ```
 
 Every `ViewScope`, in the order a host offers them.
@@ -1859,7 +1859,7 @@ A control's value: a choice's `value`, a toggle's boolean or a range's number.
 ### `controlValues`
 
 ```ts
-controlValues(controls: Array<{ "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": false | true; "type": "toggle" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "icon"?: "collapse" | "download" | "expand" | "filter" | "fit" | "next" | "previous" | "reset" | "search" | "settings" | "zoom-in" | "zoom-out"; "type": "action" }>, options?: RendererOptions): Record<string, false | number | string | true>
+controlValues(controls: Array<RendererControl>, options?: RendererOptions): Record<string, ControlValue>
 ```
 
 Each control's value from `options`, or its default when absent or invalid.
@@ -1885,7 +1885,7 @@ The modes a renderer supports when it declares none: every progress-driven mode.
 ### `defaultThemeTokens`
 
 ```ts
-defaultThemeTokens(colorMode: "dark" | "light"): Record<"border-width" | "border-width-thick" | "chart-1" | "chart-10" | "chart-11" | "chart-12" | "chart-13" | "chart-14" | "chart-15" | "chart-16" | "chart-2" | "chart-3" | "chart-4" | "chart-5" | "chart-6" | "chart-7" | "chart-8" | "chart-9" | "color-accent" | "color-accent-emphasis" | "color-accent-muted" | "color-added" | "color-added-border" | "color-added-emphasis" | "color-added-highlight" | "color-added-muted" | "color-bg" | "color-bg-inset" | "color-bg-overlay" | "color-bg-subtle" | "color-border" | "color-border-emphasis" | "color-border-muted" | "color-divider" | "color-fg" | "color-fg-muted" | "color-fg-on-emphasis" | "color-fg-subtle" | "color-focus" | "color-highlight" | "color-modified" | "color-modified-border" | "color-modified-emphasis" | "color-modified-highlight" | "color-modified-muted" | "color-moved" | "color-moved-border" | "color-moved-emphasis" | "color-moved-highlight" | "color-moved-muted" | "color-removed" | "color-removed-border" | "color-removed-emphasis" | "color-removed-highlight" | "color-removed-muted" | "color-surface-canvas" | "color-surface-header" | "color-surface-inset" | "color-surface-raised" | "control-height" | "control-height-lg" | "control-height-sm" | "focus-ring-offset" | "focus-ring-width" | "font-family" | "font-family-mono" | "font-size" | "font-size-lg" | "font-size-sm" | "font-size-xl" | "font-size-xs" | "font-weight-bold" | "font-weight-medium" | "font-weight-normal" | "font-weight-semibold" | "icon-added" | "icon-additive" | "icon-agent" | "icon-application" | "icon-blocked" | "icon-breaking" | "icon-bytecode" | "icon-changed" | "icon-collapse" | "icon-comparator" | "icon-compatible" | "icon-credential" | "icon-downgraded" | "icon-enforced" | "icon-error" | "icon-exclude" | "icon-expand" | "icon-extractor" | "icon-file" | "icon-generated" | "icon-hidden" | "icon-host" | "icon-import" | "icon-include" | "icon-info" | "icon-modified" | "icon-module" | "icon-moved" | "icon-namespace" | "icon-network" | "icon-other" | "icon-policy" | "icon-process" | "icon-read" | "icon-redeploy" | "icon-removed" | "icon-renamed" | "icon-renderer" | "icon-replace" | "icon-rescoped" | "icon-settings" | "icon-unenforced" | "icon-unknown" | "icon-upgraded" | "icon-varied" | "icon-visible" | "icon-warning" | "icon-workload" | "label-font-size" | "label-font-weight" | "label-height" | "label-padding-x" | "label-radius" | "line-height" | "line-height-relaxed" | "line-height-tight" | "radius" | "radius-full" | "radius-lg" | "radius-sm" | "shadow-lg" | "shadow-md" | "shadow-sm" | "space-1" | "space-2" | "space-3" | "space-4" | "space-5" | "space-6" | "space-7" | "space-8", string>
+defaultThemeTokens(colorMode: ColorMode): Record<ThemeTokenName, string>
 ```
 
 The default value of every token for a color mode.
@@ -1893,7 +1893,7 @@ The default value of every token for a color mode.
 ### `defineControls`
 
 ```ts
-defineControls<T extends Array<{ "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": false | true; "type": "toggle" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "icon"?: "collapse" | "download" | "expand" | "filter" | "fit" | "next" | "previous" | "reset" | "search" | "settings" | "zoom-in" | "zoom-out"; "type": "action" }>>(controls: T): T
+defineControls<T extends Array<RendererControl>>(controls: T): T
 ```
 
 Validates control declarations up front, typed for `capabilities.controls`. Throws when any is invalid.
@@ -2065,7 +2065,7 @@ the engine guarantees. Every entity and relationship carries `data`, `{}` when t
 ### `isControlValue`
 
 ```ts
-isControlValue(control: { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": false | true; "type": "toggle" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "icon"?: "collapse" | "download" | "expand" | "filter" | "fit" | "next" | "previous" | "reset" | "search" | "settings" | "zoom-in" | "zoom-out"; "type": "action" }, value: unknown): value is false | number | string | true
+isControlValue(control: RendererControl, value: unknown): value is ControlValue
 ```
 
 Whether a value is valid for a control; actions have no value.
@@ -2122,7 +2122,7 @@ an entity kind, and has no `shape`.
 | `color` | `"color"?: string` | The swatch as a fixed CSS color, for colors no token names. |
 | `label` | `"label": string` | What the swatch means, 1 to `rendererLimits.legendLabel` characters. |
 | `shape` | `"shape"?: "circle" \| "dashed" \| "dotted" \| "line" \| "square"` | Default `square`. |
-| `token` | `"token"?: "border-width" \| "border-width-thick" \| "chart-1" \| "chart-10" \| "chart-11" \| "chart-12" \| "chart-13" \| "chart-14" \| "chart-15" \| "chart-16" \| "chart-2" \| "chart-3" \| "chart-4" \| "chart-5" \| "chart-6" \| "chart-7" \| "chart-8" \| "chart-9" \| "color-accent" \| "color-accent-emphasis" \| "color-accent-muted" \| "color-added" \| "color-added-border" \| "color-added-emphasis" \| "color-added-highlight" \| "color-added-muted" \| "color-bg" \| "color-bg-inset" \| "color-bg-overlay" \| "color-bg-subtle" \| "color-border" \| "color-border-emphasis" \| "color-border-muted" \| "color-divider" \| "color-fg" \| "color-fg-muted" \| "color-fg-on-emphasis" \| "color-fg-subtle" \| "color-focus" \| "color-highlight" \| "color-modified" \| "color-modified-border" \| "color-modified-emphasis" \| "color-modified-highlight" \| "color-modified-muted" \| "color-moved" \| "color-moved-border" \| "color-moved-emphasis" \| "color-moved-highlight" \| "color-moved-muted" \| "color-removed" \| "color-removed-border" \| "color-removed-emphasis" \| "color-removed-highlight" \| "color-removed-muted" \| "color-surface-canvas" \| "color-surface-header" \| "color-surface-inset" \| "color-surface-raised" \| "control-height" \| "control-height-lg" \| "control-height-sm" \| "focus-ring-offset" \| "focus-ring-width" \| "font-family" \| "font-family-mono" \| "font-size" \| "font-size-lg" \| "font-size-sm" \| "font-size-xl" \| "font-size-xs" \| "font-weight-bold" \| "font-weight-medium" \| "font-weight-normal" \| "font-weight-semibold" \| "icon-added" \| "icon-additive" \| "icon-agent" \| "icon-application" \| "icon-blocked" \| "icon-breaking" \| "icon-bytecode" \| "icon-changed" \| "icon-collapse" \| "icon-comparator" \| "icon-compatible" \| "icon-credential" \| "icon-downgraded" \| "icon-enforced" \| "icon-error" \| "icon-exclude" \| "icon-expand" \| "icon-extractor" \| "icon-file" \| "icon-generated" \| "icon-hidden" \| "icon-host" \| "icon-import" \| "icon-include" \| "icon-info" \| "icon-modified" \| "icon-module" \| "icon-moved" \| "icon-namespace" \| "icon-network" \| "icon-other" \| "icon-policy" \| "icon-process" \| "icon-read" \| "icon-redeploy" \| "icon-removed" \| "icon-renamed" \| "icon-renderer" \| "icon-replace" \| "icon-rescoped" \| "icon-settings" \| "icon-unenforced" \| "icon-unknown" \| "icon-upgraded" \| "icon-varied" \| "icon-visible" \| "icon-warning" \| "icon-workload" \| "label-font-size" \| "label-font-weight" \| "label-height" \| "label-padding-x" \| "label-radius" \| "line-height" \| "line-height-relaxed" \| "line-height-tight" \| "radius" \| "radius-full" \| "radius-lg" \| "radius-sm" \| "shadow-lg" \| "shadow-md" \| "shadow-sm" \| "space-1" \| "space-2" \| "space-3" \| "space-4" \| "space-5" \| "space-6" \| "space-7" \| "space-8"` | The swatch as a theme token, which follows the host's theme. |
+| `token` | `"token"?: ThemeTokenName` | The swatch as a theme token, which follows the host's theme. |
 
 ### `LegendShape`
 
@@ -2185,7 +2185,7 @@ Validates a `comparisonModes` declaration: a non-empty list of distinct known mo
 ### `parseControls`
 
 ```ts
-parseControls(value: unknown): Array<{ "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": false | true; "type": "toggle" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "icon"?: "collapse" | "download" | "expand" | "filter" | "fit" | "next" | "previous" | "reset" | "search" | "settings" | "zoom-in" | "zoom-out"; "type": "action" }> | undefined
+parseControls(value: unknown): Array<RendererControl> | undefined
 ```
 
 Validates control declarations strictly: unique IDs, at most
@@ -2221,7 +2221,7 @@ Validates a parsed `renderer.json` strictly and returns a normalized copy withou
 ### `parseRendererMessage`
 
 ```ts
-parseRendererMessage(value: unknown, channel: string): undefined | { "capabilities": RendererCapabilities; "type": "ready" } | { "controls": Array<{ "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": false | true; "type": "toggle" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "icon"?: "collapse" | "download" | "expand" | "filter" | "fit" | "next" | "previous" | "reset" | "search" | "settings" | "zoom-in" | "zoom-out"; "type": "action" }>; "type": "controls" } | { "ends": Array<number>; "slots"?: number; "type": "steps" } | { "generation"?: number; "progress": number; "type": "rendered" } | { "id": null | string; "path"?: string; "type": "select" } | { "id": null | string; "type": "hover" } | { "id": string; "rect": AnchorRect | null; "type": "anchor" } | { "id": string; "type": "annotation" } | { "id": string; "type": "control"; "value": false | number | string | true } | { "line"?: number; "path": string; "type": "open" } | { "message": string; "type": "error" } | { "px": number; "type": "height" } | { "ratio": number; "type": "aspect" } | { "renderer": string; "type": "document-request" } | { "type": "legend" } & RendererLegend | { "type": "summary" } & RendererSummary | { "type": "viewport" } & ScrollPosition
+parseRendererMessage(value: unknown, channel: string): undefined | { "capabilities": RendererCapabilities; "type": "ready" } | { "controls": Array<RendererControl>; "type": "controls" } | { "ends": Array<number>; "slots"?: number; "type": "steps" } | { "generation"?: number; "progress": number; "type": "rendered" } | { "id": null | string; "path"?: string; "type": "select" } | { "id": null | string; "type": "hover" } | { "id": string; "rect": AnchorRect | null; "type": "anchor" } | { "id": string; "type": "annotation" } | { "id": string; "type": "control"; "value": ControlValue } | { "line"?: number; "path": string; "type": "open" } | { "message": string; "type": "error" } | { "px": number; "type": "height" } | { "ratio": number; "type": "aspect" } | { "renderer": string; "type": "document-request" } | { "type": "legend" } & RendererLegend | { "type": "summary" } & RendererSummary | { "type": "viewport" } & ScrollPosition
 ```
 
 Validates a renderer-to-host message strictly. Returns `undefined` for
@@ -2231,7 +2231,7 @@ unknown fields, out-of-range numbers and oversized text.
 ### `parseSummaryItems`
 
 ```ts
-parseSummaryItems(value: unknown): Array<SummaryCountItem | SummaryFactItem> | undefined
+parseSummaryItems(value: unknown): Array<SummaryItem> | undefined
 ```
 
 Validates a summary's figures strictly (the `items` of a `summary` message): at most `rendererLimits.summaryItems`.
@@ -2271,7 +2271,7 @@ Steps of the corner radius scale: `sm` (6px) to `lg` (10px), and `full` for pill
 ### `readRendererFragment`
 
 ```ts
-readRendererFragment(hash: string): undefined | { "channel": string; "colorMode"?: "dark" | "light"; "hostOrigin": string }
+readRendererFragment(hash: string): undefined | { "channel": string; "colorMode"?: ColorMode; "hostOrigin": string }
 ```
 
 Reads the channel nonce, host origin and color mode from a renderer document's URL fragment.
@@ -2308,7 +2308,7 @@ declared capability to its contract. Optional flags default to off, except `draw
 | `changesScope` | `"changesScope"?: false \| true` | Whether the renderer honors the Changes scope (the `filter`'s `scope`): it folds or leaves out what the scope doesn't show. Hosts open a comparison on Changes, offer the scope and say what it hides only for a renderer that declares it (with `filter`); without it, the renderer shows everything and the host opens on All. Kit renderers that pass `MountOptions.scope` declare it. |
 | `comparisonModes` | `"comparisonModes"?: Array<"animated" \| "diff" \| "side-by-side" \| "swipe">` | Comparison modes the renderer supports. Hosts show them in canonical order and open in the first: diff when it is supported, else side by side (`defaultComparisonMode`); the declared order doesn't matter. Without it, `defaultComparisonModes`. The same list belongs in the bundle's `renderer.json`, so a host can offer the right modes before the frame loads. |
 | `context` | `"context"?: false \| true` | Whether the renderer reads the comparison's change `context` (`Change.context`). Hosts strip `context` from the comparison a renderer without it is sent, so a renderer that checks comparisons against an older schema, which closes `Change`, keeps working. Kit renderers declare it. |
-| `controls` | `"controls"?: Array<{ "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } \| { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": false \| true; "type": "toggle" } \| { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } \| { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "icon"?: "collapse" \| "download" \| "expand" \| "filter" \| "fit" \| "next" \| "previous" \| "reset" \| "search" \| "settings" \| "zoom-in" \| "zoom-out"; "type": "action" }>` | Controls the host draws for the renderer, in display order. Values arrive in `options` under each control's `id`; actions arrive as `action`. A renderer may replace them later with a `controls` message. |
+| `controls` | `"controls"?: Array<RendererControl>` | Controls the host draws for the renderer, in display order. Values arrive in `options` under each control's `id`; actions arrive as `action`. A renderer may replace them later with a `controls` message. |
 | `drawsRelationships` | `"drawsRelationships"?: false \| true` | Whether the renderer draws relationships as elements marked with the relationship's ID in `data-entity-id`. Defaults to true; declare `false` only when it deliberately draws none, or shows them only as structure (nesting, order), so the renderer checks don't expect them. |
 | `filter` | `"filter"?: false \| true` | Whether the renderer honors the host's `filter`. |
 | `hover` | `"hover"?: false \| true` | Whether the renderer reports and shows hover (`hover` in both directions). |
@@ -2361,7 +2361,7 @@ host would load it into its own frame, or why the host can't supply it. Exactly 
 ### `RendererEnvelope`
 
 ```ts
-type RendererEnvelope = Envelope & { "capabilities": RendererCapabilities; "type": "ready" } | Envelope & { "controls": Array<{ "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": false | true; "type": "toggle" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "icon"?: "collapse" | "download" | "expand" | "filter" | "fit" | "next" | "previous" | "reset" | "search" | "settings" | "zoom-in" | "zoom-out"; "type": "action" }>; "type": "controls" } | Envelope & { "ends": Array<number>; "slots"?: number; "type": "steps" } | Envelope & { "generation"?: number; "progress": number; "type": "rendered" } | Envelope & { "id": null | string; "path"?: string; "type": "select" } | Envelope & { "id": null | string; "type": "hover" } | Envelope & { "id": string; "rect": AnchorRect | null; "type": "anchor" } | Envelope & { "id": string; "type": "annotation" } | Envelope & { "id": string; "type": "control"; "value": false | number | string | true } | Envelope & { "line"?: number; "path": string; "type": "open" } | Envelope & { "message": string; "type": "error" } | Envelope & { "px": number; "type": "height" } | Envelope & { "ratio": number; "type": "aspect" } | Envelope & { "renderer": string; "type": "document-request" } | Envelope & { "type": "legend" } & RendererLegend | Envelope & { "type": "summary" } & RendererSummary | Envelope & { "type": "viewport" } & ScrollPosition
+type RendererEnvelope = Envelope & { "capabilities": RendererCapabilities; "type": "ready" } | Envelope & { "controls": Array<RendererControl>; "type": "controls" } | Envelope & { "ends": Array<number>; "slots"?: number; "type": "steps" } | Envelope & { "generation"?: number; "progress": number; "type": "rendered" } | Envelope & { "id": null | string; "path"?: string; "type": "select" } | Envelope & { "id": null | string; "type": "hover" } | Envelope & { "id": string; "rect": AnchorRect | null; "type": "anchor" } | Envelope & { "id": string; "type": "annotation" } | Envelope & { "id": string; "type": "control"; "value": ControlValue } | Envelope & { "line"?: number; "path": string; "type": "open" } | Envelope & { "message": string; "type": "error" } | Envelope & { "px": number; "type": "height" } | Envelope & { "ratio": number; "type": "aspect" } | Envelope & { "renderer": string; "type": "document-request" } | Envelope & { "type": "legend" } & RendererLegend | Envelope & { "type": "summary" } & RendererSummary | Envelope & { "type": "viewport" } & ScrollPosition
 ```
 
 A renderer message as posted to the host: the message with the protocol version and channel.
@@ -2466,7 +2466,7 @@ Manifest each renderer bundle ships as `renderer.json` beside its `index.html`.
 ### `RendererMessage`
 
 ```ts
-type RendererMessage = { "capabilities": RendererCapabilities; "type": "ready" } | { "controls": Array<{ "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": false | true; "type": "toggle" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "icon"?: "collapse" | "download" | "expand" | "filter" | "fit" | "next" | "previous" | "reset" | "search" | "settings" | "zoom-in" | "zoom-out"; "type": "action" }>; "type": "controls" } | { "ends": Array<number>; "slots"?: number; "type": "steps" } | { "generation"?: number; "progress": number; "type": "rendered" } | { "id": null | string; "path"?: string; "type": "select" } | { "id": null | string; "type": "hover" } | { "id": string; "rect": AnchorRect | null; "type": "anchor" } | { "id": string; "type": "annotation" } | { "id": string; "type": "control"; "value": false | number | string | true } | { "line"?: number; "path": string; "type": "open" } | { "message": string; "type": "error" } | { "px": number; "type": "height" } | { "ratio": number; "type": "aspect" } | { "renderer": string; "type": "document-request" } | { "type": "legend" } & RendererLegend | { "type": "summary" } & RendererSummary | { "type": "viewport" } & ScrollPosition
+type RendererMessage = { "capabilities": RendererCapabilities; "type": "ready" } | { "controls": Array<RendererControl>; "type": "controls" } | { "ends": Array<number>; "slots"?: number; "type": "steps" } | { "generation"?: number; "progress": number; "type": "rendered" } | { "id": null | string; "path"?: string; "type": "select" } | { "id": null | string; "type": "hover" } | { "id": string; "rect": AnchorRect | null; "type": "anchor" } | { "id": string; "type": "annotation" } | { "id": string; "type": "control"; "value": ControlValue } | { "line"?: number; "path": string; "type": "open" } | { "message": string; "type": "error" } | { "px": number; "type": "height" } | { "ratio": number; "type": "aspect" } | { "renderer": string; "type": "document-request" } | { "type": "legend" } & RendererLegend | { "type": "summary" } & RendererSummary | { "type": "viewport" } & ScrollPosition
 ```
 
 Every message a renderer sends its host, without its envelope (`RendererEnvelope`), as `parseRendererMessage`
@@ -2566,7 +2566,7 @@ A renderer's summary: its figures in display order; no items returns the bar to 
 
 | Member | Signature | Description |
 |---|---|---|
-| `items` | `"items": Array<SummaryCountItem \| SummaryFactItem>` | The figures, at most `rendererLimits.summaryItems`, in the order the bar shows them. |
+| `items` | `"items": Array<SummaryItem>` | The figures, at most `rendererLimits.summaryItems`, in the order the bar shows them. |
 
 ### `RendererTheme`
 
@@ -2580,14 +2580,14 @@ them to renderer CSS as `--projections-<name>`.
 
 | Member | Signature | Description |
 |---|---|---|
-| `colorMode` | `"colorMode": "dark" \| "light"` | The host's color mode, which `applyEnvironment` sets as the document's `color-scheme`. |
+| `colorMode` | `"colorMode": ColorMode` | The host's color mode, which `applyEnvironment` sets as the document's `color-scheme`. |
 | `tokens` | `"tokens": Record<string, string>` | Token values by name, at most `rendererLimits.themeTokens`, each at most `rendererLimits.tokenLength` characters; `icon-*` tokens hold icon values (`isIconValue`). Read them through `resolveThemeTokens`, which fills in defaults. |
 | `version` | `"version"?: number` | The token set the host follows (`themeTokenSetVersion`). Missing tokens fall back to that set's defaults. |
 
 ### `resolveThemeTokens`
 
 ```ts
-resolveThemeTokens(theme: { "colorMode": "dark" | "light"; "tokens": Record<string, string> }): Record<string, string>
+resolveThemeTokens(theme: { "colorMode": ColorMode; "tokens": Record<string, string> }): Record<string, string>
 ```
 
 A host's tokens over the defaults, so every token of the current set is defined.
@@ -2741,7 +2741,7 @@ spacing, type, radius, shadow or control size token, or an icon token (`icon-<na
 ### `themeTokenNames`
 
 ```ts
-themeTokenNames: Array<"border-width" | "border-width-thick" | "chart-1" | "chart-10" | "chart-11" | "chart-12" | "chart-13" | "chart-14" | "chart-15" | "chart-16" | "chart-2" | "chart-3" | "chart-4" | "chart-5" | "chart-6" | "chart-7" | "chart-8" | "chart-9" | "color-accent" | "color-accent-emphasis" | "color-accent-muted" | "color-added" | "color-added-border" | "color-added-emphasis" | "color-added-highlight" | "color-added-muted" | "color-bg" | "color-bg-inset" | "color-bg-overlay" | "color-bg-subtle" | "color-border" | "color-border-emphasis" | "color-border-muted" | "color-divider" | "color-fg" | "color-fg-muted" | "color-fg-on-emphasis" | "color-fg-subtle" | "color-focus" | "color-highlight" | "color-modified" | "color-modified-border" | "color-modified-emphasis" | "color-modified-highlight" | "color-modified-muted" | "color-moved" | "color-moved-border" | "color-moved-emphasis" | "color-moved-highlight" | "color-moved-muted" | "color-removed" | "color-removed-border" | "color-removed-emphasis" | "color-removed-highlight" | "color-removed-muted" | "color-surface-canvas" | "color-surface-header" | "color-surface-inset" | "color-surface-raised" | "control-height" | "control-height-lg" | "control-height-sm" | "focus-ring-offset" | "focus-ring-width" | "font-family" | "font-family-mono" | "font-size" | "font-size-lg" | "font-size-sm" | "font-size-xl" | "font-size-xs" | "font-weight-bold" | "font-weight-medium" | "font-weight-normal" | "font-weight-semibold" | "icon-added" | "icon-additive" | "icon-agent" | "icon-application" | "icon-blocked" | "icon-breaking" | "icon-bytecode" | "icon-changed" | "icon-collapse" | "icon-comparator" | "icon-compatible" | "icon-credential" | "icon-downgraded" | "icon-enforced" | "icon-error" | "icon-exclude" | "icon-expand" | "icon-extractor" | "icon-file" | "icon-generated" | "icon-hidden" | "icon-host" | "icon-import" | "icon-include" | "icon-info" | "icon-modified" | "icon-module" | "icon-moved" | "icon-namespace" | "icon-network" | "icon-other" | "icon-policy" | "icon-process" | "icon-read" | "icon-redeploy" | "icon-removed" | "icon-renamed" | "icon-renderer" | "icon-replace" | "icon-rescoped" | "icon-settings" | "icon-unenforced" | "icon-unknown" | "icon-upgraded" | "icon-varied" | "icon-visible" | "icon-warning" | "icon-workload" | "label-font-size" | "label-font-weight" | "label-height" | "label-padding-x" | "label-radius" | "line-height" | "line-height-relaxed" | "line-height-tight" | "radius" | "radius-full" | "radius-lg" | "radius-sm" | "shadow-lg" | "shadow-md" | "shadow-sm" | "space-1" | "space-2" | "space-3" | "space-4" | "space-5" | "space-6" | "space-7" | "space-8">
+themeTokenNames: Array<ThemeTokenName>
 ```
 
 Every token name in the current token set.
@@ -2759,7 +2759,7 @@ fills any a host omits with these defaults).
 ### `token`
 
 ```ts
-token: { "chart": { (index: number): string }; "color": { (name: "accent" | "accent-emphasis" | "accent-muted" | "added" | "added-border" | "added-emphasis" | "added-highlight" | "added-muted" | "bg" | "bg-inset" | "bg-overlay" | "bg-subtle" | "border" | "border-emphasis" | "border-muted" | "divider" | "fg" | "fg-muted" | "fg-on-emphasis" | "fg-subtle" | "focus" | "highlight" | "modified" | "modified-border" | "modified-emphasis" | "modified-highlight" | "modified-muted" | "moved" | "moved-border" | "moved-emphasis" | "moved-highlight" | "moved-muted" | "removed" | "removed-border" | "removed-emphasis" | "removed-highlight" | "removed-muted" | "surface-canvas" | "surface-header" | "surface-inset" | "surface-raised"): string }; "fontSize": { (step: "lg" | "md" | "sm" | "xl" | "xs"): string }; "fontWeight": { (step: "bold" | "medium" | "normal" | "semibold"): string }; "radius": { (step: "full" | "lg" | "md" | "sm"): string }; "space": { (step: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8): string }; "var": tokenVar }
+token: { "chart": { (index: number): string }; "color": { (name: ColorTokenName): string }; "fontSize": { (step: FontSizeStep): string }; "fontWeight": { (step: FontWeightStep): string }; "radius": { (step: RadiusStep): string }; "space": { (step: SpaceStep): string }; "var": tokenVar }
 ```
 
 Theme tokens as CSS values, typed so a name that isn't a token doesn't compile. Prefer the kit's components and
@@ -2769,7 +2769,7 @@ renderer checks (`palette`, `type-scale`, `spacing`) hold every painted value to
 ### `tokenVar`
 
 ```ts
-tokenVar(name: "border-width" | "border-width-thick" | "chart-1" | "chart-10" | "chart-11" | "chart-12" | "chart-13" | "chart-14" | "chart-15" | "chart-16" | "chart-2" | "chart-3" | "chart-4" | "chart-5" | "chart-6" | "chart-7" | "chart-8" | "chart-9" | "color-accent" | "color-accent-emphasis" | "color-accent-muted" | "color-added" | "color-added-border" | "color-added-emphasis" | "color-added-highlight" | "color-added-muted" | "color-bg" | "color-bg-inset" | "color-bg-overlay" | "color-bg-subtle" | "color-border" | "color-border-emphasis" | "color-border-muted" | "color-divider" | "color-fg" | "color-fg-muted" | "color-fg-on-emphasis" | "color-fg-subtle" | "color-focus" | "color-highlight" | "color-modified" | "color-modified-border" | "color-modified-emphasis" | "color-modified-highlight" | "color-modified-muted" | "color-moved" | "color-moved-border" | "color-moved-emphasis" | "color-moved-highlight" | "color-moved-muted" | "color-removed" | "color-removed-border" | "color-removed-emphasis" | "color-removed-highlight" | "color-removed-muted" | "color-surface-canvas" | "color-surface-header" | "color-surface-inset" | "color-surface-raised" | "control-height" | "control-height-lg" | "control-height-sm" | "focus-ring-offset" | "focus-ring-width" | "font-family" | "font-family-mono" | "font-size" | "font-size-lg" | "font-size-sm" | "font-size-xl" | "font-size-xs" | "font-weight-bold" | "font-weight-medium" | "font-weight-normal" | "font-weight-semibold" | "icon-added" | "icon-additive" | "icon-agent" | "icon-application" | "icon-blocked" | "icon-breaking" | "icon-bytecode" | "icon-changed" | "icon-collapse" | "icon-comparator" | "icon-compatible" | "icon-credential" | "icon-downgraded" | "icon-enforced" | "icon-error" | "icon-exclude" | "icon-expand" | "icon-extractor" | "icon-file" | "icon-generated" | "icon-hidden" | "icon-host" | "icon-import" | "icon-include" | "icon-info" | "icon-modified" | "icon-module" | "icon-moved" | "icon-namespace" | "icon-network" | "icon-other" | "icon-policy" | "icon-process" | "icon-read" | "icon-redeploy" | "icon-removed" | "icon-renamed" | "icon-renderer" | "icon-replace" | "icon-rescoped" | "icon-settings" | "icon-unenforced" | "icon-unknown" | "icon-upgraded" | "icon-varied" | "icon-visible" | "icon-warning" | "icon-workload" | "label-font-size" | "label-font-weight" | "label-height" | "label-padding-x" | "label-radius" | "line-height" | "line-height-relaxed" | "line-height-tight" | "radius" | "radius-full" | "radius-lg" | "radius-sm" | "shadow-lg" | "shadow-md" | "shadow-sm" | "space-1" | "space-2" | "space-3" | "space-4" | "space-5" | "space-6" | "space-7" | "space-8"): string
+tokenVar(name: ThemeTokenName): string
 ```
 
 `var(--projections-<name>)`: a theme token as a CSS value, for the rare inline style.
@@ -2795,7 +2795,7 @@ Whether the host presents this comparison in `diff` mode: one static frame, no `
 ### `refusal`
 
 ```ts
-refusal(accepts: Array<RendererAccepts> | undefined, init: RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "after": Extraction; "before": Extraction; "comparison": Comparison; "comparisonMode"?: "animated" | "diff" | "side-by-side" | "swipe"; "mode": "comparison" } | RendererEnvironment & { "focus"?: RendererFocus; "projection": RendererProjection } & { "extraction": Extraction; "mode": "extraction" }): string | undefined
+refusal(accepts: Array<RendererAccepts> | undefined, init: InitPayload): string | undefined
 ```
 
 Why a renderer that accepts `accepts` refuses `init`, or undefined when it presents it.
@@ -2825,7 +2825,7 @@ The host state `useRenderer` keeps, each field as the host last sent it.
 ### `useDeclaredOptions`
 
 ```ts
-useDeclaredOptions(client: RendererClient | undefined, controls: Array<{ "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "choices": Array<{ "label": string; "value": string }>; "default": string; "type": "choice" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": false | true; "type": "toggle" } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "default": number; "max": number; "min": number; "step": number; "type": "range"; "unit"?: string } | { "description"?: string; "group"?: string; "groupLabel"?: string; "id": string; "label": string } & { "icon"?: "collapse" | "download" | "expand" | "filter" | "fit" | "next" | "previous" | "reset" | "search" | "settings" | "zoom-in" | "zoom-out"; "type": "action" }>, options: RendererOptions): Record<string, false | number | string | true>
+useDeclaredOptions(client: RendererClient | undefined, controls: Array<RendererControl>, options: RendererOptions): Record<string, ControlValue>
 ```
 
 Declares controls after connecting, for example when they depend on the
@@ -2849,7 +2849,7 @@ it. Declare `interactionCapabilities` in `useRenderer`'s capabilities.
 ### `useRenderer`
 
 ```ts
-useRenderer<A extends Array<RendererAccepts> | undefined = undefined>(options: UseRendererOptions<A>): RendererState<ExtractionAccepted<A>> & { "client": RendererClient | undefined; "controlValues": Record<string, false | number | string | true>; "failure": string | undefined }
+useRenderer<A extends Array<RendererAccepts> | undefined = undefined>(options: UseRendererOptions<A>): RendererState<ExtractionAccepted<A>> & { "client": RendererClient | undefined; "controlValues": Record<string, ControlValue>; "failure": string | undefined }
 ```
 
 React binding for the renderer frame protocol. Connects once on mount (`connectRenderer`), keeps the latest host

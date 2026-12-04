@@ -68,3 +68,16 @@ test('a scenario bundle withheld for trust is drawn by the built-in renderer for
   assert.equal(resolution.renderer?.name, 'graph')
   assert.ok(resolution.notice?.startsWith(withheld), resolution.notice)
 })
+
+test("a built-in renderer's scenario says the renderers couldn't load when the catalog failed", async () => {
+  const {scenarioRenderer} = await import('../dist/ui/fixtures/model.js')
+  const scenario = {
+    renderer: 'graph',
+    subject: {mode: 'extraction', extraction: {protocolVersion: 0, schema: 'graph/v0', entities: [], relationships: []}},
+  }
+  assert.match(scenarioRenderer(scenario, {renderers: []}, []).notice, /"graph" is not available/u)
+  assert.equal(
+    scenarioRenderer(scenario, {renderers: []}, [], 'offline').notice,
+    "The renderers couldn't load (offline). Showing the built-in table view.",
+  )
+})

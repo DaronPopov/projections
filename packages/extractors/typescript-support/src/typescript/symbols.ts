@@ -46,12 +46,74 @@ export function modifiers(symbol: ts.Symbol): string {
     .join(' ')
 }
 
-export function memberName(symbol: ts.Symbol): string {
-  const name = ts.getNameOfDeclaration(symbol.declarations?.[0])
-  if (!name || !ts.isComputedPropertyName(name) || !symbol.name.startsWith('__@')) return symbol.name
-  const printed = ts.createPrinter({removeComments: true}).printNode(ts.EmitHint.Unspecified, name, name.getSourceFile())
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, printed)
+/**
+ * How code names the unique symbol `symbol` (a `unique symbol` variable or property): `Symbol.iterator` for a
+ * well-known symbol, `Emitter.captureRejection` for a class or interface property, else its own name. Never the
+ * compiler's internal symbol id, which shifts whenever anything else in the program changes.
+ */
+export function uniqueSymbolName(symbol: ts.Symbol): string {
+  const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0]
+  const owner = declaration?.parent
+  if (owner && (ts.isInterfaceDeclaration(owner) || ts.isClassDeclaration(owner)) && owner.name) {
+    return `${owner.name.text === 'SymbolConstructor' ? 'Symbol' : owner.name.text}.${symbol.name}`
+  }
+  return symbol.name
+}
+
+/** Symbols the language defines (`Symbol.iterator`), which a key's text alone may name when nothing else does. */
+const WELL_KNOWN = new Set([
+  'asyncDispose',
+  'asyncIterator',
+  'dispose',
+  'hasInstance',
+  'isConcatSpreadable',
+  'iterator',
+  'match',
+  'matchAll',
+  'metadata',
+  'replace',
+  'search',
+  'species',
+  'split',
+  'toPrimitive',
+  'toStringTag',
+  'unscopables',
+])
+
+const isType = (value: unknown): value is ts.Type =>
+  typeof value === 'object' && value !== null && typeof Reflect.get(value, 'flags') === 'number'
+
+/** The key type the compiler keeps for a synthesized member (a mapped type's), outside its public API. */
+function keyType(symbol: ts.Symbol): ts.Type | undefined {
+  const links: unknown = Reflect.get(symbol, 'links')
+  const key: unknown = typeof links === 'object' && links !== null ? Reflect.get(links, 'nameType') : undefined
+  return isType(key) ? key : undefined
+}
+
+/** A computed key's tokens, spaced the same however the source spaces them. */
+function spaced(text: string): string {
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, text)
   const tokens: string[] = []
   while (scanner.scan() !== ts.SyntaxKind.EndOfFileToken) tokens.push(scanner.getTokenText())
   return tokens.join(' ')
+}
+
+/**
+ * A member's name. A member keyed by a unique symbol is named by its key as written (`[ Symbol . iterator ]`), or, when
+ * no declaration writes it (a mapped type's member), by the symbol the key is; the compiler's own name for it
+ * (`__@iterator@123`) holds an id that changes with unrelated edits.
+ */
+export function memberName(symbol: ts.Symbol): string {
+  // The compiler escapes a written key that starts `__` (`"__@foo@1"` is `___@foo@1`), so only a symbol key starts `__@`.
+  const escaped = String(symbol.escapedName)
+  if (!escaped.startsWith('__@')) return symbol.name
+  const name = ts.getNameOfDeclaration(symbol.declarations?.[0])
+  if (name && ts.isComputedPropertyName(name)) {
+    return spaced(ts.createPrinter({removeComments: true}).printNode(ts.EmitHint.Unspecified, name, name.getSourceFile()))
+  }
+  const key = keyType(symbol)
+  const unique: ts.Symbol | undefined = key && key.flags & ts.TypeFlags.UniqueESSymbol ? key.symbol : undefined
+  if (unique) return spaced(`[${uniqueSymbolName(unique)}]`)
+  const written = /^__@(.+)@\d+$/u.exec(symbol.name)?.[1] ?? symbol.name
+  return spaced(`[${WELL_KNOWN.has(written) ? `Symbol.${written}` : written}]`)
 }

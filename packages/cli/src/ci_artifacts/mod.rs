@@ -117,7 +117,12 @@ impl Artifacts {
                         "projections: note: CI's artifact for {commit} couldn't be downloaded, so the imported one is used ({error:#})"
                     );
                 }
-                Err(error) => return Err(error),
+                Err(error) => {
+                    // Not attempted after all: a later read of the commit fails the same way, never extracting locally
+                    // as if CI had published nothing.
+                    self.attempted.lock().expect("attempts").remove(commit);
+                    return Err(error);
+                }
             }
             found = matching(index.as_ref().expect("index"));
         }

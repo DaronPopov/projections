@@ -22,6 +22,7 @@ only.
 
 import json
 import os
+import subprocess
 import sys
 from collections.abc import Iterable, Mapping
 
@@ -70,6 +71,27 @@ class Request(dict):
         """The project's directory in the examined revision: read its files here, and give evidence relative to it."""
         return _within(self.repository_root, self.project)
 
+    def files(self):
+        """The project's files in the examined revision, project-relative, `/`-separated and in byte order.
+
+        Only those in `repository.scope` when it declares one. In a checkout (the working tree in place, or a
+        workspace) they are what Git lists, tracked files and untracked ones it doesn't ignore, so installed
+        dependencies and build output are left out; in a copy (`materialized`, which has no `.git`) they are every
+        file under `root`. List the revision's files with this rather than walking `root` or running `git ls-files`
+        yourself, which fails in a copy.
+        """
+        # Listed from the repository's root, so a revision from before a nested project existed has no files in it.
+        root = self.repository_root
+        names = _walk(root) if self.repository.get("mode") == "materialized" else _listed(root)
+        scope = self.repository.get("scope")
+        prefix = f"{self.project}/" if self.project else ""
+
+        def in_scope(path):
+            return scope is None or any(path == entry or path.startswith(entry + "/") for entry in scope)
+
+        files = {path[len(prefix) :] for path in names if path.startswith(prefix) and in_scope(path)}
+        return sorted(files, key=lambda name: name.encode("utf-8", "surrogateescape"))
+
     @property
     def checkout(self):
         """The project's directory where its dependencies (a virtualenv, node_modules) are installed, or None."""
@@ -100,6 +122,37 @@ class Request(dict):
     def trusted(self):
         """Whether the run is trusted (`--trust`)."""
         return (self.get("capabilities") or {}).get("trusted") is True
+
+
+def _walk(directory, prefix=""):
+    """Files and symlinks under `directory`, `/`-separated and relative to it, without following symlinked directories."""
+    names = []
+    with os.scandir(directory) as entries:
+        for entry in entries:
+            name = prefix + entry.name
+            if entry.is_dir(follow_symlinks=False):
+                names.extend(_walk(entry.path, name + "/"))
+            elif entry.is_file(follow_symlinks=False) or entry.is_symlink():
+                names.append(name)
+    return names
+
+
+def _listed(directory):
+    """What Git lists in the checkout directory `directory`, relative to it: tracked files and untracked ones it doesn't ignore."""
+    output = subprocess.run(
+        ["git", "-c", "core.fsmonitor=false", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=directory,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        check=True,
+    ).stdout.decode("utf-8", "surrogateescape")
+    # A tracked file deleted from the working tree is listed too, and a nested repository as `name/`.
+    return [
+        name
+        for name in output.split("\0")
+        if name and not name.endswith("/") and os.path.lexists(os.path.join(directory, name))
+        and (os.path.islink(os.path.join(directory, name)) or os.path.isfile(os.path.join(directory, name)))
+    ]
 
 
 def _within(directory, project):

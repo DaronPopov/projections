@@ -32,6 +32,10 @@ changes from them; see
 | `cargoPath`                                    | Cargo executable; default `cargo`                                                |
 | `rustdocJson`                                  | A rustdoc JSON file generated elsewhere; nothing is run, and no trust is needed  |
 
+A revision without the manifest (or `rustdocJson`), or without a `Cargo.toml`
+that declares `package`, has an empty API, so a change that adds or removes the
+crate compares as one.
+
 ## Requirements
 
 - The project's own Cargo, with a **nightly** toolchain: rustdoc's JSON output

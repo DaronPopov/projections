@@ -238,6 +238,33 @@ export default defineConfig(
     rules: {'no-restricted-syntax': engineContractsRule},
   },
   {
+    // Hosts should use host core's `rendererCatalog` so callers share in-flight requests and failed loads report their
+    // error and retry instead of looking like an empty catalog.
+    files: ['**/*.{ts,tsx,js,mjs}'],
+    ignores: [
+      'packages/host/core/**',
+      // Re-exports `loadRendererCatalog` alongside `rendererCatalog` for hosts wrapping a custom request.
+      'packages/host/inspector/src/mount.tsx',
+      '**/test/**',
+      '**/browser/**',
+      '**/*.{test,spec}.*',
+      'tools/storybook/harness/**',
+      'packages/renderers/testing/**',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          // Only from host core: the Inspector's mount re-exports it for hosts that wrap it in `rendererCatalog`, and
+          // they import that module whole.
+          name: '@githubnext/projections-host',
+          importNames: ['loadRendererCatalog'],
+          message: 'Use rendererCatalog(...).load() instead of loadRendererCatalog so load failures are reported and retried.',
+        },
+      ],
+    },
+  },
+  {
     // The Rules of Hooks and the React Compiler's rules (refs, purity, immutability, set-state-in-effect…), all errors.
     files: react,
     plugins: {'react-hooks': reactHooks},

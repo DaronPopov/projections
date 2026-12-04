@@ -17,6 +17,15 @@ the public API, and does it require a major version bump?
 
 <!-- end generated: facts -->
 
+When you run `projections explore` in a repository whose root `Cargo.toml` is a
+package, it proposes one projection for that package. When the root is a virtual
+workspace manifest (or the crates live in subdirectories), `cargo rustdoc` needs
+a package to document, so explore proposes one projection per library crate
+instead, with `inputs.package` set to the crate's name. It proposes the eight
+crates that the most other crates depend on, because each runs `cargo rustdoc`
+on every revision a sweep tries. To document another crate, adopt one of them
+and change its `inputs.package`.
+
 ## When to use it
 
 Use this extractor for Rust library crates when you want to review API changes

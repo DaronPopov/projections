@@ -8,10 +8,10 @@ Reads a Node workspace the way its package manager does: which packages are
 workspaces, what each declares, what the lockfile resolved each declaration to,
 and what those packages depend on in turn, transitively. The result is the
 dependency graph the `dependencies` renderer (part of the graph renderer)
-presents: what pulls in what, and how a change reshapes it. It supports npm and
-Yarn `workspaces` and pnpm's `pnpm-workspace.yaml`, and reads
-`package-lock.json` (or `npm-shrinkwrap.json`), `pnpm-lock.yaml` and `yarn.lock`
-from Yarn classic and Yarn Berry.
+presents: what pulls in what, and how a change reshapes it. It supports npm,
+Yarn and Bun `workspaces` and pnpm's `pnpm-workspace.yaml`, and reads
+`package-lock.json` (or `npm-shrinkwrap.json`), `pnpm-lock.yaml`, `yarn.lock`
+from Yarn classic and Yarn Berry, and Bun's text `bun.lock`.
 
 Reading manifests and lockfiles executes nothing and does not require `--trust`.
 This is the default projection the CLI uses when a revision has no authored
@@ -23,7 +23,7 @@ definitions; it is only applied to revisions with a root `package.json`.
 | Key | Meaning |
 |---|---|
 | `root` | Repository-relative workspace root. Default `"."`. Manifests, the workspace file and the lockfile are read relative to it. |
-| `packageManager` | `npm`, `pnpm` or `yarn`, overriding detection. |
+| `packageManager` | `npm`, `pnpm`, `yarn` or `bun`, overriding detection. |
 
 The root `package.json` is required: a revision without one fails rather than
 producing an empty graph.
@@ -44,6 +44,7 @@ error. Yarn classic and Berry are told apart by the lockfile (Berry's has
 | pnpm               | `pnpm-workspace.yaml` `packages` | `pnpm-lock.yaml`, lockfile versions 5 to 9                                    |
 | Yarn classic (1.x) | `package.json` `workspaces`      | `yarn.lock` v1                                                                |
 | Yarn Berry (2+)    | `package.json` `workspaces`      | `yarn.lock` (YAML, `__metadata`)                                              |
+| Bun                | `package.json` `workspaces`      | `bun.lock` (JSON with trailing commas), lockfile versions 0 to 2 (Bun 1.2+)   |
 
 Workspace patterns select directories containing a `package.json`, never inside
 `node_modules`. They support `*`, `**`, `?` and `{a,b}` alternatives; `!pattern`
@@ -73,6 +74,14 @@ rules:
 - **Yarn Berry:** the `name@range` descriptor, with `npm:` added to ranges that
   have no protocol, as Berry does; `@workspace:` resolutions are workspace
   links.
+- **Bun:** the `packages` entry for the workspace's own install
+  (`<workspace name>/<name>`), else the top-level `<name>`; `@workspace:`
+  resolutions are workspace links, and an alias's entry names the real package.
+
+Bun before 1.2 wrote only the binary `bun.lockb`, which isn't read: with it the
+graph has the declared ranges without resolved versions, and
+`metadata.limitations` says to run `bun install --save-text-lockfile` once,
+which writes `bun.lock`.
 
 Installed packages' own dependencies are read from the same lockfile:
 
@@ -85,10 +94,14 @@ Installed packages' own dependencies are read from the same lockfile:
 - **Yarn classic and Berry:** each entry's `dependencies` and
   `optionalDependencies` (Berry marks optional ones in `dependenciesMeta`)
   resolved through their descriptors.
+- **Bun:** each entry's `dependencies` and `optionalDependencies`, resolved from
+  where the package is installed (`is-even/is-odd/is-number`), walking up its
+  install path as Bun does.
 
-A package installed in several places (npm nesting, pnpm peer variants) is one
-package per name and version; its dependencies come from the first place it is
-installed, in lockfile order. Only packages a workspace reaches are included.
+A package installed in several places (npm and Bun nesting, pnpm peer variants)
+is one package per name and version; its dependencies come from the first place
+it is installed, in lockfile order. Only packages a workspace reaches are
+included.
 
 A declaration the lockfile doesn't record (a stale lockfile, or an optional
 dependency for another platform) has no `resolved` value and is listed in

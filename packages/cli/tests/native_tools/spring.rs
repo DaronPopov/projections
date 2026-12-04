@@ -105,8 +105,9 @@ fn native_spring_boot_context_through_gradle_and_maven() {
             .iter()
             .any(|item| { item["id"].as_str().unwrap().starts_with("service:scopedTarget.") })
     );
-    // A condition names a file in a classpath directory relative to it, not where the build put the directory
-    // (Gradle's class and resource directories are in a scratch directory under the revision).
+    // A condition names a file on the classpath without where the build put it: a jar by its file name (Gradle builds
+    // the common module's common.jar in a scratch directory under the revision) and a file in a classpath directory
+    // relative to it (Maven packages the module's resources with the application's in target/classes).
     let bundle = |state: &Value| -> String {
         entity(state, "service:messageSource:registration")["data"]["conditions"]
             .as_array()
@@ -117,7 +118,10 @@ fn native_spring_boot_context_through_gradle_and_maven() {
             .unwrap_or_else(|| panic!("a bundle condition in {state}"))
             .to_owned()
     };
-    assert!(bundle(&gradle).ends_with("[messages.properties]"), "{}", bundle(&gradle));
+    assert_eq!(
+        bundle(&gradle),
+        "ResourceBundle found bundle URL [jar:common.jar!/messages.properties]"
+    );
     let portable = |state: &Value, root: &Path| {
         let serialized = state.to_string();
         for spelling in [root.to_path_buf(), root.canonicalize().unwrap()] {
@@ -185,7 +189,7 @@ fn native_spring_boot_context_through_gradle_and_maven() {
         dependencies(&maven, "implementation:ordersService"),
         dependencies(&gradle, "implementation:ordersService")
     );
-    assert_eq!(bundle(&maven), bundle(&gradle));
+    assert_eq!(bundle(&maven), "ResourceBundle found bundle file [messages.properties]");
     portable(&maven, &maven_root);
 
     // Add a service, change a lifetime and swap an implementation.

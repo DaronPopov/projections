@@ -88,9 +88,14 @@ merges every bundle's notices into `<outDir>/renderers/THIRD_PARTY_NOTICES.txt`
 collection to fail. If you want those same merged notices for your own
 application's `THIRD_PARTY_NOTICES.txt`, call
 `rendererNotices({packages, from, exclude})`; the Inspector (and therefore
-`projections licenses`) uses this. At runtime, `loadRendererCatalog({base})`
-reads `index.json`, or `loadRendererCatalog({base, names})` reads each
-`<base><name>/renderer.json` directly.
+`projections licenses`) uses this. At runtime, `rendererCatalog({base})` loads
+`index.json`, or `rendererCatalog({base, names})` loads each
+`<base><name>/renderer.json` directly. Concurrent `load()` calls share the
+in-flight request; a successful load is cached, while a failure clears so the
+next call retries. `load()` returns `{renderers}` or `{failure, retry}`. Show
+the failure (via `useComparisonPair`'s `rendererFailure` option or
+`withCatalogFailure`) rather than treating a failed load as a missing renderer.
+`loadRendererCatalog` is the single request it makes.
 
 When resolving a definition's renderer string, the host first looks for a bundle
 with that exact `name`, then falls back to the first bundle whose `handles` list

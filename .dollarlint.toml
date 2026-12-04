@@ -216,6 +216,14 @@ file = ".change-hues.yaml"
 schema = "./packages/schemas/internal/change-hues.json"
 
 [[schemas.associations]]
+file = ".silent-failures.yaml"
+schema = "./packages/schemas/internal/silent-failures.json"
+
+[[schemas.associations]]
+file = "packages/cli/clippy.toml"
+schema = "./packages/schemas/internal/clippy.json"
+
+[[schemas.associations]]
 file = "packages/engine/verified/verus.toml"
 schema = "./packages/schemas/internal/verus.json"
 

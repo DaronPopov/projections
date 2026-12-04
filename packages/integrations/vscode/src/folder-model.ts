@@ -3,7 +3,7 @@ import type {Lease} from './backends.js'
 import {changeRecord, markStaleCounts, type Counted} from './folder-model/changes.js'
 import {countAll, runnable} from './folder-model/compare-all.js'
 import {WorkingIdentities} from './folder-model/identity.js'
-import {committedDefinitions, fetchFolder, readable} from './folder-model/requests.js'
+import {committedDefinitions, fetchFolder, readable, type CommittedDefinitions} from './folder-model/requests.js'
 import {rowStatus} from './folder-model/status.js'
 import {
   byTitle,
@@ -59,8 +59,10 @@ export class FolderModel implements vscode.Disposable {
   readonly onDidRecordChanges = this.recorded.event
   /** Projections whose shown result is out of date, as their unpinned tabs found them. */
   readonly stale = new Map<string, Staleness & {files?: number | undefined}>()
-  /** `HEAD`'s definitions (D4: what tabs apply), when the repository has commits. */
+  /** `HEAD`'s definitions (D4: what tabs apply), when the repository has commits and they read. */
   committed: DefinitionList | undefined
+  /** Why `HEAD`'s definitions couldn't be read, though the repository has commits: tabs then title from the working tree. */
+  committedFailure: string | undefined
   /** Each projection's uncommitted edits (its definition, or a file it declares), or `new` when uncommitted. */
   edits = new Map<string, EditState>()
   /** An edited projection's `editKey`, which changes whenever its edits do (ending a tab's Show committed). */
@@ -135,9 +137,9 @@ export class FolderModel implements vscode.Disposable {
       if (generation !== undefined && !this.records.length) this.generation = Math.max(this.generation, generation)
       if (definitions.status !== 200) throw new Error(readable(definitions.status, definitions.body))
       this.definitions = parseDefinitions(definitions.body)
-      this.committed = committedDefinitions(committed)
       this.candidates = explore.status === 200 ? parseCandidates(explore.body) : []
       this.pairs = pairs.status === 200 ? parsePairs(pairs.body) : undefined
+      this.readCommitted(committedDefinitions(committed, Boolean(this.pairs?.refs?.head?.commit)))
       const [working, edits] = await Promise.all([
         workingFacts(this.folder.uri.fsPath, this.pairs?.refs?.mergeBase),
         definitionEdits(this.folder.uri.fsPath, this.projections),
@@ -154,6 +156,14 @@ export class FolderModel implements vscode.Disposable {
       this.output.warn(`Projections in ${this.folder.name}: ${this.error}`)
     }
     this.changed.fire()
+  }
+
+  /** Keeps `HEAD`'s definitions, or says once why they couldn't be read. */
+  private readCommitted(outcome: CommittedDefinitions) {
+    this.committed = outcome.state === 'read' ? outcome.definitions : undefined
+    const failure = outcome.state === 'failed' ? outcome.reason : undefined
+    if (failure && failure !== this.committedFailure) this.output.warn(`Projections in ${this.folder.name}: ${failure}`)
+    this.committedFailure = failure
   }
 
   /** A pair's sides named for people (a branch, tag or the working tree, with the subject and age), once git answers. */

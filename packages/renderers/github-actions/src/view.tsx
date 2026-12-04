@@ -31,6 +31,7 @@ import {JobCard} from './job.js'
 import {Arrows, linkChange, type Link} from './arrows.js'
 import {useCardSizes, useStagePadding, type Size, type Style} from './stage.js'
 import {straighten} from './straighten.js'
+import {changesFirst} from './order.js'
 
 /** Whether a row is drawn on this side: the diff draws both revisions. */
 const present = (row: EntityChange<unknown>, side: Side) =>
@@ -90,9 +91,16 @@ function useLayout(graph: ReturnType<typeof useGraph>, sizes: Map<string, Size> 
       return size ? [{id: row.id, kind: revision(row, side).kind, ...size}] : []
     })
     // A single revision merges needs that several jobs share at one point, as the DAG does.
-    void layoutGraph(nodes, graph.edges, {junctions: !graph.comparing}).then(result => {
-      if (live) setLayout({layout: straighten(result, graph.edges, sizes), sizes, graph})
-    })
+    void layoutGraph(nodes, graph.edges, {junctions: !graph.comparing})
+      .then(result => {
+        // In a comparison, laid out again with each layer's changed jobs first, side by side, so a wide workflow
+        // opens on its changes rather than with them scattered past the view's edge.
+        const ordered = graph.comparing ? changesFirst(result, graph.nodes, sizes) : undefined
+        return ordered ? layoutGraph(nodes, graph.edges, {junctions: false, ...ordered}) : result
+      })
+      .then(result => {
+        if (live) setLayout({layout: straighten(result, graph.edges, sizes), sizes, graph})
+      })
     return () => {
       live = false
     }
@@ -135,7 +143,8 @@ export function WorkflowView(props: RendererProps<typeof accepts>) {
       const size = ready.sizes.get(id)
       return size ? [{id, x: point.x - size.width / 2, y: point.y - size.height / 2, ...size}] : []
     })
-    const named = focusedIds(model, focus, false)
+    // A diff opens on its changes, unless the host names something to focus.
+    const named = focusedIds(model, focus, side === 'diff')
     const cards =
       named &&
       new Set(
@@ -147,7 +156,7 @@ export function WorkflowView(props: RendererProps<typeof accepts>) {
     const focused = cards ? boxes.filter(box => cards.has(box.id)) : []
     const area = {x: 0, y: 0, width: ready.layout.width, height: ready.layout.height}
     return contentStart(focused.length ? focused : boxes, area, drawnPadding, 12, 'centre')
-  }, [ready, drawnPadding, model, focus])
+  }, [ready, drawnPadding, model, focus, side])
   const {zoom, scale} = useStageZoom(scroller, props.onAction, fit.scale, {floor, start})
   if (drawnScale !== scale) setDrawnScale(scale)
   if (!graph.nodes.length) return <EmptyDomain title="No jobs">This revision of the workflow declares no jobs.</EmptyDomain>

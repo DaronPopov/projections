@@ -17,9 +17,14 @@ def identity(kind, *parts):
 def symbol(value):
     module = getattr(value, "__module__", None)
     name = getattr(value, "__qualname__", None)
+    owner = getattr(value, "__self__", None)
+    # A method of a built-in class (datetime.date.today) has no module of its own.
+    if not module and isinstance(owner, type):
+        module = owner.__module__
     if module and name and "<lambda>" not in name and "<locals>" not in name:
         return module + "." + name
-    raise TypeError("Cannot stably serialize callable; use an importable named function")
+    raise TypeError("Cannot stably serialize callable " + (name or type(value).__name__)
+                    + "; use an importable named function")
 
 
 def serialize(value):

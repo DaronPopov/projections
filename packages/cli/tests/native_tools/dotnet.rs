@@ -301,6 +301,8 @@ fn native_dotnet_roslyn_service_collection_and_ef_model_integration() {
         r"delegate TResult Fixture.Transform<in T, out TResult>\(T value\)",
         // Implemented only by the SDK's regex source generator.
         r"System.Text.RegularExpressions.Regex Fixture.Patterns.Digits\(\)",
+        // Implemented only by Vogen's generator, which loads a dependency from another directory.
+        r"public static Fixture.CustomerId Fixture.CustomerId.From\(System.Int32 value\)",
     ] {
         assert!(Regex::new(pattern).unwrap().is_match(&signatures), "Missing {pattern}");
     }

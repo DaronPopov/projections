@@ -43,12 +43,17 @@ have much to show. For other languages, see
   source files (`{".": "src/index.ts", "./testing": "src/testing.ts"}`).
   Otherwise it reads each package's `package.json` `exports` field (including
   subpaths, conditions prioritizing `types`, and wildcards), falling back to
-  `types` and `typings` if `exports` is absent. Missing targets such as an
-  unbuilt `dist/index.d.ts` are never guessed to mean `src/index.ts`—set
-  `entrypoints` explicitly instead.
+  `types` and `typings` if `exports` is absent. Subpaths exporting only data or
+  styles (like `./package.json`) are skipped. Unbuilt output targets such as
+  `dist/index.d.mts` map back to source files via `outDir` (or `declarationDir`)
+  and `rootDir`, or `typesVersions`. When nothing maps a target, set
+  `entrypoints` to the source files.
 - **The TypeScript program.** Uses `inputs.tsconfig` (or `inputs.tsconfigs` for
   a list), falling back to a root `tsconfig.json` or a strict default program
-  over all source files. Project references are followed, though not built.
+  over all source files. A tsconfig in a package selects only that package.
+  Entry points add to the tsconfig's ambient `.d.ts` files instead of replacing
+  them. Imports of referenced projects read their sources without a build; a
+  solution tsconfig (`"files": []` with `references`) covers those projects.
 - **The compiler.** Uses your repository's installed `typescript` package (5.x
   or 6.x; TypeScript 7 projects also install `@typescript/typescript6`),
   resolved upward from the tsconfig directory in `node_modules`, along with
@@ -63,6 +68,13 @@ members, constructors, and index, call, or construct signatures. Overloads
 preserve the checker's order. Private members, `#private` fields, and function
 bodies are omitted; classes with private members are marked for nominal
 comparison without exposing those fields.
+
+Exported types, declaration-file types, and types declared in another package
+(such as a sibling workspace package) appear by name in signatures. Unexported
+types declared in your package expand in full up to 320 characters so their
+changes still show; longer ones use their name instead. Recursive types refer
+back to themselves by name. Members keyed by a symbol appear as that symbol,
+such as `[ Symbol . iterator ]`.
 
 Because IDs combine the package name, public subpath, and exported name, moving
 a declaration to another file produces no diff, while renaming an export shows
@@ -176,8 +188,7 @@ for the complete rule list.
   bumping TypeScript in a PR won't create false diffs. Comparing saved
   extractions produced by different TypeScript versions can add formatting
   noise, since compiler versions print some types differently.
-- Project references aren't built automatically: unbuilt generated declarations
-  need source path mappings or explicit `entrypoints`.
+- Project references aren't built; the extractor reads their sources instead.
 - Conflicting definitions for the same export across export conditions fail
   rather than arbitrarily picking one—give them distinct subpaths instead.
 - Yarn Plug'n'Play has no `node_modules` directory; set

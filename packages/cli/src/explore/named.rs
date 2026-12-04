@@ -15,7 +15,7 @@ use std::path::Path;
 /// project ([`target`]).
 pub fn adoptable(runner: &Runner, root: &Path, ids: &[String]) -> Result<Vec<Value>> {
     let mut candidates = candidates(runner, root)?;
-    let authored = authored(runner, root);
+    let authored = authored(runner, root)?;
     let named: Vec<&String> = ids
         .iter()
         .filter(|id| !candidates.iter().any(|candidate| candidate["id"] == id.as_str()))
@@ -57,7 +57,7 @@ fn adopted(authored: &[Value], id: &str, extractor: &str, inputs: &Value) -> Val
 }
 
 /// What a definition of the built-in extractor `id` with `inputs` reads, when it reads one file or project: its
-/// workflow, its .NET project, or its TypeScript program (its configurations, the root `tsconfig.json` when unset,
+/// workflow, its .NET project, its Rust crate, or its TypeScript program (its configurations, the root `tsconfig.json` when unset,
 /// and entrypoints). `None` for an
 /// extractor that reads the whole project.
 fn target(id: &str, inputs: &Value) -> Option<Value> {
@@ -70,6 +70,13 @@ fn target(id: &str, inputs: &Value) -> Option<Value> {
             (None, None) => json!(["tsconfig.json"]),
         };
         return Some(json!([tsconfigs, inputs.get("entrypoints")]));
+    }
+    if id == super::rust::EXTRACTOR {
+        // Its crate: the manifest and the package in it.
+        return Some(json!([
+            inputs.get("manifestPath").unwrap_or(&json!("Cargo.toml")),
+            inputs.get("package")
+        ]));
     }
     let input = extractors::per_file_input(id)
         .or_else(|| matches!(id, "dotnet-public-api" | "dotnet-di" | "efcore-schema").then_some("project"))?;

@@ -35,6 +35,22 @@
       }
     },
     {
+      "id": "implementation:messageSource",
+      "kind": "implementation",
+      "label": "ResourceBundleMessageSource",
+      "data": {
+        "type": "org.springframework.context.support.ResourceBundleMessageSource"
+      }
+    },
+    {
+      "id": "implementation:orderMessages",
+      "kind": "implementation",
+      "label": "OrderMessages",
+      "data": {
+        "type": "com.example.orders.orders.OrderMessages"
+      }
+    },
+    {
       "id": "implementation:ordersApplication",
       "kind": "implementation",
       "label": "OrdersApplication",
@@ -242,6 +258,57 @@
         "conditions": [
           "@ConditionalOnProperty (orders.fraud-check.enabled=true) matched"
         ],
+        "origin": "application"
+      }
+    },
+    {
+      "id": "service:messageSource",
+      "kind": "service",
+      "label": "messageSource",
+      "data": {
+        "type": "org.springframework.context.MessageSource",
+        "name": "messageSource"
+      }
+    },
+    {
+      "id": "service:messageSource:registration",
+      "kind": "registration",
+      "label": "messageSource (singleton)",
+      "data": {
+        "lifetime": "singleton",
+        "scope": "singleton",
+        "ordinal": 0,
+        "registrationKind": "factory-method",
+        "implementation": "org.springframework.context.support.ResourceBundleMessageSource",
+        "factory": "org.springframework.boot.autoconfigure.context.MessageSourceAutoConfiguration#messageSource(MessageSourceProperties)",
+        "role": "application",
+        "conditions": [
+          "ResourceBundle found bundle URL [jar:common.jar!/messages.properties]",
+          "@ConditionalOnMissingBean (names: messageSource; SearchStrategy: current) did not find any beans"
+        ],
+        "origin": "framework"
+      }
+    },
+    {
+      "id": "service:orderMessages",
+      "kind": "service",
+      "label": "orderMessages",
+      "data": {
+        "type": "com.example.orders.orders.OrderMessages",
+        "name": "orderMessages"
+      }
+    },
+    {
+      "id": "service:orderMessages:registration",
+      "kind": "registration",
+      "label": "orderMessages (singleton)",
+      "data": {
+        "lifetime": "singleton",
+        "scope": "singleton",
+        "ordinal": 0,
+        "registrationKind": "component",
+        "implementation": "com.example.orders.orders.OrderMessages",
+        "role": "application",
         "origin": "application"
       }
     },
@@ -576,6 +643,22 @@
   ],
   "relationships": [
     {
+      "id": "implementation:orderMessages:dependsOn:constructor:0",
+      "kind": "dependsOn",
+      "from": "implementation:orderMessages",
+      "to": "service:messageSource",
+      "label": "messages",
+      "data": {
+        "injection": "constructor",
+        "parameter": "messages",
+        "position": 0,
+        "requestedType": "org.springframework.context.MessageSource",
+        "optional": false,
+        "collection": false
+      },
+      "confidence": "authoritative"
+    },
+    {
       "id": "implementation:ordersController:dependsOn:constructor:0",
       "kind": "dependsOn",
       "from": "implementation:ordersController",
@@ -814,6 +897,30 @@
       "kind": "implements",
       "from": "service:fraudCheck:registration",
       "to": "implementation:fraudCheck"
+    },
+    {
+      "id": "service:messageSource:registration:binds",
+      "kind": "registration",
+      "from": "service:messageSource",
+      "to": "service:messageSource:registration"
+    },
+    {
+      "id": "service:messageSource:registration:implements",
+      "kind": "implements",
+      "from": "service:messageSource:registration",
+      "to": "implementation:messageSource"
+    },
+    {
+      "id": "service:orderMessages:registration:binds",
+      "kind": "registration",
+      "from": "service:orderMessages",
+      "to": "service:orderMessages:registration"
+    },
+    {
+      "id": "service:orderMessages:registration:implements",
+      "kind": "implements",
+      "from": "service:orderMessages:registration",
+      "to": "implementation:orderMessages"
     },
     {
       "id": "service:ordersApplication:registration:binds",

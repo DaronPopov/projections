@@ -129,6 +129,10 @@ pub(super) async fn definitions(state: &Arc<ServiceState>, query: Option<&str>) 
                 })
                 .collect::<anyhow::Result<Vec<_>>>()?;
             // Comparator files are only offered for trying; listing them never fails the definitions.
+            #[expect(
+                clippy::disallowed_methods,
+                reason = "comparator files are only offered for trying, so listing them never fails the definitions"
+            )]
             let rules = runner.rules_files(&reference).unwrap_or_default();
             // The commit a symbolic revision (HEAD, a branch) names now, which custom renderer URLs take.
             let commit = (reference != WORKING_TREE)

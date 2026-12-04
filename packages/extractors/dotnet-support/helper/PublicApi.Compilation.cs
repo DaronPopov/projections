@@ -46,6 +46,10 @@ internal static partial class PublicApi
         Compilation compilation = CSharpCompilation.Create(arguments.CompilationName, trees, references, options);
 
         var loader = new AnalyzerLoader();
+        // Register all analyzer references first; a generator's dependency can live in a
+        // different analyzer directory (such as Vogen's generator and Vogen.SharedTypes.dll).
+        foreach (var reference in arguments.AnalyzerReferences)
+            loader.AddDependencyLocation(Path.GetFullPath(reference.FilePath, arguments.BaseDirectory!));
         var generators = arguments.AnalyzerReferences
             .SelectMany(reference => new AnalyzerFileReference(Path.GetFullPath(reference.FilePath, arguments.BaseDirectory!), loader).GetGenerators(LanguageNames.CSharp))
             .ToArray();
@@ -109,23 +113,53 @@ internal static partial class PublicApi
 
     /// <summary>
     /// Loads analyzer and generator assemblies one context per directory, as the compiler
-    /// does. The compiler's own assemblies and the shared framework are unified with the
-    /// helper's, so generators see the same Roslyn types.
+    /// does. Dependencies missing from an assembly's directory load from the matching
+    /// analyzer reference in any directory. The compiler's own assemblies and the shared
+    /// framework are unified with the helper's, so generators see the same Roslyn types.
     /// </summary>
     private sealed class AnalyzerLoader : IAnalyzerAssemblyLoader
     {
         private readonly Dictionary<string, DirectoryContext> contexts = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, List<string>> locations = new(StringComparer.OrdinalIgnoreCase);
 
-        public void AddDependencyLocation(string fullPath) { }
+        public void AddDependencyLocation(string fullPath)
+        {
+            var name = System.IO.Path.GetFileNameWithoutExtension(fullPath);
+            if (!locations.TryGetValue(name, out var paths)) locations[name] = paths = [];
+            if (!paths.Contains(fullPath, StringComparer.Ordinal)) paths.Add(fullPath);
+        }
+
+        /// <summary>
+        /// The analyzer reference that satisfies <paramref name="name"/>: its public key token and
+        /// the requested version, or else the lowest newer one, as the runtime would accept.
+        /// </summary>
+        private string? Locate(AssemblyName name)
+        {
+            if (name.Name is null || !locations.TryGetValue(name.Name, out var paths)) return null;
+            var token = name.GetPublicKeyToken();
+            var candidates = paths.Where(File.Exists).Select(path => (path, name: Identify(path)))
+                .Where(candidate => candidate.name is not null)
+                .Where(candidate => token is null || token.Length == 0 || (candidate.name!.GetPublicKeyToken() ?? []).SequenceEqual(token))
+                .Where(candidate => name.Version is null || candidate.name!.Version is null || candidate.name.Version >= name.Version)
+                .OrderBy(candidate => candidate.name!.Version)
+                .ToArray();
+            return candidates.Length == 0 ? null : candidates[0].path;
+        }
+
+        private static AssemblyName? Identify(string path)
+        {
+            try { return AssemblyName.GetAssemblyName(path); }
+            catch (Exception error) when (error is BadImageFormatException or FileLoadException) { return null; }
+        }
 
         public Assembly LoadFromPath(string fullPath)
         {
             var directory = System.IO.Path.GetDirectoryName(fullPath)!;
-            if (!contexts.TryGetValue(directory, out var context)) contexts[directory] = context = new DirectoryContext(directory);
+            if (!contexts.TryGetValue(directory, out var context)) contexts[directory] = context = new DirectoryContext(directory, this);
             return context.LoadFromAssemblyPath(fullPath);
         }
 
-        private sealed class DirectoryContext(string directory) : AssemblyLoadContext($"Analyzers: {directory}")
+        private sealed class DirectoryContext(string directory, AnalyzerLoader loader) : AssemblyLoadContext($"Analyzers: {directory}")
         {
             private static readonly HashSet<string> Platform = ((AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string) ?? "")
                 .Split(System.IO.Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
@@ -135,7 +169,9 @@ internal static partial class PublicApi
             {
                 if (name.Name is null || IsCompiler(name.Name) || Platform.Contains(name.Name)) return null;
                 var candidate = System.IO.Path.Combine(directory, name.Name + ".dll");
-                return File.Exists(candidate) ? LoadFromAssemblyPath(candidate) : null;
+                if (File.Exists(candidate)) return LoadFromAssemblyPath(candidate);
+                // Load in the dependency's own directory context so every generator shares one copy.
+                return loader.Locate(name) is { } location ? loader.LoadFromPath(location) : null;
             }
 
             private static bool IsCompiler(string name) => name is "Microsoft.CodeAnalysis" or "Microsoft.CodeAnalysis.CSharp" or "Microsoft.CodeAnalysis.VisualBasic";

@@ -1,7 +1,8 @@
-//! Resolved versions read from npm, pnpm and Yarn lockfiles, the way each
+//! Resolved versions read from npm, pnpm, Yarn and Bun lockfiles, the way each
 //! package manager records them. Lockfiles are parsed, never installed.
 
 mod builder;
+mod bun;
 mod npm;
 mod pnpm;
 mod yarn_berry;
@@ -10,6 +11,7 @@ mod yarn_classic;
 use crate::Manager;
 use anyhow::{Context, Result};
 use builder::Builder;
+use bun::{bun, bun_workspace_target};
 use npm::{npm, npm_target};
 use pnpm::{pnpm, pnpm_importer_target};
 use serde_json::Value;
@@ -72,6 +74,12 @@ enum Entries {
     YarnClassic(BTreeMap<String, usize>),
     /// Descriptor (`name@protocol:range`) to package or workspace directory.
     YarnBerry(BTreeMap<String, Resolved>),
+    /// `packages` keyed by install path (`react`, `pkg-a/react`), and each
+    /// workspace's name by directory.
+    Bun {
+        packages: BTreeMap<String, bun::Installed>,
+        workspaces: BTreeMap<String, String>,
+    },
 }
 
 #[derive(Clone)]
@@ -109,6 +117,7 @@ impl Lockfile {
             Manager::Pnpm => pnpm(text),
             Manager::YarnClassic => yarn_classic(text),
             Manager::YarnBerry => yarn_berry(text),
+            Manager::Bun => bun(text),
         }
         .with_context(|| format!("Cannot read {name}"))
     }
@@ -126,6 +135,7 @@ impl Lockfile {
                 None => None,
             },
             Entries::YarnBerry(descriptors) => berry_target(descriptors, key, range),
+            Entries::Bun { packages, workspaces } => bun_workspace_target(packages, workspaces, directory, key),
         }
     }
 }

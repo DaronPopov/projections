@@ -402,3 +402,40 @@ fn revision_cases_extract_with_the_working_tree_definition_or_are_skipped() {
         assert_eq!(with_trust["message"], "2 cases pass");
     }
 }
+
+/// A repository without commits has no definitions yet, so the tests beside its
+/// comparator files are still listed; once it has commits, definitions that
+/// can't be read fail the listing with why, rather than reading as none.
+#[cfg(unix)]
+#[test]
+fn listing_tells_a_repository_without_commits_from_definitions_that_cant_be_read() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    git(root, &["init", "--template=", "--quiet"]);
+    fs::create_dir_all(root.join("tools")).unwrap();
+    fs::copy(
+        format!("{EXAMPLE}/priority-order.comparator.yaml"),
+        root.join("tools/order.comparator.yaml"),
+    )
+    .unwrap();
+    fs::write(
+        root.join("tools/order.comparator.test.yaml"),
+        "format: projections.comparator-tests\nversion: 0\ncases: []\n",
+    )
+    .unwrap();
+    let runner = projections_cli::runtime::Runner::new(root.to_path_buf(), false);
+    let listed = comparator_tests::list(&runner).unwrap();
+    assert_eq!(listed["files"][0]["path"], "tools/order.comparator.test.yaml", "{listed}");
+
+    fs::create_dir_all(root.join("elsewhere")).unwrap();
+    fs::write(
+        root.join("elsewhere/plain.json"),
+        r#"{"id": "plain", "renderer": "graph", "extractor": "repository-map"}"#,
+    )
+    .unwrap();
+    std::os::unix::fs::symlink("elsewhere", root.join(".projections")).unwrap();
+    git(root, &["add", "."]);
+    git(root, &["commit", "--quiet", "-m", "Start"]);
+    let error = comparator_tests::list(&runner).unwrap_err();
+    assert!(format!("{error:#}").contains("regular directory"), "{error:#}");
+}

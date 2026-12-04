@@ -45,6 +45,7 @@
         "eslint.config.js",
         "eslint-suppressions.json",
         ".portability.yaml",
+        ".silent-failures.yaml",
         "rustfmt.toml",
         ".github/actionlint.yaml",
         ".github/dependabot.yml",

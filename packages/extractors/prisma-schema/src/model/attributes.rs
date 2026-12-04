@@ -106,17 +106,23 @@ pub(super) fn namespace(context: &Context, attributes: &[Attribute]) -> Result<O
         .transpose()
 }
 
-pub(super) fn names(context: &Context, span: Span, label: &str, value: &Expr) -> Result<Vec<String>> {
+/// The items of a list argument. As in Prisma, a single value where a list is
+/// expected is a list of that one value: `@@index(linkId)` is `@@index([linkId])`.
+pub(super) fn list(value: &Expr) -> &[Expr] {
     match value {
-        Expr::Array(items) => items
-            .iter()
-            .map(|item| match item {
-                Expr::Ident(name) => Ok(name.clone()),
-                _ => context.fail(span, format!("{label} must list field names")),
-            })
-            .collect(),
-        _ => context.fail(span, format!("{label} must be a list of field names")),
+        Expr::Array(items) => items,
+        single => std::slice::from_ref(single),
     }
+}
+
+pub(super) fn names(context: &Context, span: Span, label: &str, value: &Expr) -> Result<Vec<String>> {
+    list(value)
+        .iter()
+        .map(|item| match item {
+            Expr::Ident(name) => Ok(name.clone()),
+            _ => context.fail(span, format!("{label} must list field names")),
+        })
+        .collect()
 }
 
 pub(super) fn flag(context: &Context, span: Span, label: &str, value: Option<&&Expr>) -> Result<Option<bool>> {

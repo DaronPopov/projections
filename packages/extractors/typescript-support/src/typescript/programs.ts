@@ -7,6 +7,8 @@ import type {Hosts} from './hosts.js'
 interface Configuration {
   roots: string[]
   options: ts.CompilerOptions
+  /** The projects it references, whose sources stand in for their unbuilt output. */
+  references: readonly ts.ProjectReference[]
 }
 
 /** Cannot find module, its declarations, or its types. */
@@ -29,24 +31,44 @@ function diagnosticText(root: string, diagnostics: readonly ts.Diagnostic[]): st
     .join('\n')
 }
 
+/** Whether a source declares globals other files use without importing it: a declaration file, or `declare global`. */
+const ambient = (file: string, text: string | undefined): boolean => /\.d\.[cm]?ts$/u.test(file) || /\bdeclare\s+global\b/u.test(text ?? '')
+
+/**
+ * A composite project's options without `composite`: nothing is emitted, so it need not list every file its roots
+ * reach (TS6307). What `composite` implies stays: declarations, which options such as `declarationMap` require, and
+ * the tsconfig's directory as `rootDir`, which lays its output out.
+ */
+function uncomposite(options: ts.CompilerOptions, directory: string): ts.CompilerOptions {
+  if (!options.composite) return options
+  return {...options, composite: false, declaration: options.declaration ?? true, rootDir: options.rootDir ?? directory}
+}
+
 /**
  * With entry points, each configuration's roots are the entry points it covers,
  * so the program holds only what they reach: a tsconfig's tests and scripts,
- * whose dependencies may not be installed, are neither parsed nor checked. An
- * entry point no configuration covers takes the first one's options.
+ * whose dependencies may not be installed, are neither parsed nor checked. Its
+ * ambient declarations (a `deno.d.ts`) stay, since what they declare is used
+ * without an import. An entry point no configuration covers takes the first
+ * one's options.
  */
-function scopeToEntries(result: Configuration[], entries: string[]): void {
+function scopeToEntries(result: Configuration[], entries: string[], texts: Map<string, string>): void {
   const covered = new Set<string>()
   for (const configuration of result) {
     const files = new Set(configuration.roots.map(file => path.resolve(file)))
-    configuration.roots = entries.filter(file => files.has(file))
-    for (const file of configuration.roots) covered.add(file)
+    const own = entries.filter(file => files.has(file))
+    configuration.roots = own.length ? [...own, ...[...files].filter(file => !own.includes(file) && ambient(file, texts.get(file)))] : []
+    for (const file of own) covered.add(file)
   }
   const uncovered = entries.filter(file => !covered.has(file))
   if (uncovered.length && result[0]) result[0].roots.push(...uncovered)
 }
 
-/** The configurations `configs` name, following project references; without any, one over the entry points or every source. */
+/**
+ * The configurations `configs` name; without any, one over the entry points or every source. A solution
+ * configuration, which has no files of its own, stands for the projects it references. Any other configuration's
+ * references are its dependencies: their sources stand in for their output, which may not be built.
+ */
 function configurations(files: SourceFiles, hosts: Hosts, configs: string[], entryFiles: string[], diagnostics: ts.Diagnostic[]) {
   const {root, texts, aliases, within} = files
   const result: Configuration[] = []
@@ -62,11 +84,15 @@ function configurations(files: SourceFiles, hosts: Hosts, configs: string[], ent
     const parsed = ts.parseJsonConfigFileContent(loaded.config, hosts.configHost, path.dirname(file), {noEmit: true}, file)
     // Entry points are the roots when given, so a configuration without inputs of its own is fine.
     diagnostics.push(...parsed.errors.filter(error => !(entryFiles.length && error.code === NO_INPUTS)))
-    result.push({roots: parsed.fileNames, options: parsed.options})
-    for (const reference of parsed.projectReferences ?? []) {
-      const target = ts.resolveProjectReferencePath(reference)
-      if (within(target)) parseConfig(target)
-      else throw new Error('TypeScript project references must stay within the repository')
+    const references = parsed.projectReferences ?? []
+    for (const reference of references) {
+      if (!within(ts.resolveProjectReferencePath(reference))) {
+        throw new Error('TypeScript project references must stay within the repository')
+      }
+    }
+    result.push({roots: parsed.fileNames, options: uncomposite(parsed.options, path.dirname(file)), references})
+    if (!parsed.fileNames.length) {
+      for (const reference of references) parseConfig(ts.resolveProjectReferencePath(reference))
     }
   }
   for (const file of configs) parseConfig(path.resolve(root, file))
@@ -74,6 +100,7 @@ function configurations(files: SourceFiles, hosts: Hosts, configs: string[], ent
     scopeToEntries(
       result,
       entryFiles.map(file => path.resolve(root, file)),
+      texts,
     )
   }
   if (!configs.length) {
@@ -93,6 +120,7 @@ function configurations(files: SourceFiles, hosts: Hosts, configs: string[], ent
         noEmit: true,
         types: [],
       },
+      references: [],
     })
   }
   return result
@@ -120,7 +148,12 @@ export async function buildPrograms(files: SourceFiles, hosts: Hosts, configs: s
         const key = JSON.stringify(configuration.options)
         const cache = parsed.get(key) ?? new Map<string, ts.SourceFile>()
         parsed.set(key, cache)
-        return ts.createProgram(configuration.roots, configuration.options, hosts.compilerHost(configuration.options, cache))
+        return ts.createProgram({
+          rootNames: configuration.roots,
+          options: configuration.options,
+          projectReferences: configuration.references,
+          host: hosts.compilerHost(configuration.options, cache),
+        })
       })
     if (await files.loadRequested()) continue
     // Checking is the expensive step, so it runs only once resolution has settled.

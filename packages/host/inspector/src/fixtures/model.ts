@@ -1,4 +1,4 @@
-import {ComparisonError, compareExtractions, customRenderer, resolveRenderer} from '@githubnext/projections-host'
+import {ComparisonError, compareExtractions, customRenderer, resolveRenderer, withCatalogFailure} from '@githubnext/projections-host'
 import type {ComputedComparison, RendererEntry, RendererResolution, RulesRuntime, ViewSubject} from '@githubnext/projections-host'
 import type {ProjectionEngine} from '@githubnext/projections-schemas'
 import type {FixtureCatalog, FixtureRenderer, FixtureScenario} from '../types.js'
@@ -17,6 +17,7 @@ export function scenarioRenderer(
   scenario: FixtureScenario,
   catalog: FixtureCatalog,
   builtins: readonly RendererEntry[],
+  rendererFailure?: string,
 ): RendererResolution {
   if (typeof scenario.renderer !== 'string') {
     const bundle = scenario.renderer.bundle
@@ -31,7 +32,12 @@ export function scenarioRenderer(
       notice: `The renderer bundle ${served?.path ?? bundle} is unavailable${served?.error ? `: ${served.error}` : ''}. Showing the built-in table view.`,
     }
   }
-  return resolveRenderer(scenario.renderer, [...fixtureEntries(catalog), ...builtins])
+  // A built-in renderer's scenario says the renderers couldn't load, rather than that its renderer isn't available.
+  return withCatalogFailure(
+    resolveRenderer(scenario.renderer, [...fixtureEntries(catalog), ...builtins]),
+    scenario.renderer,
+    rendererFailure,
+  )
 }
 
 /** Every bundle that could present a scenario: the resolved one, then others named for or handling its renderer or schema family. */
