@@ -1,0 +1,19 @@
+[project]
+name = "harbor"
+version = "1.4.0"
+requires-python = ">=3.10"
+dependencies = [
+    "harbor-api",
+    "click>=8.1",
+    "structlog>=24",
+]
+
+[dependency-groups]
+test = ["pytest>=8"]
+dev = [{ include-group = "test" }, "pytest-timeout>=2"]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+harbor-api = { workspace = true }
