@@ -55,7 +55,7 @@ fn upstream_definition(definition: &Value, name: &str, entry: &Value) -> Result<
         upstream["inputs"] = inputs.clone();
     }
     let mut execution = Map::new();
-    for key in ["scope", "timeoutMs"] {
+    for key in ["scope", "buildOutputs", "timeoutMs"] {
         if let Some(value) = definition["execution"].get(key) {
             execution.insert(key.to_owned(), value.clone());
         }

@@ -83,18 +83,45 @@ your build already configures:
 - **Moderne:** export each table as CSV and name each file after its table (see
   below).
 
-Projections reads only the files Git doesn't ignore, and `target/` and `build/`
-usually are ignored. Copy the CSV files into a directory Git keeps, like
-`.github/projections/openrewrite/`, and commit them alongside the change.
+`target/` and `build/` are usually ignored, and Projections reads only the files
+Git doesn't ignore unless a definition declares them as build output. That
+leaves two ways to give it the tables.
 
-A command that examines a commit reads its files from Git objects, so it never
-sees tables that a CI step generates without committing them. That includes
-`projections show <commit>`, `projections compare <base>..<head>` and the
-[GitHub Action](../../setup/ci.md#what-a-pull-request-installs). Uncommitted
-tables are read only from the working tree: by `projections show` without a
-revision, and on the working-tree side of `projections compare <base>`. To
-generate the tables in CI instead, extract each revision's working tree after
-generating its tables, then compare the saved extractions:
+### Generate them in CI
+
+Run the recipe in your CI job before the Projections step, and declare the
+tables as [build output](../../runner/execution.md#build-outputs):
+
+```json
+{
+  "id": "test-api-usage",
+  "title": "Test API usage",
+  "extractor": "openrewrite-data-tables",
+  "inputs": {"packages": ["org.junit", "org.mockito"]},
+  "renderer": "architecture",
+  "execution": {"buildOutputs": ["target/rewrite/datatables/**/*.csv"]}
+}
+```
+
+For Gradle, declare `build/reports/rewrite/datatables/**/*.csv`. Leave `tables`
+unset: the extractor finds the one timestamped directory the run wrote. A job
+that runs the recipe more than once leaves several, so clean the directory first
+or set `tables` to the one to read.
+
+Projections reads declared build output wherever it extracts a commit in place:
+the commit a CI job checked out and built, or your working tree. Each file and
+its digest go in the extraction's provenance. Anywhere else, such as an older
+commit read from Git objects, the tables don't exist. There the extraction fails
+as unavailable (`BUILD_OUTPUTS_UNAVAILABLE`) instead of drawing an empty graph,
+and `projections compare --ci` reuses the extraction that commit's CI run made.
+
+On a push, the [GitHub Action](../../setup/ci.md) extracts the pushed commit in
+place, so it reads the tables your build step wrote. On a pull request, it
+compares the merge base with the pull request head instead, and neither is the
+merge commit the job built: the merge base can reuse its push run's extraction,
+but the head is read from Git objects and is reported unavailable. Until the
+Action projects the commit it checked out, compare saved extractions of each
+side yourself:
 
 ```sh
 # In a checkout of the base, after generating its tables
@@ -104,7 +131,13 @@ projections show -p test-api-usage --json > after.json
 projections compare --before-extraction before.json --after-extraction after.json
 ```
 
-This runs outside the Action, so it posts no pull request comment or snapshot.
+### Commit them
+
+Copy the CSV files into a directory Git keeps, like
+`.github/projections/openrewrite/`, set `tables` to it, and commit them
+alongside the change. Every revision then carries its own tables, so any two
+commits compare anywhere, at the cost of regenerating and committing them with
+each change.
 
 ## What it reads
 
@@ -231,9 +264,9 @@ To point at a specific directory and filter to particular packages:
 ## Limitations
 
 - **Tables must match the revision.** Because Projections never runs
-  OpenRewrite, stale CSV files reflect an older snapshot of the code. Regenerate
-  and commit them alongside your changes, or generate them in CI and compare
-  saved extractions (see [Produce the tables](#produce-the-tables)).
+  OpenRewrite, stale CSV files reflect an older snapshot of the code. Generate
+  them in CI before the Projections step, or regenerate and commit them with
+  each change (see [Produce the tables](#produce-the-tables)).
 - **Coverage depends on your recipe.** Only packages matching your recipe's type
   patterns appear in the tables, so target the packages relevant to the change
   rather than `*..*`.

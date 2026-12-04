@@ -39,7 +39,7 @@ impl Runner {
         let digest = self.definition_digest(&definition, &working)?;
         *self.current.lock().expect("revision lock") = working.repository.clone();
         let repository = self.repository_root()?;
-        let placement = Placement {
+        let mut placement = Placement {
             mode: "in-place",
             root: Some(repository.clone()),
             cwd: own.root().to_path_buf(),
@@ -54,11 +54,13 @@ impl Runner {
             ],
             check: None,
             prepared: Vec::new(),
+            build_outputs: Vec::new(),
             _lease: None,
             _scratch: Vec::new(),
             _held: Vec::new(),
         };
         let probed = (|| {
+            placement.build_outputs = self.build_outputs(&working, &definition, &mut placement)?;
             let argv = self.extractor_argv(&definition, &own, &placement)?;
             let mut request = self.placed_request(&definition, &placement);
             if let Some(upstream) = upstream {

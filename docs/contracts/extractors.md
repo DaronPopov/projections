@@ -91,6 +91,15 @@ Submodules and other special Git entries are omitted from examined revisions,
 matching `git archive`, and the runner logs any skipped paths in the saved
 extraction's `limitations`.
 
+`repository.buildOutputs` lists, repository-relative, the files under `root`
+that the definition's
+[`execution.buildOutputs`](../runner/execution.md#build-outputs) matched: build
+output the revision doesn't track, which Git may ignore. It's present only when
+the definition declares some, and never in `git-objects` mode. Treat these files
+as part of the revision: the SDKs' file listings (`Context::files`,
+`request.files()`) include them. An extractor that lists files with
+`git ls-files` itself should add them.
+
 `repository.checkout` points to where the repository's dependencies
 (`node_modules`, a virtual environment) and toolchain configuration are
 installed for the run—for a nested project, inside its `project` directory

@@ -55,6 +55,11 @@ impl std::error::Error for StartFailure {
 pub fn diagnostic_code(error: &anyhow::Error) -> &'static str {
     if error.chain().any(|cause| cause.is::<TrustRequired>()) {
         "TRUST_REQUIRED"
+    } else if error
+        .chain()
+        .any(|cause| cause.is::<super::build_outputs::BuildOutputsUnavailable>())
+    {
+        "BUILD_OUTPUTS_UNAVAILABLE"
     } else {
         "RUNNER_ERROR"
     }

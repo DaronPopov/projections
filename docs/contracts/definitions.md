@@ -72,6 +72,11 @@ Execution settings control caching and what files an extractor depends on:
   files and directories (not globs; `.` means the project itself), or widens a
   nested project's scope beyond its directory using `../` paths. See the
   [runner](../runner/execution.md#scopes) docs for details.
+- `execution.buildOutputs` names files an earlier build step produces rather
+  than files the repository tracks, as globs relative to the project, such as
+  `["target/rewrite/datatables/**/*.csv"]`. They're read from disk where the
+  revision is extracted in place, even when Git ignores them, and are otherwise
+  unavailable. See [build outputs](../runner/execution.md#build-outputs).
 
 A definition directory can also contain `environment.json`, the repository's
 environment file (`format: "projections.environment"`,

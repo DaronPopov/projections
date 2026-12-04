@@ -77,12 +77,14 @@ class Request(dict):
         Only those in `repository.scope` when it declares one. In a checkout (the working tree in place, or a
         workspace) they are what Git lists, tracked files and untracked ones it doesn't ignore, so installed
         dependencies and build output are left out; in a copy (`materialized`, which has no `.git`) they are every
-        file under `root`. List the revision's files with this rather than walking `root` or running `git ls-files`
-        yourself, which fails in a copy.
+        file under `root`. Either way they include the build output the definition declares
+        (`repository.buildOutputs`), even where Git ignores it. List the revision's files with this rather than walking
+        `root` or running `git ls-files` yourself, which fails in a copy.
         """
         # Listed from the repository's root, so a revision from before a nested project existed has no files in it.
         root = self.repository_root
         names = _walk(root) if self.repository.get("mode") == "materialized" else _listed(root)
+        names = [*names, *(self.repository.get("buildOutputs") or [])]
         scope = self.repository.get("scope")
         prefix = f"{self.project}/" if self.project else ""
 

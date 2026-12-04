@@ -134,6 +134,25 @@
             "maxLength": 1024
           }
         },
+        "buildOutputs": {
+          "description": "The files the definition's `execution.buildOutputs` matched and the extractor was given, repository-relative, with their digests when the run began. They aren't in the examined tree: an earlier build step (or a prepare step) produced them.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256"],
+            "properties": {
+              "path": {
+                "description": "A repository-relative file or directory, `/`-separated, without `.` or `..` segments.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "sha256": {"$ref": "#/$defs/sha256", "description": "Lowercase SHA-256 of its bytes."}
+            }
+          },
+          "maxItems": 10000
+        },
         "determinism": {"$ref": "https://schemas.projections.githubnext.com/definition/v0.json#/$defs/determinism"},
         "environment": {
           "description": "Fingerprint of the run's environment: the Projections version, `PATH` and the granted variables' values, hashed.",

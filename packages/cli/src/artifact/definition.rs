@@ -218,7 +218,15 @@ fn normalized_correspondence(correspondence: &Value) -> Result<Value> {
 fn normalized_execution(execution: &Value) -> Result<Value> {
     fields(
         execution,
-        &["timeoutMs", "environment", "network", "reproducibility", "determinism", "scope"],
+        &[
+            "timeoutMs",
+            "environment",
+            "network",
+            "reproducibility",
+            "determinism",
+            "scope",
+            "buildOutputs",
+        ],
         "execution",
     )?;
     let mut normalized = json!({});
@@ -257,7 +265,35 @@ fn normalized_execution(execution: &Value) -> Result<Value> {
     if let Some(value) = execution.get("scope") {
         normalized["scope"] = scope(value)?;
     }
+    if let Some(value) = execution.get("buildOutputs") {
+        normalized["buildOutputs"] = build_outputs(value)?;
+    }
     Ok(normalized)
+}
+
+/// `execution.buildOutputs`: 1–50 distinct globs relative to the project, in
+/// their declared order, naming files a build step produces. They stay inside
+/// the project: no `.` or `..` segments.
+pub fn build_outputs(value: &Value) -> Result<Value> {
+    let globs = value.as_array().context("execution.buildOutputs must be an array of globs")?;
+    ensure!((1..=50).contains(&globs.len()), "execution.buildOutputs lists 1-50 globs");
+    let mut seen = std::collections::BTreeSet::new();
+    for glob in globs {
+        let glob = text(glob, "execution.buildOutputs[]")?;
+        ensure!(
+            glob.len() <= 1024
+                && !glob.starts_with('/')
+                && !glob.contains(['\\', '\0'])
+                && glob.split('/').all(|part| !part.is_empty() && part != "." && part != ".."),
+            "execution.buildOutputs holds globs relative to the project, inside it: {glob}"
+        );
+        globset::GlobBuilder::new(glob)
+            .literal_separator(true)
+            .build()
+            .with_context(|| format!("execution.buildOutputs has an invalid glob {glob}"))?;
+        ensure!(seen.insert(glob), "execution.buildOutputs lists {glob} twice");
+    }
+    Ok(value.clone())
 }
 
 /// A scope: 1–100 files or directories relative to the project, `/`-separated,

@@ -83,7 +83,7 @@ fn table_paths(cx: &Context, inputs: &Value) -> Result<Option<Vec<String>>> {
         }
         if found.is_empty() {
             bail!(
-                "No OpenRewrite data tables were found. Commit the CSV files your OpenRewrite run exported ({}) and set inputs.tables to their directory",
+                "No OpenRewrite data tables were found. Declare where your build writes them in execution.buildOutputs (such as target/rewrite/datatables/**/*.csv), or commit the CSV files your OpenRewrite run exported ({}) and set inputs.tables to their directory",
                 Table::ALL
                     .iter()
                     .map(|table| format!("{}.csv", table.name()))

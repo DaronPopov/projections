@@ -52,7 +52,9 @@ impl Runner {
         // (installed dependencies, generated code) its identity can't see.
         // An observed extraction is never reused silently.
         let observed = determinism(definition) == projections_extractor_sdk::Determinism::Observed;
-        let key = (self.cache.is_some() && !observed && (files_only || examined.is_commit()))
+        // Nor are build outputs, which the examined tree doesn't hold.
+        let built = !super::build_outputs::declared(definition).is_empty();
+        let key = (self.cache.is_some() && !observed && !built && (files_only || examined.is_commit()))
             .then(|| self.cache_key(examined, program, definition, &definition_digest, files_only))
             .transpose()?;
         // A commit's official extraction is the run its CI published: it comes
@@ -82,7 +84,8 @@ impl Runner {
         }
         // Upstream extractions run (or come from the cache) before this extractor is placed.
         let upstream = self.upstream(examined, definition, program)?;
-        let placement = self.place(examined, program, definition, files_only)?;
+        let mut placement = self.place(examined, program, definition, files_only)?;
+        placement.build_outputs = self.build_outputs(examined, definition, &mut placement)?;
         let argv = self.extractor_argv(definition, program, &placement)?;
         let store = self.generation_store(definition);
         // The snapshot file lives until the extractor has finished.
@@ -99,7 +102,6 @@ impl Runner {
         }
         let extraction = self.run_request(definition, &argv, request, &placement)?;
         drop(snapshot);
-        let mut placement = placement;
         if let Some(check) = &placement.check
             && !self.unchanged(check)?
         {
@@ -108,6 +110,7 @@ impl Runner {
                 "The working tree changed while the extractor ran, so this extraction may describe neither version; extract again.".into(),
             );
         }
+        self.check_build_outputs(&mut placement)?;
         let mut document = self.extraction_document(
             examined,
             program,
@@ -203,6 +206,9 @@ impl Runner {
         }
         if let Some(scope) = effective_scope(definition) {
             repository["scope"] = json!(scope);
+        }
+        if !placement.build_outputs.is_empty() {
+            repository["buildOutputs"] = placement.build_outputs.iter().map(|file| file["path"].clone()).collect();
         }
         json!({"protocolVersion":0,"projection":{"id":definition["id"],"definition":definition},
             "repository":repository,

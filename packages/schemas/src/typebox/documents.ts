@@ -61,6 +61,13 @@ export const ExecutionSchema = define(
         ),
       ),
       scope: Type.Optional(Type.Array(ScopePath(), {description: 'The enforced scope, when one applied.'})),
+      buildOutputs: Type.Optional(
+        Type.Array(Closed({path: ScopePath(), sha256: annotated(Sha256, {description: 'Lowercase SHA-256 of its bytes.'})}), {
+          maxItems: 10_000,
+          description:
+            "The files the definition's `execution.buildOutputs` matched and the extractor was given, repository-relative, with their digests when the run began. They aren't in the examined tree: an earlier build step (or a prepare step) produced them.",
+        }),
+      ),
       determinism: Type.Optional(DeterminismClass),
       environment: Type.Optional(
         Type.String({
@@ -217,6 +224,13 @@ export const ExtractorRequestSchema = define(
           Type.Array(ScopePath(), {
             description:
               "The enforced scope, repository-relative (the definition's own, resolved from its project): files outside it are not listed and reads fail.",
+          }),
+        ),
+        buildOutputs: Type.Optional(
+          Type.Array(ScopePath(), {
+            maxItems: 10_000,
+            description:
+              "Files under `root` that the definition's `execution.buildOutputs` matched, repository-relative: build output the revision doesn't track (Git may ignore them), which the extractor lists and reads with the revision's own files. Absent when the definition declares none.",
           }),
         ),
       }),

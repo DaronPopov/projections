@@ -147,7 +147,16 @@ impl Artifacts {
             "official": origin.authentication.is_some(),
             "ci": ci,
         });
-        for field in ["tree", "strategy", "prepared", "scope", "determinism", "environment", "at"] {
+        for field in [
+            "tree",
+            "strategy",
+            "prepared",
+            "scope",
+            "buildOutputs",
+            "determinism",
+            "environment",
+            "at",
+        ] {
             if let Some(value) = previous.get(field) {
                 execution[field] = value.clone();
             }

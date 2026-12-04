@@ -215,12 +215,13 @@ var Request = class {
    * The project's files in the examined revision: project-relative, `/`-separated and in byte order, only those in
    * `repository.scope` when it declares one. In a checkout (the working tree in place, or a workspace) they are what
    * Git lists, tracked files and untracked ones it doesn't ignore, so installed dependencies and build output are left
-   * out; in a copy (`materialized`, which has no `.git`) they are every file under `root`. List the revision's files
-   * with this rather than walking `root` or running `git ls-files` yourself, which fails in a copy.
+   * out; in a copy (`materialized`, which has no `.git`) they are every file under `root`. Either way they include the
+   * build output the definition declares (`repository.buildOutputs`), even where Git ignores it. List the revision's
+   * files with this rather than walking `root` or running `git ls-files` yourself, which fails in a copy.
    */
   files() {
     const root = this.repositoryRoot
-    const names = this.repository.mode === 'materialized' ? walk(root) : listed(root)
+    const names = [...(this.repository.mode === 'materialized' ? walk(root) : listed(root)), ...(this.repository.buildOutputs ?? [])]
     const scope = this.repository.scope
     const prefix = this.project ? `${this.project}/` : ''
     const inScope = path => !scope || scope.some(entry => path === entry || path.startsWith(`${entry}/`))

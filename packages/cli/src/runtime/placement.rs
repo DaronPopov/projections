@@ -47,6 +47,8 @@ pub(super) struct Placement {
     pub(super) check: Option<Check>,
     /// The environment's prepare steps that applied: `{id, key}`.
     pub(super) prepared: Vec<Value>,
+    /// The build outputs the extractor is given: `{path, sha256}`.
+    pub(super) build_outputs: Vec<Value>,
     /// The workspace, locked until the run is recorded.
     pub(super) _lease: Option<crate::workspaces::Lease>,
     /// Temporary directories kept until the run is recorded.
@@ -60,7 +62,8 @@ impl Runner {
     ///
     /// - under container isolation, temporary materializations of both;
     /// - for a built-in that only reads files, the working tree in place or a
-    ///   commit's Git objects, with nothing on disk;
+    ///   commit's Git objects, with nothing on disk (but in place when the commit
+    ///   can be and the definition declares build outputs, which aren't in Git);
     /// - otherwise in place when the examined revision is the working tree, or a
     ///   commit that is the clean checkout's `HEAD` (or, with `--in-place`, one
     ///   whose tracked files are unmodified);
@@ -96,12 +99,15 @@ impl Runner {
                 limitations: [examined.materialized_limitation().to_owned()].into_iter().chain(notes).collect(),
                 check: None,
                 prepared: Vec::new(),
+                build_outputs: Vec::new(),
                 _lease: None,
                 _scratch: Vec::new(),
                 _held: [Some(copy), definition].into_iter().flatten().collect(),
             });
         }
-        if files_only && examined.is_commit() {
+        // Build outputs are on disk, so a commit that can be read in place is.
+        let outputs_in_place = !super::build_outputs::declared(definition).is_empty() && self.in_place(examined)?.is_some();
+        if files_only && examined.is_commit() && !outputs_in_place {
             let directory = self.git_text(&repository, &["rev-parse", "--git-common-dir"])?;
             let directory = repository.join(directory);
             return Ok(Placement {
@@ -120,6 +126,7 @@ impl Runner {
                 limitations: vec!["Read from immutable Git objects without checkout filters; nothing was materialized.".into()],
                 check: None,
                 prepared: Vec::new(),
+                build_outputs: Vec::new(),
                 _lease: None,
                 _scratch: Vec::new(),
                 _held: Vec::new(),
@@ -171,6 +178,7 @@ impl Runner {
                 limitations: [limitation.to_owned()].into_iter().chain(notes).collect(),
                 check: Some(check),
                 prepared: Vec::new(),
+                build_outputs: Vec::new(),
                 _lease: None,
                 _scratch: Vec::new(),
                 _held: held,
@@ -279,6 +287,7 @@ impl Runner {
             limitations,
             check: None,
             prepared,
+            build_outputs: Vec::new(),
             _lease: lease,
             _scratch: scratches,
             _held: held,

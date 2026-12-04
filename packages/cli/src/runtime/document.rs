@@ -116,6 +116,9 @@ impl Runner {
         if let Some(scope) = effective_scope(definition) {
             execution["scope"] = json!(scope);
         }
+        if !placement.build_outputs.is_empty() {
+            execution["buildOutputs"] = json!(placement.build_outputs);
+        }
         Ok(execution)
     }
 }

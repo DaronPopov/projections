@@ -63,10 +63,22 @@ inputs:
   "execution": {"timeoutMs": 120000}
   ```
 
-- **`index`** — a repository-relative `.scip` file committed in the revision
-  (for example, one generated in CI). Nothing executes, though the index must
-  match the revision: referencing a document that doesn't exist in that revision
-  fails with an error so a stale index never misleads you.
+- **`index`** — a repository-relative `.scip` file in the revision. Nothing
+  executes, though the index must match the revision: referencing a document
+  that doesn't exist in that revision fails with an error so a stale index never
+  misleads you. Either commit it, or generate it in CI before the Projections
+  step and declare it as
+  [build output](../../runner/execution.md#build-outputs), so it's read even
+  though Git ignores it:
+
+  ```json
+  "inputs": {"index": "index.scip"},
+  "execution": {"buildOutputs": ["index.scip"]}
+  ```
+
+  Where the revision isn't extracted in place, such as an older commit, a
+  declared index is unavailable and the extraction fails with
+  `BUILD_OUTPUTS_UNAVAILABLE` instead of showing no references.
 
 Any use of a symbol defined in another indexed repository file (including
 imports) counts as a reference. Every file that references or is referenced by

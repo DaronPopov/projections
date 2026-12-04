@@ -20,6 +20,7 @@ pub fn validate_execution(value: &Value) -> Result<Value> {
             "strategy",
             "prepared",
             "scope",
+            "buildOutputs",
             "ci",
             "determinism",
             "environment",
@@ -71,6 +72,19 @@ pub fn validate_execution(value: &Value) -> Result<Value> {
     }
     if let Some(scope) = value.get("scope") {
         normalized["scope"] = strings(scope, "provenance.execution.scope")?;
+    }
+    if let Some(outputs) = value.get("buildOutputs") {
+        let files = outputs.as_array().context("provenance.execution.buildOutputs must be an array")?;
+        ensure!(files.len() <= 10_000, "At most 10000 build outputs");
+        for file in files {
+            fields(file, &["path", "sha256"], "provenance.execution.buildOutputs[]")?;
+            text(&file["path"], "provenance.execution.buildOutputs[].path")?;
+            ensure!(
+                file["sha256"].as_str().is_some_and(|hash| hex(hash, &[64])),
+                "A build output's sha256 must be a SHA-256 digest"
+            );
+        }
+        normalized["buildOutputs"] = outputs.clone();
     }
     if let Some(determinism) = value.get("determinism") {
         ensure!(

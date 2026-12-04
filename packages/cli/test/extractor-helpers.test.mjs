@@ -101,6 +101,12 @@ test('files lists a checkout the way Git does and a copy whole', {skip: python ?
     [{mode: 'materialized', root: copy, project: 'packages/app'}, ['package.json']],
     [{mode: 'in-place', root: checkout, scope: ['src', 'a.txt']}, ['a.txt', 'src/b.js']],
     [{mode: 'materialized', root: copy}, ['.gitignore', 'a.txt', 'c.txt', 'packages/app/package.json', 'src/b.js']],
+    // Declared build output joins the listing though Git ignores it, within the project and scope.
+    [
+      {mode: 'in-place', root: checkout, buildOutputs: ['debug.log']},
+      ['.gitignore', 'a.txt', 'c.txt', 'debug.log', 'packages/app/package.json', 'src/b.js'],
+    ],
+    [{mode: 'in-place', root: checkout, scope: ['src'], buildOutputs: ['debug.log']}, ['src/b.js']],
   ]
   for (const [repository, files] of listings) {
     for (const helper of Object.keys(helpers)) {

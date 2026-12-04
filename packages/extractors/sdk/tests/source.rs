@@ -141,6 +141,23 @@ fn a_checkout_in_place_is_what_git_lists_and_ignored_files_are_refused() {
 }
 
 #[test]
+fn build_outputs_join_a_checkout_even_when_git_ignores_them() {
+    let (root, tree) = repository();
+    let cx = Context::new(
+        "t",
+        request(json!({"mode": "in-place", "root": root.path(), "buildOutputs": ["ignored.log"]})),
+    )
+    .unwrap();
+    assert_eq!(cx.files().unwrap(), [".gitignore", "a.txt", "ignored.log", "src/b.json"]);
+    assert_eq!(cx.read_source("ignored.log").unwrap(), "secret");
+    assert!(cx.input_exists("ignored.log").unwrap());
+    // Git objects hold nothing on disk to name.
+    let objects = json!({"mode": "git-objects", "git": {"directory": root.path().join(".git"), "tree": tree},
+        "buildOutputs": ["ignored.log"]});
+    assert!(Context::new("t", request(objects)).is_err());
+}
+
+#[test]
 fn a_materialization_is_every_file_under_its_root() {
     let (root, _) = repository();
     let cx = Context::new("t", request(json!({"mode": "materialized", "root": root.path().join("src")}))).unwrap();

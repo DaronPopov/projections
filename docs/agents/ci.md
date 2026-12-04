@@ -8,7 +8,7 @@ This file guides you, a coding agent, to add the Projections GitHub Action to th
 
 1. Check that the repository defines at least one projection: `projections list`. If it defines none, say so and stop: they are adopted with `projections explore` and `projections adopt`, or built with `projections init`. Note which projections it says run repository code (they need `trust: true`), and run `projections doctor` for the toolchains and prepare steps their extractors use.
 2. Read every workflow in `.github/workflows/`: its triggers, default branch, runners, matrices, permissions, path filters, and each job’s setup, install and build steps. If one already runs `githubnext/projections`, say so and stop.
-3. Decide where the step belongs, as “Where it goes” below explains. The default is a step in the job that already sets up the toolchains and installs the dependencies (in a repository with one build, test and lint workflow, that job), after its install and build steps, so nothing is installed twice.
+3. Decide where the step belongs, as “Where it goes” below explains. The default is a step in the job that already sets up the toolchains and installs the dependencies (in a repository with one build, test and lint workflow, that job), after its install, build and test steps, so nothing is installed twice and the step can read what they produced.
 4. Propose a workflow of its own only when no job sets up what the extractors need, every projection only reads files, or the job can’t take the step.
 5. Adapt the step to that job: change its checkout to `fetch-depth: 0` and `persist-credentials: false`; guard the step with `if:` when the workflow runs on events other than `pull_request` and `push`; run it in one matrix entry only; add `working-directory` for a project in a subdirectory.
 6. Add `trust: true` only for projections that need it, in a job with read-only permissions and no secrets. Check what the checkout change affects, such as a later step that pushes with the checkout’s credentials, and pick the narrowest fix.
@@ -78,12 +78,19 @@ adopting more projections later requires no CI changes.
 
 ## Where it goes
 
+Build, test, lint, project: projecting is one more thing CI does to the commit
+it checked out, and it works best the way a linter does, after the steps that
+build and test that commit. It can use whatever they produced, including the
+files a definition declares as
+[build output](https://github.com/githubnext/projections/blob/main/docs/runner/execution.md#build-outputs), such as exported reports
+or indexes that Git ignores.
+
 In most repositories, **adding the step to the job that already builds your
 code** is the best fit. If you have a single CI workflow that installs
 dependencies, builds, tests, and lints, your toolchains and packages are already
 in place there—a separate workflow would repeat that expensive setup. Drop the
-step in after install and build, update that job's checkout as shown above, and
-guard the step if the workflow also triggers on other events:
+step in after install, build and test, update that job's checkout as shown
+above, and guard the step if the workflow also triggers on other events:
 
 ```yaml
 name: CI
@@ -108,19 +115,24 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - uses: githubnext/projections@v0 # added: after the build, before the tests
-        if: github.event_name == 'pull_request' || github.event_name == 'push'
-      - run: npm run lint
       - run: npm test
+      - run: npm run lint
+      - uses: githubnext/projections@v0 # added: after build and test
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'push') }}
 ```
 
 A few things to keep in mind when adding it to an existing job:
 
-- **Before or after the tests:** because a failing step skips everything after
-  it, placing Projections after the build and before tests ensures projections
-  still get reported when a test fails. Putting it at the end waits for tests
-  and skips on failure—unless you combine your event guard with
-  `if: ${{ !cancelled() }}`.
+- **When a test fails:** a failing step skips everything after it, so combine
+  your event guard with `!cancelled()`, as above, to report projections whether
+  or not the tests passed. If the build itself fails, extractors that need its
+  output fail too, each reported on its own.
+- **Steps that produce what a projection reads:** put them before the
+  Projections step. On a push, the Action extracts the pushed commit in place,
+  so a projection reads the files its definition declares as build output from
+  the job's working tree. See
+  [what a pull request installs](#what-a-pull-request-installs) for pull
+  requests.
 - **Steps that modify tracked files:** on a push, the Action extracts the
   checked-out commit in place, reusing your installed dependencies and build
   artifacts as long as tracked files haven't been altered (untracked and ignored
@@ -202,6 +214,11 @@ differently:
   output isn't copied over. If you declare
   [prepare steps](https://github.com/githubnext/projections/blob/main/docs/runner/environments.md), the copy runs them instead to
   produce a clean install for each extracted commit.
+- **Build output a definition declares** is read only where a commit is
+  extracted in place, and the head isn't: unless prepare steps produce it in the
+  copy, that projection's head is reported unavailable
+  (`BUILD_OUTPUTS_UNAVAILABLE`). The merge base still comes from its push run's
+  artifact, which read the build output in place.
 
 In the typical case, adding the step to your build job avoids any extra
 installs: the merge base comes from the default branch's artifact, and the head

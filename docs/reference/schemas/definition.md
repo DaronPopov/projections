@@ -24,6 +24,7 @@ definitions into [`packages/schemas/schemas/definition/v0.json`](../../../packag
 | `execution.reproducibility` | [`reproducibility`](#reproducibility) |  |  |
 | `execution.determinism` | [`determinism`](#determinism) |  |  |
 | `execution.scope` | array of string |  | Files and directories the extractor reads, not globs, relative to the definition's project: `.` is the project itself, and leading `../` segments widen a nested project's scope beyond it. Optional and enforced where reads are mediated; the default is the whole repository, or a nested project's own directory. At least 1 item. At most 100 items. |
+| `execution.buildOutputs` | array of string |  | Globs, relative to the definition's project, naming files an earlier build step produces rather than files the repository tracks, such as `target/rewrite/datatables/**/*.csv`. Extracted in place, they're read from disk even when Git ignores them; elsewhere they're only there when the environment's prepare steps produce them. When a glob matches no file, the extraction fails as unavailable instead of describing a revision without them. At least 1 item. At most 50 items. Items are unique. |
 | `presentation` | [`presentation`](#presentation) |  |  |
 
 No other properties are allowed.

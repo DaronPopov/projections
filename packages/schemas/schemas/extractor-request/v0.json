@@ -64,6 +64,17 @@
             "minLength": 1,
             "maxLength": 1024
           }
+        },
+        "buildOutputs": {
+          "description": "Files under `root` that the definition's `execution.buildOutputs` matched, repository-relative: build output the revision doesn't track (Git may ignore them), which the extractor lists and reads with the revision's own files. Absent when the definition declares none.",
+          "type": "array",
+          "items": {
+            "description": "A repository-relative file or directory, `/`-separated, without `.` or `..` segments.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "maxItems": 10000
         }
       }
     },

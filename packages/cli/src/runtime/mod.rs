@@ -2,6 +2,7 @@
 //! where it is cheapest and still trustworthy, and compares the results.
 
 mod batch;
+mod build_outputs;
 mod capture;
 mod compare;
 mod components;

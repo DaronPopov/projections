@@ -66,6 +66,7 @@ Where and how faithfully the runner extracted it.
 | `strategy` | `"fresh"` or `"worktree"` or `"clone"` or `"sparse"` |  | The workspace strategy, for a workspace or temporary copy. |
 | `prepared` | array of object |  | The environment's prepare steps that applied, with their key hashes. At most 50 items. |
 | `scope` | array of string |  | The enforced scope, when one applied. |
+| `buildOutputs` | array of object |  | The files the definition's `execution.buildOutputs` matched and the extractor was given, repository-relative, with their digests when the run began. They aren't in the examined tree: an earlier build step (or a prepare step) produced them. At most 10000 items. |
 | `determinism` | [`determinism`](definition.md#determinism) |  |  |
 | `environment` | string |  | Fingerprint of the run's environment: the Projections version, `PATH` and the granted variables' values, hashed. Pattern `^sha256:[0-9a-f]{64}$`. |
 | `at` | string |  | When the run happened, in UTC. Pattern `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$`. |

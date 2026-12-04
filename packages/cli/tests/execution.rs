@@ -1629,3 +1629,108 @@ fn an_ignored_relative_command_is_reported_as_not_starting() {
     );
     assert!(stderr.contains("Could not start"), "{stderr}");
 }
+
+/// The repository with projection `outputs` (repository-map) and `built` (the
+/// probe) declaring `ignored/report.txt`, which Git ignores, as build output.
+fn with_build_outputs() -> (Repository, String) {
+    let repository = Repository::new("");
+    let execution = json!({"buildOutputs": ["ignored/*.txt"], "environment": ["PROBE"]});
+    fs::write(
+        repository.path().join(".projections/outputs.json"),
+        serde_json::to_vec(&json!({"id":"outputs","extractor":"repository-map","renderer":"file-packing",
+            "execution":{"buildOutputs":["ignored/*.txt"]}}))
+        .unwrap(),
+    )
+    .unwrap();
+    fs::write(
+        repository.path().join(".projections/built.json"),
+        serde_json::to_vec(&json!({"id":"built","renderer":"graph",
+            "extractor":{"command":["/bin/sh","-c",format!("cat > \"$PROBE\"; printf '%s' '{EXTRACTION}'")]},
+            "execution":execution}))
+        .unwrap(),
+    )
+    .unwrap();
+    let head = commit(repository.path());
+    fs::create_dir_all(repository.path().join("ignored")).unwrap();
+    fs::write(repository.path().join("ignored/report.txt"), "built").unwrap();
+    (repository, head)
+}
+
+fn listed(document: &Value) -> Vec<&str> {
+    document["extraction"]["entities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entity| entity["id"].as_str()?.strip_prefix("file:"))
+        .collect()
+}
+
+#[test]
+fn build_outputs_are_read_in_place_though_git_ignores_them() {
+    let (repository, head) = with_build_outputs();
+    let runner = repository.runner();
+    // A built-in that only reads files reads the clean HEAD in place, not from Git objects.
+    for revision in ["working-tree", head.as_str()] {
+        let document = runner.show("outputs", revision, None).unwrap();
+        assert!(
+            listed(&document).contains(&"ignored/report.txt"),
+            "{revision}: {:?}",
+            listed(&document)
+        );
+        let execution = &document["provenance"]["execution"];
+        assert_eq!(execution["source"], "local-in-place", "{revision}");
+        assert_eq!(
+            execution["buildOutputs"],
+            json!([{"path": "ignored/report.txt", "sha256": sha256("built")}])
+        );
+    }
+    // Without them, a commit of a files-only extractor still reads Git objects.
+    let document = runner.show("files", &head, None).unwrap();
+    assert_eq!(document["provenance"]["execution"]["source"], "local-git-objects");
+    assert!(!listed(&document).contains(&"ignored/report.txt"));
+    // A command extractor is told which files they are.
+    let document = runner.show("built", "working-tree", None).unwrap();
+    assert_eq!(repository.request()["repository"]["buildOutputs"], json!(["ignored/report.txt"]));
+    assert!(
+        document["provenance"]["limitations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|text| text.as_str().unwrap().contains("execution.buildOutputs (ignored/*.txt)")),
+        "{}",
+        document["provenance"]["limitations"]
+    );
+}
+
+fn sha256(text: &str) -> String {
+    use sha2::Digest;
+    format!("{:x}", sha2::Sha256::digest(text.as_bytes()))
+}
+
+#[test]
+fn build_outputs_are_unavailable_where_nothing_produced_them() {
+    let (repository, head) = with_build_outputs();
+    fs::write(repository.path().join("file.txt"), "second").unwrap();
+    commit(repository.path());
+    let runner = repository.runner();
+    // An older commit is read from Git objects, or run in a copy, which hold only what Git tracks.
+    for id in ["outputs", "built"] {
+        let error = runner.show(id, &head, None).unwrap_err();
+        assert_eq!(
+            projections_cli::runtime::diagnostic_code(&error),
+            "BUILD_OUTPUTS_UNAVAILABLE",
+            "{id}"
+        );
+        let message = format!("{error:#}");
+        assert!(
+            message.contains("Build outputs unavailable at") && message.contains("ignored/*.txt"),
+            "{message}"
+        );
+    }
+    assert!(!repository.probe_ran(), "the extractor doesn't run without them");
+    // In place, a glob that matches nothing is unavailable too, not an empty projection.
+    fs::remove_file(repository.path().join("ignored/report.txt")).unwrap();
+    let error = runner.show("outputs", "working-tree", None).unwrap_err();
+    assert_eq!(projections_cli::runtime::diagnostic_code(&error), "BUILD_OUTPUTS_UNAVAILABLE");
+    assert!(format!("{error:#}").contains("no file matches ignored/*.txt"), "{error:#}");
+}

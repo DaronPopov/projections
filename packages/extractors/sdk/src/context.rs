@@ -52,6 +52,8 @@ pub struct Context {
     /// The project's directory, when the revision is on disk.
     project_root: Option<PathBuf>,
     scope: Option<Vec<String>>,
+    /// Build output on disk the revision's files include, repository-relative.
+    build_outputs: Vec<String>,
     environment: BTreeMap<String, String>,
     /// The revision's files in the scope, repository-relative.
     repository_files: OnceLock<Vec<String>>,
@@ -122,6 +124,19 @@ impl Context {
                     .collect::<Result<Vec<_>>>()?,
             ),
         };
+        let build_outputs = match request["repository"].get("buildOutputs") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(value) => {
+                ensure!(
+                    reader.root().is_some(),
+                    "repository.buildOutputs names files on disk, so a git-objects request can't have them"
+                );
+                strings(value, "repository.buildOutputs")?
+                    .iter()
+                    .map(|path| scope_path(path))
+                    .collect::<Result<Vec<_>>>()?
+            }
+        };
         Ok(Self {
             extractor: extractor.to_owned(),
             request,
@@ -129,6 +144,7 @@ impl Context {
             project,
             project_root,
             scope,
+            build_outputs,
             environment: std::env::vars().collect(),
             repository_files: OnceLock::new(),
             files: OnceLock::new(),
@@ -302,6 +318,11 @@ impl Context {
             return Ok(files);
         }
         let mut files = self.reader.list()?;
+        if !self.build_outputs.is_empty() {
+            files.extend(self.build_outputs.iter().cloned());
+            files.sort();
+            files.dedup();
+        }
         if let Some(scope) = &self.scope {
             files.retain(|file| within(scope, file));
         }

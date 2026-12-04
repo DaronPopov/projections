@@ -209,6 +209,12 @@ impl Runner {
         let key = digest.clone();
         *self.current.lock().expect("revision lock") = working.repository.clone();
         let repository = self.repository_root()?;
+        // The full run's build outputs, copied in: they're in the scope, but not in Git.
+        let build_outputs = full["provenance"]["execution"]["buildOutputs"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        super::build_outputs::copy_into(&repository, copy.root(), &build_outputs)?;
         let placement = Placement {
             mode: "materialized",
             root: Some(copy.root().to_path_buf()),
@@ -222,6 +228,7 @@ impl Runner {
             limitations: vec!["Extracted from the scope alone, to verify it.".into()],
             check: None,
             prepared: Vec::new(),
+            build_outputs,
             _lease: None,
             _scratch: Vec::new(),
             _held: Vec::new(),
