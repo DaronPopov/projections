@@ -10,8 +10,7 @@ import stylelint from 'stylelint'
 export const ruleName = 'projections/no-important-over-stage'
 
 export const messages = stylelint.utils.ruleMessages(ruleName, {
-  rejected: (property, selector) =>
-    `Unexpected !important on ${property} in ${selector}; use paneEdge or stage custom properties instead`,
+  rejected: (property, selector) => `Unexpected !important on ${property} in ${selector}; use paneEdge or stage custom properties instead`,
 })
 
 /** The selectors of `node` and every rule it is nested in, innermost first. */
