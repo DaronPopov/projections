@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 use super::{ENVIRONMENT_FILE, Runner, definition_directories, revision::Revision};
-use crate::{artifact, collectors};
+use crate::{artifact, extractors};
 
 impl Runner {
     pub(super) fn definitions(&self, revision: &Revision) -> Result<Vec<Value>> {
@@ -97,7 +97,7 @@ impl Runner {
             // The workspace-dependencies default fails without a root package.json,
             // so it only applies to revisions that have one.
             let manifest = revision.is_regular(&crate::project::path("package.json"));
-            let defaults = collectors::default_definitions()
+            let defaults = extractors::default_definitions()
                 .into_iter()
                 .filter(|definition| manifest || definition["extractor"] != "workspace-dependencies")
                 .collect();
@@ -210,7 +210,7 @@ impl Runner {
     /// `rendererRequiresTrust` when its custom renderer needs explicit trust.
     pub fn policy(&self, definition: &Value, reference: &str) -> Result<Value> {
         Ok(json!({
-            "requiresTrust": collectors::requires_trust(definition),
+            "requiresTrust": extractors::requires_trust(definition),
             "rendererRequiresTrust": self.renderer_requires_trust(definition, reference)?,
         }))
     }
@@ -220,7 +220,7 @@ impl Runner {
 /// repository that defines its own projections no longer lists it, but it
 /// stays addressable by ID until a definition of its own uses that ID.
 fn builtin_default(id: &str) -> Option<Value> {
-    collectors::default_definitions()
+    extractors::default_definitions()
         .into_iter()
         .find(|definition| definition["id"] == id)
 }

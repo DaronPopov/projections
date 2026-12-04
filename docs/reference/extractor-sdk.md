@@ -280,6 +280,9 @@ Reads a bounded regular file without following a final symlink.
 pub fn read_json(root: &Path, relative: &str) -> Result<Value>
 ```
 
+A JSON file under `root`, parsed by the Engine, ignoring a leading byte
+order mark as Node, npm and .NET do.
+
 ### `read_source`
 
 ```rust
@@ -308,6 +311,17 @@ Every regular file and symlink below `root` as repository-relative POSIX paths i
 byte order, which is Git's index order. Directories are walked without
 following symlinks.
 
+### `repository_path`
+
+```rust
+pub fn repository_path(relative: &str) -> Result<String>
+```
+
+Converts `relative` to a `/`-separated repository path (empty for the root,
+with `.` segments dropped). Fails if `relative` does not stay within the
+repository. Like `relative_path`, it treats `\` as a separator only on
+Windows and keeps it as part of the file name elsewhere.
+
 ### `run`
 
 ```rust
@@ -332,6 +346,15 @@ pub fn sha256(text: &str) -> String
 ```
 
 `sha256:` and the lowercase hex SHA-256 of `text`'s UTF-8 bytes.
+
+### `slashed`
+
+```rust
+pub fn slashed(path: &Path) -> String
+```
+
+Returns `path` with native path separators replaced by `/`. On Windows, `\`
+becomes `/`; elsewhere it is a file-name character and stays unchanged.
 
 ### `spawn`
 
@@ -474,7 +497,7 @@ same whoever starts it.
 | `project` | `pub fn project(&self) -> &str` | The definition's project, relative to the repository's root (`repository.project`); empty for the root. |
 | `read` | `pub fn read(extractor: &str) -> Result<Self>` | The context for the request on stdin. |
 | `read_bytes` | `pub fn read_bytes(&self, relative: &str, maximum: usize) -> Result<Vec<u8>>` | The bytes of a regular file of the revision, at most `maximum`; never through a symlink. |
-| `read_json` | `pub fn read_json(&self, relative: &str) -> Result<Value>` | A JSON file of the revision, parsed by the Engine. |
+| `read_json` | `pub fn read_json(&self, relative: &str) -> Result<Value>` | A JSON file of the revision, parsed by the Engine. A leading byte order mark is ignored, as Node, npm and .NET ignore it. |
 | `read_source` | `pub fn read_source(&self, relative: &str) -> Result<String>` | A UTF-8 file of the revision (at most 32 MiB), as `crate::read_source` reads one. |
 | `repository_files` | `pub fn repository_files(&self) -> Result<&[String]>` | The examined revision's files in the scope, repository-relative, in byte order. |
 | `repository_path` | `pub fn repository_path(&self, relative: &str) -> Result<String>` | `relative`, a path in the project (`..` may leave it, but not the repository), as a repository-relative path. |
@@ -543,6 +566,7 @@ A tool that failed, with what it wrote.
 | Member | Signature | Description |
 |---|---|---|
 | `message` | `pub message: String` |  |
+| `said` | `pub fn said(&self) -> String` | What the tool said about its failure: the start of its stderr or, for a tool that reports errors on stdout as Maven and `dotnet restore` do, of its stdout. |
 | `stderr` | `pub stderr: Vec<u8>` |  |
 | `stdout` | `pub stdout: Vec<u8>` |  |
 

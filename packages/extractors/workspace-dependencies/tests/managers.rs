@@ -210,6 +210,23 @@ fn a_missing_root_manifest_is_named_as_missing_instead_of_extracting_nothing_sil
     }
 }
 
+/// Outside Windows, `\` is a file-name character, as Git treats it: a root
+/// named `back\slash` is that directory, not `back/slash`.
+#[cfg(unix)]
+#[test]
+fn a_backslash_in_the_root_is_part_of_its_name_on_unix() {
+    let scratch = Scratch::new(
+        "backslash",
+        &[
+            ("back\\slash/package.json", r#"{"name":"root","workspaces":["packages/*"]}"#),
+            ("back\\slash/packages/a/package.json", r#"{"name":"a","version":"1.0.0"}"#),
+        ],
+    );
+    let extraction = extract(&scratch.0, json!({"root":"back\\slash"})).unwrap();
+    assert_eq!(extraction["missingInputs"], Value::Null);
+    entity(&extraction, "workspace:a");
+}
+
 #[test]
 fn ambiguous_managers_and_unknown_workspace_links_fail_and_unnamed_packages_have_places() {
     let both = Scratch::new(
@@ -433,4 +450,17 @@ fn two_members_with_one_name_name_both_manifests() {
         error.contains("Duplicate workspace package name \"shared\": a/package.json and b/package.json both use it"),
         "{error}"
     );
+}
+
+#[test]
+fn a_manifest_with_a_byte_order_mark_reads_as_node_reads_it() {
+    let scratch = Scratch::new(
+        "bom",
+        &[
+            ("package.json", r#"{"name":"x","workspaces":["packages/*"]}"#),
+            ("packages/a/package.json", "\u{feff}{\"name\":\"a\"}"),
+        ],
+    );
+    let extraction = extract(&scratch.0, json!({})).unwrap();
+    assert_eq!(entity(&extraction, "workspace:a")["label"], "a");
 }

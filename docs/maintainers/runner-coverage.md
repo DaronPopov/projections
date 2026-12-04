@@ -132,18 +132,19 @@ locations (`ProgramData`, `ProgramFiles`) is still open.
 — everything under `packages/` outside tests, fixtures, and snapshots (including
 CLI templates), plus the GitHub Action — for OS-specific assumptions:
 
-| Rule                 | Flags                                                                                              |
-| -------------------- | -------------------------------------------------------------------------------------------------- |
-| `posix-shell`        | `/bin/sh`, `/usr/bin/...` and `Command::new("sh")`                                                 |
-| `shell-string`       | `shell: true`, and `exec` of a command string                                                      |
-| `bare-launcher`      | Spawning `npm`, `npx`, `pnpm`, `yarn` (or their `.cmd` shims) or `python3` by name                 |
-| `rust-bare-launcher` | `Command::new("npm")` and kin, and `Command::new("python3")`, which bypasses the Python resolution |
-| `posix-path-module`  | `path.posix` on what may be a native path                                                          |
-| `native-path-slash`  | A native path split on `'/'`                                                                       |
-| `file-text-lf`       | File text split on `'\n'` alone, which leaves CR in a CRLF checkout                                |
-| `path-equality`      | Resolved paths compared with `===`, which ignores case-insensitive file systems                    |
-| `rust-path-slash`    | `Path::join("a/b")`, which mixes separators on Windows                                             |
-| `npm-script-posix`   | npm scripts that `cmd.exe` can't run: `rm`, `cp`, `VAR=value`, single quotes, `$VAR`               |
+| Rule                       | Flags                                                                                              |
+| -------------------------- | -------------------------------------------------------------------------------------------------- |
+| `posix-shell`              | `/bin/sh`, `/usr/bin/...` and `Command::new("sh")`                                                 |
+| `shell-string`             | `shell: true`, and `exec` of a command string                                                      |
+| `bare-launcher`            | Spawning `npm`, `npx`, `pnpm`, `yarn` (or their `.cmd` shims) or `python3` by name                 |
+| `rust-bare-launcher`       | `Command::new("npm")` and kin, and `Command::new("python3")`, which bypasses the Python resolution |
+| `posix-path-module`        | `path.posix` on what may be a native path                                                          |
+| `native-path-slash`        | A native path split on `'/'`                                                                       |
+| `file-text-lf`             | File text split on `'\n'` alone, which leaves CR in a CRLF checkout                                |
+| `path-equality`            | Resolved paths compared with `===`, which ignores case-insensitive file systems                    |
+| `rust-path-slash`          | `Path::join("a/b")`, which mixes separators on Windows                                             |
+| `extractor-backslash-path` | An extractor rewriting `'\'` as `'/'`, which turns the Unix file `a\b` into `a/b`                  |
+| `npm-script-posix`         | npm scripts that `cmd.exe` can't run: `rm`, `cp`, `VAR=value`, single quotes, `$VAR`               |
 
 When a flagged pattern is genuinely cross-platform — such as using `path.posix`
 on a repo-relative path or URL — record it in `.portability.yaml` with the file,

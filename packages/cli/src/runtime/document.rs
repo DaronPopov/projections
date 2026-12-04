@@ -52,7 +52,6 @@ impl Runner {
             extraction = engine("normalize", json!({"extraction":extraction}))?;
         }
         let digest = engine("canonicalize", json!({"extraction":extraction}))?["digest"].clone();
-        let serialized = serde_json::to_string(&extraction)?;
         let roots: Vec<&Path> = match placement {
             Some(placement) => placement
                 .root
@@ -63,7 +62,7 @@ impl Runner {
                 .collect(),
             None => [examined.directory(), program.directory()].into_iter().flatten().collect(),
         };
-        self.ensure_portable(&serialized, roots)?;
+        self.ensure_portable(&extraction, roots)?;
         let mut limitations = vec![json!(if self.isolation.is_some() {
             "Explicit immutable container isolation: read-only revision/root, no network, dropped capabilities and bounded resources. The container engine remains a trusted host dependency."
         } else {

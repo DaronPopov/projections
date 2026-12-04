@@ -421,9 +421,10 @@ impl Context {
             .with_context(|| format!("Cannot read UTF-8 extractor input {relative}"))
     }
 
-    /// A JSON file of the revision, parsed by the Engine.
+    /// A JSON file of the revision, parsed by the Engine. A leading byte order
+    /// mark is ignored, as Node, npm and .NET ignore it.
     pub fn read_json(&self, relative: &str) -> Result<Value> {
-        parse_json(&self.read_source(relative)?).with_context(|| format!("Cannot read JSON input {relative}"))
+        parse_json(crate::paths::without_bom(&self.read_source(relative)?)).with_context(|| format!("Cannot read JSON input {relative}"))
     }
 
     /// The generation store's snapshot the runner handed this run
@@ -575,8 +576,21 @@ pub fn execute(
     requires_trust: bool,
 ) -> Result<String> {
     let tool = argv.first().cloned().unwrap_or_default();
-    execute_reporting(cx, cwd, argv, stdin, overrides, requires_trust)
-        .with_context(|| format!("Extractor tool {tool} failed; install the selected ecosystem's required tool explicitly"))
+    execute_reporting(cx, cwd, argv, stdin, overrides, requires_trust).map_err(|error| {
+        // A tool that ran and failed said why; installing it is advice only for one that didn't start.
+        let started = !error.chain().any(|cause| {
+            cause
+                .downcast_ref::<std::io::Error>()
+                .is_some_and(|error| matches!(error.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::PermissionDenied))
+        });
+        if started {
+            error.context(format!("Extractor tool {tool} failed"))
+        } else {
+            error.context(format!(
+                "Extractor tool {tool} failed; install the selected ecosystem's required tool explicitly"
+            ))
+        }
+    })
 }
 
 /// [`execute`] without its generic tool-installation advice, for helpers whose own

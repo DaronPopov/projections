@@ -8,7 +8,7 @@ mod packages;
 
 use anyhow::{Result, bail};
 use packages::Mode;
-use projections_extractor_sdk::{Context, Descriptor, Trust, extraction, input, relative_path};
+use projections_extractor_sdk::{Context, Descriptor, Trust, extraction, input, repository_path};
 use serde_json::{Value, json};
 
 pub const ID: &str = "swift-package-dependencies";
@@ -42,9 +42,7 @@ pub fn requires_trust(inputs: &Value) -> bool {
 
 pub fn collect(cx: &Context) -> Result<Value> {
     let definition = cx.definition();
-    let root = relative_path(input(definition, "root", Some("."))?)?
-        .to_string_lossy()
-        .replace('\\', "/");
+    let root = repository_path(input(definition, "root", Some("."))?)?;
     let mode = mode(definition)?;
     let manifest = join(&root, "Package.swift");
     let declared = match &mode {

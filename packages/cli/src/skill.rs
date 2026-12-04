@@ -107,7 +107,7 @@ fn vocabulary_summary(vocabulary: &str) -> &'static str {
 
 /// The renderers the built-in extractors use for each schema, from the catalog.
 fn catalog_renderers(schema: &str) -> BTreeSet<String> {
-    crate::collectors::catalog()["extractors"]
+    crate::extractors::catalog()["extractors"]
         .as_array()
         .into_iter()
         .flatten()
@@ -258,7 +258,7 @@ mod tests {
             );
         }
         // Every renderer the extractor catalog uses is one this CLI ships.
-        for descriptor in crate::collectors::catalog()["extractors"].as_array().unwrap() {
+        for descriptor in crate::extractors::catalog()["extractors"].as_array().unwrap() {
             let renderer = descriptor["renderer"].as_str().unwrap();
             assert!(
                 names.is_empty() || names.contains(renderer),

@@ -20,3 +20,9 @@ allow:
   - path: packages/integrations/vscode/scripts/schemas.mjs
     rule: posix-path-module
     reason: Rewrites JSON Schema $ref URLs, which are '/'-separated on every platform.
+  - path: packages/extractors/github-agentic-workflows/src/paths.rs
+    rule: extractor-backslash-path
+    reason: Mirrors gh-aw's runtimeImportHashCandidatePaths, which rewrites every '\' in a runtime-import path as '/' on every platform, so the lock file hash matches the one gh-aw writes.
+  - path: packages/extractors/openrewrite-data-tables/src/graph.rs
+    rule: extractor-backslash-path
+    reason: OpenRewrite writes source paths with Path.toString(), so a data table exported on Windows uses '\'; the path is then checked to stay within the repository.

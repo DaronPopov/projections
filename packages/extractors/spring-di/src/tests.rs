@@ -158,3 +158,40 @@ fn maven_compiles_and_reports_runtime_dependencies() {
     }
     assert_eq!([runs[1][0].as_str(), runs[2][0].as_str()], ["javac", "java"]);
 }
+
+/// The error a build that fails the way `stdout` and `stderr` say gives.
+fn failed_build(build: &'static str, stdout: &'static str, stderr: &'static str) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../target/spring-di-unit-tests")
+        .join(format!("{}-failed-{build}", std::process::id()));
+    fs::create_dir_all(&root).unwrap();
+    let root = root.canonicalize().unwrap();
+    let definition = json!({"id":"beans","extractor":ID,"inputs":{"build":build,"mainClass":"com.example.App"}});
+    let cx = testing::trusted(&root, definition).with_tools(move |call| {
+        Err(projections_extractor_sdk::Failure {
+            message: format!("{} exited with exit status: 1", call.argv[0]),
+            stdout: stdout.into(),
+            stderr: stderr.into(),
+        }
+        .into())
+    });
+    let error = format!("{:#}", collect(&cx).unwrap_err());
+    let _ = fs::remove_dir_all(&root);
+    error
+}
+
+#[test]
+fn a_failed_build_says_what_the_build_tool_said() {
+    // Maven reports its errors on stdout.
+    let error = failed_build("maven", "[ERROR] No compiler is provided in this environment\n", "");
+    assert!(error.contains("[ERROR] No compiler is provided in this environment"), "{error}");
+    // Only a missing task means the project isn't the application's.
+    let error = failed_build("gradle", "", "Cannot find a Java installation matching languageVersion=17\n");
+    assert!(error.contains("Cannot find a Java installation"), "{error}");
+    assert!(!error.contains("inputs.project"), "{error}");
+    let error = failed_build("gradle", "", "Task 'projectionsClasspath' not found in root project 'app'.\n");
+    assert!(
+        error.contains("inputs.project must be the Spring Boot application's project"),
+        "{error}"
+    );
+}

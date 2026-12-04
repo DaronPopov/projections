@@ -32,6 +32,10 @@ open the results in the **Projections viewer**, a local page it drives in your
 agent's in-app browser or a standalone browser while you watch. Paste this into
 your coding agent, or follow the CLI steps below yourself:
 
+```text
+Explore Projections in this repository: run `projections help agents explore` and follow what it prints (if `projections` isn't installed, install it first by following https://github.com/githubnext/projections/blob/main/docs/agents/install.md). Use the projections CLI to find the projections that apply here and try them on our recent pull requests, tell me which are worth keeping, then adopt the ones I pick and show them to me in the Projections viewer. Don't change CI until I say so.
+```
+
 If you'd rather work right beside your code inside an editor, jump to
 [Alternate path: the VS Code extension](#alternate-path-the-vs-code-extension)
 below.
@@ -129,6 +133,10 @@ workflows are structured—usually inside the job that already installs
 dependencies and builds, so nothing gets installed twice—you can let your coding
 agent read your workflows, suggest where it belongs, and show you the diff
 before editing anything:
+
+```text
+Add Projections to this repository's CI: run `projections help agents ci` and follow what it prints.
+```
 
 Commit the workflow change and open a pull request. Once the run finishes, the
 job summary explains step by step how the pull request reshapes your systems and

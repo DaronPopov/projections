@@ -76,6 +76,13 @@ export const rules = [
       'Path::join("a/b") mixes separators on Windows, so the path no longer compares equal to the same path read back: join each segment',
   },
   {
+    name: 'extractor-backslash-path',
+    files: path => /^packages\/extractors\/[^/]+\/src\/.*\.rs$/u.test(path),
+    pattern: /\.replace\(\s*(?:'\\\\'|"\\\\"|\[[^\]]*'\\\\'[^\]]*\])\s*,\s*"\/"\s*\)/u,
+    advice:
+      "Outside Windows, '\\' is a file-name character, so replacing it with '/' turns a\\b into a/b: use the extractor SDK's repository_path for repository paths, or slashed for native paths",
+  },
+  {
     name: 'npm-script-posix',
     files: path => /(?:^|\/)package\.json$/u.test(path),
     // Read against each script's command, which runs in cmd.exe on Windows.

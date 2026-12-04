@@ -41,6 +41,14 @@ const cases = {
   'path-equality': [
     ['packages/x/scripts/a.mjs', 'if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()', 'if (import.meta.main) main()'],
   ],
+  'extractor-backslash-path': [
+    [
+      'packages/extractors/x/src/lib.rs',
+      `let prefix = relative_path(root)?.to_string_lossy().replace('\\\\', "/");`,
+      'let prefix = repository_path(root)?;',
+    ],
+    ['packages/extractors/x/src/a.rs', `let text = text.replace("\\\\", "/");`, `let text = text.replace('\\\\', "\\\\\\\\");`],
+  ],
   'rust-path-slash': [['packages/x/src/a.rs', 'let head = root.join(".git/HEAD");', 'let head = root.join(".git").join("HEAD");']],
 }
 

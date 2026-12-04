@@ -106,8 +106,41 @@ fn installed(project: &Path, directory: &str) -> Option<Value> {
         .any(|ancestor| ancestor.join("node_modules").join("typescript").join("package.json").is_file());
     (!found).then(|| {
         json!({"kind": "install", "message":
-            "the repository's own TypeScript isn't installed (npm ci, pnpm install)"})
+            format!("the repository's own TypeScript isn't installed: run {}", install_command(project, directory))})
     })
+}
+
+/// The command that installs the dependencies of `directory` (project-relative) with the package manager the
+/// repository uses: the nearest lockfile's, else the nearest `packageManager` field's, else npm's.
+fn install_command(project: &Path, directory: &str) -> &'static str {
+    const LOCKFILES: [(&str, &str); 6] = [
+        ("bun.lock", "bun install"),
+        ("bun.lockb", "bun install"),
+        ("pnpm-lock.yaml", "pnpm install"),
+        ("yarn.lock", "yarn install"),
+        ("package-lock.json", "npm ci"),
+        ("npm-shrinkwrap.json", "npm ci"),
+    ];
+    let start = project.join(directory);
+    let ancestors: Vec<&Path> = start.ancestors().take_while(|ancestor| ancestor.starts_with(project)).collect();
+    let locked = ancestors.iter().find_map(|ancestor| {
+        LOCKFILES
+            .iter()
+            .find(|(file, _)| ancestor.join(file).is_file())
+            .map(|(_, command)| *command)
+    });
+    let declared = || {
+        ancestors.iter().find_map(|ancestor| {
+            let manifest: Value = serde_json::from_slice(&std::fs::read(ancestor.join("package.json")).ok()?).ok()?;
+            let name = manifest["packageManager"].as_str()?.split('@').next()?;
+            ["bun", "pnpm", "yarn", "npm"]
+                .into_iter()
+                .zip(["bun install", "pnpm install", "yarn install", "npm install"])
+                .find(|(manager, _)| *manager == name)
+                .map(|(_, command)| command)
+        })
+    };
+    locked.or_else(declared).unwrap_or("npm install")
 }
 
 #[cfg(test)]
@@ -160,7 +193,7 @@ mod tests {
         ]
         .map(str::to_owned)
         .into();
-        let descriptor = crate::collectors::catalog()["extractors"]
+        let descriptor = crate::extractors::catalog()["extractors"]
             .as_array()
             .unwrap()
             .iter()
@@ -176,10 +209,30 @@ mod tests {
         std::fs::remove_dir_all(root.path().join("node_modules")).unwrap();
         let found = candidates(root.path(), &descriptor, &files, &[], "**/tsconfig.json", 3);
         assert_eq!(found[0]["needs"][0]["kind"], "install");
+        assert_eq!(
+            found[0]["needs"][0]["message"],
+            "the repository's own TypeScript isn't installed: run npm install"
+        );
         let bare: Vec<String> = files.iter().filter(|file| !file.contains("sdk")).cloned().collect();
         let found = candidates(root.path(), &descriptor, &bare, &[], "**/tsconfig.json", 2);
         assert_eq!(found[0]["id"], EXTRACTOR);
         let kinds: Vec<&Value> = found[0]["needs"].as_array().unwrap().iter().map(|need| &need["kind"]).collect();
         assert_eq!(kinds, [&json!("configuration"), &json!("install")]);
+    }
+
+    #[test]
+    fn the_install_hint_names_the_repository_package_manager() {
+        let root = tempfile::tempdir().unwrap();
+        let project = root.path();
+        std::fs::create_dir_all(project.join("packages/sdk")).unwrap();
+        assert_eq!(install_command(project, "packages/sdk"), "npm install");
+        std::fs::write(project.join("package.json"), r#"{"packageManager": "pnpm@9.0.0"}"#).unwrap();
+        assert_eq!(install_command(project, "packages/sdk"), "pnpm install");
+        // A lockfile outranks the field, and the nearest one wins.
+        std::fs::write(project.join("bun.lock"), "{}").unwrap();
+        assert_eq!(install_command(project, "packages/sdk"), "bun install");
+        std::fs::write(project.join("packages/sdk/package-lock.json"), "{}").unwrap();
+        assert_eq!(install_command(project, "packages/sdk"), "npm ci");
+        assert_eq!(install_command(project, ""), "bun install");
     }
 }

@@ -1,4 +1,4 @@
-use projections_cli::{artifact, collectors, runtime::Runner};
+use projections_cli::{artifact, extractors, runtime::Runner};
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -31,7 +31,7 @@ impl Fixture {
         self.put(filename, &serde_json::to_string(&value).unwrap());
     }
     fn collect(&self, id: &str, inputs: Value) -> anyhow::Result<Value> {
-        collectors::collect(
+        extractors::collect(
             &self.0,
             &definition(id, inputs),
             &Runner::new(self.0.clone(), false).with_executable(env!("CARGO_BIN_EXE_projections")),
@@ -59,7 +59,7 @@ fn fixtures(id: &str) -> PathBuf {
 
 fn ecosystem(id: &str, inputs: Value) -> Value {
     let root = fixtures(id);
-    collectors::collect(
+    extractors::collect(
         &root,
         &definition(id, inputs),
         &Runner::new(root.clone(), false).with_executable(env!("CARGO_BIN_EXE_projections")),
@@ -69,29 +69,29 @@ fn ecosystem(id: &str, inputs: Value) -> Value {
 
 #[test]
 fn catalog_advertises_all_independent_contracts_and_default_selection() {
-    let catalog = collectors::catalog();
+    let catalog = extractors::catalog();
     let entries = catalog["extractors"].as_array().unwrap();
-    assert_eq!(entries.len(), collectors::IDS.len());
-    for (id, entry) in collectors::IDS.iter().zip(entries) {
+    assert_eq!(entries.len(), extractors::IDS.len());
+    for (id, entry) in extractors::IDS.iter().zip(entries) {
         assert_eq!(entry["id"], *id);
         assert!(entry.get("persistentCache").is_none());
         let validated = artifact::validate_definition(&entry["template"]).unwrap();
         assert_eq!(validated["extractor"], *id);
         assert!(entry["inputs"].is_object());
     }
-    let defaults = collectors::default_definitions();
+    let defaults = extractors::default_definitions();
     assert_eq!(defaults.len(), 1);
     assert_eq!(defaults[0]["extractor"], "workspace-dependencies");
-    assert!(collectors::requires_trust(&definition("cargo-dependencies", json!({}))));
-    assert!(!collectors::requires_trust(&definition(
+    assert!(extractors::requires_trust(&definition("cargo-dependencies", json!({}))));
+    assert!(!extractors::requires_trust(&definition(
         "cargo-dependencies",
         json!({"metadataPath":"metadata.json"})
     )));
-    assert!(!collectors::requires_trust(&definition(
+    assert!(!extractors::requires_trust(&definition(
         "django-schema",
         json!({"snapshot":"schema.json"})
     )));
-    assert!(collectors::requires_trust(
+    assert!(extractors::requires_trust(
         &json!({"extractor":{"command":["python3","custom.py"]}})
     ));
 }
@@ -261,7 +261,7 @@ fn github_actions_jobs_are_the_declared_needs_graph() {
     );
     assert_eq!(jobs["entities"][0]["evidence"][0]["source"], "workflow.yml");
     assert_eq!(jobs["entities"][0]["data"]["matrix"]["runs"].as_array().unwrap().len(), 2);
-    assert!(!collectors::requires_trust(&definition(
+    assert!(!extractors::requires_trust(&definition(
         "github-actions-jobs",
         json!({"workflowPath":"workflow.yml"})
     )));
@@ -320,7 +320,7 @@ fn all_pre_exported_schema_and_dotnet_inputs_are_native_without_trust() {
         ("prisma-schema", "django-schema", "django.extraction.json"),
     ] {
         let root = fixtures(fixture);
-        let state = collectors::collect(
+        let state = extractors::collect(
             &root,
             &definition(id, json!({"snapshot":filename})),
             &Runner::new(root.clone(), false).with_executable(env!("CARGO_BIN_EXE_projections")),
@@ -346,7 +346,7 @@ fn prisma_source_schemas_are_parsed_natively_without_node_or_prisma() {
         "model Item {\n  id Int @id\n  name String @unique\n}\n",
     );
     let runner = Runner::new(fixture.0.clone(), false).with_executable(env!("CARGO_BIN_EXE_projections"));
-    let state = collectors::collect(
+    let state = extractors::collect(
         &fixture.0,
         &json!({"id":"fixture","extractor":"prisma-schema","renderer":"database","inputs":{"schema":"prisma/schema"},"execution":{"environment":[]}}),
         &runner,)
@@ -456,8 +456,8 @@ fn scip_index_from_scip_typescript_becomes_file_references_without_trust() {
     // index.scip was written by `scip-typescript index` (0.6.1) for this fixture.
     let root = fixtures("scip-file-references").join("scip-typescript");
     let inputs = json!({"index":"index.scip"});
-    assert!(!collectors::requires_trust(&definition("scip-file-references", inputs.clone())));
-    let state = collectors::collect(
+    assert!(!extractors::requires_trust(&definition("scip-file-references", inputs.clone())));
+    let state = extractors::collect(
         &root,
         &definition("scip-file-references", inputs.clone()),
         &Runner::new(root.clone(), false).with_executable(env!("CARGO_BIN_EXE_projections")),
@@ -482,13 +482,13 @@ fn scip_index_from_scip_typescript_becomes_file_references_without_trust() {
         fs::create_dir_all(fixture.0.join(file).parent().unwrap()).unwrap();
         fs::copy(root.join(file), fixture.0.join(file)).unwrap();
     }
-    let stale = collectors::collect(
+    let stale = extractors::collect(
         &fixture.0,
         &definition("scip-file-references", inputs),
         &Runner::new(fixture.0.clone(), false).with_executable(env!("CARGO_BIN_EXE_projections")),
     );
     assert!(stale.is_err());
-    assert!(collectors::requires_trust(&definition(
+    assert!(extractors::requires_trust(&definition(
         "scip-file-references",
         json!({"indexer":["scip-typescript","index"]})
     )));
@@ -544,7 +544,7 @@ fn trusted_command_output_is_native_and_rejects_binary_or_oversize_stdout() {
             {"id":"ansi","label":"Environment","command":["/bin/sh","-c","printf '%s:%s' \"$NO_COLOR\" \"$TERM\""]},
         ]}),
     );
-    let state = collectors::collect(&fixture.0, &config, &runner).unwrap();
+    let state = extractors::collect(&fixture.0, &config, &runner).unwrap();
     // As for every extractor, the extractor's own stdout, the extraction that
     // carries the captured output, is recorded for diagnostics.
     assert!(
@@ -573,7 +573,7 @@ fn trusted_command_output_is_native_and_rejects_binary_or_oversize_stdout() {
         "command-output",
         json!({"commands":[{"id":"bad","label":"Bad","command":["/bin/sh","-c","printf '\\001'"]}]}),
     );
-    assert!(collectors::collect(&fixture.0, &bad, &runner).is_err());
+    assert!(extractors::collect(&fixture.0, &bad, &runner).is_err());
 }
 
 #[test]
@@ -586,7 +586,7 @@ fn native_dotnet_prebuilt_helper_collects_real_compiled_public_api() {
     }
     let mut d = definition("dotnet-public-api", json!({"project":"Fixture.csproj","configuration":"Release"}));
     d["execution"] = json!({"timeoutMs":300000,"network":true,"environment":["NUGET_PACKAGES","DOTNET_ROOT"]});
-    let state = collectors::collect(
+    let state = extractors::collect(
         &fixture.0,
         &d,
         &Runner::new(fixture.0.clone(), true).with_executable(env!("CARGO_BIN_EXE_projections")),
@@ -611,7 +611,7 @@ fn native_dotnet_prebuilt_helper_collects_real_compiled_public_api() {
             "assembly":"bin/Fixture/release/Fixture.dll","factoryType":"Fixture.Composition","factoryMethod":method,"variant":"baseline"}),
         );
         d["execution"] = json!({"timeoutMs":300000,"network":true,"environment":["NUGET_PACKAGES","DOTNET_ROOT"]});
-        let state = collectors::collect(
+        let state = extractors::collect(
             &fixture.0,
             &d,
             &Runner::new(fixture.0.clone(), true).with_executable(env!("CARGO_BIN_EXE_projections")),
@@ -804,7 +804,7 @@ fn every_built_in_extracts_a_missing_declared_input_as_empty_and_names_it() {
         ),
     ];
     for (id, inputs, trusted, missing) in cases {
-        let extraction = collectors::collect(
+        let extraction = extractors::collect(
             &fixture.0,
             &definition(id, inputs.clone()),
             &Runner::new(fixture.0.clone(), trusted).with_executable(env!("CARGO_BIN_EXE_projections")),
@@ -841,7 +841,7 @@ fn renderer_scenarios_are_compared_in_the_comparator_sandbox_without_trust() {
              "comparator":{"file":"comparators/priority.comparator.yaml","options":{"priority":["fraud"]}}}
         ]}),
     );
-    assert!(!collectors::requires_trust(&definition("renderer-scenarios", json!({}))));
+    assert!(!extractors::requires_trust(&definition("renderer-scenarios", json!({}))));
     let extraction = fixture.collect("renderer-scenarios", json!({})).unwrap();
     let scenario = |id: &str| {
         extraction["entities"]

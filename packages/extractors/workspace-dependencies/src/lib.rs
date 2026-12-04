@@ -11,7 +11,7 @@ mod workspace;
 use anyhow::{Context as _, Result};
 use lockfile::Lockfile;
 pub use manager::Manager;
-use projections_extractor_sdk::{Context, Descriptor, Trust, extraction, input, object, relative_path};
+use projections_extractor_sdk::{Context, Descriptor, Trust, extraction, input, object, repository_path};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use workspace::{Package, Workspace};
@@ -51,7 +51,7 @@ struct Graph {
 pub fn collect(cx: &Context) -> Result<Value> {
     let (files, definition) = (cx.files()?, cx.definition());
     let requested = input(definition, "root", Some("."))?;
-    let prefix = relative_path(requested)?.to_string_lossy().replace('\\', "/");
+    let prefix = repository_path(requested)?;
     let base = if prefix.is_empty() { String::new() } else { format!("{prefix}/") };
     let present: BTreeSet<&str> = files.iter().map(String::as_str).collect();
     let root_file = format!("{base}package.json");

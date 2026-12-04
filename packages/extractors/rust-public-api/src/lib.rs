@@ -10,7 +10,9 @@ mod model;
 pub use model::{FORMAT_VERSIONS, api};
 
 use anyhow::{Context as _, Result, bail, ensure};
-use projections_extractor_sdk::{Context, Descriptor, Scratch, Trust, execute, input, parse_json, path, read_file, read_json, strings};
+use projections_extractor_sdk::{
+    Context, Descriptor, Scratch, Trust, execute, input, parse_json, path, read_file, read_json, slashed, strings,
+};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fs;
@@ -86,7 +88,7 @@ fn rustdoc(root: &Path, d: &Value, cx: &Context) -> Result<(Value, String)> {
     let manifest = path(root, manifest_input, false, false)?;
     let base = Path::new(manifest_input)
         .parent()
-        .map(|parent| parent.to_string_lossy().replace('\\', "/"))
+        .map(slashed)
         .filter(|parent| !parent.is_empty())
         .unwrap_or_else(|| ".".into());
     let scratch = Scratch::new(root, "rustdoc")?;

@@ -131,7 +131,7 @@ producer's responsibility; it is not relabeled as a fresh framework inspection.
 
 ## Tests and CI setup
 
-`cargo test -p projections-cli --test collectors` reads the self-contained
+`cargo test -p projections-cli --test extractors` reads the self-contained
 Django extraction (`tests/fixtures/django.extraction.json`), which was exported
 from the real Django fixture in `tests/fixtures/django`, not a custom
 Python-source parser. `cargo test -p projections-extractor-django-schema` checks

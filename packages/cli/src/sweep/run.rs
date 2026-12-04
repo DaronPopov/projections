@@ -64,7 +64,7 @@ fn prepare(runner: &Runner, projections: &[String], on_row: &(dyn Fn(Value) + Sy
         match runner.prepare(id, "working-tree") {
             Ok(definition) => {
                 on_row(
-                    json!({"projection": id, "status": "ready", "requiresTrust": crate::collectors::requires_trust(&definition.definition)}),
+                    json!({"projection": id, "status": "ready", "requiresTrust": crate::extractors::requires_trust(&definition.definition)}),
                 );
                 prepared.push((id.clone(), definition));
             }

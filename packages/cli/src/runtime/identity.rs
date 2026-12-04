@@ -1,18 +1,14 @@
 //! What identifies an extraction for the persistent cache, scope
 //! verification and reusing cached or CI extractions.
 
-use std::{
-    fs,
-    path::{Path, PathBuf},
-    sync::atomic::Ordering,
-};
+use std::{fs, path::PathBuf, sync::atomic::Ordering};
 
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 use super::{Runner, determinism, document::Origin, effective_scope, placement::Placement, revision::Revision, utc_now};
-use crate::{artifact, collectors};
+use crate::{artifact, extractors};
 
 impl Runner {
     /// A parity check: projection `id` at the commit `reference` (with that
@@ -48,7 +44,7 @@ impl Runner {
         if let Some(scope) = effective_scope(&definition) {
             let files_only = definition["extractor"]
                 .as_str()
-                .is_some_and(|id| collectors::reads_files_only(id, &definition["inputs"]));
+                .is_some_and(|id| extractors::reads_files_only(id, &definition["inputs"]));
             identity["scope"] = json!(scope);
             identity["scopedTree"] = json!(self.scoped_tree(&revision, &scope)?);
             identity["scopeVerified"] = json!(files_only || self.scope_verified(&definition, &digest)?);
@@ -279,48 +275,11 @@ impl Runner {
             return None;
         }
         // An entry that names a host directory is refused as a fresh run would be.
-        let serialized = serde_json::to_string(&document["extraction"]).ok()?;
-        self.ensure_portable(&serialized, examined.directory()).ok()?;
+        self.ensure_portable(&document["extraction"], examined.directory()).ok()?;
         Self::restamp(&mut document, examined, definition);
         let document = artifact::validate_extraction(&document).ok()?;
         self.cache_hits.fetch_add(1, Ordering::SeqCst);
         Some(document)
-    }
-
-    /// Fails when `serialized` names one of this run's host directories: the
-    /// examined revision's, the definition's, the checkout dependencies are
-    /// borrowed from, or the repository's (as given and canonical). The same
-    /// set applies whatever the command and the definition revision, so `show`,
-    /// `compare` and `check` accept or refuse one extraction alike; a path that
-    /// escapes the root (`../../Users/…`) names one too.
-    pub(super) fn ensure_portable<'p>(&self, serialized: &str, roots: impl IntoIterator<Item = &'p Path>) -> Result<()> {
-        if self.isolation.is_some() {
-            ensure!(
-                !serialized.contains("/repository"),
-                "Extractor emitted a host directory (/repository); extractions use repository-relative paths"
-            );
-            return Ok(());
-        }
-        let mut paths: Vec<PathBuf> = roots.into_iter().map(Path::to_path_buf).collect();
-        paths.push(self.repo.clone());
-        paths.extend(self.repository_root().ok());
-        let canonical: Vec<PathBuf> = paths
-            .iter()
-            .filter_map(|path| projections_extractor_sdk::canonical(path).ok())
-            .collect();
-        paths.extend(canonical);
-        for path in paths {
-            let root = path.to_str().context("NonUTF8 revision root")?;
-            // The filesystem root (`/`) is a prefix of every path, never a leak.
-            if Path::new(root).parent().is_none() {
-                continue;
-            }
-            ensure!(
-                !serialized.contains(root),
-                "Extractor emitted a host directory ({root}); extractions use repository-relative paths"
-            );
-        }
-        Ok(())
     }
 
     /// Gives a reused extraction this run's revision record and definition.

@@ -13,7 +13,7 @@ pub use model::{Sources, api};
 
 use anyhow::{Context as _, Result, bail};
 use projections_extractor_sdk::{
-    Context, Descriptor, Scratch, Trust, canonical, execute, input, parse_json, path, read_file, run, strings,
+    Context, Descriptor, Scratch, Trust, canonical, execute, input, parse_json, path, read_file, run, slashed, strings,
 };
 use projections_extractor_swift_support::manifest::dump;
 use serde_json::{Value, json};
@@ -92,11 +92,7 @@ pub fn collect(cx: &Context) -> Result<Value> {
     } else {
         let directory = canonical(&path(root, package, false, false)?)?;
         let (graphs, libraries) = dumped(cx, definition, &directory)?;
-        (
-            graphs,
-            requested.unwrap_or(libraries),
-            Some(directory.to_string_lossy().replace('\\', "/")),
-        )
+        (graphs, requested.unwrap_or(libraries), Some(slashed(&directory)))
     };
     let base = if imported { "." } else { package };
     api(&graphs, &modules, &Sources { absolute, base })

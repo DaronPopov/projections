@@ -49,6 +49,7 @@
     "check:boundaries": "node --test tools/scripts/engine-contracts.test.mjs && node tools/scripts/check-boundaries.mjs",
     "check:casing": "node tools/scripts/check-casing.mjs",
     "check:portability": "node --test tools/scripts/check-portability.test.mjs && node tools/scripts/check-portability.mjs",
+    "check:styles": "node --test tools/scripts/check-styles.test.mjs && node tools/scripts/check-styles.mjs",
     "check:change-hues": "node --test tools/scripts/check-change-hues.test.mjs && node tools/scripts/check-change-hues.mjs",
     "check:lockfile": "node tools/scripts/lockfile-registry.mjs",
     "check:advisories": "node tools/scripts/osv-scan.mjs --allow RUSTSEC-2020-0163 --allow RUSTSEC-2026-0543 --allow RUSTSEC-2026-0555 --allow RUSTSEC-2026-0559 --allow GHSA-fc5q-39xc-vjpf --allow GHSA-ghv9-86vm-4v8m",
@@ -63,10 +64,10 @@
     "check:changelog": "node tools/cli/src/bin.ts check --only changelog",
     "considered": "node tools/scripts/considered.mjs",
     "check": "npm run check:no-test && npm test",
-    "check:no-test": "npm run check:boundaries && npm run check:casing && npm run check:portability && npm run check:change-hues && npm run check:readmes && npm run check:links && npm run check:icons && npm run check:considered && npm run check:machines && npm run check:tsdoc && npm run check:versions && npm run check:changelog && npm run check:lockfile && npm run format:check && npm run build && npm run check:notices && npm run check:comparators && npm run typecheck && npm run lint",
+    "check:no-test": "npm run check:boundaries && npm run check:casing && npm run check:portability && npm run check:styles && npm run check:change-hues && npm run check:readmes && npm run check:links && npm run check:icons && npm run check:considered && npm run check:machines && npm run check:tsdoc && npm run check:versions && npm run check:changelog && npm run check:lockfile && npm run format:check && npm run build && npm run check:notices && npm run check:comparators && npm run typecheck && npm run lint",
     "storybook": "npm run storybook --workspace @githubnext/projections-storybook",
     "docs:generate": "node tools/scripts/reference-docs.mjs",
-    "docs:check": "node tools/scripts/reference-docs.mjs --check",
+    "docs:check": "node --test tools/scripts/reference-docs/agents.test.mjs && node tools/scripts/reference-docs.mjs --check",
     "check:comparators": "node packages/comparators/rules/scripts/validate.mjs",
     "tools": "node tools/cli/src/bin.ts"
   },
@@ -84,6 +85,7 @@
     "eslint-plugin-unicorn": "^79.0.0",
     "globals": "^17.12.0",
     "oxfmt": "^0.75.0",
+    "stylelint": "^18.1.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.71.0",
     "yaml": "^2.9.1"

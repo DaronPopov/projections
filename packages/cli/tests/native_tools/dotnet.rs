@@ -7,7 +7,7 @@ use std::{
     process::Command,
 };
 
-use projections_cli::{collectors, runtime::Runner};
+use projections_cli::{extractors, runtime::Runner};
 use regex::Regex;
 use serde_json::{Value, json};
 
@@ -104,7 +104,7 @@ fn native_dotnet_host_and_design_time_conventions() {
             inputs,
             json!({"timeoutMs":300000,"network":false,"environment":["HOME","TMPDIR","NUGET_PACKAGES","DOTNET_ROOT","DOTNET_ROLL_FORWARD"]}),
         );
-        collectors::collect(root, &d, &host)
+        extractors::collect(root, &d, &host)
     };
     let services = |state: &Value| {
         items(state, "entities")
@@ -280,7 +280,7 @@ fn native_dotnet_roslyn_service_collection_and_ef_model_integration() {
             inputs,
             json!({"timeoutMs":300000,"network":false,"environment":["HOME","TMPDIR","NUGET_PACKAGES","DOTNET_ROOT","DOTNET_ROLL_FORWARD"]}),
         );
-        collectors::collect(root, &d, &host)
+        extractors::collect(root, &d, &host)
     };
     let api = collect("dotnet-public-api", json!({})).unwrap();
     let signatures = items(&api, "entities")
@@ -337,7 +337,7 @@ fn native_dotnet_roslyn_service_collection_and_ef_model_integration() {
         json!({"project":"Fixture.csproj","dotnet":dotnet}),
         json!({"timeoutMs":300000,"network":false,"environment":["TMPDIR","DOTNET_ROOT","DOTNET_ROLL_FORWARD"]}),
     );
-    let configured_api = collectors::collect(root, &d, &repository_configured).unwrap();
+    let configured_api = extractors::collect(root, &d, &repository_configured).unwrap();
     assert_eq!(canonical(&api), canonical(&configured_api));
     assert!(
         !empty_home.join(".nuget").exists(),
@@ -601,7 +601,7 @@ fn native_dotnet_api_compatibility_reproduces_apicompat_rules() {
             json!({"project":"Payments.csproj","dotnet":dotnet}),
             json!({"timeoutMs":300000,"network":false,"environment":["HOME","TMPDIR","NUGET_PACKAGES","DOTNET_ROOT","DOTNET_ROLL_FORWARD"]}),
         );
-        collectors::collect(root, &d, &host).unwrap()
+        extractors::collect(root, &d, &host).unwrap()
     };
     let before = collect();
     assert_eq!(before["metadata"]["ecosystem"], "dotnet");

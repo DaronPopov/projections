@@ -4,7 +4,7 @@
 //! mean it may apply (`detects`); a candidate says which pattern matched and
 //! the first matching files.
 
-use crate::{collectors, runtime::Runner};
+use crate::{extractors, runtime::Runner};
 use anyhow::{Context, Result};
 pub use named::adoptable;
 use serde_json::{Value, json};
@@ -120,7 +120,7 @@ pub fn candidates(runner: &Runner, root: &Path) -> Result<Vec<Value>> {
     let authored: Vec<&Value> = definitions.iter().collect();
     let mut specific = Vec::new();
     let mut general = Vec::new();
-    for descriptor in collectors::catalog()["extractors"].as_array().into_iter().flatten() {
+    for descriptor in extractors::catalog()["extractors"].as_array().into_iter().flatten() {
         let patterns = descriptor["detects"].as_array().cloned().unwrap_or_default();
         if patterns.is_empty() {
             continue;
@@ -150,7 +150,7 @@ pub fn candidates(runner: &Runner, root: &Path) -> Result<Vec<Value>> {
             specific.extend(typescript::candidates(root, descriptor, &files, &authored, pattern, matched.len()));
             continue;
         }
-        if let Some(input) = collectors::per_file_input(id) {
+        if let Some(input) = extractors::per_file_input(id) {
             specific.extend(per_file(descriptor, input, &matched, &authored));
             continue;
         }
@@ -203,7 +203,7 @@ fn candidate(descriptor: &Value, id: &str, basis: Value, adopted: Option<&str>, 
         "extractor": descriptor["id"],
         "schema": descriptor["schema"],
         "renderer": descriptor["renderer"],
-        "requiresTrust": collectors::requires_trust(&definition),
+        "requiresTrust": extractors::requires_trust(&definition),
         "basis": basis,
         "adopted": adopted,
         "definition": definition,

@@ -220,7 +220,7 @@ pub fn init(directory: &Path, args: Init) -> Result<()> {
     section(&mut text, "Kept existing:", &report.kept);
     text.push_str(&crate::skill::install::text(report.skill.as_ref()));
     if let Some(id) = &id {
-        let trust = report.definition.as_ref().is_some_and(crate::collectors::requires_trust);
+        let trust = report.definition.as_ref().is_some_and(crate::extractors::requires_trust);
         let trust = if trust { " --trust" } else { "" };
         let mut steps = Vec::new();
         if let Some(package) = &report.renderer {
@@ -348,7 +348,7 @@ fn inputs(options: &[String]) -> Result<serde_json::Map<String, Value>> {
 }
 
 pub fn extractor(command: Extractor) -> Result<()> {
-    let catalog = crate::collectors::catalog();
+    let catalog = crate::extractors::catalog();
     let extractors = catalog["extractors"].as_array().context("Invalid extractor catalog")?;
     match command {
         Extractor::List { json } => {

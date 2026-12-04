@@ -8,7 +8,7 @@
 //! Git objects are read with one `git cat-file --batch` process, on demand.
 //! A declared scope narrows the files and refuses reads outside it.
 
-use crate::paths::{path, read_file, relative_path, repository_files};
+use crate::paths::{path, read_file, repository_files, repository_path};
 use anyhow::{Context as _, Result, anyhow, bail, ensure};
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -249,8 +249,7 @@ impl Reader {
 
 /// Normalizes a scope path: repository-relative, `/`-separated, no trailing slash.
 pub(crate) fn scope_path(value: &str) -> Result<String> {
-    // `relative_path` keeps `\\` as a file-name character except on Windows, where it is the separator.
-    let normalized = relative_path(value)?.to_string_lossy().replace(crate::paths::SEPARATORS, "/");
+    let normalized = repository_path(value)?;
     ensure!(!normalized.is_empty(), "A scope path must name a file or directory");
     Ok(normalized)
 }

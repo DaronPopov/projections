@@ -32,14 +32,27 @@ pub struct Failure {
     pub stderr: Vec<u8>,
 }
 
+/// How much of a failed tool's output its message keeps.
+const SHOWN: usize = 4096;
+
+impl Failure {
+    /// What the tool said about its failure: the start of its stderr or, for
+    /// a tool that reports errors on stdout as Maven and `dotnet restore` do,
+    /// of its stdout.
+    pub fn said(&self) -> String {
+        let stderr = String::from_utf8_lossy(&self.stderr);
+        let said = if stderr.trim().is_empty() {
+            String::from_utf8_lossy(&self.stdout)
+        } else {
+            stderr
+        };
+        said.trim_start_matches(['\n', '\r']).chars().take(SHOWN).collect()
+    }
+}
+
 impl std::fmt::Display for Failure {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            formatter,
-            "{}: {}",
-            self.message,
-            String::from_utf8_lossy(&self.stderr).chars().take(4096).collect::<String>()
-        )
+        write!(formatter, "{}: {}", self.message, self.said())
     }
 }
 
@@ -113,5 +126,42 @@ pub fn spawn(argv: &[String], cwd: &Path, stdin: Option<&str>, environment: &BTr
     match String::from_utf8(output) {
         Ok(stdout) => Ok(Output { stdout, stderr }),
         Err(_) => bail!("Extractor tool stdout is not UTF-8"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Failure;
+
+    fn failure(stdout: &str, stderr: &str) -> String {
+        Failure {
+            message: "mvnw exited with exit status: 1".into(),
+            stdout: stdout.as_bytes().to_vec(),
+            stderr: stderr.as_bytes().to_vec(),
+        }
+        .to_string()
+    }
+
+    #[test]
+    fn a_failure_says_what_the_tool_said_on_stderr_else_stdout() {
+        assert_eq!(
+            failure("progress\n", "error: no JDK\n"),
+            "mvnw exited with exit status: 1: error: no JDK\n"
+        );
+        // Maven and `dotnet restore` report errors on stdout.
+        assert_eq!(
+            failure("[ERROR] Failed to execute goal\n", " \n"),
+            "mvnw exited with exit status: 1: [ERROR] Failed to execute goal\n"
+        );
+        let long = format!(
+            "App.csproj : error NU1301: Unable to load the service index\n{}",
+            "x".repeat(10_000)
+        );
+        let said = failure(&long, "");
+        assert!(
+            said.starts_with("mvnw exited with exit status: 1: App.csproj : error NU1301"),
+            "{said}"
+        );
+        assert!(said.len() < 4200, "{said}");
     }
 }

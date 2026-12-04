@@ -6,7 +6,7 @@ use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 
 use super::{Captured, Prepared, Runner, container::ContainerRun, document::Origin, placement::Placement, revision::Revision};
-use crate::{artifact, collectors, engine};
+use crate::{artifact, engine, extractors};
 
 impl Runner {
     /// A projection's definition at `program_reference` (its components, digest
@@ -47,7 +47,7 @@ impl Runner {
         let files_only = self.isolation.is_none()
             && definition["extractor"]
                 .as_str()
-                .is_some_and(|id| collectors::reads_files_only(id, &definition["inputs"]));
+                .is_some_and(|id| extractors::reads_files_only(id, &definition["inputs"]));
         // A toolchain's run on the working tree also depends on ignored files
         // (installed dependencies, generated code) its identity can't see.
         // An observed extraction is never reused silently.
@@ -136,7 +136,7 @@ impl Runner {
                     self.isolation.is_none(),
                     "Container mode supports repository-owned executable extractors, not installed built-in extractors"
                 );
-                collectors::command(self, builtin)?
+                extractors::command(self, builtin)?
             }
             None => {
                 let mut argv: Vec<String> = definition["extractor"]["command"]
@@ -419,7 +419,7 @@ pub fn determinism(definition: &Value) -> projections_extractor_sdk::Determinism
     let declared = definition["execution"]["determinism"].as_str().and_then(Determinism::parse);
     match definition["extractor"]
         .as_str()
-        .and_then(|id| collectors::determinism(id, &definition["inputs"]))
+        .and_then(|id| extractors::determinism(id, &definition["inputs"]))
     {
         Some(builtin) => declared.map_or(builtin, |declared| declared.max(builtin)),
         None => declared.unwrap_or(Determinism::Environmental),
@@ -434,7 +434,7 @@ pub fn effective_scope(definition: &Value) -> Option<Vec<String>> {
     let paths = definition_scope(definition)
         .or_else(|| {
             let builtin = definition["extractor"].as_str()?;
-            let scope = collectors::scope(builtin, &definition["inputs"])?;
+            let scope = extractors::scope(builtin, &definition["inputs"])?;
             artifact::scope(&json!(scope)).ok().map(|value| {
                 value
                     .as_array()

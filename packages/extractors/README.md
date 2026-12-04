@@ -127,7 +127,7 @@ Hermetic tests read captured real Cargo and Terraform models, realistic NuGet
 restore assets and Actions YAML from each extractor's `tests/fixtures`:
 
 ```sh
-cargo test -p projections-cli --test collectors
+cargo test -p projections-cli --test extractors
 ```
 
 Opt-in native tests **fail**, rather than skip, when a dependency is missing:

@@ -379,7 +379,14 @@ fn gradle(
                 "spring-di runs the project's Gradle build: commit the Gradle wrapper (gradlew) or put gradle on PATH",
             )
         })
-        .context("The project's Gradle build failed. inputs.project must be the Spring Boot application's project, which applies the java plugin")?;
+        .map_err(|error| {
+            // The task exists only in a project that applies the java plugin; any other failure is the build's own.
+            if format!("{error:#}").contains("'projectionsClasspath' not found") {
+                error.context("The project's Gradle build failed. inputs.project must be the Spring Boot application's project, which applies the java plugin")
+            } else {
+                error.context("The project's Gradle build failed")
+            }
+        })?;
     let text = fs::read_to_string(&report).context("Gradle did not report the runtime classpath")?;
     let mut lines = text.lines();
     Ok((split(lines.next()), split(lines.next())))
