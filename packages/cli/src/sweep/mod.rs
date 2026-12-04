@@ -61,17 +61,18 @@ impl Change {
     }
 }
 
-/// The pull request a change's subject says it merged: GitHub's merge commit
-/// subject (`Merge pull request #123 from …`) or the `(#123)` GitHub appends to
-/// a squash merge's. Any other `#123` in a title names an issue or another
-/// pull request, not this change.
-fn number(subject: &str) -> Option<u64> {
+/// The pull request a change's subject says it merged: a merge commit's
+/// subject as GitHub writes it (`Merge pull request #123 from …`), or the
+/// `(#123)` GitHub appends to a squash merge's (whose title may itself read
+/// `Merge pull request …`). Any other `#123` in a title names an issue or
+/// another pull request, not this change.
+fn number(subject: &str, merge: bool) -> Option<u64> {
     let digits = |text: &str| -> Option<u64> {
         (!text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()))
             .then(|| text.parse().ok())
             .flatten()
     };
-    if let Some(rest) = subject.strip_prefix("Merge pull request #") {
+    if let Some(rest) = subject.strip_prefix("Merge pull request #").filter(|_| merge) {
         return digits(rest.split_once(' ').map_or(rest, |(number, _)| number));
     }
     digits(subject.trim_end().strip_suffix(')')?.rsplit_once("(#")?.1)
@@ -121,7 +122,7 @@ pub fn changes(runner: &Runner, root: &Path, last: usize) -> Result<Vec<Change>>
                     before: parent.to_owned(),
                     after: commit.to_owned(),
                     title: title(subject, body),
-                    number: number(subject),
+                    number: number(subject, merge),
                     kind: if merge { "merge" } else { "commit" },
                     date: date.to_owned(),
                 })

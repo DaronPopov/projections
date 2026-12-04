@@ -18,17 +18,19 @@ fn the_cache_drops_its_oldest_extractions_first() {
 
 #[test]
 fn pull_request_numbers_come_from_messages() {
-    assert_eq!(number("Merge pull request #42 from acme/feature"), Some(42));
-    assert_eq!(number("Add exports (#17)"), Some(17));
-    assert_eq!(number("Run reports earlier"), None);
+    assert_eq!(number("Merge pull request #42 from acme/feature", true), Some(42));
+    assert_eq!(number("Add exports (#17)", false), Some(17));
+    assert_eq!(number("Run reports earlier", false), None);
     // Only the merged pull request counts, never one or an issue the title mentions.
-    assert_eq!(number("Fix the proxy (regression from #8284) (#8400)"), Some(8400));
-    assert_eq!(number("issue #2584: keep owners sorted"), None);
-    assert_eq!(number("Revert \"Add exports (#17)\""), None);
-    assert_eq!(number("Revert \"Add exports (#17)\" (#19)"), Some(19));
-    assert_eq!(number("Close #12 and #13"), None);
-    assert_eq!(number("Merge pull request #42"), Some(42));
-    assert_eq!(number("Merge pull request #x from acme/feature"), None);
+    assert_eq!(number("Fix the proxy (regression from #8284) (#8400)", false), Some(8400));
+    assert_eq!(number("issue #2584: keep owners sorted", false), None);
+    assert_eq!(number("Revert \"Add exports (#17)\"", false), None);
+    assert_eq!(number("Revert \"Add exports (#17)\" (#19)", false), Some(19));
+    assert_eq!(number("Close #12 and #13", false), None);
+    assert_eq!(number("Merge pull request #42", true), Some(42));
+    assert_eq!(number("Merge pull request #x from acme/feature", true), None);
+    // A squash merge of a pull request titled like a merge commit is the squash's pull request.
+    assert_eq!(number("Merge pull request #42 from acme/feature (#99)", false), Some(99));
 }
 
 #[test]
