@@ -20,6 +20,8 @@ pub(super) enum Check {
     WorkingTree(String),
     /// The checkout's `HEAD`, clean (or, `untracked`, with unmodified tracked files).
     Head { untracked: bool },
+    /// The checkout `--checkout` names: CI's own, taken as the commit it says.
+    Checkout,
 }
 
 /// Where and how one extractor runs, and what its provenance records.
@@ -107,7 +109,7 @@ impl Runner {
         }
         // Build outputs are on disk, so a commit that can be read in place is.
         let outputs_in_place = !super::build_outputs::declared(definition).is_empty() && self.in_place(examined)?.is_some();
-        if files_only && examined.is_commit() && !outputs_in_place {
+        if files_only && examined.is_commit() && !outputs_in_place && self.checkout.is_none() {
             let directory = self.git_text(&repository, &["rev-parse", "--git-common-dir"])?;
             let directory = repository.join(directory);
             return Ok(Placement {
@@ -152,7 +154,7 @@ impl Runner {
             }
             let tree = match &check {
                 Check::WorkingTree(tree) => Some(tree.clone()),
-                Check::Head { .. } => examined.tree.clone(),
+                Check::Head { .. } | Check::Checkout => examined.tree.clone(),
             };
             let limitation = match &check {
                 Check::WorkingTree(_) => {
@@ -163,6 +165,9 @@ impl Runner {
                 }
                 Check::Head { untracked: true } => {
                     "Extracted in place (--in-place) in a checkout of this commit whose tracked files are unmodified; untracked and ignored files, such as build output, were present."
+                }
+                Check::Checkout => {
+                    "Extracted in place in the checkout CI named as this commit (--checkout), without running Git: its files are those on disk that .gitignore doesn't ignore, and tools may also read ignored files such as installed dependencies and build output."
                 }
             };
             return Ok(Placement {
@@ -326,6 +331,7 @@ impl Runner {
     /// working tree (or, with `--in-place`, unmodified tracked files).
     pub(super) fn in_place(&self, revision: &Revision) -> Result<Option<Check>> {
         match &revision.storage {
+            Storage::InPlace(_) if self.checkout.is_some() => Ok(Some(Check::Checkout)),
             Storage::InPlace(_) => Ok(Some(Check::WorkingTree(self.identity(revision)?))),
             Storage::Temporary(_) => Ok(None),
             Storage::Objects => {
@@ -369,6 +375,7 @@ impl Runner {
     /// Whether what an in-place run read is still what it was before.
     pub(super) fn unchanged(&self, check: &Check) -> Result<bool> {
         match check {
+            Check::Checkout => Ok(true),
             Check::WorkingTree(tree) => Ok(&self.working_tree()? == tree),
             Check::Head { untracked } => {
                 let root = self.repository_root()?;

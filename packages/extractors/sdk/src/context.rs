@@ -1,5 +1,5 @@
 use crate::source::{FileEntry, GitObjects, Reader, scope_path, within};
-use crate::{Output, parse_json, spawn, strings};
+use crate::{Output, parse_json, read_file, spawn, strings};
 use anyhow::{Context as _, Result, bail, ensure};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -54,6 +54,9 @@ pub struct Context {
     scope: Option<Vec<String>>,
     /// Build output on disk the revision's files include, repository-relative.
     build_outputs: Vec<String>,
+    /// The checkout's files as the runner listed them (`repository.files`),
+    /// when it listed them without Git.
+    listed: Option<Vec<String>>,
     environment: BTreeMap<String, String>,
     /// The revision's files in the scope, repository-relative.
     repository_files: OnceLock<Vec<String>>,
@@ -137,6 +140,26 @@ impl Context {
                     .collect::<Result<Vec<_>>>()?
             }
         };
+        let listed = match request["repository"].get("files") {
+            None | Some(Value::Null) => None,
+            Some(value) => {
+                ensure!(
+                    reader.root().is_some(),
+                    "repository.files lists files on disk, so a git-objects request can't have it"
+                );
+                let file = value["file"].as_str().context("repository.files.file must name the listing file")?;
+                let bytes = read_file(Path::new(file), 256 * 1024 * 1024).context("Cannot read repository.files")?;
+                let mut files = std::str::from_utf8(&bytes)
+                    .context("repository.files is not UTF-8")?
+                    .split('\0')
+                    .filter(|path| !path.is_empty())
+                    .map(|path| scope_path(path))
+                    .collect::<Result<Vec<_>>>()?;
+                files.sort();
+                files.dedup();
+                Some(files)
+            }
+        };
         Ok(Self {
             extractor: extractor.to_owned(),
             request,
@@ -145,6 +168,7 @@ impl Context {
             project_root,
             scope,
             build_outputs,
+            listed,
             environment: std::env::vars().collect(),
             repository_files: OnceLock::new(),
             files: OnceLock::new(),
@@ -317,7 +341,10 @@ impl Context {
         if let Some(files) = self.repository_files.get() {
             return Ok(files);
         }
-        let mut files = self.reader.list()?;
+        let mut files = match &self.listed {
+            Some(listed) => listed.clone(),
+            None => self.reader.list()?,
+        };
         if !self.build_outputs.is_empty() {
             files.extend(self.build_outputs.iter().cloned());
             files.sort();

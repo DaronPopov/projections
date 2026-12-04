@@ -60,8 +60,7 @@ impl Runner {
         // A commit's official extraction is the run its CI published: it comes
         // first, then this machine's cache. CI ran it with the commit's own
         // environment file, so it doesn't stand for a run with another one.
-        if examined.is_commit()
-            && self.same_environment(examined, program)?
+        if self.ci_may_supply(examined, program)?
             && let Some(mut document) = self.artifacts.find(
                 self,
                 examined.repository["commit"].as_str().unwrap_or_default(),
@@ -94,6 +93,8 @@ impl Runner {
             _ => None,
         };
         let mut request = self.placed_request(definition, &placement);
+        // The listing file lives until the extractor has finished.
+        let listing = self.list_checkout(&mut request, examined)?;
         if let Some(upstream) = upstream {
             request["upstream"] = upstream;
         }
@@ -101,7 +102,7 @@ impl Runner {
             request["generations"] = json!({"file": snapshot.path()});
         }
         let extraction = self.run_request(definition, &argv, request, &placement)?;
-        drop(snapshot);
+        drop((snapshot, listing));
         if let Some(check) = &placement.check
             && !self.unchanged(check)?
         {
@@ -166,6 +167,8 @@ impl Runner {
     /// The projection's generation store, when the repository has a cache
     /// directory. Each project's projections have their own.
     pub(super) fn generation_store(&self, definition: &Value) -> Option<crate::generation_store::GenerationStore> {
+        // It is keyed by the Git common directory, which a checkout run doesn't ask Git for.
+        self.checkout.is_none().then_some(())?;
         let base = self.cache_base().ok()?;
         let common = self.common_directory().ok()?;
         let id = definition["id"].as_str()?;

@@ -83,7 +83,13 @@ class Request(dict):
         """
         # Listed from the repository's root, so a revision from before a nested project existed has no files in it.
         root = self.repository_root
-        names = _walk(root) if self.repository.get("mode") == "materialized" else _listed(root)
+        # A checkout the runner listed without Git (`repository.files`) is read from that listing.
+        listing = (self.repository.get("files") or {}).get("file")
+        if listing:
+            with open(listing, encoding="utf-8", errors="surrogateescape") as handle:
+                names = [name for name in handle.read().split("\0") if name]
+        else:
+            names = _walk(root) if self.repository.get("mode") == "materialized" else _listed(root)
         names = [*names, *(self.repository.get("buildOutputs") or [])]
         scope = self.repository.get("scope")
         prefix = f"{self.project}/" if self.project else ""

@@ -103,6 +103,9 @@ pub struct Runner {
     /// Hand extractors no generation store snapshot, so every generated
     /// value is generated again (`--regenerate`).
     regenerate: bool,
+    /// The commit the checkout on disk is, as CI says (`--checkout`): it is
+    /// extracted in place without running Git.
+    checkout: Option<String>,
 }
 
 /// How a runner chooses where extractions come from, set by command-line flags
@@ -166,7 +169,22 @@ impl Runner {
             listener: None,
             toolchain: Arc::new(std::sync::OnceLock::new()),
             regenerate: false,
+            checkout: None,
         }
+    }
+
+    /// Extracts the checkout on disk as `commit` without running Git
+    /// (`--checkout`): its files are those `.gitignore` doesn't ignore, read in
+    /// place, and nothing is cached or reused.
+    pub fn with_checkout(mut self, commit: Option<String>) -> Result<Self> {
+        if let Some(commit) = &commit {
+            ensure!(
+                capture::valid_commit(commit),
+                "--checkout takes the full commit the checkout is, such as $GITHUB_SHA, not {commit}"
+            );
+        }
+        self.checkout = commit;
+        Ok(self)
     }
 
     /// Hands extractors no snapshot of the generation store (`--regenerate`):
@@ -217,7 +235,7 @@ impl Runner {
             .with_in_place(policy.in_place)
             .with_workspace(policy.workspace)
             .with_ci_artifacts(policy.artifacts.clone(), download, workflows);
-        if policy.cache {
+        if policy.cache && runner.checkout.is_none() {
             runner = match runner.clone().with_cache() {
                 Ok(cached) => cached,
                 Err(error) => {

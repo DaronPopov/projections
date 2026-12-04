@@ -225,7 +225,11 @@ fn main() -> std::process::ExitCode {
     let json = wants_json(&cli.command);
     // A relative --root is in the -C directory, as every other path is.
     let root = cli.root.as_ref().map(|root| cli.directory.join(root));
-    let (directory, toplevel) = checkout(&cli.directory, root.as_deref());
+    // A checkout CI names (`show --checkout`) is the -C directory itself: Git isn't asked where its top level is.
+    let (directory, toplevel) = match &cli.command {
+        Commands::Show(args) if args.checkout.is_some() => (cli.directory.clone(), cli.directory.clone()),
+        _ => checkout(&cli.directory, root.as_deref()),
+    };
     match projections_cli::project::choose(&toplevel, &directory, root.as_deref()) {
         Ok(prefix) => projections_cli::project::set(prefix),
         Err(error) => {

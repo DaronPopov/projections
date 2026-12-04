@@ -130,7 +130,13 @@ export class Request {
   files(): string[] {
     // Listed from the repository's root, so a revision from before a nested project existed has no files in it.
     const root = this.repositoryRoot
-    const names = [...(this.repository.mode === 'materialized' ? walk(root) : listed(root)), ...(this.repository.buildOutputs ?? [])]
+    // A checkout the runner listed without Git (`repository.files`) is read from that listing.
+    const listing = this.repository.files?.file
+    const disk = (): string[] => (this.repository.mode === 'materialized' ? walk(root) : listed(root))
+    const names = [
+      ...(listing ? readFileSync(listing, 'utf8').split('\0').filter(Boolean) : disk()),
+      ...(this.repository.buildOutputs ?? []),
+    ]
     const scope = this.repository.scope
     const prefix = this.project ? `${this.project}/` : ''
     const inScope = (path: string): boolean => !scope || scope.some(entry => path === entry || path.startsWith(`${entry}/`))

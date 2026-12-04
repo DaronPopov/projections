@@ -119,10 +119,11 @@ A few things to keep in mind when adding it to an existing job:
   projection reads the files its definition declares as build output from the
   job's working tree, on pushes and pull requests alike.
 - **Steps that modify tracked files:** the Action extracts the checked-out
-  commit in place, reusing your installed dependencies and build artifacts as
-  long as tracked files haven't been altered (untracked and ignored files like
-  `node_modules` and `dist` are fine). Place it ahead of any step that rewrites
-  tracked files, such as an auto-formatter or version bumper.
+  commit in place, reusing your installed dependencies and build artifacts, and
+  takes the files on disk to be that commit without asking Git. Place it ahead
+  of any step that rewrites tracked files, such as an auto-formatter or version
+  bumper, or the projections describe those edits as part of the commit. Ignored
+  files like `node_modules` and `dist` don't count as the commit's.
 - **Steps that push:** setting `persist-credentials: false` will break any step
   that commits or pushes using the checkout's saved credentials. The cleanest
   fix is to pass a token directly to that step (for example, pushing with
@@ -182,11 +183,14 @@ current tip, the same commit the job's build and tests ran on. It doesn't
 extract or compare any other commit, so it installs nothing and needs no
 history.
 
-The Action runs `projections show --all <commit> --in-place --json` on both
-events, and uploads one document per projection along with a
-`projections.artifact.json` manifest as an Actions artifact named `projections`
-(see the [artifact contract](../contracts/saved-documents.md#ci-artifacts)). For
-a pull request, the manifest names its number, base and head, and the commit it
+The Action runs `projections show --all --checkout <commit> --json` on both
+events, which
+[runs no Git commands](../runner/execution.md#a-checkout-ci-names): the
+checkout's files are the ones on disk that `.gitignore` doesn't ignore. It
+uploads one document per projection along with a `projections.artifact.json`
+manifest as an Actions artifact named `projections` (see the
+[artifact contract](../contracts/saved-documents.md#ci-artifacts)). For a pull
+request, the manifest names its number, base and head, and the commit it
 projected.
 
 ### Comparing a pull request

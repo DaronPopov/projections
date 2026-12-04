@@ -51,6 +51,9 @@ pub struct Show {
     /// Present a saved extraction or comparison document instead of running extractors; with -p, an extractor's raw output, which the working tree's definition of that projection normalizes, digests and validates
     #[arg(long, value_name = "FILE", conflicts_with_all = ["revision", "all", "definition_revision", "container_image"])]
     pub from: Option<PathBuf>,
+    /// Extract this directory's checkout as COMMIT, the commit CI says it checked out (such as $GITHUB_SHA), without running Git: its files are those on disk that .gitignore doesn't ignore, read in place, and nothing is cached or reused
+    #[arg(long, value_name = "COMMIT", conflicts_with_all = ["revision", "definition_revision", "from"])]
+    pub checkout: Option<String>,
     #[command(flatten)]
     pub format: Format,
     #[command(flatten)]
@@ -185,7 +188,11 @@ pub async fn show(directory: &Path, args: Show) -> Result<()> {
         .into_iter()
         .flatten()
         .collect();
-    let (runner, candidate) = with_candidate(args.execution.runner(directory)?, args.projection.as_deref(), &references)?;
+    let runner = match &args.checkout {
+        Some(commit) => args.execution.checkout_runner(directory, commit)?,
+        None => args.execution.runner(directory)?,
+    };
+    let (runner, candidate) = with_candidate(runner, args.projection.as_deref(), &references)?;
     install_cancellation(&runner)?;
     if args.all {
         let value = runner.show_all(reference, &[])?;

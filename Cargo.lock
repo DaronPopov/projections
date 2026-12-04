@@ -1373,6 +1373,7 @@ dependencies = [
  "axum",
  "clap",
  "globset",
+ "ignore",
  "libc",
  "mime_guess",
  "png",

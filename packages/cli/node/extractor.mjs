@@ -221,7 +221,12 @@ var Request = class {
    */
   files() {
     const root = this.repositoryRoot
-    const names = [...(this.repository.mode === 'materialized' ? walk(root) : listed(root)), ...(this.repository.buildOutputs ?? [])]
+    const listing = this.repository.files?.file
+    const disk = () => (this.repository.mode === 'materialized' ? walk(root) : listed(root))
+    const names = [
+      ...(listing ? readFileSync(listing, 'utf8').split('\0').filter(Boolean) : disk()),
+      ...(this.repository.buildOutputs ?? []),
+    ]
     const scope = this.repository.scope
     const prefix = this.project ? `${this.project}/` : ''
     const inScope = path => !scope || scope.some(entry => path === entry || path.startsWith(`${entry}/`))

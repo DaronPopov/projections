@@ -24,6 +24,9 @@ impl Runner {
     /// copying anything: the working tree is read in place and a commit from Git
     /// objects. [`Runner::materialize`] writes one out when a toolchain needs it.
     pub(in crate::runtime) fn capture_paths(&self, reference: &str, paths: Option<&[String]>) -> Result<Revision> {
+        if let Some(commit) = &self.checkout {
+            return self.checkout_revision(commit, reference, paths);
+        }
         let repository = self.repository_root()?;
         let pathspec = pathspec(paths)?;
         let (working, commit) = self.revision_commit(&repository, reference)?;

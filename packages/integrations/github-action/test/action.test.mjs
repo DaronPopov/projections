@@ -88,14 +88,15 @@ test('events: pull_request projects its checkout, or compares merge base to head
   // By default the commit the job checked out (GITHUB_SHA, the merge commit) is shown, like a push's.
   const projected = projectedPullRequest(subject, repeatedSha('e'))
   assert.equal(comparing(projected), false)
+  // Without Git: the checkout is the commit, as CI says.
   assert.deepEqual(cliArguments(projected, {trust: false, output: 'o'}), [
     'show',
     '--all',
+    '--checkout',
     repeatedSha('e'),
     '--json',
     '--output',
     'o',
-    '--in-place',
   ])
   assert.throws(() => projectedPullRequest(subject, 'HEAD'), /GITHUB_SHA/u)
   assert.equal(comparing({...subject, mergeBase: repeatedSha('c')}), true)
@@ -118,12 +119,12 @@ test('events: pull_request projects its checkout, or compares merge base to head
   assert.deepEqual(cliArguments({kind: 'push', ref: 'refs/heads/main', revision: repeatedSha('d')}, {trust: true, output: 'o'}), [
     'show',
     '--all',
+    '--checkout',
     repeatedSha('d'),
     '--json',
     '--output',
     'o',
     '--trust',
-    '--in-place',
   ])
   const own = {
     event: 'push',

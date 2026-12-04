@@ -51,22 +51,25 @@ export function projectedPullRequest(subject, sha) {
 export const comparing = subject => subject.kind === 'pull-request' && !subject.revision
 
 /**
- * The CLI arguments for an event, as argv (never a shell string). CI's checkout is the revision, so a commit it
- * has checked out is extracted in place (`--in-place`); `artifacts` are downloaded artifact directories whose
- * verified extractions (the merge base's own CI run) are reused instead of extracting again.
+ * The CLI arguments for an event, as argv (never a shell string). By default the checkout is the commit the event
+ * names, so it is extracted in place as that commit without running Git (`--checkout`). Comparing extracts other
+ * commits too: a commit the job checked out is extracted in place (`--in-place`), and `artifacts` are downloaded
+ * artifact directories whose verified extractions (the merge base's own CI run) are reused instead of extracting again.
  */
 export function cliArguments(subject, {trust, output, artifacts = []}) {
-  const common = [
-    '--json',
-    '--output',
-    output,
-    ...(trust ? ['--trust'] : []),
-    '--in-place',
-    ...artifacts.flatMap(directory => ['--artifact', directory]),
-  ]
+  const common = ['--json', '--output', output, ...(trust ? ['--trust'] : [])]
   return comparing(subject)
-    ? ['compare', `${subject.mergeBase}..${subject.head}`, '--all', '--definition', 'base', ...common]
-    : ['show', '--all', subject.revision, ...common]
+    ? [
+        'compare',
+        `${subject.mergeBase}..${subject.head}`,
+        '--all',
+        '--definition',
+        'base',
+        ...common,
+        '--in-place',
+        ...artifacts.flatMap(directory => ['--artifact', directory]),
+      ]
+    : ['show', '--all', '--checkout', subject.revision, ...common]
 }
 
 const truncate = (value, length) => (value.length <= length ? value : `${value.slice(0, length - 1)}…`)

@@ -1,8 +1,11 @@
 //! Locating revisions in Git and reading or materializing their files.
 
+mod checkout;
 mod locate;
 mod materialize;
 mod read;
+
+pub(super) use checkout::valid_commit;
 
 use std::{
     collections::BTreeMap,
@@ -211,6 +214,10 @@ impl Runner {
 
     pub fn repository_root(&self) -> Result<PathBuf> {
         let root = projections_extractor_sdk::canonical(&self.repo)?;
+        // CI named the checkout's commit: the directory is the checkout, and Git isn't asked.
+        if self.checkout.is_some() {
+            return Ok(root);
+        }
         let bare = self.git_text(&root, &["rev-parse", "--is-bare-repository"])? == "true";
         let reported = self.git_text(&root, &["rev-parse", if bare { "--absolute-git-dir" } else { "--show-toplevel" }])?;
         ensure!(

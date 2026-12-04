@@ -65,6 +65,19 @@
             "maxLength": 1024
           }
         },
+        "files": {
+          "description": "The checkout's files, listed by the runner without Git (`projections show --checkout`): list these instead of asking Git, which this checkout may not have. Absent otherwise.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file"],
+          "properties": {
+            "file": {
+              "description": "A read-only file of the revision's files, repository-relative and separated by NUL bytes.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
         "buildOutputs": {
           "description": "Files under `root` that the definition's `execution.buildOutputs` matched, repository-relative: build output the revision doesn't track (Git may ignore them), which the extractor lists and reads with the revision's own files. Absent when the definition declares none.",
           "type": "array",

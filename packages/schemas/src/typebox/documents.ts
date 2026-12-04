@@ -226,6 +226,20 @@ export const ExtractorRequestSchema = define(
               "The enforced scope, repository-relative (the definition's own, resolved from its project): files outside it are not listed and reads fail.",
           }),
         ),
+        files: Type.Optional(
+          Closed(
+            {
+              file: Type.String({
+                minLength: 1,
+                description: "A read-only file of the revision's files, repository-relative and separated by NUL bytes.",
+              }),
+            },
+            {
+              description:
+                "The checkout's files, listed by the runner without Git (`projections show --checkout`): list these instead of asking Git, which this checkout may not have. Absent otherwise.",
+            },
+          ),
+        ),
         buildOutputs: Type.Optional(
           Type.Array(ScopePath(), {
             maxItems: 10_000,

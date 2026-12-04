@@ -87,6 +87,8 @@ test('files lists a checkout the way Git does and a copy whole', {skip: python ?
   // A materialized copy holds the revision's files and nothing else, without `.git`.
   const copy = join(base, 'copy')
   cpSync(checkout, copy, {recursive: true, filter: source => !/[\\/](?:\.git|node_modules)$|\.log$/u.test(source)})
+  const listing = join(base, 'listing')
+  writeFileSync(listing, 'src/b.js\0a.txt\0')
   const request = repository => ({
     protocolVersion: 0,
     projection: {id: 'files', definition: {id: 'files'}},
@@ -107,6 +109,8 @@ test('files lists a checkout the way Git does and a copy whole', {skip: python ?
       ['.gitignore', 'a.txt', 'c.txt', 'debug.log', 'packages/app/package.json', 'src/b.js'],
     ],
     [{mode: 'in-place', root: checkout, scope: ['src'], buildOutputs: ['debug.log']}, ['src/b.js']],
+    // A checkout the runner listed without Git is that listing, wherever it is.
+    [{mode: 'in-place', root: copy, files: {file: listing}}, ['a.txt', 'src/b.js']],
   ]
   for (const [repository, files] of listings) {
     for (const helper of Object.keys(helpers)) {

@@ -158,6 +158,22 @@ fn build_outputs_join_a_checkout_even_when_git_ignores_them() {
 }
 
 #[test]
+fn a_checkout_the_runner_listed_is_read_from_its_listing_without_git() {
+    let root = tempfile::tempdir().unwrap();
+    fs::write(root.path().join("a.txt"), "alpha").unwrap();
+    fs::write(root.path().join("built.log"), "built").unwrap();
+    let listing = root.path().join("listing");
+    fs::write(&listing, "a.txt\0").unwrap();
+    let request = request(json!({"mode": "in-place", "root": root.path(), "files": {"file": listing},
+        "buildOutputs": ["built.log"]}));
+    let cx = Context::new("t", request).unwrap();
+    // No .git here: the listing and the build output are the revision's files.
+    assert_eq!(cx.files().unwrap(), ["a.txt", "built.log"]);
+    assert_eq!(cx.read_source("a.txt").unwrap(), "alpha");
+    assert!(cx.read_source("listing").is_err());
+}
+
+#[test]
 fn a_materialization_is_every_file_under_its_root() {
     let (root, _) = repository();
     let cx = Context::new("t", request(json!({"mode": "materialized", "root": root.path().join("src")}))).unwrap();

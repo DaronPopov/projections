@@ -91,6 +91,13 @@ Submodules and other special Git entries are omitted from examined revisions,
 matching `git archive`, and the runner logs any skipped paths in the saved
 extraction's `limitations`.
 
+`repository.files`, present only when the runner listed an in-place checkout
+without Git (`projections show --checkout`, as the GitHub Action runs it), names
+a read-only file of the revision's files, repository-relative and separated by
+NUL bytes: `{"file": "/tmp/projections-files-…"}`. That checkout may have no
+`.git`, so list these rather than running `git ls-files`; the SDKs' listings
+already do.
+
 `repository.buildOutputs` lists, repository-relative, the files under `root`
 that the definition's
 [`execution.buildOutputs`](../runner/execution.md#build-outputs) matched: build

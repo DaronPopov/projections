@@ -241,10 +241,13 @@ Commands that extract also share `--no-cache` (bypass the
 [extraction cache](caches.md#extraction-cache)), `--ci` and `--artifact DIR`
 (reuse [CI artifacts](caches.md#ci-artifacts-as-a-source)), `--in-place`
 (extract a commit matching the checkout's `HEAD` in place even when untracked
-files exist, as in CI), `--workspace STRATEGY` (see
+files exist), `--workspace STRATEGY` (see
 [Environments and workspaces](environments.md#environments-and-workspaces)), and
 `--regenerate` (recompute [generated values](caches.md#generation-store) instead
 of reusing stored ones). `serve --stdio` and `mcp` accept the same options.
+`show --checkout COMMIT` extracts the directory as the commit CI says it checked
+out without running Git, as the GitHub Action does; see
+[a checkout CI names](execution.md#a-checkout-ci-names).
 
 ## Errors
 

@@ -83,6 +83,7 @@ toolchain needs a revision that isn't currently checked out:
 |---|---|---|---|
 | The working tree | Any | In place, in the checkout | `local-in-place` |
 | A commit that is the checkout's `HEAD`, with no changes (with `--in-place`, with only untracked ones) | A toolchain or custom extractor | In place | `local-in-place` |
+| The checkout CI names with `show --checkout COMMIT`, without Git | Any | In place | `local-in-place` |
 | Any commit | A built-in that only reads files (`access: files`, shown by `projections extractor view`) | Git objects, with nothing on disk | `local-git-objects` |
 | Another commit | A toolchain or custom extractor | A temporary copy | `local-materialized` |
 | Any, with container isolation | Repository-owned commands | A temporary copy, mounted read-only | `local-materialized` |
@@ -95,6 +96,20 @@ blobs and executable bits. Internal relative symlinks are preserved, while
 escaping or absolute symlinks and path traversal are rejected during copy; when
 reading in place, the SDK reports symlinks as symlinks without following them,
 and adapters guard their input paths against symlink traversal.
+
+### A checkout CI names
+
+In CI, the job knows which commit it checked out, so the GitHub Action doesn't
+ask Git. `projections show --all --checkout COMMIT` extracts the `-C` directory
+in place and records it as `COMMIT` (the Action passes `GITHUB_SHA`), running no
+Git commands at all: the directory needs no `.git`, and its history isn't
+consulted. Its files are those on disk that `.gitignore` files and
+`.git/info/exclude` don't ignore, walked without following links, with nested
+repositories skipped. Extractors get that listing in `repository.files`, so the
+SDKs don't run `git ls-files` either. Unlike a Git-based listing, a file Git
+tracks despite an ignore rule is left out, and a file nothing ignores is
+included whether or not it's committed. Such an extraction is neither cached nor
+taken from CI artifacts, and no other revision can be extracted in the same run.
 
 Like `git archive`, submodule gitlinks and other special entries (plus nested
 repositories and special files in the working tree) are skipped, with up to 10
@@ -375,7 +390,8 @@ Where the runner reads them depends on where the revision is:
   built-in that only reads files would read a commit from Git objects; with
   build outputs declared, it reads the checkout in place instead whenever it
   can. Build output Git doesn't ignore counts as an untracked file, which keeps
-  a commit out of place unless you pass `--in-place` (the GitHub Action does).
+  a commit out of place unless you pass `--in-place`. The GitHub Action names
+  its checkout with `--checkout`, which is always in place.
 - **In a workspace or temporary copy**, it reads them only when the
   environment's [prepare steps](environments.md) ran there, since those are the
   only way they could belong to that revision.

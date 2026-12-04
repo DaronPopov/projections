@@ -1734,3 +1734,85 @@ fn build_outputs_are_unavailable_where_nothing_produced_them() {
     assert_eq!(projections_cli::runtime::diagnostic_code(&error), "BUILD_OUTPUTS_UNAVAILABLE");
     assert!(format!("{error:#}").contains("no file matches ignored/*.txt"), "{error:#}");
 }
+
+#[test]
+fn a_checkout_ci_names_is_extracted_in_place_without_git() {
+    // A checkout with no .git at all, and no git to run: what CI hands over, named by GITHUB_SHA.
+    let root = tempfile::tempdir().unwrap();
+    let cache = tempfile::tempdir().unwrap();
+    let requests = tempfile::tempdir().unwrap();
+    let write = |path: &str, text: &str| {
+        let path = root.path().join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    };
+    write(".gitignore", "target/\n");
+    write("file.txt", "first");
+    write("target/report.txt", "built");
+    write(
+        ".projections/files.json",
+        &json!({"id":"files","extractor":"repository-map","renderer":"file-packing"}).to_string(),
+    );
+    let probe = requests.path().join("request.json");
+    write(
+        ".projections/probe.json",
+        &json!({"id":"probe","renderer":"graph",
+            "extractor":{"command":["/bin/sh","-c",format!("cat > '{}'; printf '%s' '{EXTRACTION}'", probe.display())]},
+            "execution":{"buildOutputs":["target/*.txt"]}})
+        .to_string(),
+    );
+    let commit = "c".repeat(40);
+    // A PATH with cat for the probe, and no git.
+    let bin = tempfile::tempdir().unwrap();
+    std::os::unix::fs::symlink(which("cat"), bin.path().join("cat")).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_projections"))
+        .args(["show", "--all", "--checkout", &commit, "--trust", "--json"])
+        .current_dir(root.path())
+        .env("PATH", bin.path())
+        .env("PROJECTIONS_CACHE_DIR", cache.path())
+        .output()
+        .unwrap();
+    let batch: Value = serde_json::from_slice(&output.stdout).unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&output.stderr)));
+    assert!(output.status.success(), "{batch}");
+    let results = batch["results"].as_array().unwrap();
+    for result in results {
+        let provenance = &result["extraction"]["provenance"];
+        assert_eq!(
+            provenance["revision"],
+            json!({"kind": "commit", "ref": commit, "commit": commit, "dirty": false})
+        );
+        assert_eq!(provenance["execution"]["source"], "local-in-place", "{result}");
+    }
+    // The files Git wouldn't ignore, listed without it, for built-ins and custom extractors alike.
+    let files: Vec<&str> = results[0]["extraction"]["extraction"]["entities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entity| entity["id"].as_str()?.strip_prefix("file:"))
+        .collect();
+    assert!(files.contains(&"file.txt") && !files.contains(&"target/report.txt"), "{files:?}");
+    let request: Value = serde_json::from_slice(&fs::read(&probe).unwrap()).unwrap();
+    assert_eq!(request["repository"]["mode"], "in-place");
+    assert_eq!(request["repository"]["buildOutputs"], json!(["target/report.txt"]));
+    assert!(request["repository"]["files"]["file"].is_string(), "{request}");
+    // Only the checkout can be extracted that way.
+    let other = Command::new(env!("CARGO_BIN_EXE_projections"))
+        .args(["show", "HEAD", "--all", "--checkout", &commit])
+        .current_dir(root.path())
+        .output()
+        .unwrap();
+    assert!(!other.status.success());
+    let short = Command::new(env!("CARGO_BIN_EXE_projections"))
+        .args(["show", "--all", "--checkout", "main"])
+        .current_dir(root.path())
+        .output()
+        .unwrap();
+    assert!(
+        String::from_utf8_lossy(&short.stderr).contains("--checkout takes the full commit"),
+        "{short:?}"
+    );
+}
+
+fn which(program: &str) -> std::path::PathBuf {
+    projections_cli::runtime::which(program).unwrap()
+}
