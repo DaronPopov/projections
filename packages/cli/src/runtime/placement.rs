@@ -62,8 +62,9 @@ impl Runner {
     ///
     /// - under container isolation, temporary materializations of both;
     /// - for a built-in that only reads files, the working tree in place or a
-    ///   commit's Git objects, with nothing on disk (but in place when the commit
-    ///   can be and the definition declares build outputs, which aren't in Git);
+    ///   commit's Git objects, with nothing on disk (but on disk, as a toolchain
+    ///   would be, when the definition declares build outputs and they could be
+    ///   there: [`Runner::outputs_on_disk`]);
     /// - otherwise in place when the examined revision is the working tree, or a
     ///   commit that is the clean checkout's `HEAD` (or, with `--in-place`, one
     ///   whose tracked files are unmodified);
@@ -105,9 +106,9 @@ impl Runner {
                 _held: [Some(copy), definition].into_iter().flatten().collect(),
             });
         }
-        // Build outputs are on disk, so a commit that can be read in place is.
-        let outputs_in_place = !super::build_outputs::declared(definition).is_empty() && self.in_place(examined)?.is_some();
-        if files_only && examined.is_commit() && !outputs_in_place {
+        // Build outputs are on disk: a commit that declares them is read in place,
+        // or in a copy whose prepare steps may produce them, rather than from Git objects.
+        if files_only && examined.is_commit() && !self.outputs_on_disk(examined, program, definition)? {
             let directory = self.git_text(&repository, &["rev-parse", "--git-common-dir"])?;
             let directory = repository.join(directory);
             return Ok(Placement {
@@ -292,6 +293,22 @@ impl Runner {
             _scratch: scratches,
             _held: held,
         })
+    }
+
+    /// Whether a definition's build outputs could be on disk for `examined`: it
+    /// declares some, and the commit is checked out or the environment's
+    /// prepare steps (which need trust) could produce them in a copy.
+    fn outputs_on_disk(&self, examined: &Revision, program: &Revision, definition: &Value) -> Result<bool> {
+        if super::build_outputs::declared(definition).is_empty() {
+            return Ok(false);
+        }
+        if self.in_place(examined)?.is_some() {
+            return Ok(true);
+        }
+        Ok(self.trust
+            && self
+                .environment_of(program)?
+                .is_some_and(|environment| !environment.prepare.is_empty()))
     }
 
     /// [`Runner::materialize_within`], recording its note. When the copy holds
