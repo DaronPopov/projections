@@ -1,12 +1,30 @@
-# Proposal: extraction as a development verb
+# Proposal: project, a development verb
 
 Status: **Proposal, for discussion.** Nothing here is implemented yet.
 
-Extracting should be a development verb alongside building, testing and linting.
-Whatever we expect of builds and build breaks, or of tests and test results, we
-should expect of extractions and projections. This note works out what that
-means for CI, where the gap between that principle and today's behaviour is
-widest.
+**Build, test, lint, project.** Projecting should be a development verb
+alongside building, testing and linting. Whatever we expect of builds and build
+breaks, or of tests and test results, we should expect of projections. This note
+works out what that means for CI, where the gap between that principle and
+today's behaviour is widest.
+
+## Why "project", not "extract"
+
+Extraction is only the first part of what the step does, and naming the verb
+after it would undersell the rest:
+
+- **It produces a picture.** A projection run should leave behind what a
+  reviewer looks at, not just data: a rendered image of each projection that
+  changed (a PNG, as `--png` draws today), attached to the run and available to
+  the pull request comment. Whether that's on by default or opt-in is an open
+  question below, but it has to be well supported either way.
+- **It checks rules.** [Assertions](assertions-proposal.md) and
+  [verification](verification-proposal.md) evaluate rules against an extraction
+  or a comparison. That's not extraction, the way linting isn't compiling, but
+  it belongs in the same step, the way a linter runs over what the build saw.
+
+So "project" covers the whole step: extract each revision, compare them, render
+the result and check the rules. Extraction stays the word for the first stage.
 
 ## The principle
 
@@ -16,7 +34,7 @@ steps produced. Its baseline is the default branch's last green run, not a fresh
 recomputation of the past. When it can't run, the step goes red instead of
 quietly producing an approximate answer.
 
-An extraction in CI should behave the same way:
+Projecting in CI should behave the same way:
 
 - It runs on **the commit the job checked out**, the same commit the build and
   tests ran on.
@@ -24,13 +42,17 @@ An extraction in CI should behave the same way:
   coverage, generated indexes, exported data tables.
 - Its baseline is **the default branch's own run**, reused rather than
   recomputed.
-- A failure is **a failed step**, reported like a build break.
+- It leaves **results a reviewer can read**: the comparison documents and, for
+  each changed projection, its picture.
+- A failure is **a failed step**, reported like a build break; a broken rule is
+  a failed check, reported like a failing test or a lint error.
 
-[Local execution](../local-execution.md) already says half of this: "Running
+[Local execution](../local-execution.md) already says part of this: "Running
 Projections in CI is like running tests in CI: the pipeline sets up the
 environment, and the run just uses it." That note was written about dependencies
-and toolchains. This one extends it to what the pipeline produces, and to pull
-requests, where today's behaviour doesn't follow it.
+and toolchains. This one extends it to what the pipeline produces, to what the
+step leaves behind, and to pull requests, where today's behaviour doesn't follow
+it.
 
 ## Where we are today
 
@@ -126,7 +148,7 @@ expired), the Action extracts it in a temporary copy. Projections that declare
 generated inputs then report the base side as unavailable, naming the missing
 inputs, rather than comparing against an empty or approximate baseline.
 
-### 4. Failures are failed steps
+### 4. Failures are failed steps, broken rules are failed checks
 
 An extractor that fails in CI fails the step, with its error, the way a build
 break does. We should revisit the places where we currently degrade quietly,
@@ -139,7 +161,15 @@ belongs to the [assertions](assertions-proposal.md) and
 [verification](verification-proposal.md) proposals. This note only covers the
 extraction itself.
 
-### 5. Old commits are rebuilt, not reconstructed
+### 5. The step leaves a picture
+
+Alongside the comparison documents, the Action renders each changed projection
+with its real renderer and uploads the image with the run's artifact, so the
+pull request comment and the job summary can show it without anyone opening a
+viewer. The renderer runs in the same sandboxed frame as everywhere else; the
+image is a capture, not a new rendering path.
+
+### 6. Old commits are rebuilt, not reconstructed
 
 Extracting an arbitrary old commit locally is like building one: it needs that
 commit's environment. [Prepare steps](../../runner/environments.md) are the way
@@ -152,16 +182,16 @@ old commits. That's the slow, explicit path, not the default.
 
 - **GitHub Action:** on `pull_request`, compare the merge commit's first parent
   with the merge commit, extracting the merge commit in place. Reword the
-  summary and comment.
+  summary and comment. Render changed projections to images and attach them.
 - **CLI runner:** read declared generated inputs in place for every extractor;
   record them in provenance; report them as unavailable elsewhere.
 - **Definition schema:** the `generated` field (name to be decided).
 - **Extractors that read reports:** `openrewrite-data-tables` and
   `scip-file-references` document generated inputs instead of committed files.
   Future test-results and coverage projections build on the same mechanism.
-- **Docs:** [CI setup](../../setup/ci.md) states the principle (add Projections
-  after build and test, like a linter; it can use their outputs), and
-  [local execution](../local-execution.md) links here.
+- **Docs:** [CI setup](../../setup/ci.md) states the principle (build, test,
+  lint, project: add Projections after build and test, like a linter; it can use
+  their outputs), and [local execution](../local-execution.md) links here.
 
 ## Open questions
 
@@ -178,3 +208,7 @@ old commits. That's the slow, explicit path, not the default.
    commit that GitHub replaces when the base moves. They should probably record
    the pull request and both parents rather than only the merge commit's SHA.
 5. **Which degradations become failures** under point 4.
+6. **Pictures by default or opt-in**, and their budget: how many projections,
+   what size, and whether a large render is cropped, fitted or skipped.
+7. **Where rule results show**: as their own check run, in the summary, or as
+   annotations on the files the rules point at.
