@@ -98,6 +98,11 @@ test('a pipeline’s needs are arrows, and its diff marks the jobs and needs tha
   await expect(renderer.frame.locator('.gha-arrow[data-change="removed"]')).toHaveCount(2)
   await expect(renderer.frame.locator('[data-entity-id="job:test"] .pk-matrix-cell[data-vacant]')).toHaveCount(1)
   await expect(renderer.frame.locator('[data-entity-id="job:build"] .gha-expression')).toContainText('fromJSON')
+  // A service's new image is a change of its job, read old → new.
+  const test = renderer.frame.locator('[data-entity-id="job:test"]')
+  await expect(test).toHaveAttribute('data-change', 'modified')
+  await expect(test.locator('del')).toContainText(['postgres postgres:15'])
+  await expect(test.locator('ins')).toContainText(['postgres postgres:16'])
 })
 
 test('each side-by-side pane draws its own revision', async ({page}) => {

@@ -27,7 +27,8 @@ change regions in its layered graph layout.
   version and step count, `actions/setup-dotnet@v5 ×2`, followed by how many
   steps run a command), the values every run shares, the run name pattern when
   the job's name interpolates matrix values (`Build on os`), `if:` condition,
-  environment, container, and services.
+  environment, container, and services (each with the image it runs, its ports
+  and its variables, so a new image is a change).
 - **Matrix grid.** Varying dimensions form the grid axes. The runner's dimension
   runs down the rows, or the dimension with the most values otherwise; the next
   runs across the columns, and any additional dimensions produce one grid per

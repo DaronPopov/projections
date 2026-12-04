@@ -138,6 +138,25 @@ pub fn details(job: &Map<String, Value>) -> Map<String, Value> {
     }
     if let Some(Value::Object(services)) = job.get("services") {
         data.insert("services".into(), json!(services.keys().collect::<Vec<_>>()));
+        // What each service container runs, so a changed image, port or variable is a change of the job.
+        let containers: Map<String, Value> = services
+            .iter()
+            .map(|(name, service)| {
+                let mut container = Map::new();
+                if let Some(image) = service.get("image").or_else(|| service.is_string().then_some(service)) {
+                    container.insert("image".into(), json!(scalar(image)));
+                }
+                if let Some(Value::Array(ports)) = service.get("ports") {
+                    container.insert("ports".into(), json!(ports.iter().map(scalar).collect::<Vec<_>>()));
+                }
+                if let Some(Value::Object(env)) = service.get("env") {
+                    let env: Map<String, Value> = env.iter().map(|(key, value)| (key.clone(), json!(scalar(value)))).collect();
+                    container.insert("env".into(), Value::Object(env));
+                }
+                (name.clone(), Value::Object(container))
+            })
+            .collect();
+        data.insert("serviceContainers".into(), Value::Object(containers));
     }
     if let Some(uses) = job.get("uses").and_then(Value::as_str) {
         data.insert("uses".into(), json!(uses));
@@ -203,7 +222,7 @@ mod tests {
             "runs-on": {"group": "large", "labels": ["linux", "x64"]},
             "environment": {"name": "production", "url": "https://example.com"},
             "container": {"image": "node:22"},
-            "services": {"redis": {"image": "redis"}, "postgres": {"image": "postgres"}},
+            "services": {"redis": {"image": "redis"}, "postgres": {"image": "postgres:15", "ports": [5432], "env": {"POSTGRES_PASSWORD": "postgres"}}},
             "timeout-minutes": 30
         });
         let data = details(job.as_object().unwrap());
@@ -212,6 +231,10 @@ mod tests {
         assert_eq!(data["environment"], "production");
         assert_eq!(data["container"], "node:22");
         assert_eq!(data["services"], json!(["postgres", "redis"]));
+        assert_eq!(
+            data["serviceContainers"],
+            json!({"postgres": {"image": "postgres:15", "ports": ["5432"], "env": {"POSTGRES_PASSWORD": "postgres"}}, "redis": {"image": "redis"}})
+        );
         assert_eq!(data["timeoutMinutes"], 30);
     }
 }

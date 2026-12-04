@@ -263,6 +263,11 @@
         "runsOn": [
           "ubuntu-latest"
         ],
+        "serviceContainers": {
+          "postgres": {
+            "image": "postgres:15"
+          }
+        },
         "services": [
           "postgres"
         ],

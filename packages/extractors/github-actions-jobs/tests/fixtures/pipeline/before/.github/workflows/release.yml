@@ -47,7 +47,7 @@ jobs:
     container: node:22
     services:
       postgres:
-        image: postgres:16
+        image: postgres:15
     strategy:
       matrix:
         shard: [1, 2, 3, 4]

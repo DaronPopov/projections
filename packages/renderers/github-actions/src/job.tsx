@@ -57,6 +57,21 @@ function action(text: string) {
   )
 }
 
+/**
+ * Each service with the image it runs, then each port it maps and variable it sets, one item each, so a changed image,
+ * port or value reads as that item changing.
+ */
+function serviceItems(job: JobData): Item[] {
+  return job.services.flatMap(name => {
+    const container = job.serviceContainers[name]
+    return [
+      {key: name, text: container?.image !== undefined ? `${name} ${container.image}` : name},
+      ...(container?.ports ?? []).map(port => ({key: `${name}\u0000port ${port}`, text: `${name} port ${port}`})),
+      ...(container?.env ?? []).map(([key, value]) => ({key: `${name}\u0000env ${key}`, text: `${name} ${key}=${value}`})),
+    ]
+  })
+}
+
 /** The runner labels; one a run reads from its matrix says so, as the grid's rows or cells show each. */
 function runnerItems(job: JobData): Item[] {
   const key = job.matrix?.runs ? runnerKey(job) : undefined
@@ -136,7 +151,7 @@ function Facts({
       {single('If', job => job.condition, spelled)}
       {single('Environment', job => job.environment, spelled)}
       {single('Container', job => job.container, spelled)}
-      {list('Services', job => job.services.map(name => ({key: name, text: name})))}
+      {list('Services', serviceItems)}
     </FactList>
   )
 }
