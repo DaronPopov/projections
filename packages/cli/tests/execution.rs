@@ -1816,3 +1816,42 @@ fn a_checkout_ci_names_is_extracted_in_place_without_git() {
 fn which(program: &str) -> std::path::PathBuf {
     projections_cli::runtime::which(program).unwrap()
 }
+
+#[test]
+fn an_older_commit_s_build_outputs_come_only_from_prepare_steps_in_a_fresh_copy() {
+    let (repository, _) = with_build_outputs();
+    fs::write(
+        repository.path().join(".projections/environment.json"),
+        serde_json::to_vec(&json!({"format":"projections.environment","version":0,
+            "prepare":[{"id":"report","run":["/bin/sh","-c","mkdir -p ignored && printf prepared > ignored/report.txt"],"key":["file.txt"]}]}))
+        .unwrap(),
+    )
+    .unwrap();
+    git(repository.path(), &["add", "--all"]);
+    git(repository.path(), &["commit", "--quiet", "--amend", "--no-edit"]);
+    let older = git(repository.path(), &["rev-parse", "HEAD"]);
+    fs::write(repository.path().join("file.txt"), "second").unwrap();
+    commit(repository.path());
+    // A files-only built-in goes to disk too, where the prepare step produces the report for that commit.
+    let runner = repository
+        .runner()
+        .with_workspace(Some(projections_cli::workspaces::Strategy::Fresh));
+    let document = runner.show("outputs", &older, None).unwrap();
+    assert_eq!(document["provenance"]["execution"]["strategy"], "fresh");
+    assert_eq!(
+        document["provenance"]["execution"]["buildOutputs"],
+        json!([{"path": "ignored/report.txt", "sha256": sha256("prepared")}])
+    );
+    // A reused workspace may hold another revision's: it never supplies them.
+    let reused = repository
+        .runner()
+        .with_cache_base(tempfile::tempdir().unwrap().path())
+        .with_workspace(Some(projections_cli::workspaces::Strategy::Worktree));
+    let error = reused.show("outputs", &older, None).unwrap_err();
+    assert_eq!(
+        projections_cli::runtime::diagnostic_code(&error),
+        "BUILD_OUTPUTS_UNAVAILABLE",
+        "{error:#}"
+    );
+    assert!(format!("{error:#}").contains("reused workspace"), "{error:#}");
+}

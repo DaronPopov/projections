@@ -392,9 +392,12 @@ Where the runner reads them depends on where the revision is:
   can. Build output Git doesn't ignore counts as an untracked file, which keeps
   a commit out of place unless you pass `--in-place`. The GitHub Action names
   its checkout with `--checkout`, which is always in place.
-- **In a workspace or temporary copy**, it reads them only when the
-  environment's [prepare steps](environments.md) ran there, since those are the
-  only way they could belong to that revision.
+- **In a fresh temporary copy** (`--workspace fresh`, with `--trust`), it reads
+  them only when the environment's [prepare steps](environments.md) ran there,
+  since those are the only way they could belong to that revision. A files-only
+  built-in goes to such a copy too, instead of reading Git objects, when prepare
+  steps could produce them. A reused workspace never supplies them: it may hold
+  another revision's.
 - **From Git objects**, they don't exist.
 
 Each glob must match at least one file. When one doesn't, or the revision isn't
@@ -415,3 +418,6 @@ Build outputs are untrusted data, like the repository's tracked files: reading
 one runs nothing, so declaring them doesn't change what needs `--trust`. They
 stay inside the project (no `..` segments), symbolic links are neither matched
 nor followed, and with an `execution.scope` they must be inside it too.
+`projections check` doesn't verify the scope of a definition that declares build
+outputs: a copy of the scope can't hold them, and the scope keys no cached
+extraction.
