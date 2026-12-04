@@ -1,0 +1,637 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "events": [
+          {
+            "event": "pull_request"
+          },
+          {
+            "event": "push",
+            "filters": [
+              {
+                "key": "branches",
+                "values": [
+                  "main"
+                ]
+              }
+            ]
+          }
+        ],
+        "workflow": "CI"
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "id": "trigger:on",
+      "kind": "trigger",
+      "label": "pull_request, push"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v4"
+            },
+            {
+              "action": "actions/setup-node",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 2,
+          "total": 4
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "id": "job:bundle-size",
+      "kind": "job",
+      "label": "bundle-size"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v4"
+            },
+            {
+              "action": "actions/setup-node",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 2,
+          "total": 4
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "id": "job:docs",
+      "kind": "job",
+      "label": "docs"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v4"
+            },
+            {
+              "action": "actions/setup-node",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 2,
+          "total": 4
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "id": "job:e2e",
+      "kind": "job",
+      "label": "e2e"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v4"
+            },
+            {
+              "action": "actions/setup-node",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 2,
+          "total": 4
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "id": "job:examples",
+      "kind": "job",
+      "label": "examples"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v4"
+            },
+            {
+              "action": "actions/setup-node",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 2,
+          "total": 4
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "id": "job:format",
+      "kind": "job",
+      "label": "format"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v4"
+            },
+            {
+              "action": "actions/setup-node",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 2,
+          "total": 4
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "id": "job:integration",
+      "kind": "job",
+      "label": "integration"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v4"
+            },
+            {
+              "action": "actions/setup-node",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 2,
+          "total": 4
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "id": "job:lint",
+      "kind": "job",
+      "label": "lint"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v4"
+            },
+            {
+              "action": "actions/setup-node",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 2,
+          "total": 4
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "id": "job:typecheck",
+      "kind": "job",
+      "label": "typecheck"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "runsOn": [
+          "ubuntu-latest"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v4"
+            },
+            {
+              "action": "actions/setup-node",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 2,
+          "total": 4
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "id": "job:types-legacy",
+      "kind": "job",
+      "label": "types-legacy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "matrix": {
+          "dimensions": [
+            {
+              "key": "node",
+              "values": [
+                18,
+                20,
+                22,
+                24
+              ]
+            },
+            {
+              "key": "os",
+              "values": [
+                "ubuntu-latest",
+                "windows-latest",
+                "macos-latest"
+              ]
+            }
+          ],
+          "runs": [
+            {
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "node": 18,
+                "os": "ubuntu-latest"
+              }
+            },
+            {
+              "runsOn": [
+                "windows-latest"
+              ],
+              "values": {
+                "node": 18,
+                "os": "windows-latest"
+              }
+            },
+            {
+              "runsOn": [
+                "macos-latest"
+              ],
+              "values": {
+                "node": 18,
+                "os": "macos-latest"
+              }
+            },
+            {
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "node": 20,
+                "os": "ubuntu-latest"
+              }
+            },
+            {
+              "runsOn": [
+                "windows-latest"
+              ],
+              "values": {
+                "node": 20,
+                "os": "windows-latest"
+              }
+            },
+            {
+              "runsOn": [
+                "macos-latest"
+              ],
+              "values": {
+                "node": 20,
+                "os": "macos-latest"
+              }
+            },
+            {
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "node": 22,
+                "os": "ubuntu-latest"
+              }
+            },
+            {
+              "runsOn": [
+                "windows-latest"
+              ],
+              "values": {
+                "node": 22,
+                "os": "windows-latest"
+              }
+            },
+            {
+              "runsOn": [
+                "macos-latest"
+              ],
+              "values": {
+                "node": 22,
+                "os": "macos-latest"
+              }
+            },
+            {
+              "runsOn": [
+                "ubuntu-latest"
+              ],
+              "values": {
+                "node": 24,
+                "os": "ubuntu-latest"
+              }
+            },
+            {
+              "runsOn": [
+                "windows-latest"
+              ],
+              "values": {
+                "node": 24,
+                "os": "windows-latest"
+              }
+            },
+            {
+              "runsOn": [
+                "macos-latest"
+              ],
+              "values": {
+                "node": 24,
+                "os": "macos-latest"
+              }
+            }
+          ]
+        },
+        "runsOn": [
+          "${{ matrix.os }}"
+        ],
+        "steps": {
+          "actions": [
+            {
+              "action": "actions/checkout",
+              "count": 1,
+              "ref": "v4"
+            },
+            {
+              "action": "actions/setup-node",
+              "count": 1,
+              "ref": "v4"
+            }
+          ],
+          "run": 2,
+          "total": 4
+        }
+      },
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "id": "job:unit",
+      "kind": "job",
+      "label": "unit"
+    }
+  ],
+  "metadata": {
+    "limitations": [
+      "Declaration graph only: a matrix expands and its values fill names and runners, but other expressions, reusable workflows' own jobs, conditions and runtime scheduling are not evaluated."
+    ],
+    "source": "GitHub Actions workflow declaration",
+    "workflow": ".github/workflows/ci.yml"
+  },
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Abundle-size",
+      "kind": "triggers",
+      "to": "job:bundle-size"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Adocs",
+      "kind": "triggers",
+      "to": "job:docs"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Ae2e",
+      "kind": "triggers",
+      "to": "job:e2e"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Aexamples",
+      "kind": "triggers",
+      "to": "job:examples"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Aformat",
+      "kind": "triggers",
+      "to": "job:format"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Aintegration",
+      "kind": "triggers",
+      "to": "job:integration"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Alint",
+      "kind": "triggers",
+      "to": "job:lint"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Atypecheck",
+      "kind": "triggers",
+      "to": "job:typecheck"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Atypes-legacy",
+      "kind": "triggers",
+      "to": "job:types-legacy"
+    },
+    {
+      "confidence": "authoritative",
+      "evidence": [
+        {
+          "kind": "github-actions-workflow",
+          "source": ".github/workflows/ci.yml"
+        }
+      ],
+      "from": "trigger:on",
+      "id": "triggers:trigger%3Aon:job%3Aunit",
+      "kind": "triggers",
+      "to": "job:unit"
+    }
+  ],
+  "schema": "dag/v0"
+}
