@@ -1,6 +1,7 @@
-// The check that change and accent colors never nest: only the innermost changed element is colored.
+// The check that change and accent colors never nest: only the innermost changed element is colored, and an item's
+// status always is.
 import type {ComparisonMode} from '@githubnext/projections-renderer-sdk/protocol'
-import type {AccentPaint, NestedAccent, StageSubject} from '../types.js'
+import type {AccentPaint, MutedStatus, NestedAccent, StageSubject} from '../types.js'
 import type {CheckDriver} from './catalog.js'
 import {limit, progressModes, type Checks} from './support.js'
 
@@ -56,6 +57,14 @@ export const accentChecks: Pick<Checks, 'nested-accents'> = {
       await driver.measure('settle')
       for (const {outer, inner} of (await driver.measure<NestedAccent[]>('accents')).filter(nests)) {
         const line = `${where}: ${named(inner)} is drawn inside ${named(outer)}`
+        const key = `${where}|${line.replaceAll(/\[data-entity-id="[^"]*"\]/gu, '')}`
+        const found = failures.get(key)
+        if (found) found.count += 1
+        else failures.set(key, {line, count: 1})
+      }
+      // An item's status is never muted: only the containers around changes go neutral.
+      for (const {element, status, color} of await driver.measure<MutedStatus[]>('statusHues')) {
+        const line = `${where}: ${element}'s ${status} status is drawn in ${color}, not its change's hue`
         const key = `${where}|${line.replaceAll(/\[data-entity-id="[^"]*"\]/gu, '')}`
         const found = failures.get(key)
         if (found) found.count += 1

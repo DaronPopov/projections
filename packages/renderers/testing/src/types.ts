@@ -151,6 +151,7 @@ export type ProbeCall =
   | 'stageSurface'
   | 'stageInsets'
   | 'accents'
+  | 'statusHues'
   | 'dashes'
   | 'frames'
   | 'labels'
@@ -373,6 +374,16 @@ export interface UnremovedDash {
 export interface NestedAccent {
   outer: AccentPaint
   inner: AccentPaint
+}
+
+/** A kit status word or badge drawn without its change's hue (probe call `statusHues`). */
+export interface MutedStatus {
+  element: string
+  /** The status it says: `added`, `removed`, `modified` or `renamed`. */
+  status: string
+  /** The color it is drawn in. */
+  color: string
+  entity?: string
 }
 
 /** The color a renderer paints at one point of its field (probe call `stageSurface`). */

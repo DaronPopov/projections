@@ -224,7 +224,12 @@ what broke and where), or skipped:
 - **Affordances inside their unit** — Hover and selection rings must stay within
   their card or row. Nested parts should be tinted rather than outlined.
 - **No change colors inside change colors** — Color only the innermost changed
-  elements. A container that displays changes inside it stays neutral.
+  elements. A container that displays changes inside it keeps its border and
+  fill neutral, but its status badge is not a container: a kit status badge
+  (`.pk-status-part`, `.badge`) always keeps its change's color, so a modified
+  card holding changed values still shows an amber Modified. Mark changed
+  values with `data-change` (the kit's `ValueChange` does) and the kit's
+  nesting rule draws the container neutral and leaves its status alone.
 - **Dashes mean removed** — A dashed line or border marks something removed, and
   nothing else. For any other meaning (a grouping boundary, a view, a fold, an
   optional link) draw it dotted: dashes no longer than 2 px, or CSS `dotted`.

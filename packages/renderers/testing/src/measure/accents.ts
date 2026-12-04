@@ -1,7 +1,7 @@
 // Change and accent colors drawn inside one another (probe call `accents`).
-import type {AccentPaint, NestedAccent} from '../types.js'
-import {describe, visible, visuallyHidden} from './paint.js'
-import {familyHues, paintsOf, type Paint} from './accents/hues.js'
+import type {AccentFamily, AccentPaint, MutedStatus, NestedAccent} from '../types.js'
+import {describe, normalizeColors, visible, visuallyHidden} from './paint.js'
+import {familyHues, familyOf, paintsOf, type Paint} from './accents/hues.js'
 
 interface Painted {
   element: Element
@@ -148,4 +148,28 @@ export function nestedAccents(root: Element = document.body): NestedAccent[] {
     }
   }
   return nested
+}
+
+const statusFamilies: Partial<Record<string, AccentFamily>> = {added: 'added', removed: 'removed', modified: 'modified', renamed: 'moved'}
+
+/**
+ * The kit's status words and badges (`.pk-status-part`, `.badge.added` and the like) drawn without their change's hue:
+ * an item holding changes draws its fill and edge neutral, but its status is not a container and is never muted.
+ */
+export function mutedStatuses(root: Element = document.body): MutedStatus[] {
+  const hues = familyHues()
+  const muted: MutedStatus[] = []
+  for (const element of root.querySelectorAll('.pk-status-part[data-change-status], .badge:is(.added, .removed, .modified, .renamed)')) {
+    const status =
+      element.getAttribute('data-change-status') ?? Object.keys(statusFamilies).find(name => element.classList.contains(name)) ?? ''
+    const family = statusFamilies[status]
+    if (!family || !hues.has(family)) continue
+    const style = getComputedStyle(element)
+    if (!visible(element) || visuallyHidden(element, style)) continue
+    const color = element instanceof SVGElement ? style.fill : style.color
+    if (familyOf(color, hues) === family) continue
+    const entity = entityOf(element)
+    muted.push({element: describe(element), status, color: normalizeColors(color), ...(entity === undefined ? {} : {entity})})
+  }
+  return muted
 }

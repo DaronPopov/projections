@@ -134,34 +134,37 @@
   font-weight: var(--projections-font-weight-semibold);
   text-rendering: geometricPrecision;
 }
-/* Status words take their change's hue, or `--pk-status-ink` where an item holding changes mutes its own (nesting.css). */
+/*
+ * Status words take their change's hue, always: an item holding changes draws its fill and edge neutral (nesting.css), but
+ * never its status.
+ */
 .pk-svg-status .pk-status-part.added {
-  color: var(--pk-status-ink, var(--green));
-  fill: var(--pk-status-ink, var(--green));
+  color: var(--green);
+  fill: var(--green);
 }
 .pk-svg-status .pk-status-part.removed {
-  color: var(--pk-status-ink, var(--red));
-  fill: var(--pk-status-ink, var(--red));
+  color: var(--red);
+  fill: var(--red);
 }
 .pk-svg-status .pk-status-part.modified {
-  color: var(--pk-status-ink, var(--amber));
-  fill: var(--pk-status-ink, var(--amber));
+  color: var(--amber);
+  fill: var(--amber);
 }
 .pk-svg-status .pk-status-part.renamed {
-  color: var(--pk-status-ink, var(--violet));
-  fill: var(--pk-status-ink, var(--violet));
+  color: var(--violet);
+  fill: var(--violet);
 }
 .pk-status-part.added {
-  color: var(--pk-status-ink, var(--green));
+  color: var(--green);
 }
 .pk-status-part.removed {
-  color: var(--pk-status-ink, var(--red));
+  color: var(--red);
 }
 .pk-status-part.modified {
-  color: var(--pk-status-ink, var(--amber));
+  color: var(--amber);
 }
 .pk-status-part.renamed {
-  color: var(--pk-status-ink, var(--violet));
+  color: var(--violet);
 }
 /*
  * The volatile marker (VariedMarker): a modified change with a volatile value beyond tolerance. Neutral: the text

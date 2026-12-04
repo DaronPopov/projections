@@ -104,8 +104,10 @@ Only the innermost changed elements should carry a change color or accent. Any
 container showing changes inside it—a modified card holding added and removed
 pills, a table containing changed columns, or a boundary wrapping changed
 cards—stays neutral: no tinted fill or change-colored border, just a neutral
-edge and muted status text so it remains easy to spot while color stays focused
-on what actually changed.
+edge so color stays focused on what actually changed. Only containers go
+neutral: the item's status badge (Added, Removed or Modified) is not a
+container, and always keeps its change's color, so a modified card holding
+changed values still reads as modified.
 
 The kit's stylesheets handle most cases automatically. Any element with
 `data-change` (or a progress-mode card with `data-status`) that contains

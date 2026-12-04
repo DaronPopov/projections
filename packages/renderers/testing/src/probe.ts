@@ -7,6 +7,7 @@
  */
 import {
   affordanceFailures,
+  mutedStatuses,
   nestedAccents,
   unremovedDashes,
   offCentreLabels,
@@ -69,6 +70,7 @@ const calls: Record<ProbeCall, (args: unknown) => unknown> = {
   stageInsets: () => stageInsets(),
   viewport: () => ({width: innerWidth, height: innerHeight}),
   accents: () => nestedAccents(),
+  statusHues: () => mutedStatuses(),
   dashes: () => unremovedDashes(),
   frames: () => [...coveredFrames(), ...claimedOverlays()],
   labels: () => offCentreLabels(),
