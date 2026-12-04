@@ -1,0 +1,18 @@
+[tool.poetry]
+name = "ledger"
+version = "2.1.0"
+description = "A synthetic Poetry project"
+authors = ["Fixtures <fixtures@example.com>"]
+package-mode = false
+
+[tool.poetry.dependencies]
+python = "^3.10"
+httpx = { version = ">=0.27", extras = ["socks"] }
+click = "^8.1"
+psycopg = { version = "^3.2", optional = true }
+
+[tool.poetry.extras]
+postgres = ["psycopg"]
+
+[tool.poetry.group.test.dependencies]
+pytest = "^8"

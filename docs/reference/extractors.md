@@ -24,6 +24,7 @@ it was removed) isn't an error: the extractor describes that revision without it
 | [`swift-package-dependencies`](#swift-package-dependencies) | `graph/v0` | `dependencies` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`xcode-modules`](#xcode-modules) | `graph/v0` | `dependencies` | No (`none`) |
 | [`nuget-dependencies`](#nuget-dependencies) | `graph/v0` | `dependencies` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
+| [`python-dependencies`](#python-dependencies) | `graph/v0` | `dependencies` | No (`none`) |
 | [`terraform-infrastructure`](#terraform-infrastructure) | `architecture/v0` | `infrastructure` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`azure-what-if`](#azure-what-if) | `architecture/v0` | `infrastructure` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`github-actions-jobs`](#github-actions-jobs) | `dag/v0` | `github-actions` | No (`none`) |
@@ -340,6 +341,31 @@ A definition to start from:
   "id": "nuget-dependencies",
   "renderer": "dependencies",
   "title": "NuGet dependencies"
+}
+```
+
+## `python-dependencies`
+
+**Python dependencies.** Python projects and the packages uv.lock, poetry.lock, pdm.lock or pinned requirements files resolve for them. See [its page](../builtins/extractors/python-dependencies.md).
+
+- Schema: `graph/v0`
+- Default renderer: `dependencies`
+- Needs `--trust`: No (`none`)
+
+| Input | Meaning |
+|---|---|
+| `manager` | uv, poetry, pdm or requirements; default from the lockfile present. |
+| `requirements` | Array of requirements files relative to the root; default requirements*.txt and requirements/*.txt. |
+| `root` | Repository-relative project or workspace root; default ".". |
+
+A definition to start from:
+
+```json
+{
+  "extractor": "python-dependencies",
+  "id": "python-dependencies",
+  "renderer": "dependencies",
+  "title": "Python dependencies"
 }
 ```
 

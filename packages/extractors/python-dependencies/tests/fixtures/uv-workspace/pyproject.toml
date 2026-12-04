@@ -1,0 +1,20 @@
+[project]
+name = "harbor"
+version = "1.4.0"
+requires-python = ">=3.10"
+dependencies = [
+    "harbor-api",
+    "click>=8.1",
+    "tomli>=2; python_version < '3.11'",
+]
+
+[dependency-groups]
+test = ["pytest>=8"]
+dev = [{ include-group = "test" }, "ruff>=0.6"]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+exclude = ["packages/legacy"]
+
+[tool.uv.sources]
+harbor-api = { workspace = true }

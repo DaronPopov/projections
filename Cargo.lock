@@ -1501,6 +1501,7 @@ dependencies = [
  "projections-extractor-nuget-dependencies",
  "projections-extractor-openrewrite-data-tables",
  "projections-extractor-prisma-schema",
+ "projections-extractor-python-dependencies",
  "projections-extractor-rails-routes",
  "projections-extractor-rails-schema",
  "projections-extractor-renderer-scenarios",
@@ -1667,6 +1668,16 @@ dependencies = [
  "projections-extractor-sdk",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "projections-extractor-python-dependencies"
+version = "0.3.2"
+dependencies = [
+ "anyhow",
+ "projections-extractor-sdk",
+ "serde_json",
+ "toml",
 ]
 
 [[package]]

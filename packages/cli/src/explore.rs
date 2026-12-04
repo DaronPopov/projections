@@ -15,6 +15,7 @@ mod django;
 mod dotnet;
 mod evidence;
 mod named;
+mod python;
 mod rust;
 mod spring;
 mod tetragon;
@@ -162,8 +163,9 @@ pub fn candidates(runner: &Runner, root: &Path) -> Result<Vec<Value>> {
             specific.extend(per_file(descriptor, input, &matched, &authored));
             continue;
         }
-        if let Some(found) =
-            dotnet::candidates(descriptor, &matched, &files, &authored).or_else(|| rust::candidates(root, descriptor, &files, &authored))
+        if let Some(found) = dotnet::candidates(descriptor, &matched, &files, &authored)
+            .or_else(|| rust::candidates(root, descriptor, &files, &authored))
+            .or_else(|| python::candidates(descriptor, &matched, &authored))
         {
             specific.extend(found);
             continue;

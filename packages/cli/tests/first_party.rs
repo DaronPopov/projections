@@ -73,6 +73,7 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
         &root.join("swift-api"),
     );
     copy(&fixtures("nuget-dependencies"), &root.join("nuget"));
+    copy(&fixtures("python-dependencies").join("uv-workspace"), &root.join("python"));
     copy(
         &fixtures("terraform-infrastructure").join("aws/base.plan.json"),
         &root.join("terraform/plan.json"),
@@ -130,6 +131,7 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
         ("openrewrite-data-tables", json!({"tables": "openrewrite"})),
         ("swift-public-api", json!({"symbolGraphPath": "swift-api", "modules": ["Ledger"]})),
         ("nuget-dependencies", json!({"assetsPaths": ["nuget/nuget/project.assets.json"]})),
+        ("python-dependencies", json!({"root": "python"})),
         ("terraform-infrastructure", json!({"planJsonPath": "terraform/plan.json"})),
         (
             "azure-what-if",

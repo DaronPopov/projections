@@ -44,6 +44,7 @@ Built-in extractors that use it by default:
 | [`swift-package-dependencies`](../extractors/swift-package-dependencies.md) | `dependencies`         |
 | [`xcode-modules`](../extractors/xcode-modules.md)                           | `dependencies`         |
 | [`nuget-dependencies`](../extractors/nuget-dependencies.md)                 | `dependencies`         |
+| [`python-dependencies`](../extractors/python-dependencies.md)               | `dependencies`         |
 | [`terraform-infrastructure`](../extractors/terraform-infrastructure.md)     | `infrastructure`       |
 | [`azure-what-if`](../extractors/azure-what-if.md)                           | `infrastructure`       |
 | [`openrewrite-data-tables`](../extractors/openrewrite-data-tables.md)       | `architecture`         |
@@ -392,8 +393,10 @@ inside the `invoicing` module along with its new dependencies.
 
 - Default extractors:
   [`workspace-dependencies`](../extractors/workspace-dependencies.md),
-  [`cargo-dependencies`](../extractors/cargo-dependencies.md), and
-  [`nuget-dependencies`](../extractors/nuget-dependencies.md) (`dependencies`);
+  [`cargo-dependencies`](../extractors/cargo-dependencies.md),
+  [`nuget-dependencies`](../extractors/nuget-dependencies.md), and
+  [`python-dependencies`](../extractors/python-dependencies.md)
+  (`dependencies`);
   [`terraform-infrastructure`](../extractors/terraform-infrastructure.md) and
   [`azure-what-if`](../extractors/azure-what-if.md) (`infrastructure`);
   [`github-actions-jobs`](../extractors/github-actions-jobs.md) (`dag`); and

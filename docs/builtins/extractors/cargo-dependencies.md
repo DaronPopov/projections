@@ -141,9 +141,10 @@ each crate.
 
 - [`graph`](../renderers/graph.md) renders this extractor with its
   `dependencies` presentation.
-- [`workspace-dependencies`](workspace-dependencies.md) and
-  [`nuget-dependencies`](nuget-dependencies.md) provide the same dependency
-  graph for Node and .NET.
+- [`workspace-dependencies`](workspace-dependencies.md),
+  [`nuget-dependencies`](nuget-dependencies.md) and
+  [`python-dependencies`](python-dependencies.md) provide the same dependency
+  graph for Node, .NET and Python.
 - [`rust-public-api`](rust-public-api.md) tracks what a crate exports rather
   than what it depends on.
 - [The default comparator](../comparators/default.md) can order review steps by

@@ -133,9 +133,10 @@ each package.
 
 - [`graph`](../renderers/graph.md) renders this extractor with its
   `dependencies` presentation.
-- [`workspace-dependencies`](workspace-dependencies.md) and
-  [`cargo-dependencies`](cargo-dependencies.md) provide the same dependency
-  graph for Node and Rust.
+- [`workspace-dependencies`](workspace-dependencies.md),
+  [`cargo-dependencies`](cargo-dependencies.md) and
+  [`python-dependencies`](python-dependencies.md) provide the same dependency
+  graph for Node, Rust and Python.
 - [`dotnet-public-api`](dotnet-public-api.md) and [`dotnet-di`](dotnet-di.md)
   inspect what .NET projects export and wire up.
 - [The default comparator](../comparators/default.md) can order review steps by
