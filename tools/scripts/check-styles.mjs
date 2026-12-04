@@ -44,8 +44,8 @@ export const config = {plugins: [stylelint.createPlugin(ruleName, rule)], rules:
 /** The hosts' stylesheets. */
 export const files = ['packages/host/*/src/**/*.css']
 
-// `node tools/scripts/check-styles.mjs [glob…]`: these hosts' stylesheets, or another host's (globs relative to the
-// working directory), such as a host built on this repository's packages elsewhere.
+// Usage: `node tools/scripts/check-styles.mjs [glob…]`. Defaults to this repo's host stylesheets;
+// pass cwd-relative globs to lint external hosts built on these packages.
 if (import.meta.main) {
   const globs = process.argv.slice(2)
   const root = globs.length ? process.cwd() : fileURLToPath(new URL('../../', import.meta.url))
