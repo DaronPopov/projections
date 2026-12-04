@@ -153,9 +153,12 @@ individually with `--ph-pane-chip-bg`, `--ph-pane-chip-border`,
 bands take `--pj-pane-band-bg`, `--pj-pane-band-fg`, and `--pj-pane-band-rule`,
 and line their labels up with your layout through `--pj-pane-band-inset` (10px),
 or `--pj-pane-band-inset-start` and `--pj-pane-band-inset-end` separately (set
-them on `.ph-pane-label` or `.ph-swipe-label` to inset one side). Set
-`paneLabels: 'hidden'` when your host names revisions elsewhere; either way, the
-labels still name each pane for assistive technology.
+them on `.ph-pane-label` or `.ph-swipe-label` to inset one side). Use `paneEdge`
+and these custom properties to restyle the stage rather than overriding its
+inline styles with `!important`, which `npm run check:styles` rejects in host
+rules targeting `.ph-` classes. Set `paneLabels: 'hidden'` when your host
+names revisions elsewhere; either way, the labels still name each pane for
+assistive technology.
 
 In single-frame modes (animated, diff), `utility` places controls in a floating
 bar over the stage's top edge—inset from the sides and sized to its content—

@@ -218,26 +218,17 @@
   /*
    * Swipe's divider: its 1px line takes the thumb's outline color, so the two read as one control, and both change
    * together, to the accent's emphasis (and a tinted thumb) while pointed at or dragged and to the focus color under
-   * keyboard focus. The stage styles them inline, so these override it.
+   * keyboard focus. The stage reads `--ph-swipe-edge` and `--ph-swipe-fill` for the line and thumb.
    */
   .pj-root .ph-swipe-handle {
-    --pj-swipe-edge: var(--projections-color-accent);
+    --ph-swipe-edge: var(--projections-color-accent);
   }
   .pj-root .ph-swipe-handle:is([data-dragging], :has(.ph-swipe-grab:hover)) {
-    --pj-swipe-edge: var(--projections-color-accent-emphasis);
+    --ph-swipe-edge: var(--projections-color-accent-emphasis);
+    --ph-swipe-fill: color-mix(in srgb, var(--ph-swipe-edge) 16%, var(--projections-color-bg));
   }
   .pj-root .ph-swipe-handle[data-focus-visible] {
-    --pj-swipe-edge: var(--projections-color-focus);
-  }
-  .pj-root .ph-swipe-line {
-    background: var(--pj-swipe-edge) !important;
-  }
-  .pj-root .ph-swipe-thumb {
-    border-color: var(--pj-swipe-edge) !important;
-    color: var(--pj-swipe-edge) !important;
-  }
-  .pj-root .ph-swipe-handle:is([data-dragging], :has(.ph-swipe-grab:hover)) .ph-swipe-thumb {
-    background: color-mix(in srgb, var(--pj-swipe-edge) 16%, var(--projections-color-bg)) !important;
+    --ph-swipe-edge: var(--projections-color-focus);
   }
   /*
    * The stage runs edge to edge: a single frame, like a pane of side by side or swipe (the stage's `[data-pane-card]`,

@@ -4,8 +4,13 @@ import {LoadingStatus} from '../loading.js'
 import {Playback, handlePlaybackKey, type ViewKind} from '../blocks.js'
 import {VscodeLegend} from '../views/legend.js'
 
-/** Pane cards (side by side, swipe) take the box's divider edge: one border, drawn inside. */
-const paneEdge: PaneEdge = {border: 'var(--borderWidth-thin) solid var(--phv-divider)', radius: '0'}
+/** Pane cards (side by side, swipe) use a single border drawn inside, matching the box divider. */
+const cardEdge: PaneEdge = {border: 'var(--borderWidth-thin) solid var(--phv-divider)', radius: '0'}
+/**
+ * In an editor tab, panes run edge to edge without card borders and meet at a 1px divider in VS Code's editor group
+ * border color, matching split editors (`--phv-pane-divider`, layout.css).
+ */
+const flatEdge: PaneEdge = {border: '0 none', radius: '0', between: '1px solid var(--phv-pane-divider)'}
 /** Renderer and host messages read as sentences. */
 const sentence = (text: string | undefined) => (!text ? '' : /[.!?]$/u.test(text) ? text : `${text}.`)
 
@@ -89,7 +94,7 @@ export function RendererBox({
           hidden={view !== 'renderer'}
           fill={fill}
           legend={false}
-          paneEdge={paneEdge}
+          paneEdge={fill ? flatEdge : cardEdge}
           {...(utilityArea ? {paneLabels: 'chips' as const} : {})}
           {...(utilityArea && playback
             ? {

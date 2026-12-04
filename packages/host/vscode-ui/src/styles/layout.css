@@ -140,10 +140,10 @@
   margin-bottom: 0;
 }
 /*
- * Side by side and swipe in an editor tab: the panes fill the stage edge to edge, with no inset, no gap and no card
- * around them, and one 1px divider between them in VS Code's editor group border (as split editors are divided). Each
- * pane's header spans its half, its hairline meeting the divider. The host stage lays its panes out inline (`paneCard`,
- * `paneGeometry`), so these rules override it; a pane with a connector between the panes keeps the host's gutter.
+ * Side by side and swipe in an editor tab: panes fill the stage edge to edge without card borders or gaps, separated
+ * by a 1px divider in VS Code's editor group border color (matching split editors). The stage renders that geometry
+ * from the flat `paneEdge` in view/stage.tsx; this stylesheet removes the box padding and sets the divider color so
+ * each pane header's hairline matches it.
  */
 .phv-root[data-fill] {
   --phv-pane-divider: var(--vscode-editorGroup-border, var(--vscode-panel-border, var(--phv-divider)));
@@ -151,23 +151,8 @@
 .phv-root[data-fill] .phv-box-body:is([data-comparison-mode='side-by-side'], [data-comparison-mode='swipe']) {
   padding: 0;
 }
-.phv-root[data-fill] .ph-panes[data-connector='none'] {
-  gap: 0 !important;
-  padding-left: 0 !important;
-}
-.phv-root[data-fill] .ph-panes[data-connector='none'] > .ph-pane,
-.phv-root[data-fill] .ph-swipe > .ph-swipe-layer {
-  border: 0 !important;
-  border-radius: 0 !important;
-}
-.phv-root[data-fill] .ph-panes[data-connector='none']:not([data-stacked]) > .ph-pane[data-side='after'] {
-  border-left: 1px solid var(--phv-pane-divider) !important;
-}
-.phv-root[data-fill] .ph-panes[data-connector='none'][data-stacked] > .ph-pane[data-side='after'] {
-  border-top: 1px solid var(--phv-pane-divider) !important;
-}
-.phv-root[data-fill] .ph-panes [data-pane-band] {
-  border-bottom-color: var(--phv-pane-divider) !important;
+.phv-root[data-fill] .ph-panes {
+  --pj-pane-band-rule: var(--phv-pane-divider);
 }
 /*
  * Swipe's divider is a control, not a pane edge: its 1px line takes the thumb's outline color (the accent, VS Code's link

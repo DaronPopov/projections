@@ -87,6 +87,13 @@ export const gates: Gate[] = [
     plan: () => ({commands: [npm('run', '--silent', 'check:portability')]}),
   },
   {
+    name: 'styles',
+    fast: true,
+    description:
+      'Host stylesheets restyle the shared stage through its paneEdge and custom properties, never with !important (npm run check:styles)',
+    plan: () => ({commands: [npm('run', '--silent', 'check:styles')]}),
+  },
+  {
     name: 'change-hues',
     fast: true,
     description:
