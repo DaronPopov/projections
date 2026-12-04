@@ -191,13 +191,18 @@ impl Runner {
     /// full and again from a copy holding only the scope. Extractions that agree
     /// up to their declared volatile fields
     /// record the scope as verified (cache keys may then use it); otherwise
-    /// returns how they differ. `None` when the projection declares no scope.
+    /// returns how they differ. `None` when the projection declares no scope,
+    /// or declares build outputs: those extractions aren't cached, so their
+    /// scope keys nothing, and a scoped copy can't hold the outputs.
     pub fn verify_scope(&self, id: &str) -> Result<Option<(Vec<String>, crate::determinism::Variation)>> {
         let working = self.capture("working-tree")?;
         let definition = self.definition(&working, id)?;
         let Some(scope) = effective_scope(&definition) else {
             return Ok(None);
         };
+        if !super::build_outputs::declared(&definition).is_empty() {
+            return Ok(None);
+        }
         self.require_trust(&definition)?;
         let runner = self.uncached();
         let full = runner.extract(&working, &definition, &working)?;
@@ -209,12 +214,6 @@ impl Runner {
         let key = digest.clone();
         *self.current.lock().expect("revision lock") = working.repository.clone();
         let repository = self.repository_root()?;
-        // The full run's build outputs, copied in: they're in the scope, but not in Git.
-        let build_outputs = full["provenance"]["execution"]["buildOutputs"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
-        super::build_outputs::copy_into(&repository, copy.root(), &build_outputs)?;
         let placement = Placement {
             mode: "materialized",
             root: Some(copy.root().to_path_buf()),
@@ -228,7 +227,7 @@ impl Runner {
             limitations: vec!["Extracted from the scope alone, to verify it.".into()],
             check: None,
             prepared: Vec::new(),
-            build_outputs,
+            build_outputs: Vec::new(),
             _lease: None,
             _scratch: Vec::new(),
             _held: Vec::new(),

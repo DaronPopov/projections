@@ -2,8 +2,9 @@
 //! build step produced, such as exported reports or indexes, rather than files
 //! the revision tracks. Git usually ignores them, so the examined tree can't
 //! say what they hold; they're read from disk where the revision is on disk and
-//! something produced them (the checkout, extracted in place, or a copy the
-//! environment's prepare steps ran in), and are unavailable everywhere else.
+//! something produced them for it (the checkout, extracted in place, or a fresh
+//! copy the environment's prepare steps ran in), and are unavailable everywhere
+//! else.
 
 use std::path::Path;
 
@@ -31,21 +32,14 @@ impl std::fmt::Display for BuildOutputsUnavailable {
 
 impl std::error::Error for BuildOutputsUnavailable {}
 
-/// The globs a definition declares in `execution.buildOutputs`, repository-relative.
+/// The globs a definition declares in `execution.buildOutputs`, relative to its project.
 pub(super) fn declared(definition: &Value) -> Vec<String> {
-    let project = crate::project::prefix();
     definition["execution"]["buildOutputs"]
         .as_array()
         .into_iter()
         .flatten()
         .filter_map(Value::as_str)
-        .map(|glob| {
-            if project.is_empty() {
-                glob.to_owned()
-            } else {
-                format!("{project}/{glob}")
-            }
-        })
+        .map(str::to_owned)
         .collect()
 }
 
@@ -68,15 +62,29 @@ fn matcher(glob: &str) -> Result<GlobSet> {
     Ok(set.build()?)
 }
 
-/// The regular files under `root` each glob matches, repository-relative, and
-/// the globs that match none. Ignored files count; symbolic links and Git's own
-/// directories don't, and directories are walked without following links.
-pub(super) fn find(root: &Path, globs: &[String]) -> Result<(Vec<String>, Vec<String>)> {
+/// The regular files under the directory `project` of `root` each glob (relative
+/// to that project) matches, repository-relative, and the globs that match none.
+/// Ignored files count; symbolic links and Git's own directories don't, and
+/// directories are walked without following links. The project's own path is
+/// literal: glob syntax in its name matches only itself.
+pub(super) fn find(root: &Path, project: &str, globs: &[String]) -> Result<(Vec<String>, Vec<String>)> {
     let mut found = std::collections::BTreeSet::new();
     let mut missing = Vec::new();
+    let within = |relative: &str| -> Option<String> {
+        if project.is_empty() {
+            Some(relative.to_owned())
+        } else {
+            relative.strip_prefix(project)?.strip_prefix('/').map(str::to_owned)
+        }
+    };
     for glob in globs {
         let set = matcher(glob)?;
-        let start = base(glob);
+        let start = match (project, base(glob)) {
+            ("", base) => base.to_owned(),
+            (project, "") => project.to_owned(),
+            (project, base) => format!("{project}/{base}"),
+        };
+        let start = start.as_str();
         // Walked from the root, so no directory on the way is a link either.
         let toward = |relative: &str| {
             start.is_empty()
@@ -94,7 +102,7 @@ pub(super) fn find(root: &Path, globs: &[String]) -> Result<(Vec<String>, Vec<St
             };
             let Ok(stat) = std::fs::symlink_metadata(&path) else { continue };
             if stat.is_file() {
-                if set.is_match(&relative) {
+                if within(&relative).is_some_and(|path| set.is_match(path)) {
                     matched = true;
                     found.insert(relative);
                     if found.len() > MAX_FILES {
@@ -137,25 +145,13 @@ pub(super) fn digests(root: &Path, files: &[String]) -> Result<Vec<Value>> {
         .collect()
 }
 
-/// Copies the build outputs `outputs` names (`{path, sha256}`) from `from` to
-/// `to`, the same paths under each.
-pub(super) fn copy_into(from: &Path, to: &Path, outputs: &[Value]) -> Result<()> {
-    for file in outputs.iter().filter_map(|file| file["path"].as_str()) {
-        let target = to.join(file);
-        if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::copy(from.join(file), target)?;
-    }
-    Ok(())
-}
-
 impl Runner {
     /// The build outputs a placed extractor is given, `{path, sha256}` each, or
     /// [`BuildOutputsUnavailable`] when a declared glob matches nothing where it
     /// runs. They're looked for in the checkout extracted in place, and in a
-    /// workspace or copy only once the environment's prepare steps ran there:
-    /// anything else on disk there was left by another revision.
+    /// fresh copy once the environment's prepare steps ran there: a reused
+    /// workspace, or a copy seeded from the checkout, may hold another
+    /// revision's.
     pub(super) fn build_outputs(&self, examined: &Revision, definition: &Value, placement: &mut Placement) -> Result<Vec<Value>> {
         let globs = declared(definition);
         if globs.is_empty() {
@@ -165,22 +161,20 @@ impl Runner {
             Some("commit") => short(examined.repository["commit"].as_str().unwrap_or_default()).to_owned(),
             _ => "the working tree".to_owned(),
         };
-        let root = placement
-            .root
-            .clone()
-            .filter(|_| placement.mode == "in-place" || !placement.prepared.is_empty());
+        let fresh = placement.mode == "materialized" && placement.strategy == Some("fresh") && !placement.prepared.is_empty();
+        let root = placement.root.clone().filter(|_| placement.mode == "in-place" || fresh);
         let Some(root) = root else {
             let read = match placement.mode {
                 "git-objects" => "read from Git objects, which hold only what the commit tracks",
-                "workspace" => "extracted in a workspace where no prepare step produced them",
+                "workspace" => "extracted in a reused workspace, which may hold another revision's build output",
                 _ => "extracted in a temporary copy where no prepare step produced them",
             };
             bail!(BuildOutputsUnavailable(format!(
-                "Build outputs unavailable at {revision}: it was {read} ({}). Extract the checkout in place after the step that produces them, reuse its CI extraction (--ci), or declare prepare steps in .github/projections/environment.json that produce them",
+                "Build outputs unavailable at {revision}: it was {read} ({}). Extract the checkout in place after the step that produces them, reuse its CI extraction (--ci), or declare prepare steps in .github/projections/environment.json that produce them and extract with --trust --workspace fresh",
                 globs.join(", ")
             )));
         };
-        let (files, missing) = find(&root, &globs)?;
+        let (files, missing) = find(&root, crate::project::prefix(), &globs)?;
         if !missing.is_empty() {
             let produced = if placement.mode == "in-place" {
                 "Run the step that produces them before extracting"
@@ -252,6 +246,7 @@ mod tests {
         std::fs::write(root.path().join(".gitignore"), "target/\n").unwrap();
         let (files, missing) = find(
             root.path(),
+            "",
             &["target/rewrite/datatables/**/*.csv".into(), "coverage/**/*.xml".into()],
         )
         .unwrap();
@@ -267,6 +262,19 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_nested_project_s_globs_match_beneath_its_literal_directory() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join("packages/app[1]")).unwrap();
+        std::fs::write(root.path().join("packages/app[1]/index.scip"), "x").unwrap();
+        std::fs::create_dir_all(root.path().join("packages/app1")).unwrap();
+        std::fs::write(root.path().join("packages/app1/index.scip"), "y").unwrap();
+        std::fs::write(root.path().join("index.scip"), "z").unwrap();
+        let (files, missing) = find(root.path(), "packages/app[1]", &["index.scip".into(), "*.scip".into()]).unwrap();
+        assert_eq!(files, ["packages/app[1]/index.scip"]);
+        assert!(missing.is_empty());
+    }
+
     #[cfg(unix)]
     #[test]
     fn symbolic_links_are_neither_matched_nor_followed() {
@@ -277,7 +285,7 @@ mod tests {
         std::os::unix::fs::symlink(outside.path(), root.path().join("build/linked")).unwrap();
         std::os::unix::fs::symlink(outside.path().join("secret.csv"), root.path().join("build/direct.csv")).unwrap();
         std::os::unix::fs::symlink(outside.path(), root.path().join("target")).unwrap();
-        let (files, missing) = find(root.path(), &["build/**/*.csv".into(), "target/*.csv".into()]).unwrap();
+        let (files, missing) = find(root.path(), "", &["build/**/*.csv".into(), "target/*.csv".into()]).unwrap();
         assert!(files.is_empty());
         assert_eq!(missing, ["build/**/*.csv", "target/*.csv"]);
     }
