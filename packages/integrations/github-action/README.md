@@ -13,7 +13,6 @@ Usage, inputs, permissions, trust and retention are in the
 ```yaml
 - uses: actions/checkout@v6
   with:
-    fetch-depth: 0
     persist-credentials: false
 - uses: githubnext/projections@v0
 ```
@@ -23,18 +22,19 @@ Usage, inputs, permissions, trust and retention are in the
   the build provenance attestation (`gh attestation verify`). With
   `build-from-source: true`, builds the CLI from the action's own checkout
   (`cargo build --release -p projections-cli`) instead.
-- `src/base.mjs`: On pull requests (unless `reuse-base-artifact: false`),
-  downloads the merge base's own `projections` artifact from the newest
-  successful run of this workflow file for that commit, for a push or a pull
-  request whose head is this repository (never a fork's), with
-  `gh run download`, holding the token and running nothing from the repository.
-  A failure is a warning.
-- `src/collect.mjs`: Reads the `pull_request` or `push` event, computes the
-  merge base with Git, runs
-  `compare --all <merge-base>..<head> --definition base --json` or
-  `show --all <commit> --json` (`--trust` only when `trust: true`), and splits
-  the batch into `projections/<id>.json` plus `projections.artifact.json`. It
-  passes `--in-place` (CI's checkout is the revision, so a checked-out head is
+- `src/base.mjs`: On pull requests with `compare: true` (unless
+  `reuse-base-artifact: false`), downloads the merge base's own `projections`
+  artifact from the newest successful run of this workflow file for that commit,
+  for a push or a pull request whose head is this repository (never a fork's),
+  with `gh run download`, holding the token and running nothing from the
+  repository. A failure is a warning.
+- `src/collect.mjs`: Reads the `pull_request` or `push` event and runs
+  `show --all <commit> --json` on the commit the job checked out (`GITHUB_SHA`),
+  or, on a pull request with `compare: true`, computes the merge base with Git
+  and runs `compare --all <merge-base>..<head> --definition base --json`
+  (`--trust` only when `trust: true`), and splits the batch into
+  `projections/<id>.json` plus `projections.artifact.json`. It passes
+  `--in-place` (CI's checkout is the revision, so a checked-out head is
   extracted in place, with the dependencies the workflow installed) and
   `--artifact` with the base step's download, whose verified extractions the CLI
   reuses for the base, labelled imported; projections it lacks are extracted, in
@@ -42,8 +42,8 @@ Usage, inputs, permissions, trust and retention are in the
   Failed projections become annotations and manifest entries with diagnostics.
 - `src/snapshot.mjs`: With `snapshots`, renders each listed projection from the
   collected documents with `projections snapshot --from` (no extractor runs
-  again; no token in its environment): both sides of a pull request's comparison
-  or the pushed extraction, light and dark, into
+  again; no token in its environment): the checked-out commit's extraction, or
+  both sides of a compared pull request, light and dark, into
   `<id>[.<before|after>].<theme>.png` plus a `snapshots.json` index. Failures
   are warnings.
 - `src/publish.mjs`: Commits the snapshots through the Git database API (blobs,
@@ -59,11 +59,12 @@ Usage, inputs, permissions, trust and retention are in the
   `projections pr`). Repository text is escaped and can't mention anyone;
   details that don't fit GitHub's limit are left out with a note. A hosted view
   is linked only when `hosted-url` is set.
-- `src/comment.mjs`: With `comment: true`, creates or updates one comment marked
-  `<!-- projections:sticky-comment -->` holding the same summary, with before
-  and after thumbnails (`<picture>` switching with the reader's theme) when
-  `publish.mjs` committed them, else a link to the snapshots artifact. A
-  read-only token (pull requests from forks) produces a warning, not a failure.
+- `src/comment.mjs`: With `compare: true` and `comment: true`, creates or
+  updates one comment marked `<!-- projections:sticky-comment -->` holding the
+  same summary, with before and after thumbnails (`<picture>` switching with the
+  reader's theme) when `publish.mjs` committed them, else a link to the
+  snapshots artifact. A read-only token (pull requests from forks) produces a
+  warning, not a failure.
 
 With `attest: true`, `actions/attest` attests the manifest (on pushes and pull
 requests from this repository), so `projections --ci --artifact DIR` can

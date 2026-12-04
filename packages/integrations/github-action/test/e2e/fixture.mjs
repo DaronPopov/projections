@@ -91,7 +91,8 @@ const head = git('rev-parse', 'HEAD')
 
 const event = path.join(directory, 'event.json')
 writeFileSync(event, JSON.stringify({pull_request: {number: 1, base: {sha: base}, head: {sha: head}}}))
-for (const [name, value] of Object.entries({repository, event})) {
+// The commit the job checked out: the head, as a workflow that checks out the pull request's head would have it.
+for (const [name, value] of Object.entries({repository, event, revision: head})) {
   console.log(`${name}=${value}`)
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`)
 }

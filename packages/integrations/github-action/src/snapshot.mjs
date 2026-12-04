@@ -1,6 +1,6 @@
 // Renders the projections the `snapshots` input lists as PNGs, light and dark,
-// from the documents collect.mjs saved: both sides of a pull request's
-// comparison, or a push's extraction. No extractor runs again, and no token is
+// from the documents collect.mjs saved: the checked-out commit's extraction,
+// or, with `compare: true`, both sides of a pull request's comparison. No extractor runs again, and no token is
 // available to this step; renderers run sandboxed in the runner's own Chrome. A
 // custom renderer is repository code, so it draws only with `trust: true`;
 // otherwise the CLI uses the built-in renderer for its schema, with a note.

@@ -151,10 +151,10 @@ ${demoteHeadings(authoring.trim())}
         'Read every workflow in `.github/workflows/`: its triggers, default branch, runners, matrices, permissions, path filters, and each job’s setup, install and build steps. If one already runs `githubnext/projections`, say so and stop.',
         'Decide where the step belongs, as “Where it goes” below explains. The default is a step in the job that already sets up the toolchains and installs the dependencies (in a repository with one build, test and lint workflow, that job), after its install, build and test steps, so nothing is installed twice and the step can read what they produced.',
         'Propose a workflow of its own only when no job sets up what the extractors need, every projection only reads files, or the job can’t take the step.',
-        'Adapt the step to that job: change its checkout to `fetch-depth: 0` and `persist-credentials: false`; guard the step with `if:` when the workflow runs on events other than `pull_request` and `push`; run it in one matrix entry only; add `working-directory` for a project in a subdirectory.',
+        'Adapt the step to that job: change its checkout to `persist-credentials: false` (and `fetch-depth: 0` only if they want `compare: true`); guard the step with `if:` when the workflow runs on events other than `pull_request` and `push`; run it in one matrix entry only; add `working-directory` for a project in a subdirectory.',
         'Add `trust: true` only for projections that need it, in a job with read-only permissions and no secrets. Check what the checkout change affects, such as a later step that pushes with the checkout’s credentials, and pick the narrowest fix.',
-        'Show the person the diff and why you chose that place over the alternatives, including what it costs (a full-history checkout, a step before or after the tests) and what a pull request installs (below). Write it only once they agree; never change CI on your own.',
-        'Commit only if they ask. After the change is merged, the default branch’s next push run produces the artifact that pull requests reuse for their merge base.',
+        'Show the person the diff and why you chose that place over the alternatives, including what it costs (a step after the build and tests, and a full-history checkout if they compare) and what a pull request projects (below). Write it only once they agree; never change CI on your own.',
+        'Commit only if they ask. After the change is merged, every push and pull request run uploads the projections of the commit it checked out.',
       ],
     )}
 ${await agentBody('docs/setup/ci.md')}`,

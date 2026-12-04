@@ -23,7 +23,7 @@ definitions into [`packages/schemas/schemas/artifact/v0.json`](../../../packages
 | `run` | object | Yes |  |
 | `run.id` | [`id`](#id) | Yes |  |
 | `run.attempt` | [`id`](#id) | Yes |  |
-| `subject` | object or object | Yes |  |
+| `subject` | object or object or object | Yes |  |
 | `trust` | boolean | Yes | Whether the workflow author passed `--trust`, allowing extractors that run repository code. |
 | `projections` | array of object or object | Yes | At most 60 items. |
 

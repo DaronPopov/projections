@@ -90,6 +90,10 @@ saved document per projection at `projections/<id>.json`:
 }
 ```
 
+That `subject` is a pull request run with `compare: true`. By default a pull
+request run projects the commit it checked out instead, and its `subject` names
+that commit as `revision` in place of `mergeBase` and `definition`:
+`{"kind": "pull-request", "number": 42, "base": "<sha>", "head": "<sha>", "revision": "<sha>"}`.
 For a push event, `subject` is
 `{"kind": "push", "ref": "refs/heads/main", "revision": "<sha>"}`. Projection
 statuses match the CLI's batch items: `changed` and `unchanged` (a saved
@@ -98,10 +102,11 @@ comparison from `mergeBase` to `head`, where `changed` means the engine's
 one reviewable change—CLIs 0.2.0 and earlier also marked comparisons with only
 expected variation as `changed`, so hosts accept that label and display the
 engine's review of the rerun comparison, while never accepting `unchanged` when
-a reviewable change exists), `extracted` (a push's saved extraction),
-`head-only` and `base-only` (a single side's saved extraction), and `error` (no
-document, with bounded diagnostics). Each entry's `sha256` hashes the document
-file's bytes. Artifacts hold at most 60 projections and 8 MiB per document.
+a reviewable change exists), `extracted` (the saved extraction of a pushed or
+checked-out commit), `head-only` and `base-only` (a single side's saved
+extraction), and `error` (no document, with bounded diagnostics). Each entry's
+`sha256` hashes the document file's bytes. Artifacts hold at most 60 projections
+and 8 MiB per document.
 
 A hosted view only accepts an artifact after GitHub independently verifies every
 part of its identity:
@@ -116,7 +121,8 @@ part of its identity:
   `ciWorkflows`).
 - The manifest matches that repository, run, pull request number, and head (or
   pushed) commit, and GitHub's merge base of `base` and `head` equals
-  `mergeBase`.
+  `mergeBase` (or, for a pull request run that projected its checkout,
+  `revision` is the commit that run checked out).
 - Every file in the archive is listed in the manifest with a matching SHA-256,
   and no unlisted files are present.
 - Every document passes the shared loader (which recomputes extraction digests

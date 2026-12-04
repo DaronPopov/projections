@@ -1,7 +1,7 @@
-# Runs every projection on each pull request and each push to main: each run summarizes them in its job summary
-# (and, with comment: true, a pull request comment) and uploads them as an artifact. A workflow of its own is the
-# fallback: when a job already installs and builds what the extractors need, add the step there instead
-# (docs/setup/ci.md). Copy to .github/workflows/projections.yml.
+# Runs every projection on each pull request and each push to main: each run projects the commit it checked out,
+# summarizes its projections in the job summary and uploads them as an artifact. A workflow of its own is the
+# fallback: when a job already installs, builds and tests what the extractors need, add the step there instead, after
+# those steps (docs/setup/ci.md). Copy to .github/workflows/projections.yml.
 name: Projections
 on:
   pull_request:
@@ -9,8 +9,6 @@ on:
     branches: [main]
 permissions:
   contents: read
-  # Only for comment: true. Pull requests from forks never get it, and then simply get no comment.
-  pull-requests: write
 jobs:
   projections:
     runs-on: ubuntu-latest
@@ -18,13 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          # The merge base and the head must both be in the checkout.
-          fetch-depth: 0
           # Extractors never see a token.
           persist-credentials: false
       - uses: githubnext/projections@v0
         with:
-          comment: true
           retention-days: 30
+          # compare: true compares a pull request's merge base with its head instead, and comment: true then posts
+          # the comparison; they need fetch-depth: 0 on the checkout and pull-requests: write.
           # trust: true would run extractors that execute repository code, including
           # a pull request's own code. See the guide before enabling it.

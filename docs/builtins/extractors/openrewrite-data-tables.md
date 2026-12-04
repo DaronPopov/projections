@@ -115,13 +115,13 @@ commit read from Git objects, the tables don't exist. There the extraction fails
 as unavailable (`BUILD_OUTPUTS_UNAVAILABLE`) instead of drawing an empty graph,
 and `projections compare --ci` reuses the extraction that commit's CI run made.
 
-On a push, the [GitHub Action](../../setup/ci.md) extracts the pushed commit in
-place, so it reads the tables your build step wrote. On a pull request, it
-compares the merge base with the pull request head instead, and neither is the
-merge commit the job built: the merge base can reuse its push run's extraction,
-but the head is read from Git objects and is reported unavailable. Until the
-Action projects the commit it checked out, compare saved extractions of each
-side yourself:
+The [GitHub Action](../../setup/ci.md) projects the commit its job checked out,
+in place, on pushes and pull requests alike, so it reads the tables your build
+step wrote. With `compare: true`, a pull request run compares its merge base
+with its head instead: the merge base can reuse its push run's extraction, but
+the head is read from Git objects and is reported unavailable. To compare two
+revisions' tables outside CI, extract each checkout after generating its tables
+and compare the saved extractions:
 
 ```sh
 # In a checkout of the base, after generating its tables

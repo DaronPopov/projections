@@ -34,7 +34,7 @@ try {
     event,
     test ? environment.PROJECTIONS_TEST_REF : environment.GITHUB_REF,
   )
-  if (subject.kind !== 'pull-request') process.exit(0)
+  if (subject.kind !== 'pull-request' || environment.INPUT_COMPARE !== 'true') process.exit(0)
   if (!/^[A-Za-z0-9-]+\/[\w.-]+$/u.test(repository)) throw new Error(`Unexpected repository ${repository}`)
   for (const commit of [subject.base, subject.head]) {
     if (spawnSync('git', ['cat-file', '-e', `${commit}^{commit}`], {cwd: repo}).status !== 0) {

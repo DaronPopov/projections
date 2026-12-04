@@ -230,10 +230,11 @@ adopt.
    Projections step goes depends on their CI, so no command writes it.
    `projections help agents ci` prints the guide. Read the workflows in
    `.github/workflows/`; the default is a step in the job that already
-   installs the dependencies and builds (a single build, test and lint
-   workflow's job, say), after those steps, so nothing installs twice, with
-   that job's checkout changed to `fetch-depth: 0` and
-   `persist-credentials: false`. A workflow of its own is the fallback.
+   installs the dependencies, builds and tests (a single build, test and lint
+   workflow's job, say), after those steps, so nothing installs twice and it
+   projects what they built, with that job's checkout changed to
+   `persist-credentials: false` (and `fetch-depth: 0` only for
+   `compare: true`). A workflow of its own is the fallback.
    Adapt triggers, branch, runner, matrix and permissions to theirs, explain
    `trust: true` for projections that run repository code, show the diff and
    why it goes there, and write it only when they agree.

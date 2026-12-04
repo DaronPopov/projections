@@ -10,18 +10,20 @@ This file guides you, a coding agent, to add the Projections GitHub Action to th
 2. Read every workflow in `.github/workflows/`: its triggers, default branch, runners, matrices, permissions, path filters, and each job’s setup, install and build steps. If one already runs `githubnext/projections`, say so and stop.
 3. Decide where the step belongs, as “Where it goes” below explains. The default is a step in the job that already sets up the toolchains and installs the dependencies (in a repository with one build, test and lint workflow, that job), after its install, build and test steps, so nothing is installed twice and the step can read what they produced.
 4. Propose a workflow of its own only when no job sets up what the extractors need, every projection only reads files, or the job can’t take the step.
-5. Adapt the step to that job: change its checkout to `fetch-depth: 0` and `persist-credentials: false`; guard the step with `if:` when the workflow runs on events other than `pull_request` and `push`; run it in one matrix entry only; add `working-directory` for a project in a subdirectory.
+5. Adapt the step to that job: change its checkout to `persist-credentials: false` (and `fetch-depth: 0` only if they want `compare: true`); guard the step with `if:` when the workflow runs on events other than `pull_request` and `push`; run it in one matrix entry only; add `working-directory` for a project in a subdirectory.
 6. Add `trust: true` only for projections that need it, in a job with read-only permissions and no secrets. Check what the checkout change affects, such as a later step that pushes with the checkout’s credentials, and pick the narrowest fix.
-7. Show the person the diff and why you chose that place over the alternatives, including what it costs (a full-history checkout, a step before or after the tests) and what a pull request installs (below). Write it only once they agree; never change CI on your own.
-8. Commit only if they ask. After the change is merged, the default branch’s next push run produces the artifact that pull requests reuse for their merge base.
+7. Show the person the diff and why you chose that place over the alternatives, including what it costs (a step after the build and tests, and a full-history checkout if they compare) and what a pull request projects (below). Write it only once they agree; never change CI on your own.
+8. Commit only if they ask. After the change is merged, every push and pull request run uploads the projections of the commit it checked out.
 
 Once you've [adopted](https://github.com/githubnext/projections/blob/main/docs/setup/quick-start.md#step-3-adopt-the-useful-ones) the
-projections worth keeping, wire them into CI so every pull request and push gets
-a summary of what changed—without anyone needing to run anything locally. All it
-takes is one step in your workflow using the Projections GitHub Action. It
-writes the summary to the workflow run (and optionally posts a pull request
-comment) and uploads the projection documents as an artifact that you can
-[review locally or in a hosted view](#reviewing-the-results).
+projections worth keeping, wire them into CI so every pull request and push
+projects the commit it built, without anyone needing to run anything locally.
+All it takes is one step in your workflow using the Projections GitHub Action.
+It projects the commit the job checked out, writes a summary to the workflow
+run, and uploads the projection documents as an artifact that you can
+[review locally or in a hosted view](#reviewing-the-results). Comparing a pull
+request's merge base with its head, and posting that comparison as a pull
+request comment, are [opt-in](#comparing-a-pull-request).
 
 Because the best place for that step depends on how your CI is set up, nothing
 modifies your workflows automatically. Instead, paste this prompt into your
@@ -42,21 +44,22 @@ page. If you'd rather wire it up yourself, read on.
 - uses: githubnext/projections@v0
 ```
 
-Make sure the job checks out full history and doesn't persist credentials:
+Make sure the job's checkout doesn't persist credentials:
 
 ```yaml
 - uses: actions/checkout@v6
   with:
-    fetch-depth: 0 # both the merge base and the head must be in the checkout
     persist-credentials: false # extractors never see the token
 ```
 
 Here's why each setting matters:
 
-- **`fetch-depth: 0`** ensures both the merge base and head commits (and the
-  history between them) are present. A shallow checkout fails with
-  `Commit … is not in the checkout`. The only downside is a slightly slower
-  checkout in very large repositories.
+- **The checkout** is what the Action projects: the commit `actions/checkout`
+  checks out by default (`GITHUB_SHA`, which on a pull request is GitHub's merge
+  commit of the pull request into its base), with whatever earlier steps
+  installed and built. The default shallow checkout is enough. Only
+  [`compare: true`](#comparing-a-pull-request) needs full history
+  (`fetch-depth: 0`).
 - **`persist-credentials: false`** keeps the token out of `.git/config` so no
   repository code running in the job can read it. This is required when using
   [`trust: true`](#trust), which runs code from the pull request. Without trust,
@@ -66,9 +69,9 @@ Here's why each setting matters:
   (`merge_group`, `workflow_dispatch`, `schedule`, `release`) fails the step,
   and `pull_request_target` is rejected outright because it would run pull
   request code with the base repository's secrets. Run it on pushes to your
-  default branch as well as pull requests so pull requests can reuse the merge
-  base's artifact instead of re-extracting it (see
-  [what a pull request installs](#what-a-pull-request-installs)).
+  default branch as well as pull requests, so each commit there has its own
+  projections in an artifact for `projections compare --ci` (and
+  [`compare: true`](#comparing-a-pull-request)) to reuse.
 - **Permissions:** `contents: read` is all you need, since uploading an artifact
   requires no extra permission. See [Permissions](#permissions) if you turn on
   features that write back to the repository or pull request.
@@ -107,7 +110,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0 # added for Projections
           persist-credentials: false # added for Projections
       - uses: actions/setup-node@v6
         with:
@@ -128,16 +130,14 @@ A few things to keep in mind when adding it to an existing job:
   or not the tests passed. If the build itself fails, extractors that need its
   output fail too, each reported on its own.
 - **Steps that produce what a projection reads:** put them before the
-  Projections step. On a push, the Action extracts the pushed commit in place,
-  so a projection reads the files its definition declares as build output from
-  the job's working tree. See
-  [what a pull request installs](#what-a-pull-request-installs) for pull
-  requests.
-- **Steps that modify tracked files:** on a push, the Action extracts the
-  checked-out commit in place, reusing your installed dependencies and build
-  artifacts as long as tracked files haven't been altered (untracked and ignored
-  files like `node_modules` and `dist` are fine). Place it ahead of any step
-  that rewrites tracked files, such as an auto-formatter or version bumper.
+  Projections step. The Action extracts the checked-out commit in place, so a
+  projection reads the files its definition declares as build output from the
+  job's working tree, on pushes and pull requests alike.
+- **Steps that modify tracked files:** the Action extracts the checked-out
+  commit in place, reusing your installed dependencies and build artifacts as
+  long as tracked files haven't been altered (untracked and ignored files like
+  `node_modules` and `dist` are fine). Place it ahead of any step that rewrites
+  tracked files, such as an auto-formatter or version bumper.
 - **Steps that push:** setting `persist-credentials: false` will break any step
   that commits or pushes using the checkout's saved credentials. The cleanest
   fix is to pass a token directly to that step (for example, pushing with
@@ -177,7 +177,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0 # both the merge base and the head must be in the checkout
           persist-credentials: false # extractors never see the token
       - uses: githubnext/projections@v0
 ```
@@ -188,12 +187,36 @@ steps ahead of the Projections step, or declare them as
 [prepare steps](https://github.com/githubnext/projections/blob/main/docs/runner/environments.md) in
 `.github/projections/environment.json`.
 
-## What a pull request installs
+## What a pull request projects
 
-On a pull request, the Action compares the merge base against the pull request
-head. Neither of those is the synthetic merge commit that `actions/checkout`
-checks out (`refs/pull/<number>/merge`), so each side is handled slightly
-differently:
+By default a pull request run does what a push run does: it projects the commit
+the job checked out, in place, with everything the job installed and built
+before the step. For a pull request that's GitHub's merge commit
+(`refs/pull/<number>/merge`): the pull request applied to its base branch's
+current tip, the same commit the job's build and tests ran on. It doesn't
+extract or compare any other commit, so it installs nothing and needs no
+history.
+
+The Action runs `projections show --all <commit> --in-place --json` on both
+events, and uploads one document per projection along with a
+`projections.artifact.json` manifest as an Actions artifact named `projections`
+(see the [artifact contract](https://github.com/githubnext/projections/blob/main/docs/contracts/saved-documents.md#ci-artifacts)). For
+a pull request, the manifest names its number, base and head, and the commit it
+projected.
+
+### Comparing a pull request
+
+With `compare: true`, a pull request run compares its merge base with its head
+instead, with
+`projections compare --all <merge-base>..<head> --definition base --json`, using
+the base branch's projection definitions (just like a local
+`projections compare`). That's what `comment: true` posts and what before and
+after [snapshots](#snapshots) show. Comparing needs the checkout's full history
+(`fetch-depth: 0`): a shallow checkout fails with
+`Commit … is not in the checkout`.
+
+Neither the merge base nor the head is the merge commit the job checked out, so
+each side is handled slightly differently:
 
 - **The merge base** is reused instead of re-extracted whenever the merge base's
   own CI run succeeded and uploaded a `projections` artifact (typically from the
@@ -220,26 +243,11 @@ differently:
   (`BUILD_OUTPUTS_UNAVAILABLE`). The merge base still comes from its push run's
   artifact, which read the build output in place.
 
-In the typical case, adding the step to your build job avoids any extra
-installs: the merge base comes from the default branch's artifact, and the head
-borrows the job's dependencies (whose lockfiles match the head unless the base
-branch also changed them). If a pull request edits a lockfile and its merge base
-has no cached artifact, the base is labelled _approximate_ rather than
-triggering a fresh install; declare prepare steps if you'd rather pay for that
-install than see the label. On a push, the checkout already is the target
-commit, so it's extracted in place with everything the job set up.
+If a pull request edits a lockfile and its merge base has no cached artifact,
+the base is labelled _approximate_ rather than triggering a fresh install;
+declare prepare steps if you'd rather pay for that install than see the label.
 
-## How it compares
-
-On `pull_request`, the Action runs
-`projections compare --all <merge-base>..<head> --definition base --json`,
-comparing the merge base to the head using the base branch's projection
-definitions (just like a local `projections compare`). On `push`, it extracts
-every projection for the pushed commit with
-`projections show --all <commit> --json`. In both cases, it uploads one document
-per projection along with a `projections.artifact.json` manifest as an Actions
-artifact named `projections` (see the
-[artifact contract](https://github.com/githubnext/projections/blob/main/docs/contracts/saved-documents.md#ci-artifacts)).
+## Installing and configuring
 
 Before running anything, the Action downloads the matching CLI binary for the
 runner's OS and architecture from GitHub Releases and verifies both its
@@ -254,14 +262,15 @@ release.
 | Input | Default | Meaning |
 |---|---|---|
 | `trust` | `false` | Pass `--trust`, so extractors that run repository code run. See below. |
-| `summary` | `true` | Write each projection's result, steps and changes to the job summary. |
-| `comment` | `false` | Also post the summary as one pull request comment, updated on each run. Needs `pull-requests: write`. |
+| `compare` | `false` | On pull requests, [compare](#comparing-a-pull-request) the merge base with the head instead of projecting the checked-out commit. Needs `fetch-depth: 0`. |
+| `summary` | `true` | Write each projection's result (and, when comparing, its steps and changes) to the job summary. |
+| `comment` | `false` | With `compare`, also post the comparison as one pull request comment, updated on each run. Needs `pull-requests: write`. |
 | `retention-days` | repository default | How long GitHub keeps the artifact. |
 | `attest` | `false` | Attest the artifact's manifest with [GitHub artifact attestations](#attesting-the-artifact). Needs `id-token: write` and `attestations: write`. |
 | `fail-on-error` | `false` | Fail the job when a projection fails. By default failures are reported per projection, in the summary and as annotations, and the job succeeds. |
 | `snapshots` | none | Projection IDs to render as PNG [snapshots](#snapshots), light and dark. |
 | `snapshots-commit`, `snapshots-path` | `false`, `.github/projections/snapshots` | On pushes to the default branch, commit the snapshots for embedding in a README. Needs `contents: write`. |
-| `snapshots-branch` | none | On pull requests from this repository, commit the before and after snapshots to this dedicated branch so the comment shows them. Needs `contents: write`. |
+| `snapshots-branch` | none | With `compare`, on pull requests from this repository, commit the before and after snapshots to this dedicated branch so the comment shows them. Needs `contents: write`. |
 | `version` | the Action's version | A CLI release such as `v0.1.0`, a major version such as `v0` (its newest stable release), or `latest`. |
 | `build-from-source` | `false` | Build the CLI from the Action's source instead (needs Rust), for testing unreleased versions. |
 | `working-directory`, `artifact-name`, `hosted-url`, `token`, `cli-repository` | | Less common settings, documented in `action.yml`. |
@@ -303,14 +312,16 @@ installed Chrome (GitHub-hosted runners include Chrome; set `browser` if yours
 doesn't). It renders straight from the documents it just collected without
 re-running extractors, and the render step receives no token.
 
-Pushes produce `<id>.light.png` and `<id>.dark.png` for the pushed commit, while
-pull requests produce `<id>.before.<theme>.png` (merge base) and
-`<id>.after.<theme>.png` (head). The images and a `snapshots.json` index are
-uploaded in a separate `projections-snapshots` artifact so the `projections`
-artifact matches its manifest exactly. Snapshot failures are logged as warnings
-and never fail the job. Because a custom renderer is repository code, snapshots
-only use it when `trust: true` is set; otherwise they fall back to the built-in
-renderer for that schema and log a note.
+Each run renders the commit it projected, as `<id>.light.png` and
+`<id>.dark.png`. A pull request run with
+[`compare: true`](#comparing-a-pull-request) renders both sides instead, as
+`<id>.before.<theme>.png` (merge base) and `<id>.after.<theme>.png` (head). The
+images and a `snapshots.json` index are uploaded in a separate
+`projections-snapshots` artifact so the `projections` artifact matches its
+manifest exactly. Snapshot failures are logged as warnings and never fail the
+job. Because a custom renderer is repository code, snapshots only use it when
+`trust: true` is set; otherwise they fall back to the built-in renderer for that
+schema and log a note.
 
 ```yaml
 permissions:
@@ -322,6 +333,7 @@ permissions:
           snapshots: architecture, files
           snapshots-commit: true                # pushes to the default branch
           snapshots-branch: projections-snapshots # pull request comments
+          compare: true
           comment: true
 ```
 
@@ -347,26 +359,26 @@ element so they adapt to the reader's theme:
 ```
 
 **Showing in pull request comments.** Because GitHub comments can't render
-Actions artifacts inline, setting `snapshots-branch` commits an in-repo pull
-request's images under `pull/<number>/` on a dedicated orphan branch (created
-automatically if missing, and never your base or head branch). The comment then
-embeds theme-aware before-and-after thumbnails pinned to that commit. Readers
-need read access to the repository, just as they do for the code. Fork pull
-requests receive a read-only token, and without `snapshots-branch` nothing is
-committed—in both cases, the comment links to the snapshots artifact instead.
-The branch accumulates commits as images change, and you can delete it anytime
-to start fresh.
+Actions artifacts inline, setting `snapshots-branch` (with `compare: true`)
+commits an in-repo pull request's images under `pull/<number>/` on a dedicated
+orphan branch (created automatically if missing, and never your base or head
+branch). The comment then embeds theme-aware before-and-after thumbnails pinned
+to that commit. Readers need read access to the repository, just as they do for
+the code. Fork pull requests receive a read-only token, and without
+`snapshots-branch` nothing is committed—in both cases, the comment links to the
+snapshots artifact instead. The branch accumulates commits as images change, and
+you can delete it anytime to start fresh.
 
 ## Reviewing the results
 
-- **In the job summary:** every run reports what was compared (a pull request's
-  merge base and head, or the pushed commit) and lists each projection's
-  outcome. For each comparison, it walks through the changes in the comparator's
-  order—listing each step in plain language (`Added entity …`,
-  `Renamed relationship … to …`) along with any comparator summaries. Failed
-  projections show diagnostics and appear as workflow annotations. With
-  `comment: true`, that same summary (plus any snapshots) is posted and updated
-  as a single pull request comment.
+- **In the job summary:** every run reports what it projected (the checked-out
+  commit, or with `compare: true` a pull request's merge base and head) and
+  lists each projection's outcome. For each comparison, it walks through the
+  changes in the comparator's order—listing each step in plain language
+  (`Added entity …`, `Renamed relationship … to …`) along with any comparator
+  summaries. Failed projections show diagnostics and appear as workflow
+  annotations. With `compare: true` and `comment: true`, that same summary (plus
+  any snapshots) is posted and updated as a single pull request comment.
 - **Locally from the pull request:** run
   [`projections pr <number>`](https://github.com/githubnext/projections/blob/main/docs/runner/pull-requests.md) to reproduce a pull
   request's comparisons on your machine—from merge base to head using the base
@@ -393,12 +405,11 @@ without it, they appear as failed projections explaining why they were skipped.
 Custom renderers are repository code as well, so [snapshots](#snapshots) only
 use them when `trust: true` is enabled.
 
-On a pull request, `trust: true` runs code from the pull request's head in CI.
-Only enable it on the standard `pull_request` event (never
-`pull_request_target`), with no secrets, read-only permissions, and
-`persist-credentials: false`—matching how GitHub already isolates workflows for
-fork pull requests. If a build job already runs tests on pull requests, it
-already executes pull request code, so adding Projections there with
-`trust: true` stays within the same trust boundary. Reading the resulting
-artifact never executes repository code: the job summary, **Projections: Open
-Artifact…**, and hosted views only display saved documents.
+On a pull request, `trust: true` runs the pull request's code in CI. Only enable
+it on the standard `pull_request` event (never `pull_request_target`), with no
+secrets, read-only permissions, and `persist-credentials: false`—matching how
+GitHub already isolates workflows for fork pull requests. If a build job already
+runs tests on pull requests, it already executes pull request code, so adding
+Projections there with `trust: true` stays within the same trust boundary.
+Reading the resulting artifact never executes repository code: the job summary,
+**Projections: Open Artifact…**, and hosted views only display saved documents.

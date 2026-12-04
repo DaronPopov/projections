@@ -39,6 +39,18 @@ export function eventSubject(eventName, event, ref) {
 }
 
 /**
+ * A pull request subject projected as the commit the job checked out, `sha` (GitHub's merge commit, which
+ * `actions/checkout` checks out by default), rather than compared: the Action's default.
+ */
+export function projectedPullRequest(subject, sha) {
+  if (!commitSha.test(sha ?? '')) throw new Error('GITHUB_SHA does not name the commit the job checked out')
+  return {...subject, revision: sha}
+}
+
+/** Whether a subject compares two revisions (a pull request with `compare: true`) rather than projecting one. */
+export const comparing = subject => subject.kind === 'pull-request' && !subject.revision
+
+/**
  * The CLI arguments for an event, as argv (never a shell string). CI's checkout is the revision, so a commit it
  * has checked out is extracted in place (`--in-place`); `artifacts` are downloaded artifact directories whose
  * verified extractions (the merge base's own CI run) are reused instead of extracting again.
@@ -52,7 +64,7 @@ export function cliArguments(subject, {trust, output, artifacts = []}) {
     '--in-place',
     ...artifacts.flatMap(directory => ['--artifact', directory]),
   ]
-  return subject.kind === 'pull-request'
+  return comparing(subject)
     ? ['compare', `${subject.mergeBase}..${subject.head}`, '--all', '--definition', 'base', ...common]
     : ['show', '--all', subject.revision, ...common]
 }
@@ -82,7 +94,7 @@ function notices(values) {
  * manifest. Returns the files to write, relative to the artifact root.
  */
 export function splitBatch(batch, {subject, repository, run, cli, action, trust}) {
-  const operation = subject.kind === 'pull-request' ? 'compare' : 'show'
+  const operation = comparing(subject) ? 'compare' : 'show'
   if (batch?.format !== 'projections.batch' || batch.version !== 0 || batch.operation !== operation || !Array.isArray(batch.results)) {
     throw new Error(`The CLI did not produce a ${operation} batch document`)
   }
@@ -124,16 +136,17 @@ export function splitBatch(batch, {subject, repository, run, cli, action, trust}
     producer: {cli: truncate(cli, 100), ...(action ? {action: truncate(action, 200)} : {})},
     repository: {provider: 'github', id: repository.id, owner: repository.owner, name: repository.name},
     run: {id: run.id, attempt: run.attempt},
-    subject:
-      subject.kind === 'pull-request'
-        ? {
-            kind: 'pull-request',
-            number: subject.number,
-            base: subject.base,
-            head: subject.head,
-            mergeBase: subject.mergeBase,
-            definition: 'base',
-          }
+    subject: comparing(subject)
+      ? {
+          kind: 'pull-request',
+          number: subject.number,
+          base: subject.base,
+          head: subject.head,
+          mergeBase: subject.mergeBase,
+          definition: 'base',
+        }
+      : subject.kind === 'pull-request'
+        ? {kind: 'pull-request', number: subject.number, base: subject.base, head: subject.head, revision: subject.revision}
         : {kind: 'push', ref: subject.ref, revision: subject.revision},
     trust: Boolean(trust),
     projections,
@@ -280,7 +293,7 @@ export function hostedLink(manifest, hostedUrl) {
   const url = new URL(origin)
   if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error(`hosted-url must be an http(s) origin, not ${origin}`)
   const {owner, name} = manifest.repository
-  const subject = manifest.subject.kind === 'pull-request' ? `pull/${manifest.subject.number}` : `commit/${manifest.subject.revision}`
+  const subject = comparing(manifest.subject) ? `pull/${manifest.subject.number}` : `commit/${manifest.subject.revision}`
   return `${url.origin}${url.pathname.replace(/\/+$/u, '')}/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/${subject}`
 }
 
@@ -302,9 +315,11 @@ export function summaryMarkdown(manifest, documents, {hostedUrl, artifactName = 
     '### Projections',
     '',
     `${
-      subject.kind === 'pull-request'
+      comparing(subject)
         ? `Compared ${short(subject.mergeBase)} (merge base) with ${short(subject.head)} for pull request #${subject.number}`
-        : `Extracted ${short(subject.revision)} (${code(subject.ref)})`
+        : subject.kind === 'pull-request'
+          ? `Projected ${short(subject.revision)}, pull request #${subject.number} (${short(subject.head)}) merged into ${short(subject.base)}`
+          : `Extracted ${short(subject.revision)} (${code(subject.ref)})`
     }: ${tally}.${link ? ` [View them on ${plain(new URL(link).host)}](${link}).` : ''}`,
     ...(details.length
       ? [

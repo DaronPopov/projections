@@ -285,8 +285,9 @@ export const DiagnosticSchema = define(
 )
 
 /**
- * The JSON Schema of an `ArtifactSubject`: a pull request (its number, base, head and merge-base commits, and which
- * side's definitions were used) or a push (its `refs/heads/` or `refs/tags/` ref and commit).
+ * The JSON Schema of an `ArtifactSubject`: a pull request compared (its number, base, head and merge-base commits,
+ * and which side's definitions were used), a pull request projected as the commit its job checked out (its number,
+ * base and head, and that commit as `revision`), or a push (its `refs/heads/` or `refs/tags/` ref and commit).
  */
 export const ArtifactSubjectSchema = Type.Union([
   Closed({
@@ -297,6 +298,19 @@ export const ArtifactSubjectSchema = Type.Union([
     mergeBase: ArtifactCommit,
     definition: Type.Enum(['base', 'head']),
   }),
+  Closed(
+    {
+      kind: Type.Literal('pull-request'),
+      number: PositiveId,
+      base: ArtifactCommit,
+      head: ArtifactCommit,
+      revision: ArtifactCommit,
+    },
+    {
+      description:
+        "A pull request's run that projected the commit it checked out (`revision`, usually GitHub's merge commit of `head` into `base`) instead of comparing two commits; its projections are extractions.",
+    },
+  ),
   Closed({
     kind: Type.Literal('push'),
     ref: Type.String({pattern: '^refs/(?:heads|tags)/[^\\u0000-\\u001f\\u007f]{1,250}$'}),

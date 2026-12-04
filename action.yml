@@ -1,5 +1,5 @@
 name: Projections
-description: Extract or compare the repository's projections in CI, report each one's changes in the job summary and upload them as an artifact
+description: Project the commit a CI job checked out, summarize its projections and upload them as an artifact; optionally compare a pull request
 author: GitHub Next
 branding:
   icon: layers
@@ -19,9 +19,16 @@ inputs:
   cli-repository:
     description: Repository whose releases publish the CLI
     default: githubnext/projections
+  compare:
+    description: >-
+      On pull requests, compare the merge base with the pull request head (with the base's definitions) instead of
+      projecting the commit the job checked out. Comparing reads both commits from Git objects or temporary copies, so
+      it needs a full-history checkout (fetch-depth 0), and it is what the comment, before and after snapshots and
+      base artifact reuse describe. By default every run, push or pull request, projects only its own checkout.
+    default: 'false'
   reuse-base-artifact:
     description: >-
-      On pull requests, reuse the merge base's own projections artifact (from the newest successful run of this
+      With compare, reuse the merge base's own projections artifact (from the newest successful run of this
       workflow file for that commit, for a push or a pull request from this repository, never a fork's) instead of
       extracting the base again. The CLI verifies every reused extraction; without one, the base
       is extracted here, in a workspace prepared by the repository's environment file when trust is true.
@@ -30,7 +37,7 @@ inputs:
     description: Build the CLI from the action's source instead of installing a release (needs Rust; for testing unreleased versions)
     default: 'false'
   working-directory:
-    description: The checkout to examine; it needs full history (actions/checkout with fetch-depth 0)
+    description: The checkout to examine; with compare, it needs full history (actions/checkout with fetch-depth 0)
     default: '.'
   artifact-name:
     description: Actions artifact name
@@ -49,7 +56,9 @@ inputs:
     description: Write each projection's result, steps and changes to the job summary
     default: 'true'
   comment:
-    description: Also post the summary as one pull request comment, updated on each run (needs pull-requests write)
+    description: >-
+      With compare, also post the comparison's summary as one pull request comment, updated on each run (needs
+      pull-requests write)
     default: 'false'
   hosted-url:
     description: >-
@@ -59,9 +68,9 @@ inputs:
   snapshots:
     description: >-
       Projection IDs (separated by commas, spaces or newlines) to render as PNG snapshots, light and dark, with the
-      real renderer in the runner's installed Chrome, Chromium or Edge (GitHub-hosted runners have Chrome). On pull
-      requests both the merge base and the head are rendered. The images are uploaded as the <artifact-name>-snapshots
-      artifact. Empty renders none.
+      real renderer in the runner's installed Chrome, Chromium or Edge (GitHub-hosted runners have Chrome). Each run
+      renders the commit it checked out; with compare, a pull request renders both the merge base and the head. The
+      images are uploaded as the <artifact-name>-snapshots artifact. Empty renders none.
     default: ''
   browser:
     description: Chrome, Chromium or Edge executable for snapshots. Empty finds one on PATH or in its usual install location.
@@ -135,11 +144,12 @@ runs:
       run: node "$GITHUB_ACTION_PATH/packages/integrations/github-action/src/install.mjs"
     # Downloads the merge base's own artifact with the token; runs nothing from the repository.
     - id: base
-      if: inputs.reuse-base-artifact == 'true'
+      if: inputs.compare == 'true' && inputs.reuse-base-artifact == 'true'
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.token }}
         INPUT_ARTIFACT_NAME: ${{ inputs.artifact-name }}
+        INPUT_COMPARE: ${{ inputs.compare }}
         INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
       run: node "$GITHUB_ACTION_PATH/packages/integrations/github-action/src/base.mjs"
     - id: collect
@@ -148,6 +158,8 @@ runs:
         PROJECTIONS_CLI: ${{ steps.install.outputs.cli-path }}
         PROJECTIONS_BASE_ARTIFACT: ${{ steps.base.outputs.directory }}
         INPUT_TRUST: ${{ inputs.trust }}
+        INPUT_COMPARE: ${{ inputs.compare }}
+        INPUT_COMMENT: ${{ inputs.comment }}
         INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
         ACTION_REPOSITORY: ${{ github.action_repository }}
         ACTION_REF: ${{ github.action_ref }}

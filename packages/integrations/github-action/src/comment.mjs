@@ -1,11 +1,12 @@
 // Creates or updates the sticky pull request comment: the same summary as the job's, with before and after
 // snapshots when the workflow rendered them, and a link to a hosted view only when hosted-url is set.
-import {commentBody, commentMarker} from './lib.mjs'
+import {commentBody, commentMarker, comparing} from './lib.mjs'
 import {loadReport} from './report.mjs'
 
 const environment = process.env
 const {manifest, documents, options} = loadReport(environment)
-if (manifest.subject.kind !== 'pull-request') process.exit(0)
+// Only a comparison is posted: a run that projected the checked-out commit has nothing to say about the change.
+if (!comparing(manifest.subject)) process.exit(0)
 const api = environment.GITHUB_API_URL || 'https://api.github.com'
 const base = `${api}/repos/${environment.GITHUB_REPOSITORY}/issues`
 const headers = {
