@@ -173,9 +173,12 @@ width truncates with an ellipsis (`cutText`, or `kindText` to preserve the end
 of a kind line), with the full string in the tooltip. A card's top line shares
 its room between the kind line, its note and the detail at its right
 (`cardTopLine`): the kind line yields first, then the note, then the detail, so
-they never run into one another. Because width is fixed across all progress
-values, cards never resize during playback. Single-revision views have no change
-status, so they omit the footer and are 18 units shorter.
+they never run into one another. A diff card draws a field line with `members`
+(from `listMembers(before, after)`, the members a list of plain values gained
+and lost) as `− old` and `+ new` instead of the whole list twice. Because width
+is fixed across all progress values, cards never resize during playback.
+Single-revision views have no change status, so they omit the footer and are 18
+units shorter.
 
 **Centered comparison footers.** In a comparison, the footer band centers its
 status icon and wording together at every scale and opacity so text never

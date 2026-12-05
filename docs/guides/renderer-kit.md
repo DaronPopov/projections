@@ -374,9 +374,6 @@ Building a solid diff mode takes seven steps:
      structurally). With `object`, diffs drill down to changed leaves
      (`leafChanges`: `properties.hardwareProfile.vmSize`,
      `ingress[0].from_port`) instead of printing whole objects twice.
-     `listMembers(before, after)` gives the members a list of plain values
-     gained and lost; set it as a field line's `members` and a graph diff card
-     draws them (`− old`, `+ new`) instead of the whole list twice.
    - Wrap long values instead of truncating them: `wrapText(text, chars)` breaks
      after `_ . / - , :` first before falling back to the character limit and
      never drops characters. `diffCardText` uses it to measure a graph card's
