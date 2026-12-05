@@ -79,14 +79,18 @@ scrubbing between two lists would just pop rows in and out.
   `→ Renamed`) and highlight how the signature changed: added and removed
   declarations appear as a single `+` or `−` line, small edits strike through
   removed runs and underline added runs inline, and heavily rewritten signatures
-  split into a removed line above an added line. Relabelled declarations strike
-  through the old label before the new one, and changed qualified names show
-  `old → new`. When two declarations share a name in either revision, both
-  revisions show the declaration's ID so it doesn't look like a rename. Under
-  its signature, a modified declaration lists other changed `data` fields with
-  the old value struck through before the new one. Fields like `description`
-  always appear; `contract` facts (such as `contract.attributes`) appear when
-  the signature itself didn't change.
+  split into a removed line above an added line. A signature with overloads
+  (separated by `; `) is compared overload by overload: overloads that differ
+  only a little are matched by their shared tokens, so a one-token change to one
+  of thirty overloads marks only that token, each changed overload gets its own
+  lines, and the unchanged ones are counted in place (`14 unchanged overloads`).
+  Relabelled declarations strike through the old label before the new one, and
+  changed qualified names show `old → new`. When two declarations share a name
+  in either revision, both revisions show the declaration's ID so it doesn't
+  look like a rename. Under its signature, a modified declaration lists other
+  changed `data` fields with the old value struck through before the new one.
+  Fields like `description` always appear; `contract` facts (such as
+  `contract.attributes`) appear when the signature itself didn't change.
 - **Side by side** lists each revision's declarations in its own pane and order.
   When change highlighting is on, each pane marks its own side with the status
   and a `−` (Before) or `+` (After) line for modified signatures, highlighting

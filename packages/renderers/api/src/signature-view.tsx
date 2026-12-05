@@ -1,76 +1,52 @@
-import {useMemo, type ReactNode} from 'react'
+import {useMemo} from 'react'
 import type {Entity} from '@githubnext/projections-schemas'
-import {identifier, keyed, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
+import {identifier, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {Fact, Facts, Text} from '@githubnext/projections-renderer-kit/react'
 import {dataChanges} from './model.js'
-import {signatureLayout, signatureOf, signatureSegments, signatureTokens, type Segment, type Side, type Token} from './signature.js'
-
-type Tone = 'added' | 'removed'
-const toneMarks: Record<Tone, string> = {added: '+', removed: '−'}
-
-/** One signature line; a toned line carries a `+` or `−` marker in its gutter. */
-function Line({tone, children}: {tone?: Tone | undefined; children: ReactNode}) {
-  return (
-    <pre className={`api-signature pk-label${tone ? ` ${tone}` : ''}`} {...(tone ? {'data-change-hue': tone} : {})} {...identifier}>
-      {tone && (
-        <span className="api-line-mark pk-label" aria-hidden="true">
-          {toneMarks[tone]}
-        </span>
-      )}
-      {children}
-    </pre>
-  )
-}
-
-/** A revision's runs, marking the ones the other revision lacks. */
-function Marked({tokens}: {tokens: Token[]}) {
-  return keyed(tokens, token => `${token.changed ? 'changed' : 'same'}:${token.text}`).map(([key, token]) =>
-    token.changed ? <mark key={key}>{token.text}</mark> : <span key={key}>{token.text}</span>,
-  )
-}
-
-const segmentElement = (segment: Segment, index: number) =>
-  segment.kind === 'removed' ? (
-    <del key={index} data-change-hue="removed">
-      {segment.text}
-    </del>
-  ) : segment.kind === 'added' ? (
-    <ins key={index} data-change-hue="added">
-      {segment.text}
-    </ins>
-  ) : (
-    <span key={index}>{segment.text}</span>
-  )
+import {
+  overloadChanges,
+  signatureLayout,
+  signatureOf,
+  signatureSegments,
+  signatureTokens,
+  type OverloadChange,
+  type Segment,
+  type Side,
+} from './signature.js'
+import {ChangedLines, Line, Marked, OverloadLines, RevisionOverloadLines, type Tone} from './signature-lines.js'
 
 /**
  * A declaration's signature in the diff: a whole added or removed line, the
  * unchanged line, or the changed line: inline with its removed and added
  * runs when most of it survives, otherwise a removed line above an added one
- * (marking scattered runs of a rewrite would only add noise).
+ * (marking scattered runs of a rewrite would only add noise). A signature with
+ * overloads is compared overload by overload (`overloadChanges`): each changed
+ * one on lines of its own, and the unchanged ones counted in their place.
  */
 export function DiffSignature({row}: {row: EntityChange<Entity>}) {
   const before = row.before && signatureOf(row.before),
     after = row.after && signatureOf(row.after)
-  const segments = useMemo(
-    () => (before !== undefined && after !== undefined && before !== after ? signatureSegments(before, after) : undefined),
-    [before, after],
-  )
+  const diff = useMemo(():
+    | {overloads: OverloadChange[]; segments?: undefined}
+    | {overloads?: undefined; segments: Segment[]}
+    | undefined => {
+    if (before === undefined || after === undefined || before === after) return undefined
+    const overloads = overloadChanges(before, after)
+    return overloads ? {overloads} : {segments: signatureSegments(before, after)}
+  }, [before, after])
   if (after === undefined) return <Line tone="removed">{before}</Line>
   if (before === undefined) return <Line tone="added">{after}</Line>
-  if (!segments) return <Line>{after}</Line>
+  if (!diff) return <Line>{after}</Line>
   return (
     <div className="api-signature-change">
       <p className="sr-only">
         Signature changed from “{before}” to “{after}”.
       </p>
       <div aria-hidden="true">
-        {signatureLayout(segments) === 'inline' ? (
-          <Line>{segments.map(segmentElement)}</Line>
+        {diff.overloads ? (
+          <OverloadLines changes={diff.overloads} />
         ) : (
-          <>
-            <Line tone="removed">{before}</Line>
-            <Line tone="added">{after}</Line>
-          </>
+          <ChangedLines before={before} after={after} segments={diff.segments} />
         )}
       </div>
     </div>
@@ -80,19 +56,27 @@ export function DiffSignature({row}: {row: EntityChange<Entity>}) {
 /**
  * One revision's signature, as a side-by-side pane or an extraction shows it.
  * With emphasis, a changed signature is this side's line of a split diff,
- * marking what the other revision lacks when most of it survives.
+ * marking what the other revision lacks when most of it survives; with
+ * overloads, each overload is a line of its own, and only those the other
+ * revision lacks or has changed are marked.
  */
 export function RevisionSignature({row, side, emphasized}: {row: EntityChange<Entity>; side: Side; emphasized: boolean}) {
   const own = signatureOf(row[side]!)
   const other = side === 'before' ? row.after : row.before
   const otherSignature = other && signatureOf(other)
+  const changed = emphasized && otherSignature !== undefined && otherSignature !== own
+  const overloads = useMemo(() => {
+    if (!changed) return undefined
+    return side === 'before' ? overloadChanges(own, otherSignature) : overloadChanges(otherSignature, own)
+  }, [changed, own, otherSignature, side])
   const tokens = useMemo(() => {
-    if (!emphasized || otherSignature === undefined || otherSignature === own) return undefined
+    if (!changed || overloads) return undefined
     const segments = side === 'before' ? signatureSegments(own, otherSignature) : signatureSegments(otherSignature, own)
     return signatureLayout(segments) === 'inline' ? signatureTokens(segments, side) : undefined
-  }, [emphasized, own, otherSignature, side])
+  }, [changed, overloads, own, otherSignature, side])
   const tone: Tone = side === 'before' ? 'removed' : 'added'
   if (!emphasized || otherSignature === own) return <Line>{own}</Line>
+  if (overloads) return <RevisionOverloadLines changes={overloads} side={side} />
   return <Line tone={tone}>{tokens ? <Marked tokens={tokens} /> : own}</Line>
 }
 

@@ -18,7 +18,13 @@ import {
   readableId,
   revisionRows,
 } from '../node_modules/.cache/test/model.js'
-import {signatureLayout, signatureSegments, signatureTokens} from '../node_modules/.cache/test/signature.js'
+import {
+  overloadChanges,
+  signatureLayout,
+  signatureOverloads,
+  signatureSegments,
+  signatureTokens,
+} from '../node_modules/.cache/test/signature.js'
 import {ApiView} from '../node_modules/.cache/test/view.js'
 import {plain} from '../../kit/test/markup.mjs'
 
@@ -120,6 +126,101 @@ test('a mostly surviving signature reads inline; a rewritten one splits into rem
   )
   assert.equal(signatureLayout(signatureSegments('parse(text: string): Node', 'tokenize(input: Buffer): Token[]')), 'split')
   assert.equal(signatureLayout(signatureSegments('a '.repeat(1000), 'b '.repeat(1000))), 'split')
+})
+
+/** A method with thirty overloads, one per hook name, each taking that hook's handler. */
+const hooks = Array.from({length: 30}, (_, index) => `hook${index}`)
+const overload = (name, handler = `Handler<"${name}", { a: A; b: B }>`) => `"addHook"(name: "${name}", hook: ${handler}): Instance`
+const addHook = (handlerOf = () => undefined) => hooks.map(name => overload(name, handlerOf(name))).join('; ')
+
+test('overloads split where `; ` stands outside brackets and quotes', () => {
+  assert.deepEqual(signatureOverloads('f(a: A): R; f(b: { x; y }): R'), ['f(a: A): R', 'f(b: { x; y }): R'])
+  assert.deepEqual(signatureOverloads('g(cb: (x: X) => void): "a; b"'), ['g(cb: (x: X) => void): "a; b"'])
+  assert.deepEqual(signatureOverloads('h(a: A; b'), ['h(a: A; b'])
+  assert.equal(signatureOverloads(addHook()).length, 30)
+})
+
+test('a one-token change to one of thirty overloads marks only that token; an added overload is added whole', () => {
+  // So long a signature is too long to compare token by token: overload by overload, only the changed one is.
+  const was = addHook(),
+    now = addHook(name => (name === 'hook12' ? 'Handler<"hook12", { a: A; b: C }>' : undefined))
+  const changes = overloadChanges(was, now)
+  assert.deepEqual(
+    changes.map(change => change.kind),
+    hooks.map(name => (name === 'hook12' ? 'changed' : 'same')),
+  )
+  const changed = changes.find(change => change.kind === 'changed')
+  assert.deepEqual(
+    changed.segments.filter(segment => segment.kind !== 'same'),
+    [
+      {text: 'B', kind: 'removed'},
+      {text: 'C', kind: 'added'},
+    ],
+  )
+  const segments = signatureSegments(was, now)
+  assert.equal(signatureLayout(segments), 'inline')
+  assert.deepEqual(
+    segments.filter(segment => segment.kind !== 'same'),
+    [
+      {text: 'B', kind: 'removed'},
+      {text: 'C', kind: 'added'},
+    ],
+  )
+  assert.equal(
+    signatureTokens(segments, 'before')
+      .map(token => token.text)
+      .join(''),
+    was,
+  )
+  assert.equal(
+    signatureTokens(segments, 'after')
+      .map(token => token.text)
+      .join(''),
+    now,
+  )
+  // An overload added between two others is one added overload, its separator with it.
+  const gained = [
+    ...hooks.slice(0, 5).map(name => overload(name)),
+    overload('extra', 'Disposable'),
+    ...hooks.slice(5).map(name => overload(name)),
+  ].join('; ')
+  const added = signatureSegments(was, gained).filter(segment => segment.kind !== 'same')
+  assert.deepEqual(added, [{text: `; ${overload('extra', 'Disposable')}`, kind: 'added'}])
+  // Overloads alike in under half their tokens are one removed and one added.
+  const rewritten = overloadChanges('f(a: A): R; g(): S', 'f(a: A): R; zzz(q: Q, r: R2): T')
+  assert.deepEqual(
+    rewritten.map(change => change.kind),
+    ['same', 'removed', 'added'],
+  )
+})
+
+test('in the diff a changed overloaded signature shows each changed overload, the unchanged ones counted in place', async () => {
+  const one = signature => api([declaration('addHook', signature, 'method')])
+  const now = addHook(name => (name === 'hook12' ? 'Handler<"hook12", { a: A; b: C }>' : undefined))
+  const model = await comparison(one(addHook()), one(now))
+  const row = rowsOf(render(props(model, {diff: true}))).addHook
+  const visible = row.replace(/<p class="sr-only">.*?<\/p>/u, '')
+  assert.deepEqual(
+    [...visible.matchAll(/<(del|ins)[^>]*>([^<]*)</gu)].map(([, tag, text]) => `${tag}:${text}`),
+    ['del:B', 'ins:C'],
+  )
+  assert.deepEqual(
+    [...plain(visible).matchAll(/\d+ unchanged overloads?/gu)].map(([text]) => text),
+    ['12 unchanged overloads', '17 unchanged overloads'],
+  )
+  // Side by side, each pane marks only that overload.
+  const pane = progress => rowsOf(render(props(model, {progress, highlighting: 1}))).addHook
+  for (const [progress, tag, text] of [
+    [0, 'removed', 'B'],
+    [1, 'added', 'C'],
+  ]) {
+    const body = pane(progress)
+    assert.equal(body.split(`api-signature pk-label ${tag}`).length - 1, 1, `${tag}: one marked line`)
+    assert.deepEqual(
+      [...body.matchAll(/<mark>([^<]*)<\/mark>/gu)].map(([, marked]) => marked),
+      [text],
+    )
+  }
 })
 
 test('rows: each revision in its own ID order, and the diff lists every declaration once', async () => {

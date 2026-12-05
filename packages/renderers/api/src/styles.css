@@ -129,6 +129,11 @@
 .api-signature + .api-signature {
   margin-top: calc(var(--projections-space-1) / 2);
 }
+/* Unchanged overloads, counted in their place: their text starts where the signature lines' text does. */
+.api-overloads-unchanged {
+  margin: calc(var(--projections-space-1) / 2) 0;
+  padding-left: var(--projections-space-5);
+}
 .api-line-mark {
   position: absolute;
   left: var(--projections-space-2);

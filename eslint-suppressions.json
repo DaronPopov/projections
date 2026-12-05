@@ -1607,11 +1607,6 @@
       "count": 1
     }
   },
-  "packages/renderers/api/src/signature.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 8
-    }
-  },
   "packages/renderers/api/src/view.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
