@@ -1,4 +1,5 @@
-import type {FieldLine} from '../diff/lines.js'
+import type {FieldLine, ListMembers} from '../diff/lines.js'
+import {cutText} from '../card-text.js'
 import {wrapText} from '../wrap.js'
 import {diffCardMetrics, type DiffCardLine, type DiffCardSpan} from './metrics.js'
 
@@ -173,6 +174,10 @@ function changedExcerpt(before: string, after: string, budget: number): [string,
 
 /** A field's change on one line where it fits, wrapped otherwise, and only the part that differs when even that is too long. */
 function writeFieldValue(card: CardLines, field: FieldLine): void {
+  if (field.members) {
+    writeMembers(card, field.members)
+    return
+  }
   const value = (spans: DiffCardSpan[]) =>
     card.lines.push({x: card.left, y: nextLine(card), className: 'node-field-value', identifier: true, spans})
   const limit = diffCardMetrics.valueLineLimit
@@ -190,4 +195,59 @@ function writeFieldValue(card: CardLines, field: FieldLine): void {
   }
   if (before.length + after.length + 3 <= card.room) value(inlineChange(before, after))
   else for (const spans of lines) value(spans)
+}
+
+/** Space between two members on one line (SVG text draws a run of spaces as one). */
+const memberGap = ' '
+/** The sign before each member a list lost, and each it gained. */
+const memberSigns = {removed: '− ', added: '+ '} as const
+
+/** Characters a list's members take on one line, signs and gaps included: a card needs no more to show them unwrapped. */
+export function membersLength({added, removed}: ListMembers): number {
+  const members = [...added, ...removed]
+  return (
+    members.reduce((sum, member) => sum + memberSigns.added.length + member.length, 0) + Math.max(0, members.length - 1) * memberGap.length
+  )
+}
+
+/**
+ * A list's members lost and gained, each after its sign (`− old`, `+ new`), as many to a line as fit, lost first; a
+ * member longer than a line is cut short. Members beyond `valueLineLimit` lines are counted on the last
+ * (`and 3 more`), which the detail panel lists.
+ */
+function writeMembers(card: CardLines, {added, removed}: ListMembers): void {
+  const members = [
+    ...removed.map(text => ({sign: memberSigns.removed, text, tone: 'was' as const})),
+    ...added.map(text => ({sign: memberSigns.added, text, tone: 'now' as const})),
+  ]
+  const lines: {spans: DiffCardSpan[]; length: number; count: number}[] = []
+  for (const member of members) {
+    const text = cutText(member.text, Math.max(1, card.room - member.sign.length))
+    const spans: DiffCardSpan[] = [
+      {text: member.sign, tone: 'arrow'},
+      {text, tone: member.tone},
+    ]
+    const length = member.sign.length + text.length
+    const last = lines.at(-1)
+    if (last && last.length + memberGap.length + length <= card.room) {
+      last.spans.push({text: memberGap}, ...spans)
+      last.length += memberGap.length + length
+      last.count += 1
+    } else lines.push({spans, length, count: 1})
+  }
+  const limit = diffCardMetrics.valueLineLimit
+  const shown = lines.length > limit ? lines.slice(0, limit - 1) : lines
+  for (const {spans} of shown) {
+    card.lines.push({x: card.left, y: nextLine(card), className: 'node-field-value', identifier: true, spans})
+  }
+  if (shown.length < lines.length) {
+    const more = members.length - shown.reduce((sum, line) => sum + line.count, 0)
+    card.lines.push({
+      x: card.left,
+      y: nextLine(card),
+      className: 'node-field-value',
+      identifier: false,
+      spans: [{text: `and ${more} more`, tone: 'note'}],
+    })
+  }
 }

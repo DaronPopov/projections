@@ -361,6 +361,35 @@ test('primary paths: each package keeps the edge that pulls it in and every adde
   assert.ok(primary <= every * 0.75, `${primary} of ${every} edges drawn`)
 })
 
+test('primary paths: a second root depending only on what the first pulls in keeps its edges, not counted as a dependent', async () => {
+  // Two starter templates (nothing depends on them, so both are roots) sharing every option they enable.
+  const node = (id, kind) => ({id, kind, label: id})
+  const edge = (from, to) => ({id: `${from}>${to}`, kind: 'enables', from, to})
+  const revision = version => ({
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    entities: [
+      node('template:single', 'template'),
+      node('template:web', 'template'),
+      node('option:css', 'option'),
+      node('option:html', 'option'),
+      {...node('dep:tailwind', 'dependency'), data: {version}},
+    ],
+    relationships: [
+      edge('template:single', 'option:css'),
+      edge('template:single', 'option:html'),
+      edge('template:web', 'option:css'),
+      edge('template:web', 'option:html'),
+      edge('option:css', 'dep:tailwind'),
+    ],
+  })
+  const model = await compare(revision('0.3'), revision('0.4'))
+  const view = dependencyView(model, scheduleSteps(model), new Set(), 'primary')
+  const drawn = new Set(view.model.relationships.map(row => row.id))
+  for (const id of ['template:web>option:css', 'template:web>option:html']) assert.ok(drawn.has(id), `${id} is drawn`)
+  assert.deepEqual([...view.otherDependents.keys()], [])
+})
+
 test("the Changes scope of an added dependency draws the path to the package that declares it, not the target's other dependents", () => {
   // A monorepo: the workspace has a renderer and an integration, which both use linkedom; fixtures use the integration.
   const workspace = id => ({id, kind: 'workspace', label: id, data: {workspaceMember: true}})

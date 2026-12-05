@@ -10,6 +10,7 @@ import {
   arrowHeadLength,
   createGraphTransition,
   extractionModel,
+  graphCardsWidth,
   inflections,
   layoutGraph,
   columnGap,
@@ -18,6 +19,7 @@ import {
   scheduleSteps,
 } from '../dist/index.js'
 import {LaidOutGraph} from '../dist/react/graph-canvas/laid-out-graph.js'
+import {fanInWidths} from '../dist/graph-canvas/fan-in.js'
 import {cardWidths, compare, entity, extraction, relationship, sizedNodes} from './engine.mjs'
 
 const renderers = new URL('../../', import.meta.url)
@@ -132,6 +134,21 @@ test('a graph whose routes into one card include some with their ends in line, w
   const trunks = JSON.parse(await readFile(new URL('fixtures/in-line-trunks.json', import.meta.url), 'utf8'))
   const layout = await layoutGraph(await sizedNodes(trunks.entities), trunks.relationships, {})
   assert.equal(layout.routes.size, trunks.relationships.length)
+})
+
+test('a graph where separating runs moves one onto a track no S fits, so it takes a corridor instead, lays out', async () => {
+  // 37 components and 170 requires, its hubs widened for the routes into them: a run moved off its trunk's track lost
+  // its S (and its band), and moving trunks off neighbouring runs read the band it no longer had.
+  const graph = JSON.parse(await readFile(new URL('fixtures/separated-runs.json', import.meta.url), 'utf8'))
+  const model = extractionModel(graph)
+  const width = graphCardsWidth(model.entities)
+  const widths = fanInWidths(model, new Map(model.entities.map(row => [row.id, width])), 'vertical')
+  const layout = await layoutGraph(
+    graph.entities.map(node => ({...node, width: widths.get(node.id)})),
+    graph.relationships,
+    {},
+  )
+  assert.equal(layout.routes.size, graph.relationships.length)
 })
 
 test('layout is deterministic: the same graph in any input order produces the same geometry', async () => {

@@ -183,8 +183,10 @@ the structure that explains a change and summarizes the rest:
   breadth-first from the roots in ID order) and every dependency added or
   removed; its other dependents are counted on its kind line ("Package · +3
   dependents"). Only unchanged edges and version-range updates are left out, and
-  the package's own card shows its new version, so no change is hidden. The
-  host-drawn **Every dependency** toggle draws them all again.
+  the package's own card shows its new version, so no change is hidden. A shown
+  package all of whose edges other paths already cover (a second root that only
+  depends on what the first pulls in) keeps its edges rather than stand alone.
+  The host-drawn **Every dependency** toggle draws them all again.
 - **Focus:** selecting a package brings forward everything that depends on it
   and everything it depends on, drawn edge or not, and recedes the rest; the
   footer says how many ("3 packages depend on debug; it depends on 1 package").

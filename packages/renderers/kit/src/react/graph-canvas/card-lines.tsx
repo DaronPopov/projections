@@ -8,8 +8,8 @@ import {
   cardTextWidth,
   detailText,
   entityKindLine,
+  cardTopLine,
   kindNote,
-  kindText,
   type KindLineText,
 } from '../../card-text.js'
 import {cardIconRoom, hasIcon} from '../../card-icons.js'
@@ -66,29 +66,24 @@ export function cardLinesLayout(node: TransitionNode, entity: Entity, drawing: D
   const prose = props.prose?.(entity) ?? false
   const labelFont = prose ? {} : identifier
   const details = [node.before, node.after].map(side => (side ? props.detail?.(side) : undefined))
-  const shownDetails = details.map(text => (text ? detailText(text) : undefined))
+  const kindLine = kindOf(entity) ?? entityKindLine(entity.kind)
+  const wholeNote = kindNote(kindOf(entity), entity.confidence === 'inferred')
+  // The kind line, its note and the detail share the top line, each cut so none runs into the next. A file has no kind
+  // line, so its detail sits at the right of its path, which leaves it room.
+  const topLine = fileNode ? undefined : cardTopLine(textRight - kindLeft, kindLine, wholeNote, details, textScale)
+  const shownDetails = topLine?.details ?? details.map(text => (text ? detailText(text) : undefined))
   const detailWidth = Math.max(0, ...shownDetails.map(text => (text ? cardTextWidth(text, 'mono', textScale) : 0)))
-  // Text longer than the card holds ends in an ellipsis, and the card's tooltip has it whole. A file has no kind line,
-  // so its detail sits at the right of its path, which leaves it room.
+  // Text longer than the card holds ends in an ellipsis, and the card's tooltip has it whole.
   const besideLabel = fileNode && detailWidth ? cardTextMetrics.detailGap + detailWidth : 0
   const labelRoom = Math.floor((textRight - textLeft - besideLabel) / cardTextWidth('x', prose ? 'label' : 'mono', textScale))
-  const kindLine = kindOf(entity) ?? entityKindLine(entity.kind)
-  const note = kindNote(kindOf(entity), entity.confidence === 'inferred')
-  const kindRoom =
-    textRight -
-    kindLeft -
-    (detailWidth ? cardTextMetrics.detailGap + detailWidth : 0) -
-    (note ? cardTextWidth(` · ${note}`, 'prose', textScale) : 0)
-  const kindShown = kindText(
-    kindLine.text,
-    Math.max(6, Math.floor(kindRoom / cardTextWidth('x', kindLine.identifier ? 'mono' : 'prose', textScale))),
-  )
+  const kindShown = topLine?.kind ?? kindLine.text
+  const note = topLine?.note ?? ''
   const lineLimit = fileNode ? 1 : props.labelLines
   const shown = cardLabelLines(entity.label, labelRoom, lineLimit)
   const labels = [node.before, node.after].map(side => (side ? cardLabelLines(side.label, labelRoom, lineLimit) : shown))
   const labelBottom = labelY + (Math.max(...labels.map(lines => lines.length)) - 1) * cardTextMetrics.labelLine
   const whole = [
-    !card && !fileNode && kindShown !== kindLine.text ? kindLine.text : undefined,
+    !card && topLine?.cut ? [kindLine.text, wholeNote, details[1] ?? details[0]].filter(Boolean).join(' · ') : undefined,
     !card && shown.join('') !== entity.label ? entity.label : undefined,
   ].filter(Boolean) as string[]
   return {

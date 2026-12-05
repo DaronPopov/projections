@@ -229,17 +229,25 @@ test("a modified card names the data changes it doesn't mark itself in plain wor
   assert.deepEqual(cardChanges(named, ['tokens', 'runs', 'testTokens'], 'en'), [
     {key: 'capability modules changed', before: '', after: '', summary: true},
   ])
-  // A list that changed in one place shows that place; one that changed throughout is one line.
+  // A list of plain values shows the members it gained and lost; a list of objects that changed in one place shows that place.
   const params = type => [
     {name: 'path', type: 'string'},
     {name: 'mode', type},
   ]
-  const listBefore = extraction([unit({payload: params('string'), args: ['a', 'b']})], [])
-  const listAfter = extraction([unit({payload: params('number'), args: ['c', 'd', 'e']})], [])
+  const suggests = ['http', 'flysystem', 'cache']
+  const listBefore = extraction([unit({payload: params('string'), args: ['a', 'b'], suggests})], [])
+  const listAfter = extraction([unit({payload: params('number'), args: ['c', 'd', 'e'], suggests: ['http', 'image', 'flysystem']})], [])
   const listed = comparisonModel(listBefore, listAfter, await engine.compare(listBefore, listAfter)).entities[0]
   assert.deepEqual(cardChanges(listed, [], 'en'), [
-    {key: 'args', before: '["a","b"]', after: '["c","d","e"]', prose: true},
+    {key: 'args', before: '["a","b"]', after: '["c","d","e"]', prose: true, members: {added: ['c', 'd', 'e'], removed: ['a', 'b']}},
     {key: 'payload[1].type', before: 'string', after: 'number'},
+    {
+      key: 'suggests',
+      before: '["http","flysystem","cache"]',
+      after: '["http","image","flysystem"]',
+      prose: true,
+      members: {added: ['image'], removed: ['cache']},
+    },
   ])
   // A place whose values read alike, a string and a number, shows the whole list.
   const typedBefore = extraction([unit({payload: ['1']})], [])

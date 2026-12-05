@@ -181,6 +181,54 @@ export function detailText(text: string): string {
   return cutText(text, cardTextMetrics.detailLength)
 }
 
+/** Fewest characters a card's top line cuts its kind line, its note and its detail to before it cuts the next part. */
+const topLineFloor = {kind: 6, note: 5, detail: 6} as const
+
+/** A card's top line as drawn (see `cardTopLine`): each part cut to fit, and whether any was cut. */
+export interface CardTopLine {
+  kind: string
+  note: string
+  /** Each revision's detail as drawn, Before then After. */
+  details: (string | undefined)[]
+  cut: boolean
+}
+
+/**
+ * A card's top line fitted to `room` card units: its kind line, the note after it and the detail at its right never
+ * overlap. The kind line yields first (down to six characters), then the note (down to five), then the detail (from
+ * `cardTextMetrics.detailLength` down to six, since a version says most), then the note again; a part that yields ends
+ * in an ellipsis.
+ */
+export function cardTopLine(
+  room: number,
+  kind: KindLineText,
+  note: string,
+  details: readonly (string | undefined)[],
+  textScale = 1,
+): CardTopLine {
+  const kindAdvance = cardTextWidth('x', kind.identifier ? 'mono' : 'prose', textScale)
+  const longest = Math.max(0, ...details.map(text => text?.length ?? 0))
+  let detailRoom = Math.min(cardTextMetrics.detailLength, longest)
+  let noteRoom = note.length
+  const kindRoom = () =>
+    room -
+    (longest ? cardTextMetrics.detailGap + cardTextWidth('x'.repeat(detailRoom), 'mono', textScale) : 0) -
+    (noteRoom ? cardTextWidth(` · ${'x'.repeat(noteRoom)}`, 'prose', textScale) : 0)
+  const kindFloor = Math.min(topLineFloor.kind, kind.text.length)
+  while (kindRoom() < kindFloor * kindAdvance) {
+    if (noteRoom > topLineFloor.note) noteRoom -= 1
+    else if (detailRoom > topLineFloor.detail) detailRoom -= 1
+    else if (noteRoom > 2) noteRoom -= 1
+    else break
+  }
+  const kindShown = kindText(kind.text, Math.max(kindFloor, Math.floor(kindRoom() / kindAdvance)))
+  const shownNote = cutText(note, noteRoom)
+  const shownDetails = details.map(text => (text ? cutText(text, detailRoom) : undefined))
+  const cut =
+    kindShown !== kind.text || shownNote !== note || shownDetails.some((text, index) => text !== undefined && text !== details[index])
+  return {kind: kindShown, note: shownNote, details: shownDetails, cut}
+}
+
 /** The note after a kind line (the renderer's, then `Inferred`), or nothing. */
 export function kindNote(kind: KindLineText | undefined, inferred: boolean): string {
   return [kind?.note, inferred ? 'Inferred' : undefined].filter(Boolean).join(' · ')

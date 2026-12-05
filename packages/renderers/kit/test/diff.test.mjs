@@ -15,6 +15,7 @@ import {
   fieldChanges,
   fieldLines,
   formatValue,
+  listMembers,
   pluralKind,
   wrapText,
   sameValue,
@@ -361,6 +362,48 @@ test('a field change too long for a card shows the part that differs', () => {
     fields: [{key: 'path', before: 'aaaaaaaaa/'.repeat(90), after: 'bbbbbbbbb/'.repeat(90)}],
   })
   assert.ok(separated.lines.filter(line => line.className === 'node-field-value').length <= 6)
+})
+
+test("a list's change shows the members it gained and lost, not the whole list twice", () => {
+  assert.deepEqual(listMembers(['http', 'flysystem', 'cache'], ['http', 'image', 'flysystem']), {added: ['image'], removed: ['cache']})
+  // A member listed twice counts twice; only the order changing, or a member that reads like another, is no member change.
+  assert.deepEqual(listMembers(['a', 'a'], ['a']), {added: [], removed: ['a']})
+  assert.equal(listMembers(['a', 'b'], ['b', 'a']), undefined)
+  assert.equal(listMembers(['1'], [1]), undefined)
+  assert.equal(listMembers([{a: 1}], [{a: 2}]), undefined)
+  const long = Array.from({length: 30}, (_, index) => `vendor/package-${index}`)
+  const field = (before, after) => ({
+    key: 'suggests',
+    before: JSON.stringify(before),
+    after: JSON.stringify(after),
+    prose: true,
+    members: listMembers(before, after),
+  })
+  const card = fields =>
+    diffCardText({
+      before: {id: 'c', kind: 'component', label: 'c'},
+      after: {id: 'c', kind: 'component', label: 'c'},
+      kind: {text: 'Component'},
+      fields,
+    })
+  const values = text => text.lines.filter(line => line.className === 'node-field-value').map(line => line.spans)
+  // One gained in a long list: that member alone, marked new.
+  const one = card([field(long, [...long.slice(0, 15), 'vendor/image', ...long.slice(15)])])
+  assert.deepEqual(values(one), [
+    [
+      {text: '+ ', tone: 'arrow'},
+      {text: 'vendor/image', tone: 'now'},
+    ],
+  ])
+  assert.ok(one.width < cardWidthRange.max, 'the card is as wide as the member needs, not the list')
+  // Lost first, struck; as many to a line as fit; members beyond the value lines are counted.
+  const many = values(card([field(long, ['vendor/new'])]))
+  assert.deepEqual(many[0].slice(0, 2), [
+    {text: '− ', tone: 'arrow'},
+    {text: 'vendor/package-0', tone: 'was'},
+  ])
+  assert.equal(many.length, 6)
+  assert.match(many.at(-1)[0].text, /^and \d+ more$/u)
 })
 
 test('a detail only one revision has reads as a change: struck where it went away, marked new where it appeared', () => {

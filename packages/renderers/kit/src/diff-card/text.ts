@@ -5,7 +5,7 @@ import {cardIconRoom} from '../card-icons.js'
 import {svgStatusWidth} from '../svg-status.js'
 import {cardFooterHeight, cardHeight} from '../layout.js'
 import {wrapText} from '../wrap.js'
-import {nextLine, writeDetail, writeFields, writeKindLine, type CardLines, type KindLine} from './lines.js'
+import {membersLength, nextLine, writeDetail, writeFields, writeKindLine, type CardLines, type KindLine} from './lines.js'
 import {diffCardMetrics, type DiffCardInput, type DiffCardText} from './metrics.js'
 
 interface Label {
@@ -55,7 +55,7 @@ function naturalWidth(input: DiffCardInput, kind: KindLine | undefined, labels: 
       .slice(0, m.fieldLineLimit)
       .flatMap(field => [
         field.key.length * (field.prose || field.summary ? prose : mono),
-        (field.before.length + field.after.length + 3) * mono,
+        (field.members ? membersLength(field.members) : field.before.length + field.after.length + 3) * mono,
       ]),
   )
   return (

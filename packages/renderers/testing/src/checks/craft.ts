@@ -47,6 +47,12 @@ export const craftChecks: Pick<Checks, 'touching' | 'repeated-headers' | 'status
             line: `${where}, ${a} and ${b} in ${unit.unit} ${how}: keep at least the space scale's first step between boxed values (the kit's \`Chips\` does), or show them as text`,
           })
         }
+        for (const {a, b, overlap} of unit.overlapping) {
+          found.push({
+            key: `${where}|text|${unitName(a)}|${unitName(b)}`,
+            line: `${where}, the text ${a} and ${b} in ${unit.unit} overlap by ${overlap}px: cut each to the room it has (the kit's \`cardTopLine\` fits a card's kind line, note and detail)`,
+          })
+        }
       }
     }
     return lines(found)

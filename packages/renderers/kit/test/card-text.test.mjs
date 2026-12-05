@@ -7,6 +7,9 @@ import {
   cardIconNames,
   cardIconRoom,
   cardLabelLines,
+  cardTextMetrics,
+  cardTextWidth,
+  cardTopLine,
   cardWidthRange,
   comparisonModel,
   createGraphTransition,
@@ -96,6 +99,30 @@ test('text cut short keeps its start, and a kind line its end', () => {
   assert.equal(cutText('@typescript-eslint/eslint-plugin', 12), '@typescript…')
   assert.equal(kindText('Microsoft.Compute/virtualMachines/extensions', 22), '…/extensions')
   assert.equal(kindText('aws_secretsmanager_secret_version', 12), '…ret_version')
+})
+
+test("a card's top line cuts its kind line, then its note, then its detail, so none runs into the next", () => {
+  const width = (line, details = line.details) =>
+    cardTextWidth(line.kind, 'prose') +
+    (line.note ? cardTextWidth(` · ${line.note}`, 'prose') : 0) +
+    (details.some(Boolean) ? cardTextMetrics.detailGap + Math.max(...details.map(text => cardTextWidth(text ?? '', 'mono'))) : 0)
+  const kind = entityKindLine('dependency')
+  // Room enough: nothing is cut.
+  const roomy = cardTopLine(400, kind, '+1 dependent', ['this release', 'this release'])
+  assert.deepEqual(roomy, {kind: 'Dependency', note: '+1 dependent', details: ['this release', 'this release'], cut: false})
+  // Less room: the kind line yields to its floor, then the note; the detail, a version, keeps whole.
+  const wide = cardTopLine(220, kind, '+1 dependent', [undefined, '~> 0.2.0'])
+  assert.deepEqual(wide, {kind: '…endency', note: '+1 dependent', details: [undefined, '~> 0.2.0'], cut: true})
+  const narrower = cardTopLine(190, kind, '+1 dependent', [undefined, '~> 0.2.0'])
+  assert.deepEqual(narrower, {kind: '…dency', note: '+1 depen…', details: [undefined, '~> 0.2.0'], cut: true})
+  // The widest card's room for a long detail: kind line and note at their floors, then the detail yields; they fit.
+  const room = cardWidthRange.max - 2 * cardTextMetrics.inset
+  const tight = cardTopLine(room, kind, '+1 dependent', [undefined, '(see --adapter)'])
+  assert.equal(tight.kind.length, 6)
+  assert.equal(tight.note, '+1 d…')
+  assert.match(tight.details[1], /^\(see --.*…$/u)
+  for (const line of [wide, narrower, tight]) assert.ok(width(line) <= 220, `${width(line)} > 220`)
+  assert.ok(width(tight) <= room, `${width(tight)} > ${room}`)
 })
 
 test('cards keep one width through a transition, and one revision has no status footer', async () => {

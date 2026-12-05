@@ -1,10 +1,11 @@
-// What a person sees at a glance in each unit: boxed values, boxes that touch, tables whose cells repeat their headings,
+// What a person sees at a glance in each unit: boxed values, boxes that touch, text painted over text, tables whose cells repeat their headings,
 // lines with more than one emphasis, and card status outside a footer band (probe call `craft`). The craft checks read it.
 import type {CraftReport} from '../types.js'
 import {familyHues} from './accents/hues.js'
 import {describe} from './paint.js'
 import {boxesIn, touching} from './craft/boxes.js'
 import {mixedLines} from './craft/lines.js'
+import {overlappingText} from './craft/overlaps.js'
 import {repeatedHeadings} from './craft/tables.js'
 import {looseStatuses} from './craft/bands.js'
 import {shown} from './craft/shared.js'
@@ -42,6 +43,7 @@ export function craft(root: Element = document.body): CraftReport {
           .slice(0, 3)
           .map(box => describe(box.element)),
         touching: touching(boxes),
+        overlapping: overlappingText(unit, unitSelector),
         mixed: mixedLines(unit, hues),
       }
     }),

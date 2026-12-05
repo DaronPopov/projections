@@ -5,10 +5,10 @@ import {harnessInspector} from '@githubnext/projections-renderer-harness/playwri
 
 /**
  * The craft probe behind `touching`, `repeated-headers`, `chip-density` and `mixed-treatments`: it counts boxed values
- * (not change marks), finds boxes that touch, tables whose cells repeat both headings in their visible text, and lines
+ * (not change marks), finds boxes that touch and a unit's text painted over its own, tables whose cells repeat both headings in their visible text, and lines
  * that add a decorative color to another emphasis.
  */
-test('the craft probe finds touching boxes, dense chips, repeated headings, mixed emphases and loose card status, and only those', async ({
+test('the craft probe finds touching boxes, overlapping text, dense chips, repeated headings, mixed emphases and loose card status, and only those', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'chromium-desktop', 'One engine shows the probe works; the checks run in every one.')
@@ -16,6 +16,7 @@ test('the craft probe finds touching boxes, dense chips, repeated headings, mixe
   await stage.measure('settle')
   const before = await stage.measure<CraftReport>('craft')
   expect(before.units.flatMap(unit => unit.touching)).toEqual([])
+  expect(before.units.flatMap(unit => unit.overlapping)).toEqual([])
   expect(before.tables).toEqual([])
   await stage.frame.locator('body').evaluate(body => {
     const fixture = document.createElement('div')
@@ -104,7 +105,16 @@ test('the craft probe finds touching boxes, dense chips, repeated headings, mixe
           <div style="text-align:center"><span class="pk-status-text">Added</span></div>
           <svg width="200" height="60"><rect x="8" y="8" width="80" height="40" fill="#ddd"></rect></svg>
         </li>
-      </ul>`
+      </ul>
+      <svg class="run-in" data-projections-unit="" width="240" height="60">
+        <text x="8" y="20">Dependency · +1 dependent</text><text x="232" y="20" text-anchor="end">(see --adapter)</text>
+        <text x="8" y="40">phoenix</text>
+      </svg>
+      <svg class="stacked" data-projections-unit="" width="240" height="80">
+        <text x="8" y="20">Dependency</text><text x="232" y="20" text-anchor="end">1.2.0</text>
+        <text x="8" y="36">phoenix</text>
+        <g data-entity-id="inner"><text x="8" y="56">inner label</text></g><text x="12" y="56">outer label</text>
+      </svg>`
     fixture.style.cssText = 'position:absolute;top:0;left:0;z-index:10;background:#fff;font:13px sans-serif'
     body.append(fixture)
   })
@@ -115,6 +125,9 @@ test('the craft probe finds touching boxes, dense chips, repeated headings, mixe
     return found
   }
   expect(unit('touching').touching).toHaveLength(1)
+  // One unit's text painted over its own: a kind line run into its detail. Lines 16px apart, and text another unit draws, are apart.
+  expect(unit('run-in').overlapping).toHaveLength(1)
+  expect(unit('stacked').overlapping).toEqual([])
   // Chips inside a table cell count; a value change's two pills may touch; two blocks alike in name are two lines.
   expect(unit('in-cells').touching).toHaveLength(1)
   expect(unit('value-change').touching).toEqual([])

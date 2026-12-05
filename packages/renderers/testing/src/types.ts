@@ -426,6 +426,8 @@ export interface CraftUnitMeasurement {
   examples: string[]
   /** Pairs of its boxes that face each other with less than a hairline between them, with the gap in CSS px. */
   touching: {a: string; b: string; gap: number}[]
+  /** Pairs of SVG text one unit in it draws that are painted over one another, with how far they overlap in CSS px. */
+  overlapping: {a: string; b: string; overlap: number}[]
   /**
    * Its lines that add a decorative color (a hue that isn't a change's or a category's) to code or bold, or use all
    * three, with the emphases each uses (`code`, `bold`, `color`); change marks are left out.

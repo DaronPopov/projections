@@ -1,7 +1,7 @@
 // What a modified card lists of its data changes in the diff.
 import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
-import {fieldLines, formatValue, leafChanges, type FieldLine} from '@githubnext/projections-renderer-kit'
+import {fieldLines, formatValue, leafChanges, listMembers, type FieldLine} from '@githubnext/projections-renderer-kit'
 
 const isRecord = (value: unknown) => typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -23,8 +23,9 @@ export function fieldWords(field: string): string {
  * (its size, `40K → 48K`, and its badges, labels, highlights and tags, gained and lost). Each field is named in plain
  * words (`test tokens`), and numbers of a thousand or more read compactly in `locale` (`12K → 14K`). Fields holding
  * objects are too bulky for a card: the first two are named (`capability modules changed`), any more counted in one
- * line after them (`2 more fields changed`), and the host's details show them. A list that changed in one or two
- * places shows each place by its path (`payload[5].type: string → number`).
+ * line after them (`2 more fields changed`), and the host's details show them. A list of plain values shows the
+ * members it gained and lost (`suggests: + image`); any other list that changed in one or two places shows
+ * each place by its path (`payload[5].type: string → number`).
  */
 export function cardChanges(row: EntityChange<Entity>, shown: readonly string[] = [], locale?: string): FieldLine[] {
   const lines = fieldLines(row, {exclude: shown})
@@ -41,6 +42,8 @@ export function cardChanges(row: EntityChange<Entity>, shown: readonly string[] 
   const plain = lines
     .filter(line => !bulky(line))
     .flatMap((line): FieldLine[] => {
+      const members = listMembers(row.before?.data?.[line.key], row.after?.data?.[line.key])
+      if (members) return [{...line, key: fieldWords(line.key), prose: true, members}]
       const changed = places(line)
       if (changed) return changed.map(change => ({key: change.key, before: formatValue(change.before), after: formatValue(change.after)}))
       return [{...line, key: fieldWords(line.key), before: number(line.before), after: number(line.after), prose: true}]

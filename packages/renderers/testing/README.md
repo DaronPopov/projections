@@ -202,8 +202,9 @@ Build the bundle before the tests. The checks:
 - `touching`: No two boxed values in a unit (chips, pills and tags: a box about
   a line tall around text, with an edge on all four sides or a rounded fill) sit
   less than 1.5 px apart or overlap. The two pills of a value change and word
-  highlights in a change hue may touch. Checked at full and phone width in the
-  diff (or the extraction).
+  highlights in a change hue may touch. Nor does one unit's SVG text overlap its
+  other SVG text, as a card's kind line run into the detail at its right would.
+  Checked at full and phone width in the diff (or the extraction).
 - `repeated-headers`: Table cells shouldn't repeat their headings. Fails when a
   table has column headings and a heading cell on each row, and more than half
   of its cells contain both their row and column heading.

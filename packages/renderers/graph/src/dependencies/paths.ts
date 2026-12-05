@@ -41,11 +41,18 @@ export function shownEdges({edges, endpoints, roots, rootSet}: DependencyGraph, 
       }
     }
   }
-  const onPath = (row: EntityChange<Relationship>) =>
+  const primaryPath = (row: EntityChange<Relationship>) =>
     paths === 'all' ||
     row.status === 'added' ||
     row.status === 'removed' ||
     endpoints(row).some(({from, to}) => !primary.has(to) || primary.get(to) === from)
+  // A shown package whose every edge another package's path already covers (a second root depending only on what the
+  // first pulls in) would stand alone, with its dependents counting it: it keeps every edge out of it instead.
+  const touched = new Set(
+    edges.filter(row => between(row) && primaryPath(row)).flatMap(row => endpoints(row).flatMap(({from, to}) => [from, to])),
+  )
+  const stranded = new Set([...visible].filter(id => !touched.has(id) && (neighbors.get(id)?.dependencies.length ?? 0) > 0))
+  const onPath = (row: EntityChange<Relationship>) => primaryPath(row) || endpoints(row).some(({from}) => stranded.has(from))
   const shown = edges.filter(row => between(row) && onPath(row))
   // The dependents whose edges aren't drawn.
   const drawn = new Map<string, Set<string>>()
