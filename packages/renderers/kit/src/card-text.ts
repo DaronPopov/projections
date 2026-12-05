@@ -186,10 +186,13 @@ const topLineFloor = {kind: 6, note: 5, detail: 6} as const
 
 /** A card's top line as drawn (see `cardTopLine`): each part cut to fit, and whether any was cut. */
 export interface CardTopLine {
+  /** The kind line as drawn. */
   kind: string
+  /** The note after it as drawn, or empty. */
   note: string
   /** Each revision's detail as drawn, Before then After. */
   details: (string | undefined)[]
+  /** Whether any part was cut short, so the card's tooltip should have it whole. */
   cut: boolean
 }
 

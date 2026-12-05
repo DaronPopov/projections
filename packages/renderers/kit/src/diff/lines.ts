@@ -26,7 +26,9 @@ export interface FieldLine {
 
 /** The members a list of values gained and lost, each as written (`formatValue`), in list order. */
 export interface ListMembers {
+  /** The members the After list has that the Before list doesn't. */
   added: string[]
+  /** The members the Before list has that the After list doesn't. */
   removed: string[]
 }
 

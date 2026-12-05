@@ -430,6 +430,32 @@ cardTextWidth(text: string, style: CardTextStyle, textScale?: number): number
 
 Width of `text` drawn in `style`, in card units, at `textScale` times the default size.
 
+### `cardTopLine`
+
+```ts
+cardTopLine(room: number, kind: KindLineText, note: string, details: Array<string | undefined>, textScale?: number): CardTopLine
+```
+
+A card's top line fitted to `room` card units: its kind line, the note after it and the detail at its right never
+overlap. The kind line yields first (down to six characters), then the note (down to five), then the detail (from
+`cardTextMetrics.detailLength` down to six, since a version says most), then the note again; a part that yields ends
+in an ellipsis.
+
+### `CardTopLine`
+
+```ts
+interface CardTopLine
+```
+
+A card's top line as drawn (see `cardTopLine`): each part cut to fit, and whether any was cut.
+
+| Member | Signature | Description |
+|---|---|---|
+| `cut` | `"cut": false \| true` | Whether any part was cut short, so the card's tooltip should have it whole. |
+| `details` | `"details": Array<string \| undefined>` | Each revision's detail as drawn, Before then After. |
+| `kind` | `"kind": string` | The kind line as drawn. |
+| `note` | `"note": string` | The note after it as drawn, or empty. |
+
 ### `cardWidth`
 
 ```ts
@@ -1539,6 +1565,7 @@ One field change as text, for drawing inline (see `ValueChange` and GraphCanvas 
 | `after` | `"after": string` | The After value as written (`formatValue`): `null` when absent. |
 | `before` | `"before": string` | The Before value as written (`formatValue`): `null` when absent. |
 | `key` | `"key": string` | The field's name, or a leaf's path within an object field (`hardwareProfile.vmSize`, `ingress[0].from_port`). |
+| `members` | `"members"?: ListMembers` | A list's members gained and lost (`listMembers`), drawn instead of `before` and `after` whole, so the members that changed show however long the list is. |
 | `prose` | `"prose"?: true` | `key` is in plain words (`test tokens`), drawn as human text rather than as the field's identifier. |
 | `summary` | `"summary"?: true` | The line only says something changed, in words (`key`, such as `2 other fields changed`), without values: for changes too bulky for a card, which the host's details show. |
 
@@ -2215,6 +2242,29 @@ lineSpline(from: Point, to: Point): Spline
 ```
 
 A straight segment as one cubic, so every route is a uniform chain.
+
+### `listMembers`
+
+```ts
+listMembers(before: unknown, after: unknown): ListMembers | undefined
+```
+
+The members two lists of plain values (strings, numbers, booleans, null) gained and lost, counting a value listed
+twice twice: `["http", "flysystem"]` to `["http", "image", "flysystem"]` gained `image`. Undefined when either isn't
+such a list, only the order changed, or a gained member reads like a lost one (`"1"` and `1`), which would hide the change.
+
+### `ListMembers`
+
+```ts
+interface ListMembers
+```
+
+The members a list of values gained and lost, each as written (`formatValue`), in list order.
+
+| Member | Signature | Description |
+|---|---|---|
+| `added` | `"added": Array<string>` | The members the After list has that the Before list doesn't. |
+| `removed` | `"removed": Array<string>` | The members the Before list has that the After list doesn't. |
 
 ### `maxZoom`
 
