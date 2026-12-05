@@ -117,3 +117,32 @@ export function indexes(names) {
     [{id: 'contains:Events.Id', kind: 'contains', from: 'table:Events', to: 'column:Events.Id'}],
   )
 }
+
+/**
+ * A large synthetic schema: `count` tables, each with a few columns, and all but the first referencing that first table,
+ * a hub (a users table every other table points at).
+ */
+export function hubSchema(count) {
+  const entities = [],
+    relationships = []
+  for (let index = 0; index < count; index++) {
+    const name = `Table${String(index).padStart(3, '0')}`
+    const id = `table:${name}`
+    entities.push({id, kind: 'table', label: name})
+    const columns = [['Id', 'uuid'], ['Name', 'text'], ...(index ? [['Table000Id', 'uuid']] : [])]
+    for (const [column, type] of columns) {
+      entities.push({id: `column:${name}.${column}`, kind: 'column', label: column, data: {type, nullable: false}})
+      relationships.push({id: `contains:${name}.${column}`, kind: 'contains', from: id, to: `column:${name}.${column}`})
+    }
+    if (index) {
+      relationships.push({
+        id: `relation:FK_${name}_Table000`,
+        kind: 'relation',
+        from: id,
+        to: 'table:Table000',
+        data: {columns: ['Table000Id'], principalColumns: ['Id'], name: `FK_${name}_Table000`},
+      })
+    }
+  }
+  return extraction(entities, relationships)
+}

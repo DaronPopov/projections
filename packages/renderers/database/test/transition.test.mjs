@@ -8,7 +8,8 @@ import {createNativeEngine} from '@githubnext/projections-engine/native'
 import {createDatabaseTransition} from '../node_modules/.cache/test/transition.js'
 import {schemaMetrics} from '../node_modules/.cache/test/schema.js'
 import {DatabaseRenderer} from '../node_modules/.cache/test/view.js'
-import {after, before, indexes, retyped} from './fixtures.mjs'
+import {tablesStart} from '../node_modules/.cache/test/opening-start.js'
+import {after, before, hubSchema, indexes, retyped} from './fixtures.mjs'
 
 const noop = () => undefined
 
@@ -730,4 +731,26 @@ test('where a cycle is broken depends on the graph alone, not on the order its t
   const forward = layerDepths(['b', 'c', 'a'], [...cycleLinks, ...brokenLinks])
   const reverse = layerDepths(['a', 'c', 'b'], [...brokenLinks, ...cycleLinks].toReversed())
   assert.deepEqual(new Map([...reverse].toSorted()), new Map([...forward].toSorted()))
+})
+
+test('a large stacked schema at phone width opens on its first tables, not on the link lanes left of them', () => {
+  // 157 tables every one of which references the first: stacked for a phone, their links run in a gutter left of the
+  // stack wider than the view.
+  const phone = 390,
+    padding = {x: 12, y: 12}
+  const transition = createDatabaseTransition(extractionModel(hubSchema(157)), [], {available: phone - 2 * padding.x})
+  const frame = transition(1)
+  assert.equal(frame.mode, 'stack')
+  const width = Math.max(phone - 2 * padding.x, frame.width)
+  const top = Math.min(...frame.tables.map(table => table.box.y))
+  const first = frame.tables.filter(table => table.box.y === top).reduce((a, b) => (b.box.x < a.box.x ? b : a))
+  // At the opening floor's scale, a view at the drawing's top left shows no table at all.
+  const scale = 0.7
+  const view = {scale, width: phone, height: 700}
+  assert.ok(padding.x + first.box.x * scale > phone, 'the lanes are wider than the view')
+  const start = tablesStart(frame, width, frame.height, padding)(view)
+  const left = padding.x + (Math.max(0, (width - frame.width) / 2) + first.box.x) * scale - start.left
+  const right = left + first.box.width * scale
+  assert.ok(left >= 0 && right <= phone, `the first table is in view: ${left}..${right}`)
+  assert.ok(padding.y + first.box.y * scale - start.top >= 0, 'and its top')
 })

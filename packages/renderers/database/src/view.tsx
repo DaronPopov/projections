@@ -18,6 +18,7 @@ import {createDatabaseDiff} from './diff.js'
 import {useTextMeasure} from './measure.js'
 import {DatabaseTags, tagLimit} from './tags.js'
 import {changesStart} from './diff-start.js'
+import {tablesStart} from './opening-start.js'
 import {Link, LinkHead} from './links-view.js'
 import {linkNamer} from './link-names.js'
 import {Table} from './table.js'
@@ -27,9 +28,6 @@ import {useNaturalHeight, useViewSize} from './view-size.js'
 
 /** How long cards, rows and links move to a new layout of the schema. */
 const moveMs = 320
-
-/** Where a view that isn't a diff opens: its top left. */
-const topLeft: ScrollStart = {x: 0, y: 0}
 
 /**
  * The frame to draw: `frame`, or while the schema moves to a new layout of the same `document` (a new `layout`, as
@@ -120,11 +118,25 @@ export function DatabaseRenderer(props: RendererProps<typeof accepts>) {
   // Unless fitting would draw its smallest text below the kit's opening floor: then it opens at that, at its top left
   // (a diff on its first change), and scrolls.
   const floor = useOpeningFloor(content, tagSource)
+  // The frame as drawn when the view is placed.
+  const placed = useRef({frame, width, height: natural ?? frame.height})
+  useLayoutEffect(() => {
+    placed.current = {frame, width, height: natural ?? frame.height}
+  })
+  // Any other view opens on its first tables (`tablesStart`), never on link lanes alone.
   // A diff opens on its first change: a schema whose changes are far down (a new tag below the tables) still shows one.
   // Another comparison in the same frame is a new start, so the view opens on its changes, not where the last one was.
   // Read from the drawing when the view is placed; each comparison (tagSource) starts afresh.
   const start = useMemo(
-    (): ScrollStart => (diff ? ({scale}) => changesStart(view.current, content.current, scale) : topLeft),
+    (): ScrollStart =>
+      diff
+        ? ({scale}) => changesStart(view.current, content.current, scale)
+        : viewSize => {
+            const style = view.current && getComputedStyle(view.current)
+            const padding = {x: Number.parseFloat(style?.paddingLeft ?? '') || 0, y: Number.parseFloat(style?.paddingTop ?? '') || 0}
+            const {frame: drawn, width: across, height: down} = placed.current
+            return tablesStart(drawn, across, down, padding)(viewSize)
+          },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- each comparison (tagSource) starts afresh
     [diff, tagSource],
   )

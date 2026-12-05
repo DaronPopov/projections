@@ -65,7 +65,8 @@ Built-in extractors that use it by default:
 Names, types, keys, and enum values use a monospace font and never truncate—long
 entries wrap onto multiple lines. The diagram opens fitted to the viewport
 unless doing so would shrink the smallest text below 8 px, in which case it
-opens at 8 px from the top left so you can scroll.
+opens at 8 px on its first tables (a diff on its first change) so you can
+scroll, never on the links routed beside them.
 
 ## Options
 

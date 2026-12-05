@@ -349,6 +349,27 @@ test('a column that only gains or loses a key role reads as modified, with the r
   }
 })
 
+test('a foreign-key column added to a table that stays is tinted added, its key arriving with it', async () => {
+  // At Before, Order has no customerId and no foreign key over it; at After both arrive.
+  const after = load(scenarios.find(item => item.id === 'prisma-shop').before)
+  const customerId = 'column:table%3A%2FOrder/customerId'
+  const dropped = new Set([customerId, 'constraint:table%3A%2FOrder/foreign-key/%5B%22customerId%22%5D/table%3A%2FCustomer'])
+  const before = {
+    ...after,
+    entities: after.entities.filter(entity => !dropped.has(entity.id)),
+    relationships: after.relationships.filter(relationship => !dropped.has(relationship.from) && !dropped.has(relationship.to)),
+  }
+  const model = comparisonModel(before, after, await engine.compare(before, after))
+  assert.equal(row(model, customerId).status, 'added')
+  const html = render(model, true)
+  const start = html.lastIndexOf('<div', html.indexOf(`data-entity-id="${customerId}"`))
+  const own = html.slice(start, html.indexOf('</code>', start))
+  // The row carries the change, so nothing inside it does: the kit's nesting rule would draw it neutral.
+  assert.match(own.slice(0, own.indexOf('>')), /data-change="added"/u)
+  assert.match(own, /class="database-key database-marker[^"]*"/u)
+  assert.doesNotMatch(own.slice(own.indexOf('>')), /data-change=/u)
+})
+
 test('a composite primary key over existing columns: each is part of it, each role its own line, in the animation too', async () => {
   // At Before, OrderLine has no primary key and productId no foreign key; at After both arrive over the same columns.
   const after = load(scenarios.find(item => item.id === 'prisma-shop').before)

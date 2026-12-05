@@ -234,7 +234,10 @@ function ColumnRow({card, row}: {card: Card; row: FrameColumn}) {
   const markerChange = marker?.change
   const markerChanged = markerChange !== undefined && isChanged(markerChange)
   const markerEmphasis = markerChanged ? props.emphasis(markerChange) : 0
-  const markerTint = rowBadges ? markerEmphasis : 0
+  // A key that arrives or leaves with its column is part of the row's change: the row is tinted, not its marker (marked
+  // inside it, the marker would leave the row neutral as one holding changes).
+  const withColumn = markerChange?.status === column.status && (column.status === 'added' || column.status === 'removed')
+  const markerTint = rowBadges && !withColumn ? markerEmphasis : 0
   // A column that stays while its key changes, or it gains or loses a key role, is modified: the row never claims the
   // key's own arrival or departure (that is the marker's), and its lines say what changed (`Now a foreign key to Order`).
   const keyed = !isChanged(column) && (markerChanged || roleSource !== undefined)
