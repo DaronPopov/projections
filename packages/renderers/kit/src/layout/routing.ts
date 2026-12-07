@@ -40,6 +40,8 @@ export function routeEdges(
   // First where each route leaves its source, then where it enters the gap above the target.
   for (const [target, list] of ctx.incoming) assign(ctx, target, byLeaving(ctx, list))
   for (const list of ctx.segments.values()) for (const segment of list) build(ctx, segment)
+  // Routes round the boundaries were placed against the routes built before them: placed again against them all.
+  for (const segment of [...ctx.aroundBoundaries]) if (ctx.crossingsOf(segment)) build(ctx, segment)
   separateRuns(ctx)
   // Crowding only grows: once it reaches the widest gap's, the next try is at that gap whatever happens next.
   if (redone && ctx.crowding >= redone.widest) {

@@ -12,8 +12,11 @@ import type {Point} from './edge-arrows.js'
 export const arrowHeadLength = 8.5
 /** Radius of the head's rounded corners. */
 export const arrowHeadCornerRadius = 1.25
-/** The straight run of shaft before the base, collinear with the head, that a route curves into. */
-export const arrowHeadLeadIn = 6
+/**
+ * The straight run of shaft before the base, collinear with the head, that a route curves into: as long as the head,
+ * so no route bends right behind it.
+ */
+export const arrowHeadLeadIn = arrowHeadLength
 /** Stroke width that rounds the inner outline's corners to `arrowHeadCornerRadius`. */
 export const arrowHeadStrokeWidth = arrowHeadCornerRadius * 2
 /** From the tip to where a route may stop being straight: head plus lead-in. */

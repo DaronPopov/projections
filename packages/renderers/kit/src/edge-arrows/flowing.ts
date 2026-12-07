@@ -9,6 +9,7 @@ export function flowingRoute(
   startDirection: Point,
   endDirection: Point,
   obstacles: ArrowBox[],
+  accepts: (samples: Point[]) => boolean = () => true,
 ): string | undefined {
   const unique = points.filter((point, index) => index === 0 || point.x !== points[index - 1]!.x || point.y !== points[index - 1]!.y)
   const corners = unique.filter((point, index) => {
@@ -54,6 +55,7 @@ export function flowingRoute(
       )
     })
     const path = [`M${waypoints[0]!.x},${waypoints[0]!.y}`]
+    const samples: Point[] = []
     for (let index = 0; index < waypoints.length - 1; index++) {
       const start = waypoints[index]!,
         end = waypoints[index + 1]!
@@ -65,25 +67,17 @@ export function flowingRoute(
       for (let step = 0; step <= count; step++) {
         const t = step / count,
           s = 1 - t
-        if (
-          obstacles.some(box =>
-            contains(
-              box,
-              {
-                x: s ** 3 * start.x + 3 * s ** 2 * t * control1.x + 3 * s * t ** 2 * control2.x + t ** 3 * end.x,
-                y: s ** 3 * start.y + 3 * s ** 2 * t * control1.y + 3 * s * t ** 2 * control2.y + t ** 3 * end.y,
-              },
-              2,
-            ),
-          )
-        ) {
-          return undefined
+        const point = {
+          x: s ** 3 * start.x + 3 * s ** 2 * t * control1.x + 3 * s * t ** 2 * control2.x + t ** 3 * end.x,
+          y: s ** 3 * start.y + 3 * s ** 2 * t * control1.y + 3 * s * t ** 2 * control2.y + t ** 3 * end.y,
         }
+        if (obstacles.some(box => contains(box, point, 2))) return undefined
+        samples.push(point)
       }
       path.push(`C${control1.x},${control1.y} ${control2.x},${control2.y} ${end.x},${end.y}`)
     }
     path.push(`L${base.x},${base.y}`)
-    return path.join(' ')
+    return accepts([...samples, base]) ? path.join(' ') : undefined
   }
   for (const lane of lanes) {
     const curve = curveThrough([lane])

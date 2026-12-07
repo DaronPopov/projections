@@ -13,6 +13,7 @@ import {alignWraps, columnGrid, gridCourses, placedWraps, snapToGrid} from './gr
 import type {LayoutWrap} from './wraps.js'
 import {routeCycles} from './cycle-routes.js'
 import {loopRooms} from './self-loops.js'
+import {headingWidth, layoutBoundaries} from './boundaries.js'
 
 /**
  * Lays the graph out with layer gap `gap`, in `given`'s order and alignment when given. With `redone`, it gives up on
@@ -135,6 +136,8 @@ export async function layOut(
     sizes.set(node.id, {width: box.width, height: box.height})
   }
   const nodeOf = new Map<string, string>([...elkId].map(([id, elk]) => [elk, id]))
+  // Routes keep to the boundaries: they cross an outline only to enter or leave, and never a heading.
+  const boundaries = layoutBoundaries(groups, points, sizes, new Map(nodes.map(node => [node.id, node.heading ?? headingWidth(node)])))
   const routed = routeEdges(
     {
       edges: placed,
@@ -161,6 +164,7 @@ export async function layOut(
       direction,
       gap,
       grid: Boolean(grid),
+      ...(boundaries.length ? {boundaries} : {}),
     },
     redone,
   )

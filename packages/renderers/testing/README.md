@@ -252,6 +252,14 @@ Build the bundle before the tests. The checks:
   `data-projections-route-crosses`, and this check reports it. Checked in the
   diff and at the end of the animation; skipped for a renderer that routes no
   links.
+- `link-craft`: Every routed link runs straight for at least 8 px into its
+  arrowhead, and keeps clear of the boundaries round cards
+  (`data-projections-surface="group"`): it crosses an outline only to enter or
+  leave, at least 8 px behind its arrowhead and 12 px from a corner, never runs
+  along an outline, never crosses a boundary's heading and never passes through
+  a boundary that holds neither of its ends. Lengths are in the route's drawing
+  units. Checked in the diff and at the end of the animation; skipped for a
+  renderer that routes no links.
 - `touching`: No two boxed values in a unit (chips, pills and tags: a box about
   a line tall around text, with an edge on all four sides or a rounded fill) sit
   less than 1.5 px apart or overlap. The two pills of a value change and word

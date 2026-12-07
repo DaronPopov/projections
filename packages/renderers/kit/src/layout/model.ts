@@ -176,6 +176,11 @@ export interface LayoutNode {
   height?: number | undefined
   /** The card's width, when it is sized to its text (see `graphCardWidth`). */
   width?: number | undefined
+  /**
+   * Its heading's width, should it become a compound boundary (see `boundaryHeadingWidth`): routes keep off the
+   * heading. Without it, a boundary's heading is taken to span the boundary.
+   */
+  heading?: number | undefined
 }
 
 /** The width of a card laid out without one of its own; `GraphCanvas` sizes cards to their text (`graphCardWidth`). */

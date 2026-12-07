@@ -113,6 +113,11 @@ export interface GraphTransitionOptions {
    */
   widths?: ReadonlyMap<string, number>
   /**
+   * The width of each row's heading should it become a compound boundary (see `boundaryHeadingWidth`), so routes keep
+   * off it (`LayoutNode.heading`).
+   */
+  headings?: ReadonlyMap<string, number>
+  /**
    * Whether cards reserve a status footer (`cardFooterHeight`): a comparison's do; one revision's have no status, so
    * by default an extraction's don't.
    */

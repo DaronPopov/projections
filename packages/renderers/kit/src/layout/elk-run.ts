@@ -7,14 +7,10 @@ import type {Alignment} from './alignment.js'
 import {elkOptions, hintedPlaces, rootPadding} from './placement.js'
 import type {ElkInput} from './elk-input.js'
 import {loopRooms} from './self-loops.js'
+import {elkBoundaryPadding, emptyBoundaryHeight} from './boundaries.js'
 import type {WrapCells} from './wraps.js'
 
 let engine: ReturnType<typeof createLayoutEngine> | undefined
-
-/** A boundary's padding round its children: its heading above them, its status footer below. */
-const boundaryPadding = '[top=52,left=24,bottom=24,right=24]'
-/** An empty boundary's height: its heading band and its footer. */
-const emptyBoundaryHeight = 52 + 24
 
 /**
  * One ELK run. `order` keeps a reference layout's layers and in-layer order. `ports` gives every card one port in
@@ -61,7 +57,7 @@ export function elkRun(input: ElkInput, gap: number): ElkRun {
               children: [],
               // A boundary with nothing left in it (see `GraphLayoutOptions.boundaries`) keeps its heading and footer.
               ...(groups.get(node.id)!.length ? {} : {width: node.width ?? cardWidth, height: emptyBoundaryHeight}),
-              layoutOptions: {...settings, ...hint(node.id), 'elk.padding': boundaryPadding},
+              layoutOptions: {...settings, ...hint(node.id), 'elk.padding': elkBoundaryPadding(direction)},
             },
           ]
         }

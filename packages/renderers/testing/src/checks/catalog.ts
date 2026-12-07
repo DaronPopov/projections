@@ -97,6 +97,7 @@ export const checkTitles: Record<CheckId, string> = {
   'subject-icons': 'Subject icons beside their words, never in rows',
   'label-lines': "Names on their value's first line",
   'link-routes': 'Links routed around cards',
+  'link-craft': 'Links clear of boundaries, with room for their arrowheads',
   touching: 'Nothing touches',
   'repeated-headers': "Cells don't repeat their headings",
   'status-bands': 'Card status in a footer band',
@@ -187,6 +188,16 @@ export const checkDescriptions: Record<CheckId, string> = {
     "A name in a description list (a `dt`, as the kit's `Field` and `Fact` draw theirs) drawn beside its value (the `dd` after it) is on the value's first line: where the value wraps, its name lines up with where it starts, never with a later line, which would read as the value of the row above. Compared by the middle of their first characters, within half a character's height; a value drawn under its name is passed by. Checked where `text-breaks` is.",
   'link-routes':
     'Every link a renderer routes between cards (marked data-projections-route, as the kit\'s graph canvas marks every relationship it draws) goes around the cards in its way. When no route around them exists, the renderer draws the one that overlaps them least and marks it data-projections-route="crossing", naming the cards in data-projections-route-crosses, and this check reports it. Checked at full width in the diff and at the end of the animation; skipped for a renderer that routes no links.',
+  'link-craft':
+    'Every link a renderer routes between cards (data-projections-route) runs straight for at least 8px into its ' +
+    'arrowhead, so it never bends right behind the head, and keeps clear of the boundaries round cards ' +
+    '(data-projections-surface="group", as the kit\'s graph canvas marks its modules and composed renderers mark the ' +
+    'boundaries they draw): it crosses an outline only to enter or leave the boundary, at least 8px behind its ' +
+    'arrowhead (so the head has room inside) and at least 12px from a corner; never runs along an outline (more than ' +
+    '12px within 8px of it); never crosses text the boundary draws of its own, such as its heading; and never passes ' +
+    "through a boundary that holds neither of its ends. The kit's routes keep these by construction (`arrowHeadLeadIn`, " +
+    "`boundaryGutter`, `boundaryPadding` and `routeBoxEdge`'s `boundaries`). Measured in the route's drawing units, at " +
+    'full width in the diff and at the end of the animation; skipped for a renderer that routes no links.',
   touching:
     "No two boxed values in a unit (chips, pills, tags: a box about a line tall around text, edged on all four sides or a rounded fill) face each other with less than 1.5px between them, or overlap, and none sits less than 1.5px inside the frame of the unit holding it (a card edged on all four sides, or filled and rounded): inset chips from a card's border. Keep the kit's spacing between chips. A pair of value-change pills and word highlights in a change's hue may abut. Checked at full width and at phone width in the diff (or the extraction).",
   'repeated-headers':

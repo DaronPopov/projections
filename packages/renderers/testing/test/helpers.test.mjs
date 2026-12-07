@@ -1099,6 +1099,40 @@ test('link-routes reports a link drawn across cards, and skips a renderer that r
   assert.match(unmeasured.details.join('\n'), /doesn't measure link routes/u)
 })
 
+test('link-craft reports links that crowd their arrowheads or the boundaries round cards', async () => {
+  const routesDriver = measurement => ({
+    async load() {
+      return {status: 'ready', steps: [], capabilities: {changeHighlighting: 'supported', comparisonModes: ['diff']}}
+    },
+    async measure(call) {
+      return call === 'routes' ? measurement : undefined
+    },
+    sleep: () => Promise.resolve(),
+  })
+  const [clear] = await runChecks(routesDriver({count: 2, crossing: [], craft: []}), subject, {checks: ['link-craft']})
+  assert.equal(clear.status, 'pass', clear.details.join('\n'))
+  const craft = [
+    {id: 'app->contracts', approach: 3.5, crowded: ['providers'], along: [{boundary: 'app', length: 140}]},
+    {id: 'ext->model', headings: ['runtime'], through: ['runtime'], corners: ['foundations']},
+  ]
+  const [crowded] = await runChecks(routesDriver({count: 2, crossing: [], craft}), subject, {checks: ['link-craft']})
+  assert.equal(crowded.status, 'fail')
+  const lines = crowded.details.filter(line => line.startsWith('In the diff'))
+  assert.deepEqual(
+    lines.map(line => line.split(':')[0]),
+    [
+      'In the diff, app->contracts bends 3.5px behind its arrowhead',
+      'In the diff, app->contracts crosses the outline of providers less than 8px behind its arrowhead',
+      'In the diff, app->contracts runs along the outline of app for 140px (more than 12px)',
+      'In the diff, ext->model crosses the outline of foundations within 12px of a corner',
+      'In the diff, ext->model crosses the heading of runtime',
+      'In the diff, ext->model passes through runtime, which holds neither of its ends',
+    ],
+  )
+  const [none] = await runChecks(routesDriver({count: 0, crossing: []}), subject, {checks: ['link-craft']})
+  assert.equal(none.status, 'skip')
+})
+
 test('read-only presents the subject where nothing can be selected, and reports select controls that take focus', async () => {
   const loads = []
   const readOnlyDriver = controls => ({

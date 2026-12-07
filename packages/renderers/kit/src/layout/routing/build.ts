@@ -7,6 +7,8 @@ import {smoothRoute} from '../../routes/smooth.js'
 import {roundedSpline} from '../geometry.js'
 import {routeClearance, type RoutingContext, type Segment} from './context.js'
 import {corridorRoute} from './corridor.js'
+import {boundaryCourse} from './around.js'
+import {openAlong} from '../../edge-arrows/boundaries.js'
 
 /**
  * Where a card's only route out leaves it: across from the port it enters, when that lies on the card's out face
@@ -58,6 +60,7 @@ function gaps(ctx: RoutingContext, segment: Segment, start: Point, end: Point) {
 
 export function build(ctx: RoutingContext, segment: Segment): void {
   const {along, axis, clear, firstGap} = ctx
+  ctx.aroundBoundaries.delete(segment)
   if (segment.slides) segment.start = slide(ctx, segment)
   const start = segment.start,
     end = segment.end!
@@ -80,7 +83,7 @@ export function build(ctx: RoutingContext, segment: Segment): void {
     unbend(segment)
     return
   }
-  for (const [gapFrom, gapTo] of segment.around && !gridded ? [] : candidates) {
+  for (const [gapFrom, gapTo] of segment.around && !gridded ? [] : clearOfBoundaries(ctx, start, end, candidates)) {
     const from = Math.max(gapFrom, tail),
       to = gapTo
     // A run moves off the band's middle only as far as both turns keep the full radius.
@@ -99,8 +102,54 @@ export function build(ctx: RoutingContext, segment: Segment): void {
   unbend(segment)
   // Past cards in the way: an S into a clear corridor between them, straight along it, and an S into the port,
   // through the corridor that crosses fewest routes sharing an end with this one, then the shortest.
-  if (!segment.around && corridor(ctx, segment, own)) return
-  segment.route = elkCourse(ctx, segment, own)
+  if (!segment.around && corridor(ctx, segment, own)) {
+    roundBoundaries(ctx, segment, own)
+    return
+  }
+  // Among boundaries: round them on the grid of their outlines and the cards, before ELK's course.
+  const around = boundaryCourse(ctx, segment, own)
+  if (around) ctx.aroundBoundaries.add(segment)
+  segment.route = around ?? elkCourse(ctx, segment, own)
+}
+
+/**
+ * Among boundaries, a corridor route that crosses routes sharing an end with it gives way to the course round the
+ * boundaries (see `boundaryCourse`) when that crosses fewer: such a corridor squeezes between a boundary's cards
+ * where the course goes round the boundary's side.
+ */
+function roundBoundaries(ctx: RoutingContext, segment: Segment, own: readonly string[]): void {
+  if (!ctx.input.boundaries?.length) return
+  const crossings = ctx.crossingsOf(segment)
+  if (!crossings) return
+  const found = segment.route
+  const around = boundaryCourse(ctx, segment, own)
+  if (!found || !around) return
+  segment.route = around
+  if (ctx.crossingsOf(segment) < crossings) ctx.aroundBoundaries.add(segment)
+  else segment.route = found
+}
+
+/**
+ * The bands an S may turn in, each cut where a boundary's outline or heading lies across the S's way (see
+ * `openAlong`), so its run across the layers keeps off them: in their order, the widest part of each first.
+ */
+function clearOfBoundaries(
+  ctx: RoutingContext,
+  start: Point,
+  end: Point,
+  candidates: readonly (readonly [number, number])[],
+): (readonly [number, number])[] {
+  const boundaries = ctx.input.boundaries ?? []
+  if (!boundaries.length) return [...candidates]
+  const {along, across} = ctx
+  const origin = along(start)
+  const axis = ctx.input.direction === 'DOWN' ? 'y' : 'x'
+  return candidates.flatMap(([from, to]) =>
+    openAlong(boundaries, axis, [origin + from, origin + to], [across(start), across(end)])
+      .map(([low, high]) => [low - origin, high - origin] as const)
+      .filter(([low, high]) => high - low >= 12)
+      .toSorted((a, b) => b[1] - b[0] - (a[1] - a[0])),
+  )
 }
 
 /** Forgets a segment's S (its band, turns and track): its route goes through a corridor or along ELK's course. */

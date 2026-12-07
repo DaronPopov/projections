@@ -1,0 +1,72 @@
+// A segment's course round the cards and boundaries on their grid, when no S and no corridor keeps to the boundaries.
+import type {ArrowBox, Point} from '../../edge-arrows.js'
+import {routeAroundCards} from '../../edge-arrows/grid.js'
+import {smoothRoute} from '../../routes/smooth.js'
+import type {Spline} from '../../splines.js'
+import {straightRuns} from '../geometry.js'
+import type {RoutingContext, Segment} from './context.js'
+
+/** How far beyond its ends a course round the boundaries may stray, in layout units: the grid it searches. */
+const reach = 240
+
+/**
+ * The course from a segment's source to its target card on the grid of the cards' and boundaries' edges (see
+ * `routeAroundCards`): round the cards near it, crossing outlines only to leave or enter its own boundaries, through
+ * the gaps between the others, as one S per jog. Undefined when there are no boundaries, it ends at a junction, or no
+ * course runs forward and keeps clear (see `RoutingContext.clear`).
+ */
+export function boundaryCourse(ctx: RoutingContext, segment: Segment, own: readonly string[]): Spline | undefined {
+  const boundaries = ctx.input.boundaries ?? []
+  if (!boundaries.length || !ctx.cards.has(segment.from) || !ctx.cards.has(segment.to)) return undefined
+  const {axis, box} = ctx
+  const start = segment.start,
+    end = segment.end!
+  const left = Math.min(start.x, end.x) - reach,
+    right = Math.max(start.x, end.x) + reach,
+    top = Math.min(start.y, end.y) - reach,
+    bottom = Math.max(start.y, end.y) + reach
+  const near = (b: ArrowBox) => b.x < right && b.x + b.width > left && b.y < bottom && b.y + b.height > top
+  // Its own cards keep the grid's clearance alone: its ends are on their faces.
+  const cards: (ArrowBox & {own: boolean})[] = [...ctx.cardsNear(left, right, top, bottom)].flatMap(id => {
+    const card = box(id)
+    const corner = {x: card.x - card.width / 2, y: card.y - card.height / 2, width: card.width, height: card.height}
+    return near(corner) ? [{...corner, own: own.includes(id)}] : []
+  })
+  const kept = boundaries.filter(near)
+  const backward: Point = {x: -axis.x, y: -axis.y}
+  const owned = ctx.ownBoundaries(own)
+  const converging = convergingRuns(ctx, segment)
+  // First round the routes already into its card too, so it doesn't cross them; failing that, round the cards alone.
+  // A lane whose turns, drawn as S bends, come too near a card's corner is closed with a margin, for one further out.
+  for (const avoid of converging.length ? [converging, []] : [[]]) {
+    for (const margin of [0, turnMargin]) {
+      const grown = cards.map(card => grow(card, card.own ? 0 : margin))
+      const course = routeAroundCards(start, end, axis, backward, [...grown, ...avoid], kept, owned)
+      if (!course) continue
+      // Only a course that runs forward, one S per jog: never one that doubles back round a card.
+      const route = smoothRoute(course, axis, {lead: segment.lead})
+      if (route && ctx.clear(route, own)) return route
+    }
+  }
+  return undefined
+}
+
+/** Room a course's lanes keep from cards beyond the grid's own, so its S bends never cut a card's corner. */
+const turnMargin = 8
+
+const grow = (box: ArrowBox, margin: number): ArrowBox =>
+  margin ? {x: box.x - margin, y: box.y - margin, width: box.width + 2 * margin, height: box.height + 2 * margin} : box
+
+/** The straight runs of the other routes built into a segment's card, as thin boxes a course goes round. */
+function convergingRuns(ctx: RoutingContext, segment: Segment): ArrowBox[] {
+  return (ctx.incoming.get(segment.to) ?? []).flatMap(other =>
+    other === segment || !other.route
+      ? []
+      : straightRuns(other.route).map(({from, to}) => ({
+          x: Math.min(from.x, to.x),
+          y: Math.min(from.y, to.y),
+          width: Math.abs(to.x - from.x),
+          height: Math.abs(to.y - from.y),
+        })),
+  )
+}

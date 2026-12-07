@@ -6,6 +6,8 @@ import type {LayoutEdge} from '../model.js'
 import {straightRuns} from '../geometry.js'
 import {leaveByBundle} from './departures.js'
 import {clearance, routeClearance} from './clearance.js'
+import {respectsBoundaries} from '../../edge-arrows/boundaries.js'
+import type {LayoutBoundary} from '../boundaries.js'
 
 export interface RouteBox {
   /** Centre. */
@@ -32,6 +34,11 @@ export interface RoutingInput {
   gap: number
   /** Whether the cards are on a grid of columns, so `polylines` go around every card (see `snapToGrid`). */
   grid?: boolean
+  /**
+   * Compound boundaries, which routes keep to (see `respectsBoundaries`): they cross an outline only to leave their
+   * source's boundaries or enter their target's, away from its corners, never run along one and never cross a heading.
+   */
+  boundaries?: readonly LayoutBoundary[]
 }
 
 export {routeClearance}
@@ -90,6 +97,8 @@ export interface RoutingContext {
   sharingAnEnd: (segment: Segment) => Segment[]
   /** Corridor routes found, by segment, and the ports they were found for (see `corridorRoute`). */
   corridors: Map<Segment, {memo: string; route: Spline | undefined}>
+  /** Segments routed round the boundaries (see `boundaryCourse`), as last built. */
+  aroundBoundaries: Set<Segment>
   /** Each route's straight runs across the layers. */
   crossRuns: (route: Spline) => {along: number; low: number; high: number}[]
   /** Whether two routes cross, away from `ignore`, testing only routes whose bounds touch. */
@@ -97,8 +106,10 @@ export interface RoutingContext {
   /** How many routes sharing an end with a segment its route crosses: moving a route must not add any. */
   /** How many routes sharing an end with `segment` its route crosses: of those `counted` keeps, when given. */
   crossingsOf: (segment: Segment, counted?: (other: Segment) => boolean) => number
-  /** Whether a route keeps `routeClearance` from every card but its own. */
+  /** Whether a route keeps `routeClearance` from every card but its own, and keeps to the boundaries (see `RoutingInput.boundaries`). */
   clear: (route: Spline, own: readonly string[]) => boolean
+  /** The boundaries holding any of `own`: a route between them may run inside these, and cross their outlines. */
+  ownBoundaries: (own: readonly string[]) => Set<LayoutBoundary>
   /** The cards whose clearance boxes may meet a rectangle (left, right, top, bottom): every one that does, and a few more. */
   cardsNear: (left: number, right: number, top: number, bottom: number) => Set<string>
   /** Where the next layer of cards begins after a card: the nearest card face beyond its out face. */
@@ -205,7 +216,11 @@ export function routingContext(input: RoutingInput): RoutingContext {
           other.from === segment.from ? 6 : 3,
         ),
     ).length
-  const {clear, cardsNear} = clearance(cards, box)
+  const {clear: clearOfCards, cardsNear} = clearance(cards, box)
+  const boundaries = input.boundaries ?? []
+  const ownBoundaries = (own: readonly string[]) => new Set(boundaries.filter(boundary => own.some(id => boundary.members.has(id))))
+  const clear = (route: Spline, own: readonly string[]) =>
+    clearOfCards(route, own) && (!boundaries.length || respectsBoundaries(sampleSpline(route, 4), boundaries, ownBoundaries(own)))
   const nextLayer = new Map<string, number>()
   // Across the layers, what a card's routes span: from its own breadth to each of their targets' whole breadth, where
   // their ports may lie (see `assign`).
@@ -262,10 +277,12 @@ export function routingContext(input: RoutingInput): RoutingContext {
     all,
     sharingAnEnd,
     corridors: new Map(),
+    aroundBoundaries: new Set(),
     crossRuns,
     quickCross,
     crossingsOf,
     clear,
+    ownBoundaries,
     cardsNear,
     firstGap,
     previousLayer,

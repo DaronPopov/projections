@@ -5,14 +5,11 @@ import {cardBorderOutset} from '../border.js'
 import type {ArrowBox, Point} from '../edge-arrows.js'
 import {sBend} from '../routes/s-bend.js'
 import {lineSpline, sampleSpline, splinePath} from '../splines.js'
+import {holding, respectsBoundaries, type ArrowBoundary} from './boundaries.js'
 import {contains, outward} from './boxes.js'
 import {boxEdgeTurn, corridorRoute, fitTrack, type CorridorRun, type EdgeTurn} from './corridor.js'
-import {flowingRoute} from './flowing.js'
-import {routeAroundCards} from './grid.js'
-import {finishArrow, roundedRoute} from './paths.js'
-
-/** How far apart a blocked route's candidates are sampled to tell which cards they cross, in px along the curve. */
-const overlapSpacing = 2
+import {aroundCards, leastOverlap, overlapSpacing} from './around.js'
+import {finishArrow} from './paths.js'
 
 /**
  * An arrow from one card to another, around `obstacles`, ending at the base
@@ -23,10 +20,16 @@ const overlapSpacing = 2
  * painted tip stops `outset` outside the target's box, on the outer edge of
  * its border (see `cardBorderOutset`, the default for kit cards).
  *
+ * With `boundaries` (pass `BoxEdgeOptions` in place of `style`), the arrow keeps to the boundaries round cards: it
+ * crosses an outline only to leave its source's boundaries or enter its target's, square to it and away from its
+ * corners, never runs along one within `boundaryGutter`, never crosses a heading and passes through no other
+ * boundary, going round them through the gaps between them; where no such route exists, it is routed as without them.
+ *
  * @param from - The source card's box.
  * @param target - The target card's box.
  * @param obstacles - Other cards the arrow must not cross.
- * @param style - `curved` (the default) for flowing routes, `orthogonal` for straight runs with rounded corners.
+ * @param style - `curved` (the default) for flowing routes, `orthogonal` for straight runs with rounded corners; or
+ *   every option at once (`BoxEdgeOptions`), the only way to pass `boundaries`.
  * @param ports - Where on the source and target boxes the arrow leaves and arrives, instead of the nearest sides.
  * @param outset - How far outside the target's box the head's tip stops.
  * @param tracks - Where a downward arrow's S runs sit off their bands' middles (see `routeBoxEdge`).
@@ -40,7 +43,7 @@ export function boxEdge(
   from: ArrowBox,
   target: ArrowBox,
   obstacles: ArrowBox[] = [],
-  style: 'curved' | 'orthogonal' = 'curved',
+  style: 'curved' | 'orthogonal' | BoxEdgeOptions = 'curved',
   ports: {start?: Point; end?: Point} = {},
   outset = cardBorderOutset(),
   tracks: readonly number[] = [],
@@ -49,6 +52,25 @@ export function boxEdge(
   const routed = routeBoxEdge(from, target, obstacles, style, ports, outset, tracks, lane)
   if ('blocked' in routed) throw new NoRouteError(routed)
   return routed
+}
+
+/** Every option of `boxEdge` and `routeBoxEdge`, as one object in place of `style`; each has the same default. */
+export interface BoxEdgeOptions {
+  /** `curved` (the default) for flowing routes, `orthogonal` for straight runs with rounded corners. */
+  style?: 'curved' | 'orthogonal' | undefined
+  /** Where on the source and target boxes the arrow leaves and arrives, instead of the nearest sides. */
+  ports?: {start?: Point; end?: Point} | undefined
+  /** How far outside the target's box the head's tip stops; `cardBorderOutset()` by default. */
+  outset?: number | undefined
+  /** Where a downward arrow's S runs sit off their bands' middles (see `routeBoxEdge`). */
+  tracks?: readonly number[] | undefined
+  /** Where a drafted arrow's run down a corridor sits off its middle (see `routeBoxEdge`). */
+  lane?: number | undefined
+  /**
+   * The boundaries round cards the arrow keeps to (see `ArrowBoundary` and `boundaryAround`): drawn outlines it crosses
+   * only to leave its source's or enter its target's, and headings it never crosses.
+   */
+  boundaries?: readonly ArrowBoundary[] | undefined
 }
 
 /** A `boxEdge` arrow: its path `d`, endpoints, and the S turns a downward route takes. */
@@ -103,7 +125,7 @@ export function routeBoxEdge(
   from: ArrowBox,
   target: ArrowBox,
   obstacles: ArrowBox[] = [],
-  style: 'curved' | 'orthogonal' = 'curved',
+  style: 'curved' | 'orthogonal' | BoxEdgeOptions = 'curved',
   ports: {start?: Point; end?: Point} = {},
   outset = cardBorderOutset(),
   /**
@@ -117,7 +139,36 @@ export function routeBoxEdge(
    */
   lane = 0,
 ): BoxEdge | BlockedBoxEdge {
-  for (const box of [from, target, ...obstacles]) {
+  if (typeof style === 'object') {
+    const options = style
+    return routeWithin(
+      from,
+      target,
+      obstacles,
+      options.style ?? 'curved',
+      options.ports ?? {},
+      options.outset ?? cardBorderOutset(),
+      options.tracks ?? [],
+      options.lane ?? 0,
+      options.boundaries ?? [],
+    )
+  }
+  return routeWithin(from, target, obstacles, style, ports, outset, tracks, lane, [])
+}
+
+/** `routeBoxEdge` with its options apart, and the boundaries it keeps to. */
+function routeWithin(
+  from: ArrowBox,
+  target: ArrowBox,
+  obstacles: ArrowBox[],
+  style: 'curved' | 'orthogonal',
+  ports: {start?: Point; end?: Point},
+  outset: number,
+  tracks: readonly number[],
+  lane: number,
+  boundaries: readonly ArrowBoundary[],
+): BoxEdge | BlockedBoxEdge {
+  for (const box of [from, target, ...obstacles, ...boundaries]) {
     if (![box.x, box.y, box.width, box.height].every(Number.isFinite) || box.width < 0 || box.height < 0) {
       throw new RangeError(`Cannot route an arrow with the card box ${JSON.stringify(box)}: boxes need finite coordinates and sizes.`)
     }
@@ -173,7 +224,11 @@ export function routeBoxEdge(
         ...(turn ? {turns: [{start, end, axis: facing!, lead: true, band: turn.band}]} : {}),
       }
     : finishArrow(start, control1, control2, end)
-  if (!obstacles.length && style === 'curved') return direct
+  // The boundaries holding either end: the route may run inside them, and crosses their outlines to leave or enter.
+  const own = new Set([...holding(boundaries, from), ...holding(boundaries, target)])
+  const keeps = (samples: readonly Point[]) => respectsBoundaries(samples, boundaries, own)
+  const directKeeps = !boundaries.length || keeps(sampleSpline(s ?? [start, control1, control2, end], 4).concat(direct.base))
+  if (!obstacles.length && style === 'curved' && directKeeps) return direct
   const length =
     Math.hypot(control1.x - start.x, control1.y - start.y) +
     Math.hypot(control2.x - control1.x, control2.y - control1.y) +
@@ -203,72 +258,36 @@ export function routeBoxEdge(
     }
     return false
   })
-  if (!intersects && style === 'curved') return direct
+  if (!intersects && style === 'curved' && directKeeps) return direct
   // Down past a card in the way: drafted like a graph route around cards, through the corridor between columns.
   if (s && style === 'curved') {
-    const corridor = corridorRoute(start, end, obstacles, cards, edgeArrowHeadLength, [tracks[0] ?? 0, tracks[1] ?? 0], outset, lane)
+    const corridor = corridorRoute(
+      start,
+      end,
+      obstacles,
+      cards,
+      edgeArrowHeadLength,
+      [tracks[0] ?? 0, tracks[1] ?? 0],
+      outset,
+      lane,
+      route => keeps(sampleSpline(route, 4)),
+    )
     if (corridor) return corridor
   }
-  const sourceContacts = [
-    {point: start, direction: {x: fromX, y: fromY}},
-    {point: {x: from.x, y: from.y + from.height / 2}, direction: {x: -1, y: 0}},
-    {point: {x: from.x + from.width, y: from.y + from.height / 2}, direction: {x: 1, y: 0}},
-  ]
-  const targetContacts = [
-    {point: end, direction: {x: toX, y: toY}},
-    {point: {x: to.x, y: to.y + to.height / 2}, direction: {x: -1, y: 0}},
-    {point: {x: to.x + to.width, y: to.y + to.height / 2}, direction: {x: 1, y: 0}},
-  ]
-  const boxes = [from, to, ...obstacles]
-  for (const targetContact of targetContacts) {
-    for (const sourceContact of sourceContacts) {
-      const route = routeAroundCards(sourceContact.point, targetContact.point, sourceContact.direction, targetContact.direction, boxes)
-      if (!route) continue
-      const base = {
-        x: targetContact.point.x + targetContact.direction.x * edgeArrowHeadLength,
-        y: targetContact.point.y + targetContact.direction.y * edgeArrowHeadLength,
-      }
-      return {
-        d:
-          style === 'orthogonal'
-            ? roundedRoute(route, base, 8)
-            : (flowingRoute(route, base, sourceContact.direction, targetContact.direction, obstacles) ?? roundedRoute(route, base)),
-        start: sourceContact.point,
-        end: targetContact.point,
-        base,
-      }
-    }
+  const contacts = {
+    source: [
+      {point: start, direction: {x: fromX, y: fromY}},
+      {point: {x: from.x, y: from.y + from.height / 2}, direction: {x: -1, y: 0}},
+      {point: {x: from.x + from.width, y: from.y + from.height / 2}, direction: {x: 1, y: 0}},
+    ],
+    target: [
+      {point: end, direction: {x: toX, y: toY}},
+      {point: {x: to.x, y: to.y + to.height / 2}, direction: {x: -1, y: 0}},
+      {point: {x: to.x + to.width, y: to.y + to.height / 2}, direction: {x: 1, y: 0}},
+    ],
   }
-  // Nothing clears the cards: offer the direct arrow, or one from another side, whichever overlaps them least. Each
-  // is sampled every `overlapSpacing` px along its curve, so no card it crosses falls between two samples.
-  const candidates = [{route: direct, samples: sampleSpline(s ?? [start, control1, control2, end], overlapSpacing)}]
-  for (const targetContact of targetContacts) {
-    for (const sourceContact of sourceContacts) {
-      const reach = Math.min(
-        64,
-        Math.max(18, Math.hypot(targetContact.point.x - sourceContact.point.x, targetContact.point.y - sourceContact.point.y) * 0.35),
-      )
-      const c1 = {
-        x: sourceContact.point.x + sourceContact.direction.x * reach,
-        y: sourceContact.point.y + sourceContact.direction.y * reach,
-      }
-      const c2 = {
-        x: targetContact.point.x + targetContact.direction.x * reach,
-        y: targetContact.point.y + targetContact.direction.y * reach,
-      }
-      candidates.push({
-        route: finishArrow(sourceContact.point, c1, c2, targetContact.point),
-        samples: sampleSpline([sourceContact.point, c1, c2, targetContact.point], overlapSpacing),
-      })
-    }
-  }
-  const scored = candidates.map(({route, samples}) => {
-    const crossed = obstacles.flatMap((box, index) => (samples.some(point => contains(box, point)) ? [index] : []))
-    const inside = samples.filter(point => obstacles.some(box => contains(box, point))).length
-    return {route, crossed, inside}
-  })
-  const least = scored.reduce((best, next) =>
-    next.crossed.length < best.crossed.length || (next.crossed.length === best.crossed.length && next.inside < best.inside) ? next : best,
+  return (
+    aroundCards([from, to, ...obstacles], obstacles, contacts, style, {boundaries, own, keeps}) ??
+    leastOverlap(obstacles, contacts, {route: direct, samples: sampleSpline(s ?? [start, control1, control2, end], overlapSpacing)})
   )
-  return {blocked: true, least: least.route, crossed: least.crossed}
 }

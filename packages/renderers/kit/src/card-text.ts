@@ -269,6 +269,21 @@ export function graphCardWidth(row: EntityChange<Entity>, text: GraphCardText = 
   return Math.min(cardWidthRange.max + Math.ceil(iconRoom), Math.max(cardWidthRange.min, Math.ceil(need / 4) * 4))
 }
 
+/**
+ * The width a boundary's heading needs (its icon, its kind's word and its label, as a graph canvas draws a compound
+ * boundary's, see `LayoutNode.heading`): the wider of either revision's, so routes keep off it at every progress.
+ */
+export function boundaryHeadingWidth(row: EntityChange<Entity>, text: Pick<GraphCardText, 'kindLine' | 'icon' | 'textScale'> = {}): number {
+  const scale = text.textScale ?? 1
+  const iconRoom = hasIcon(row, text.icon) ? cardIconRoom : 0
+  const widths = [row.before, row.after].flatMap(entity => {
+    if (!entity) return []
+    const kind = text.kindLine?.(entity) ?? entityKindLine(entity.kind)
+    return [cardTextWidth(`${kind.text}: `, kind.identifier ? 'mono' : 'prose', scale) + cardTextWidth(entity.label, 'mono', scale)]
+  })
+  return Math.ceil(iconRoom + Math.max(0, ...widths))
+}
+
 /** The one width a graph's cards share: the widest any of its rows' text needs (see `graphCardWidth`). */
 export function graphCardsWidth(rows: readonly EntityChange<Entity>[], text: GraphCardText = {}): number {
   return rows.reduce<number>((widest, row) => Math.max(widest, graphCardWidth(row, text)), cardWidthRange.min)

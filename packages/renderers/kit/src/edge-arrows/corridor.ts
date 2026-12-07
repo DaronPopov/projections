@@ -5,7 +5,7 @@ import type {ArrowBox, Point} from '../edge-arrows.js'
 import {routeRadius, routeTail} from '../routes/s-bend.js'
 import {smoothRoute} from '../routes/smooth.js'
 import {trackSpacing} from '../routes/tracks.js'
-import {lineSpline, sampleSpline, splinePath} from '../splines.js'
+import {lineSpline, sampleSpline, splinePath, type Spline} from '../splines.js'
 import {clearance, contains} from './boxes.js'
 
 /**
@@ -67,7 +67,8 @@ export const fitTrack = (band: readonly [number, number], track: number) => {
  * the one nearest its source), straight down it on its lane (`lane`, kept
  * inside the corridor), and one S in the gap above its target, ending at the
  * arrowhead's base; each S's run on its track (`tracks`). Undefined when no
- * corridor is clear.
+ * corridor is clear; `accepts` may refuse a route for another reason (a boundary it
+ * doesn't keep to).
  */
 export function corridorRoute(
   start: Point,
@@ -78,6 +79,7 @@ export function corridorRoute(
   tracks: readonly [number, number],
   outset: number,
   lane = 0,
+  accepts: (route: Spline) => boolean = () => true,
 ) {
   const axis = {x: 0, y: 1}
   const span = end.y - arrowHeadReach - start.y
@@ -108,6 +110,7 @@ export function corridorRoute(
     const route = smoothRoute(course, axis)
     if (!route) continue
     if (obstacles.some(box => sampleSpline(route, 4).some(point => contains(box, point, 1)))) continue
+    if (!accepts(route)) continue
     const base = {x: end.x, y: end.y - headLength}
     const turns: EdgeTurn[] = [
       {start, end: {x, y: start.y + upperBand[1]}, axis, lead: false, band: upperBand},
