@@ -105,7 +105,7 @@ export function build(ctx: RoutingContext, segment: Segment, converge = false): 
   // Past cards in the way: an S into a clear corridor between them, straight along it, and an S into the port,
   // through the corridor that crosses fewest routes sharing an end with this one, then the shortest.
   if (!segment.around && corridor(ctx, segment, own)) {
-    roundBoundaries(ctx, segment, own, converge)
+    roundBoundaries(ctx, segment, own)
     return
   }
   // Among boundaries: round them on the grid of their outlines and the cards, before ELK's course.
@@ -138,12 +138,13 @@ function giveWay(ctx: RoutingContext, segment: Segment, own: readonly string[]):
  * boundaries (see `boundaryCourse`) when that crosses fewer: such a corridor squeezes between a boundary's cards
  * where the course goes round the boundary's side.
  */
-function roundBoundaries(ctx: RoutingContext, segment: Segment, own: readonly string[], converge: boolean): void {
+function roundBoundaries(ctx: RoutingContext, segment: Segment, own: readonly string[]): void {
   if (!ctx.input.boundaries?.length) return
   const crossings = ctx.crossingsOf(segment)
   if (!crossings) return
   const found = segment.route
-  const around = boundaryCourse(ctx, segment, own, converge)
+  // Round the routes it crosses, which are built.
+  const around = boundaryCourse(ctx, segment, own, true)
   if (!found || !around) return
   segment.route = around
   if (ctx.crossingsOf(segment) < crossings) ctx.aroundBoundaries.add(segment)
