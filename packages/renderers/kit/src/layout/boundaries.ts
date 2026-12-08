@@ -1,6 +1,9 @@
 // Compound boundaries as routes see them: their outlines, headings and the cards inside them (see `ArrowBoundary`).
 import type {ArrowBoundary} from '../edge-arrows/boundaries.js'
-import {boundaryPadding} from '../edge-arrows/boundaries.js'
+import {boundaryGutter, boundaryPadding} from '../edge-arrows/boundaries.js'
+import {arrowHeadReach} from '../arrowhead.js'
+import {routeRadius} from '../routes/s-bend.js'
+import {nodeSpacing} from './placement.js'
 import type {Point} from '../edge-arrows.js'
 import {cardTextWidth, entityKindLine} from '../card-text.js'
 import type {LayoutNode} from './model.js'
@@ -11,15 +14,25 @@ export const headingRow = 52
 const heading = {inset: 16, top: 15, height: 18}
 /**
  * Room under a top-to-bottom boundary's heading row for a route that enters past the heading to turn into a card
- * below it: the heading is never crossed, so a route into a card under it turns beneath it.
+ * below it: the heading is never crossed, so a route into a card under it crosses the outline beside the heading and
+ * jogs under it, with two full turns (`routeRadius`) and its arrowhead's straight run (`arrowHeadReach`) before the
+ * card.
  */
-export const headingEntry = 28
+export const headingEntry = Math.ceil(2 * routeRadius + arrowHeadReach - (headingRow - 33 - boundaryGutter))
 
 /** ELK's padding round a boundary's children: its heading row (and the room under it top to bottom), and `boundaryPadding`. */
 export function elkBoundaryPadding(direction: 'DOWN' | 'RIGHT'): string {
   const top = headingRow + (direction === 'DOWN' ? headingEntry : 0)
   return `[top=${top},left=${boundaryPadding},bottom=${boundaryPadding},right=${boundaryPadding}]`
 }
+
+/**
+ * The room ELK keeps between the cards and boundaries outside any boundary, in a graph that has boundaries: ELK's
+ * spacing (`nodeSpacing`) and a lane for routes past a boundary, a gutter off its outline and a full turn's room off
+ * the card across it, so a route between them never runs along an outline or clips a card's corner as it turns.
+ * Cards inside a boundary keep ELK's spacing.
+ */
+export const boundaryNodeSpacing = nodeSpacing + 2 * boundaryGutter + routeRadius
 
 /** An empty boundary's height: its heading row and its footer. */
 export const emptyBoundaryHeight = headingRow + boundaryPadding

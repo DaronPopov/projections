@@ -58,7 +58,7 @@ function gaps(ctx: RoutingContext, segment: Segment, start: Point, end: Point) {
     .map(([near, far]) => [near - s0, far - s0] as const)
 }
 
-export function build(ctx: RoutingContext, segment: Segment): void {
+export function build(ctx: RoutingContext, segment: Segment, converge = false): void {
   const {along, axis, clear, firstGap} = ctx
   ctx.aroundBoundaries.delete(segment)
   if (segment.slides) segment.start = slide(ctx, segment)
@@ -103,11 +103,11 @@ export function build(ctx: RoutingContext, segment: Segment): void {
   // Past cards in the way: an S into a clear corridor between them, straight along it, and an S into the port,
   // through the corridor that crosses fewest routes sharing an end with this one, then the shortest.
   if (!segment.around && corridor(ctx, segment, own)) {
-    roundBoundaries(ctx, segment, own)
+    roundBoundaries(ctx, segment, own, converge)
     return
   }
   // Among boundaries: round them on the grid of their outlines and the cards, before ELK's course.
-  const around = boundaryCourse(ctx, segment, own)
+  const around = boundaryCourse(ctx, segment, own, converge)
   if (around) ctx.aroundBoundaries.add(segment)
   segment.route = around ?? elkCourse(ctx, segment, own)
 }
@@ -117,12 +117,12 @@ export function build(ctx: RoutingContext, segment: Segment): void {
  * boundaries (see `boundaryCourse`) when that crosses fewer: such a corridor squeezes between a boundary's cards
  * where the course goes round the boundary's side.
  */
-function roundBoundaries(ctx: RoutingContext, segment: Segment, own: readonly string[]): void {
+function roundBoundaries(ctx: RoutingContext, segment: Segment, own: readonly string[], converge: boolean): void {
   if (!ctx.input.boundaries?.length) return
   const crossings = ctx.crossingsOf(segment)
   if (!crossings) return
   const found = segment.route
-  const around = boundaryCourse(ctx, segment, own)
+  const around = boundaryCourse(ctx, segment, own, converge)
   if (!found || !around) return
   segment.route = around
   if (ctx.crossingsOf(segment) < crossings) ctx.aroundBoundaries.add(segment)

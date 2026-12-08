@@ -62,28 +62,20 @@ export function holding(boundaries: readonly ArrowBoundary[], box: ArrowBox): Se
   return new Set(boundaries.filter(boundary => holds(boundary, middle)))
 }
 
-/** The sides of a boundary's outline, each a line (`at`, horizontal or vertical) over `low` to `high`. */
-function sides(boundary: ArrowBox): {horizontal: boolean; at: number; low: number; high: number}[] {
-  const {x, y, width, height} = boundary
-  return [
-    {horizontal: true, at: y, low: x, high: x + width},
-    {horizontal: true, at: y + height, low: x, high: x + width},
-    {horizontal: false, at: x, low: y, high: y + height},
-    {horizontal: false, at: x + width, low: y, high: y + height},
-  ]
-}
-
 /** Whether a stretch from `a` to `b` runs along one of the boundary's sides, within `boundaryGutter` of it. */
 function runsAlong(a: Point, b: Point, boundary: ArrowBox): boolean {
   const dx = b.x - a.x,
     dy = b.y - a.y,
     d = Math.hypot(dx, dy)
   if (d === 0) return false
-  return sides(boundary).some(side => {
-    const parallel = side.horizontal ? Math.abs(dy) / d < 0.4 : Math.abs(dx) / d < 0.4
-    const [onto, across] = side.horizontal ? [b.x, b.y] : [b.y, b.x]
-    return parallel && onto > side.low && onto < side.high && Math.abs(across - side.at) < boundaryGutter
-  })
+  const {x, y, width, height} = boundary
+  if (Math.abs(dy) / d < 0.4 && b.x > x && b.x < x + width) {
+    if (Math.abs(b.y - y) < boundaryGutter || Math.abs(b.y - y - height) < boundaryGutter) return true
+  }
+  if (Math.abs(dx) / d < 0.4 && b.y > y && b.y < y + height) {
+    if (Math.abs(b.x - x) < boundaryGutter || Math.abs(b.x - x - width) < boundaryGutter) return true
+  }
+  return false
 }
 
 /** Whether a point where a route crosses a boundary's outline is near one of its corners. */

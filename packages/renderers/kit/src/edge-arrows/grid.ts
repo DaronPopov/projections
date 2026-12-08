@@ -106,12 +106,31 @@ export function routeAroundCards(
     [-1, 0],
     [0, -1],
   ] as const
-  const key = (x: number, y: number, direction: number) => `${x}:${y}:${direction}`
-  const previous = new Map<string, string>()
+  const key = (x: number, y: number, direction: number) => (x * ys.length + y) * 4 + direction
+  const previous = new Map<number, number>()
   const costs = new Map([[key(startX, startY, initialDirection), 0]])
+  // Among boundaries the search is A*, by the distance left (every leg costs at least its length), since a boundary's
+  // costs would otherwise send it over most of the grid; round cards alone it is the plain search it always was.
+  const goal = point(endX, endY)
+  const estimate = boundaries.length ? (x: number, y: number) => Math.abs(xs[x]! - goal.x) + Math.abs(ys[y]! - goal.y) : () => 0
+  // Each leg's cost, found once: a leg is tried from either end, in each direction it may be entered.
+  const legs = new Map<number, number>()
+  const legCost = (x: number, y: number, nx: number, ny: number): number => {
+    const id = (Math.min(x, nx) * ys.length + Math.min(y, ny)) * 2 + (x === nx ? 1 : 0)
+    let found = legs.get(id)
+    if (found === undefined) {
+      const from = point(x, y),
+        to = point(nx, ny)
+      found = boxes.some(box => crossesBox(from, to, box))
+        ? Infinity
+        : (boundaries.length ? boundaryLegCost(from, to, boundaries, own) : 0) + Math.abs(to.x - from.x) + Math.abs(to.y - from.y)
+      legs.set(id, found)
+    }
+    return found
+  }
   const frontier = new Frontier()
-  frontier.push({x: startX, y: startY, direction: initialDirection, cost: 0})
-  let finished: string | undefined
+  frontier.push({x: startX, y: startY, direction: initialDirection, cost: 0, rank: estimate(startX, startY)})
+  let finished: number | undefined
   while (frontier.size) {
     const current = frontier.pop()!
     const currentKey = key(current.x, current.y, current.direction)
@@ -125,24 +144,21 @@ export function routeAroundCards(
       const x = current.x + dx,
         y = current.y + dy
       if (x < 0 || x >= xs.length || y < 0 || y >= ys.length) continue
-      const from = point(current.x, current.y),
-        to = point(x, y)
-      if (boxes.some(box => crossesBox(from, to, box))) continue
-      const past = boundaries.length ? boundaryLegCost(from, to, boundaries, own) : 0
-      if (past === Infinity) continue
+      const leg = legCost(current.x, current.y, x, y)
+      if (leg === Infinity) continue
       const nextKey = key(x, y, direction)
-      const cost = current.cost + Math.abs(to.x - from.x) + Math.abs(to.y - from.y) + (direction === current.direction ? 0 : 28) + past
+      const cost = current.cost + leg + (direction === current.direction ? 0 : 28)
       if (cost >= (costs.get(nextKey) ?? Infinity)) continue
       costs.set(nextKey, cost)
       previous.set(nextKey, currentKey)
-      frontier.push({x, y, direction, cost})
+      frontier.push({x, y, direction, cost, rank: cost + estimate(x, y)})
     }
   }
-  if (!finished) return undefined
+  if (finished === undefined) return undefined
   const route: Point[] = []
-  for (let current: string | undefined = finished; current; current = previous.get(current)) {
-    const [x, y] = current.split(':').map(Number)
-    route.push(point(x!, y!))
+  for (let current: number | undefined = finished; current !== undefined; current = previous.get(current)) {
+    const cell = Math.floor(current / 4)
+    route.push(point(Math.floor(cell / ys.length), cell % ys.length))
   }
   route.reverse()
   return [start, ...route, end]
@@ -153,10 +169,12 @@ interface Step {
   y: number
   direction: number
   cost: number
+  /** Its cost and an estimate of the cost left: the order the search takes steps in. */
+  rank: number
 }
 
 /**
- * The steps still to take, cheapest first, and of those as cheap the latest added: a binary heap, so a grid of many
+ * The steps still to take, lowest rank first, and of those as low the latest added: a binary heap, so a grid of many
  * cards and boundaries is searched quickly.
  */
 class Frontier {
@@ -200,6 +218,6 @@ class Frontier {
   private before(a: number, b: number): boolean {
     const p = this.heap[a]!,
       q = this.heap[b]!
-    return p.step.cost < q.step.cost || (p.step.cost === q.step.cost && p.order > q.order)
+    return p.step.rank < q.step.rank || (p.step.rank === q.step.rank && p.order > q.order)
   }
 }

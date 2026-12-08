@@ -5,6 +5,7 @@ import {smoothRoute} from '../../routes/smooth.js'
 import type {Spline} from '../../splines.js'
 import {straightRuns} from '../geometry.js'
 import type {RoutingContext, Segment} from './context.js'
+import type {LayoutBoundary} from '../boundaries.js'
 
 /** How far beyond its ends a course round the boundaries may stray, in layout units: the grid it searches. */
 const reach = 240
@@ -15,7 +16,13 @@ const reach = 240
  * the gaps between the others, as one S per jog. Undefined when there are no boundaries, it ends at a junction, or no
  * course runs forward and keeps clear (see `RoutingContext.clear`).
  */
-export function boundaryCourse(ctx: RoutingContext, segment: Segment, own: readonly string[]): Spline | undefined {
+export function boundaryCourse(
+  ctx: RoutingContext,
+  segment: Segment,
+  own: readonly string[],
+  /** Go round the routes already built into its card too, where it can (see `replaceAroundBoundaries`). */
+  converge = false,
+): Spline | undefined {
   const boundaries = ctx.input.boundaries ?? []
   if (!boundaries.length || !ctx.cards.has(segment.from) || !ctx.cards.has(segment.to)) return undefined
   const {axis, box} = ctx
@@ -35,14 +42,46 @@ export function boundaryCourse(ctx: RoutingContext, segment: Segment, own: reado
   const kept = boundaries.filter(near)
   const backward: Point = {x: -axis.x, y: -axis.y}
   const owned = ctx.ownBoundaries(own)
-  const converging = convergingRuns(ctx, segment)
+  const converging = converge ? convergingRuns(ctx, segment) : []
+  // Found once for the same ports (and routes into its card): routing rebuilds a segment many times.
+  const memo = JSON.stringify([start, end, segment.lead, converging])
+  const known = ctx.boundaryCourses.get(segment)
+  if (known?.memo === memo) return known.route
+  const route = search(ctx, segment, own, {cards, kept, owned, converging, backward})
+  ctx.boundaryCourses.set(segment, {memo, route})
+  return route
+}
+
+/** `boundaryCourse`'s search, once its inputs are gathered. */
+function search(
+  ctx: RoutingContext,
+  segment: Segment,
+  own: readonly string[],
+  {
+    cards,
+    kept,
+    owned,
+    converging,
+    backward,
+  }: {
+    cards: readonly (ArrowBox & {own: boolean})[]
+    kept: readonly LayoutBoundary[]
+    owned: ReadonlySet<LayoutBoundary>
+    converging: ArrowBox[]
+    backward: Point
+  },
+): Spline | undefined {
+  const {axis} = ctx
+  const start = segment.start,
+    end = segment.end!
   // First round the routes already into its card too, so it doesn't cross them; failing that, round the cards alone.
   // A lane whose turns, drawn as S bends, come too near a card's corner is closed with a margin, for one further out.
   for (const avoid of converging.length ? [converging, []] : [[]]) {
     for (const margin of [0, turnMargin]) {
       const grown = cards.map(card => grow(card, card.own ? 0 : margin))
       const course = routeAroundCards(start, end, axis, backward, [...grown, ...avoid], kept, owned)
-      if (!course) continue
+      // Grown cards only close lanes: with no course, none is found with a margin either.
+      if (!course) break
       // Only a course that runs forward, one S per jog: never one that doubles back round a card.
       const route = smoothRoute(course, axis, {lead: segment.lead})
       if (route && ctx.clear(route, own)) return route
@@ -57,16 +96,24 @@ const turnMargin = 8
 const grow = (box: ArrowBox, margin: number): ArrowBox =>
   margin ? {x: box.x - margin, y: box.y - margin, width: box.width + 2 * margin, height: box.height + 2 * margin} : box
 
-/** The straight runs of the other routes built into a segment's card, as thin boxes a course goes round. */
+/**
+ * The straight runs of the other routes built into a segment's card, and of those leaving its port with it but for
+ * the stub they share there, as thin boxes a course goes round.
+ */
 function convergingRuns(ctx: RoutingContext, segment: Segment): ArrowBox[] {
-  return (ctx.incoming.get(segment.to) ?? []).flatMap(other =>
-    other === segment || !other.route
-      ? []
-      : straightRuns(other.route).map(({from, to}) => ({
-          x: Math.min(from.x, to.x),
-          y: Math.min(from.y, to.y),
-          width: Math.abs(to.x - from.x),
-          height: Math.abs(to.y - from.y),
-        })),
+  const start = segment.start
+  const atStart = (point: Point) => Math.hypot(point.x - start.x, point.y - start.y) < 0.5
+  const siblings = ctx
+    .sharingAnEnd(segment)
+    .filter(other => other !== segment && other.route && (other.to === segment.to || atStart(other.start)))
+  return siblings.flatMap(other =>
+    straightRuns(other.route!)
+      .filter(({from, to}) => !atStart(from) && !atStart(to))
+      .map(({from, to}) => ({
+        x: Math.min(from.x, to.x),
+        y: Math.min(from.y, to.y),
+        width: Math.abs(to.x - from.x),
+        height: Math.abs(to.y - from.y),
+      })),
   )
 }

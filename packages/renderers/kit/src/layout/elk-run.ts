@@ -7,7 +7,7 @@ import type {Alignment} from './alignment.js'
 import {elkOptions, hintedPlaces, rootPadding} from './placement.js'
 import type {ElkInput} from './elk-input.js'
 import {loopRooms} from './self-loops.js'
-import {elkBoundaryPadding, emptyBoundaryHeight} from './boundaries.js'
+import {boundaryNodeSpacing, elkBoundaryPadding, emptyBoundaryHeight} from './boundaries.js'
 import type {WrapCells} from './wraps.js'
 
 let engine: ReturnType<typeof createLayoutEngine> | undefined
@@ -57,7 +57,11 @@ export function elkRun(input: ElkInput, gap: number): ElkRun {
               children: [],
               // A boundary with nothing left in it (see `GraphLayoutOptions.boundaries`) keeps its heading and footer.
               ...(groups.get(node.id)!.length ? {} : {width: node.width ?? cardWidth, height: emptyBoundaryHeight}),
-              layoutOptions: {...settings, ...hint(node.id), 'elk.padding': elkBoundaryPadding(direction)},
+              layoutOptions: {
+                ...settings,
+                ...hint(node.id),
+                'elk.padding': elkBoundaryPadding(direction),
+              },
             },
           ]
         }
@@ -95,7 +99,7 @@ export function elkRun(input: ElkInput, gap: number): ElkRun {
         'elk.padding': `[top=${rootPadding},left=${rootPadding},bottom=${rootPadding},right=${rootPadding}]`,
         'elk.json.shapeCoords': 'ROOT',
         'elk.json.edgeCoords': 'ROOT',
-        ...(groups.size ? {'elk.hierarchyHandling': 'INCLUDE_CHILDREN'} : {}),
+        ...(groups.size ? {'elk.hierarchyHandling': 'INCLUDE_CHILDREN', 'elk.spacing.nodeNode': String(boundaryNodeSpacing)} : {}),
       },
     }
     for (const node of laid) (elkNodes.get(member.get(node.id) ?? '') ?? root).children!.push(elkNodes.get(node.id)!)

@@ -99,6 +99,8 @@ export interface RoutingContext {
   corridors: Map<Segment, {memo: string; route: Spline | undefined}>
   /** Segments routed round the boundaries (see `boundaryCourse`), as last built. */
   aroundBoundaries: Set<Segment>
+  /** Courses round the boundaries found, by segment, and what they were found for (see `boundaryCourse`). */
+  boundaryCourses: Map<Segment, {memo: string; route: Spline | undefined}>
   /** Each route's straight runs across the layers. */
   crossRuns: (route: Spline) => {along: number; low: number; high: number}[]
   /** Whether two routes cross, away from `ignore`, testing only routes whose bounds touch. */
@@ -278,6 +280,7 @@ export function routingContext(input: RoutingInput): RoutingContext {
     sharingAnEnd,
     corridors: new Map(),
     aroundBoundaries: new Set(),
+    boundaryCourses: new Map(),
     crossRuns,
     quickCross,
     crossingsOf,

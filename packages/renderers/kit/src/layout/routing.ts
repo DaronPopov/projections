@@ -41,7 +41,9 @@ export function routeEdges(
   for (const [target, list] of ctx.incoming) assign(ctx, target, byLeaving(ctx, list))
   for (const list of ctx.segments.values()) for (const segment of list) build(ctx, segment)
   // Routes round the boundaries were placed against the routes built before them: placed again against them all.
-  for (const segment of [...ctx.aroundBoundaries]) if (ctx.crossingsOf(segment)) build(ctx, segment)
+  // Round the routes into their cards too, now that those are built.
+  for (const segment of [...ctx.aroundBoundaries]) if (ctx.crossingsOf(segment)) build(ctx, segment, true)
+  swapBoundaryPorts(ctx)
   separateRuns(ctx)
   // Crowding only grows: once it reaches the widest gap's, the next try is at that gap whatever happens next.
   if (redone && ctx.crowding >= redone.widest) {
@@ -113,4 +115,53 @@ function onOtherRuns(ctx: RoutingContext, segment: Segment, route: Spline): bool
         other => Math.abs(other.along - run.along) < trackSpacing / 2 && Math.min(other.high, run.high) - Math.max(other.low, run.low) > 2,
       ),
     )
+}
+
+/**
+ * Among boundaries, two routes into one card, or out of one, that cross are built again turning late (in the gap
+ * above their cards), and those into one card with their ports traded, keeping whichever leaves fewest crossings
+ * among the routes sharing their ends: a route that goes round a boundary, or down a corridor beside one, reaches
+ * its port from the side it comes from, so ports taken in the order of the sources can cross there.
+ */
+function swapBoundaryPorts(ctx: RoutingContext): void {
+  if (!ctx.input.boundaries?.length) return
+  const leaving = new Map<string, Segment[]>()
+  for (const segment of ctx.all()) leaving.set(segment.from, [...(leaving.get(segment.from) ?? []), segment])
+  for (const list of [...ctx.incoming.values(), ...leaving.values()]) {
+    for (const [index, a] of list.entries()) {
+      for (const b of list.slice(index + 1)) {
+        // Every route sharing an end with either: the only crossings rebuilding the two can change.
+        const touched = new Set([...ctx.sharingAnEnd(a), ...ctx.sharingAnEnd(b)])
+        const count = () => [...touched].reduce((sum, segment) => sum + (segment.route ? ctx.crossingsOf(segment) : 0), 0)
+        const shared = a.to === b.to ? [a.end!, b.end!] : [a.end!, b.end!, a.start]
+        if (!a.route || !b.route || !ctx.quickCross(a.route, b.route, shared, a.to === b.to ? 3 : 6)) continue
+        const before = count()
+        const saved = [a, b].map(segment => ({...segment}))
+        const restore = (from: readonly Segment[]) => {
+          for (const [at, segment] of [a, b].entries()) {
+            for (const key of Object.keys(segment) as (keyof Segment)[]) if (!(key in from[at]!)) delete segment[key]
+            Object.assign(segment, from[at])
+          }
+        }
+        // Each way of the two: ports traded or not, and either turning late (in the gap above the card).
+        let best = {crossings: before, state: saved}
+        for (const traded of a.to === b.to ? [false, true] : [false]) {
+          for (const late of [[true, false], [false, true], [true, true], [false, false]] as const) {
+            if (!traded && !late[0] && !late[1]) continue
+            restore(saved)
+            if (traded) [a.end, b.end] = [b.end!, a.end!]
+            for (const [at, segment] of [a, b].entries()) {
+              if (late[at]) segment.late = true
+              else delete segment.late
+            }
+            build(ctx, a, true)
+            build(ctx, b, true)
+            const crossings = count()
+            if (crossings < best.crossings) best = {crossings, state: [a, b].map(segment => ({...segment}))}
+          }
+        }
+        restore(best.state)
+      }
+    }
+  }
 }
