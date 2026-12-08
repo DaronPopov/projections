@@ -44,6 +44,8 @@ import {
   straightSegments,
 } from './quality.mjs'
 import {cardWidths, compare, sizedNodes} from './engine.mjs'
+import {holding, respectsBoundaries} from '../dist/edge-arrows/boundaries.js'
+import {headingWidth, layoutBoundaries} from '../dist/layout/boundaries.js'
 
 const fixture = async name => JSON.parse(await readFile(new URL(`../../graph/fixtures/${name}.json`, import.meta.url), 'utf8'))
 const infrastructure = {compound: ['module', 'resource-group', 'resource']}
@@ -243,6 +245,7 @@ test('every route is drafted: perpendicular stubs, quarter-circle turns as wide 
       const extraction = await fixture(`${name}-${side}`)
       const layout = await layoutOf(extraction, options)
       const axis = axisOf(options)
+      const headings = new Map(extraction.entities.map(entity => [entity.id, headingWidth({id: entity.id, kind: entity.kind})]))
       for (const edge of extraction.relationships) {
         const route = layout.routes.get(edge.id)
         if (!route) continue
@@ -269,9 +272,18 @@ test('every route is drafted: perpendicular stubs, quarter-circle turns as wide 
           }
         } else if (route.length > 4) assert.ok(minimumRadius(route) >= 4, `${label}: radius ${minimumRadius(route).toFixed(1)}`)
         if (inflections(route) <= 1) continue
-        // More than one inflection only where a single S between the same ports would cross a card.
+        // More than one inflection only where a single S between the same ports would cross a card, or a boundary's
+        // heading or outline (see `respectsBoundaries`).
         const single = sBend(route[0], route.at(-1), axis)
-        assert.ok(!single || crossedCards(layout, single, [edge.from, edge.to]).length, `${label}: needless detour`)
+        const boundaries = layoutBoundaries(layout.groups, layout.points, layout.sizes, headings)
+        const box = id => {
+          const point = layout.points.get(id),
+            size = layout.sizes.get(id)
+          return {x: point.x - size.width / 2, y: point.y - size.height / 2, width: size.width, height: size.height}
+        }
+        const own = new Set([...holding(boundaries, box(edge.from)), ...holding(boundaries, box(edge.to))])
+        const kept = single && respectsBoundaries(sampleSpline(single, 4), boundaries, own)
+        assert.ok(!single || !kept || crossedCards(layout, single, [edge.from, edge.to]).length, `${label}: needless detour`)
       }
     }
   }

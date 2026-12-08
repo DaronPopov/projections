@@ -124,7 +124,7 @@ export function build(ctx: RoutingContext, segment: Segment, converge = false): 
  * the routes leaving its card with it, which turn above.
  */
 function giveWay(ctx: RoutingContext, segment: Segment, own: readonly string[]): void {
-  if (!ctx.input.boundaries?.length) return
+  if (!ctx.settling || !ctx.input.boundaries?.length) return
   const crossings = ctx.crossingsOf(segment)
   if (!crossings) return
   const found = {...segment}
@@ -143,7 +143,7 @@ function giveWay(ctx: RoutingContext, segment: Segment, own: readonly string[]):
  * where the course goes round the boundary's side.
  */
 function roundBoundaries(ctx: RoutingContext, segment: Segment, own: readonly string[]): void {
-  if (!ctx.input.boundaries?.length) return
+  if (!ctx.settling || !ctx.input.boundaries?.length) return
   const crossings = ctx.crossingsOf(segment)
   if (!crossings) return
   const found = segment.route

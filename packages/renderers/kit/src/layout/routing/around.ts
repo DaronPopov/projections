@@ -21,8 +21,10 @@ export function boundaryCourse(
   ctx: RoutingContext,
   segment: Segment,
   own: readonly string[],
-  /** Go round the routes already built into its card too, where it can (see `replaceAroundBoundaries`). */
+  /** Go round the routes already built that share its ends too, where it can. */
   converge = false,
+  /** And keep a track off every other route's runs, where it can (see `relieveCrowded`). */
+  apart = false,
 ): Spline | undefined {
   const boundaries = ctx.input.boundaries ?? []
   if (!boundaries.length || !ctx.cards.has(segment.from) || !ctx.cards.has(segment.to)) return undefined
@@ -45,7 +47,7 @@ export function boundaryCourse(
   const owned = ctx.ownBoundaries(own)
   const rounding = converge || (segment.converge ?? false)
   const converging = rounding ? convergingRuns(ctx, segment) : []
-  const runs = rounding ? besideRuns(ctx, segment, {left, right, top, bottom}) : []
+  const runs = apart || segment.converge ? besideRuns(ctx, segment, {left, right, top, bottom}) : []
   // Found once for the same ports (and routes round it): routing rebuilds a segment many times.
   const memo = JSON.stringify([start, end, segment.lead, converging, runs])
   const known = ctx.boundaryCourses.get(segment)
@@ -89,8 +91,17 @@ function search(
   ]
   for (const {avoid, beside} of tries) {
     for (const margin of [0, turnMargin]) {
-      const grown = cards.map(card => grow(card, card.own ? 0 : margin))
-      const course = routeAroundCards(start, end, axis, backward, [...grown, ...avoid], kept, owned, beside, trackSpacing)
+      const plain = !avoid.length && !beside.length
+      // A course round the cards and boundaries alone depends only on its ends: found once.
+      const memo = plain ? JSON.stringify([start, end, margin, [...owned].map(boundary => boundary.id)]) : undefined
+      let course = memo === undefined ? undefined : ctx.plainCourses.get(memo)
+      if (memo === undefined || !ctx.plainCourses.has(memo)) {
+        const grown = cards.map(card => grow(card, card.own ? 0 : margin))
+        // Going round other routes is worth a short search; the course round the cards alone, a long one.
+        const budget = plain ? searchBudget : roundingBudget
+        course = routeAroundCards(start, end, axis, backward, [...grown, ...avoid], kept, owned, beside, trackSpacing, budget)
+        if (memo !== undefined) ctx.plainCourses.set(memo, course)
+      }
       // Grown cards only close lanes: with no course, none is found with a margin either.
       if (!course) break
       // Only a course that runs forward, one S per jog: never one that doubles back round a card.
@@ -100,6 +111,14 @@ function search(
   }
   return undefined
 }
+
+/**
+ * Most steps a course's search takes (see `routeAroundCards`): a course round a few boundaries takes a few thousand,
+ * and one that finds none in a dense graph gives up rather than search the whole grid.
+ */
+const searchBudget = 20000
+/** Most steps a search for a course round other routes as well takes, before it settles for the cards alone. */
+const roundingBudget = 8000
 
 /** Room a course's lanes keep from cards beyond the grid's own, so its S bends never cut a card's corner. */
 const turnMargin = 8
@@ -189,7 +208,7 @@ export function relieveCrowded(ctx: RoutingContext): void {
     if (!beside) continue
     const crossings = ctx.crossingsOf(segment)
     const found = {...segment}
-    const around = boundaryCourse(ctx, segment, [segment.from, segment.to], true)
+    const around = boundaryCourse(ctx, segment, [segment.from, segment.to], true, true)
     if (!around) continue
     segment.route = around
     if (ctx.crossingsOf(segment) <= crossings && besideOthers(ctx, segment) < beside) {

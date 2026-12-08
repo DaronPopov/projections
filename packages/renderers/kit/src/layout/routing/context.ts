@@ -103,6 +103,14 @@ export interface RoutingContext {
   corridors: Map<Segment, {memo: string; route: Spline | undefined}>
   /** Segments routed round the boundaries (see `boundaryCourse`), as last built. */
   aroundBoundaries: Set<Segment>
+  /**
+   * Whether routes are being placed among boundaries for the first time (see `routeEdges`): only then does a route
+   * that crosses others try the course round them (`boundaryCourse`), which the passes after, rebuilding routes many
+   * times, leave as found.
+   */
+  settling: boolean
+  /** Courses round the cards and boundaries alone, by their ends (see `boundaryCourse`): they depend on nothing else. */
+  plainCourses: Map<string, Point[] | undefined>
   /** Courses round the boundaries found, by segment, and what they were found for (see `boundaryCourse`). */
   boundaryCourses: Map<Segment, {memo: string; route: Spline | undefined}>
   /** Each route's straight runs across the layers. */
@@ -285,6 +293,8 @@ export function routingContext(input: RoutingInput): RoutingContext {
     corridors: new Map(),
     aroundBoundaries: new Set(),
     boundaryCourses: new Map(),
+    settling: false,
+    plainCourses: new Map(),
     crossRuns,
     quickCross,
     crossingsOf,

@@ -40,11 +40,13 @@ export function routeEdges(
   const ctx = routingContext(input)
   // First where each route leaves its source, then where it enters the gap above the target.
   for (const [target, list] of ctx.incoming) assign(ctx, target, byLeaving(ctx, list))
+  ctx.settling = true
   for (const list of ctx.segments.values()) for (const segment of list) build(ctx, segment)
   // Routes round the boundaries were placed against the routes built before them: placed again against them all.
   // Round the routes into their cards too, now that those are built.
   for (const segment of [...ctx.aroundBoundaries]) if (ctx.crossingsOf(segment)) build(ctx, segment, true)
   swapBoundaryPorts(ctx)
+  ctx.settling = false
   separateRuns(ctx)
   // Crowding only grows: once it reaches the widest gap's, the next try is at that gap whatever happens next.
   if (redone && ctx.crowding >= redone.widest) {
@@ -147,10 +149,23 @@ function swapBoundaryPorts(ctx: RoutingContext): void {
           }
         }
         // Each way of the two: ports traded or not, and either turning late (in the gap above the card).
-        let best = {crossings: before, state: saved}
-        for (const traded of a.to === b.to ? [false, true] : [false]) {
-          for (const late of [[true, false], [false, true], [true, true], [false, false]] as const) {
-            if (!traded && !late[0] && !late[1]) continue
+        let best = {crossings: before, state: saved, apart: false}
+        const ways = (a.to === b.to ? [false, true] : [false]).flatMap(traded =>
+          (
+            [
+              [true, false],
+              [false, true],
+              [true, true],
+              [false, false],
+            ] as const
+          )
+            .filter(late => traded || late[0] || late[1])
+            .map(late => ({traded, late})),
+        )
+        // The first way that leaves the two apart, with fewer crossings in all, is taken.
+        for (const {traded, late} of ways) {
+          if (best.apart) break
+          {
             restore(saved)
             if (traded) [a.end, b.end] = [b.end!, a.end!]
             for (const [at, segment] of [a, b].entries()) {
@@ -160,7 +175,15 @@ function swapBoundaryPorts(ctx: RoutingContext): void {
             build(ctx, a, true)
             build(ctx, b, true)
             const crossings = count()
-            if (crossings < best.crossings) best = {crossings, state: [a, b].map(segment => ({...segment}))}
+            if (crossings < best.crossings) {
+              const apart = !ctx.quickCross(
+                a.route!,
+                b.route!,
+                [a.end!, b.end!, ...(a.to === b.to ? [] : [a.start])],
+                a.to === b.to ? 3 : 6,
+              )
+              best = {crossings, state: [a, b].map(segment => ({...segment})), apart}
+            }
           }
         }
         restore(best.state)

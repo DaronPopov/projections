@@ -95,6 +95,8 @@ export function routeAroundCards(
   /** Other routes' straight runs, which no leg runs beside closer than `laneSpacing`, though it may cross them. */
   runs: readonly Run[] = [],
   laneSpacing = 10,
+  /** Most steps the search takes before it gives up, so a crowded grid with no course costs little. */
+  budget = Infinity,
 ): Point[] | undefined {
   const departure = {x: start.x + startDirection.x * 14, y: start.y + startDirection.y * 14}
   // Far enough out that the last corner's curve ends before the arrowhead's straight lead-in begins.
@@ -156,7 +158,7 @@ export function routeAroundCards(
   const frontier = new Frontier()
   frontier.push({x: startX, y: startY, direction: initialDirection, cost: 0, rank: estimate(startX, startY)})
   let finished: number | undefined
-  while (frontier.size) {
+  for (let steps = 0; frontier.size && steps < budget; steps++) {
     const current = frontier.pop()!
     const currentKey = key(current.x, current.y, current.direction)
     if (current.cost !== costs.get(currentKey)) continue
