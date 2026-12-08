@@ -3,6 +3,7 @@ import {trackSpacing} from '../routes/tracks.js'
 import {joinSplines, type Spline} from '../splines.js'
 import type {RoutePorts} from './model.js'
 import {build} from './routing/build.js'
+import {relieveCrowded} from './routing/around.js'
 import {routingContext, type RoutingContext, type RoutingInput, type Segment} from './routing/context.js'
 import {untangleConverging} from './routing/converge.js'
 import {assign, byLeaving} from './routing/ports.js'
@@ -65,6 +66,8 @@ export function routeEdges(
   swapCrossingTrunks(ctx)
   // And where two routes drawn differently still run on one course, one moves off it.
   unhide(ctx)
+  // Last, a route among boundaries beside another goes round the boundaries and the routes instead.
+  relieveCrowded(ctx)
 
   const routes = new Map<string, Spline>()
   const ports = new Map<string, RoutePorts>()

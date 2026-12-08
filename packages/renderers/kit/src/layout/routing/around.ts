@@ -43,8 +43,9 @@ export function boundaryCourse(
   const kept = boundaries.filter(near)
   const backward: Point = {x: -axis.x, y: -axis.y}
   const owned = ctx.ownBoundaries(own)
-  const converging = converge ? convergingRuns(ctx, segment) : []
-  const runs = converge ? besideRuns(ctx, segment, {left, right, top, bottom}) : []
+  const rounding = converge || (segment.converge ?? false)
+  const converging = rounding ? convergingRuns(ctx, segment) : []
+  const runs = rounding ? besideRuns(ctx, segment, {left, right, top, bottom}) : []
   // Found once for the same ports (and routes round it): routing rebuilds a segment many times.
   const memo = JSON.stringify([start, end, segment.lead, converging, runs])
   const known = ctx.boundaryCourses.get(segment)
@@ -132,7 +133,7 @@ function convergingRuns(ctx: RoutingContext, segment: Segment): ArrowBox[] {
  * The straight runs of every other route near a segment, but for those leaving its port with it at the stub they
  * share there, for its course to keep a track off (see `routeAroundCards`'s `runs`).
  */
-function besideRuns(
+export function besideRuns(
   ctx: RoutingContext,
   segment: Segment,
   {left, right, top, bottom}: {left: number; right: number; top: number; bottom: number},
@@ -153,4 +154,52 @@ function besideRuns(
             : [{horizontal, at: from.x, low: Math.min(from.y, to.y), high: Math.max(from.y, to.y)}]
         }),
   )
+}
+
+/** How many of a route's straight runs lie beside one of `runs`, parallel, closer than a track, for over 2 units. */
+export function runsBeside(route: Spline, runs: readonly Run[]): number {
+  return straightRuns(route).filter(({from, to}) => {
+    const horizontal = Math.abs(from.y - to.y) < 0.01
+    if (!horizontal && Math.abs(from.x - to.x) >= 0.01) return false
+    const at = horizontal ? from.y : from.x
+    const [low, high] = horizontal ? [Math.min(from.x, to.x), Math.max(from.x, to.x)] : [Math.min(from.y, to.y), Math.max(from.y, to.y)]
+    return runs.some(
+      run => run.horizontal === horizontal && Math.abs(run.at - at) < trackSpacing - 0.01 && Math.min(high, run.high) - Math.max(low, run.low) > 2,
+    )
+  }).length
+}
+
+/** The other routes' runs a segment's route lies beside, closer than a track (see `runsBeside`). */
+export function besideOthers(ctx: RoutingContext, segment: Segment): number {
+  if (!segment.route) return 0
+  return runsBeside(segment.route, besideRuns(ctx, segment, {left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity}))
+}
+
+/**
+ * Once every route is built, a route among boundaries that runs beside another, closer than a track (an S pushed past
+ * a heading, `Segment.pushed`, which drops from its source beside the routes there, or a course round the boundaries
+ * on another's line) goes round the boundaries and the routes instead (see `boundaryCourse`), for good
+ * (`Segment.around`), when that crosses no more routes sharing its ends and runs beside fewer.
+ */
+export function relieveCrowded(ctx: RoutingContext): void {
+  if (!ctx.input.boundaries?.length) return
+  for (const segment of ctx.all()) {
+    if (!segment.route || !(segment.pushed || ctx.aroundBoundaries.has(segment))) continue
+    const beside = besideOthers(ctx, segment)
+    if (!beside) continue
+    const crossings = ctx.crossingsOf(segment)
+    const found = {...segment}
+    const around = boundaryCourse(ctx, segment, [segment.from, segment.to], true)
+    if (!around) continue
+    segment.route = around
+    if (ctx.crossingsOf(segment) <= crossings && besideOthers(ctx, segment) < beside) {
+      delete segment.bend
+      delete segment.band
+      delete segment.track
+      delete segment.pushed
+      segment.around = true
+      segment.converge = true
+      ctx.aroundBoundaries.add(segment)
+    } else Object.assign(segment, found)
+  }
 }

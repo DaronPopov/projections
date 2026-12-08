@@ -61,6 +61,7 @@ function gaps(ctx: RoutingContext, segment: Segment, start: Point, end: Point) {
 export function build(ctx: RoutingContext, segment: Segment, converge = false): void {
   const {along, axis, clear, firstGap} = ctx
   ctx.aroundBoundaries.delete(segment)
+  delete segment.pushed
   if (segment.slides) segment.start = slide(ctx, segment)
   const start = segment.start,
     end = segment.end!
@@ -97,7 +98,10 @@ export function build(ctx: RoutingContext, segment: Segment, converge = false): 
       segment.band = [from, to]
       if (track) segment.track = track
       else delete segment.track
-      if (pushed) giveWay(ctx, segment, own)
+      if (pushed) {
+        segment.pushed = true
+        giveWay(ctx, segment, own)
+      } else delete segment.pushed
       return
     }
   }

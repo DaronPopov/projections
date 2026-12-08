@@ -65,6 +65,10 @@ export interface Segment {
   around?: boolean
   /** Leaves its card's out face across from its port (see `slide`), being the card's only route out. */
   slides?: boolean
+  /** Its S turns where a boundary pushed it, past a heading (see `clearOfBoundaries`). */
+  pushed?: boolean
+  /** Among boundaries, its course goes round the routes sharing its ends and beside it (see `boundaryCourse`). */
+  converge?: boolean
   /** How its relationship's route is drawn (`LayoutEdge.bundle`): only routes of one bundle share a port. */
   bundle?: string | undefined
 }
