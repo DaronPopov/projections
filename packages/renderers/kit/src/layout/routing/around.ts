@@ -1,6 +1,7 @@
 // A segment's course round the cards and boundaries on their grid, when no S and no corridor keeps to the boundaries.
 import type {ArrowBox, Point} from '../../edge-arrows.js'
-import {routeAroundCards} from '../../edge-arrows/grid.js'
+import {routeAroundCards, type Run} from '../../edge-arrows/grid.js'
+import {trackSpacing} from '../../routes/tracks.js'
 import {smoothRoute} from '../../routes/smooth.js'
 import type {Spline} from '../../splines.js'
 import {straightRuns} from '../geometry.js'
@@ -43,11 +44,12 @@ export function boundaryCourse(
   const backward: Point = {x: -axis.x, y: -axis.y}
   const owned = ctx.ownBoundaries(own)
   const converging = converge ? convergingRuns(ctx, segment) : []
-  // Found once for the same ports (and routes into its card): routing rebuilds a segment many times.
-  const memo = JSON.stringify([start, end, segment.lead, converging])
+  const runs = converge ? besideRuns(ctx, segment, {left, right, top, bottom}) : []
+  // Found once for the same ports (and routes round it): routing rebuilds a segment many times.
+  const memo = JSON.stringify([start, end, segment.lead, converging, runs])
   const known = ctx.boundaryCourses.get(segment)
   if (known?.memo === memo) return known.route
-  const route = search(ctx, segment, own, {cards, kept, owned, converging, backward})
+  const route = search(ctx, segment, own, {cards, kept, owned, converging, runs, backward})
   ctx.boundaryCourses.set(segment, {memo, route})
   return route
 }
@@ -62,12 +64,14 @@ function search(
     kept,
     owned,
     converging,
+    runs,
     backward,
   }: {
     cards: readonly (ArrowBox & {own: boolean})[]
     kept: readonly LayoutBoundary[]
     owned: ReadonlySet<LayoutBoundary>
     converging: ArrowBox[]
+    runs: readonly Run[]
     backward: Point
   },
 ): Spline | undefined {
@@ -76,10 +80,16 @@ function search(
     end = segment.end!
   // First round the routes already into its card too, so it doesn't cross them; failing that, round the cards alone.
   // A lane whose turns, drawn as S bends, come too near a card's corner is closed with a margin, for one further out.
-  for (const avoid of converging.length ? [converging, []] : [[]]) {
+  // Off the other routes' runs, a track aside, where it can be.
+  const tries = [
+    ...(runs.length ? [{avoid: converging, beside: runs}] : []),
+    ...(converging.length ? [{avoid: converging, beside: []}] : []),
+    {avoid: [], beside: []},
+  ]
+  for (const {avoid, beside} of tries) {
     for (const margin of [0, turnMargin]) {
       const grown = cards.map(card => grow(card, card.own ? 0 : margin))
-      const course = routeAroundCards(start, end, axis, backward, [...grown, ...avoid], kept, owned)
+      const course = routeAroundCards(start, end, axis, backward, [...grown, ...avoid], kept, owned, beside, trackSpacing)
       // Grown cards only close lanes: with no course, none is found with a margin either.
       if (!course) break
       // Only a course that runs forward, one S per jog: never one that doubles back round a card.
@@ -115,5 +125,32 @@ function convergingRuns(ctx: RoutingContext, segment: Segment): ArrowBox[] {
         width: Math.abs(to.x - from.x),
         height: Math.abs(to.y - from.y),
       })),
+  )
+}
+
+/**
+ * The straight runs of every other route near a segment, but for those leaving its port with it at the stub they
+ * share there, for its course to keep a track off (see `routeAroundCards`'s `runs`).
+ */
+function besideRuns(
+  ctx: RoutingContext,
+  segment: Segment,
+  {left, right, top, bottom}: {left: number; right: number; top: number; bottom: number},
+): Run[] {
+  const start = segment.start
+  const atStart = (point: Point) => Math.hypot(point.x - start.x, point.y - start.y) < 0.5
+  return ctx.all().flatMap(other =>
+    other === segment || !other.route
+      ? []
+      : straightRuns(other.route).flatMap(({from, to}): Run[] => {
+          if (atStart(from) || atStart(to)) return []
+          if (Math.max(from.x, to.x) < left || Math.min(from.x, to.x) > right) return []
+          if (Math.max(from.y, to.y) < top || Math.min(from.y, to.y) > bottom) return []
+          const horizontal = Math.abs(from.y - to.y) < 0.01
+          if (!horizontal && Math.abs(from.x - to.x) >= 0.01) return []
+          return horizontal
+            ? [{horizontal, at: from.y, low: Math.min(from.x, to.x), high: Math.max(from.x, to.x)}]
+            : [{horizontal, at: from.x, low: Math.min(from.y, to.y), high: Math.max(from.y, to.y)}]
+        }),
   )
 }

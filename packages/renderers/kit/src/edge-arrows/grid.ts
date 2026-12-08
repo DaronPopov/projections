@@ -23,6 +23,25 @@ function boundaryLines(boundaries: readonly ArrowBoundary[], axis: 'x' | 'y'): n
   ])
 }
 
+/** A straight run of a route: horizontal or vertical, at `at` across it, from `low` to `high` along it. */
+export interface Run {
+  horizontal: boolean
+  at: number
+  low: number
+  high: number
+}
+
+/** Whether a straight leg runs beside one of `runs`, parallel and closer than `spacing`, for more than 2 units. */
+function beside(a: Point, b: Point, runs: readonly Run[], spacing: number): boolean {
+  if (!runs.length) return false
+  const horizontal = a.y === b.y
+  const at = horizontal ? a.y : a.x
+  const [low, high] = horizontal ? [Math.min(a.x, b.x), Math.max(a.x, b.x)] : [Math.min(a.y, b.y), Math.max(a.y, b.y)]
+  return runs.some(
+    run => run.horizontal === horizontal && Math.abs(run.at - at) < spacing - 0.01 && Math.min(high, run.high) - Math.max(low, run.low) > 2,
+  )
+}
+
 /**
  * What a straight leg from `a` to `b` (horizontal or vertical) costs past the boundaries, or Infinity where it may not
  * go: through a heading, along an outline within the gutter, or across one near a corner. Crossing an outline costs
@@ -73,6 +92,9 @@ export function routeAroundCards(
   boxes: ArrowBox[],
   boundaries: readonly ArrowBoundary[] = [],
   own: ReadonlySet<ArrowBoundary> = new Set(),
+  /** Other routes' straight runs, which no leg runs beside closer than `laneSpacing`, though it may cross them. */
+  runs: readonly Run[] = [],
+  laneSpacing = 10,
 ): Point[] | undefined {
   const departure = {x: start.x + startDirection.x * 14, y: start.y + startDirection.y * 14}
   // Far enough out that the last corner's curve ends before the arrowhead's straight lead-in begins.
@@ -83,6 +105,7 @@ export function routeAroundCards(
       arrival.x,
       ...boxes.flatMap(box => [box.x - clearance, box.x + box.width + clearance]),
       ...boundaryLines(boundaries, 'x'),
+      ...runs.filter(run => !run.horizontal).flatMap(run => [run.at - laneSpacing, run.at + laneSpacing]),
     ]),
   ].toSorted((a, b) => a - b)
   const ys = [
@@ -91,6 +114,7 @@ export function routeAroundCards(
       arrival.y,
       ...boxes.flatMap(box => [box.y - clearance, box.y + box.height + clearance]),
       ...boundaryLines(boundaries, 'y'),
+      ...runs.filter(run => run.horizontal).flatMap(run => [run.at - laneSpacing, run.at + laneSpacing]),
     ]),
   ].toSorted((a, b) => a - b)
   const point = (x: number, y: number): Point => ({x: xs[x]!, y: ys[y]!})
@@ -121,7 +145,8 @@ export function routeAroundCards(
     if (found === undefined) {
       const from = point(x, y),
         to = point(nx, ny)
-      found = boxes.some(box => crossesBox(from, to, box))
+      found =
+        boxes.some(box => crossesBox(from, to, box)) || beside(from, to, runs, laneSpacing)
         ? Infinity
         : (boundaries.length ? boundaryLegCost(from, to, boundaries, own) : 0) + Math.abs(to.x - from.x) + Math.abs(to.y - from.y)
       legs.set(id, found)

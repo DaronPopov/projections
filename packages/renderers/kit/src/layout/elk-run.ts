@@ -30,6 +30,13 @@ export type ElkRun = (
 export function elkRun(input: ElkInput, gap: number): ElkRun {
   const {nodes, direction, layering, groups, member, laid, elkId, byElk, stages} = input
   const loopRoom = loopRooms(input)
+  // How many relationships come into each boundary from outside it: its heading's room holds their turns.
+  const within = (id: string, boundary: string) => {
+    for (let at = member.get(id); at !== undefined; at = member.get(at)) if (at === boundary) return true
+    return false
+  }
+  const entering = (boundary: string) =>
+    input.placed.filter(edge => within(edge.to, boundary) && !within(edge.from, boundary)).length
   return async (order, ports, alignment = 'BALANCED', ordering = false, wraps = new Map()) => {
     const settings = {
       ...elkOptions(direction, order.size > 0 && !groups.size, gap, alignment),
@@ -60,7 +67,7 @@ export function elkRun(input: ElkInput, gap: number): ElkRun {
               layoutOptions: {
                 ...settings,
                 ...hint(node.id),
-                'elk.padding': elkBoundaryPadding(direction),
+                'elk.padding': elkBoundaryPadding(direction, entering(node.id)),
               },
             },
           ]

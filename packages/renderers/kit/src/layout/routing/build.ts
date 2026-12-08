@@ -83,7 +83,8 @@ export function build(ctx: RoutingContext, segment: Segment, converge = false): 
     unbend(segment)
     return
   }
-  for (const [gapFrom, gapTo] of segment.around && !gridded ? [] : clearOfBoundaries(ctx, start, end, candidates)) {
+  const bands = segment.around && !gridded ? [] : clearOfBoundaries(ctx, start, end, candidates)
+  for (const [gapFrom, gapTo, pushed] of bands) {
     const from = Math.max(gapFrom, tail),
       to = gapTo
     // A run moves off the band's middle only as far as both turns keep the full radius.
@@ -96,6 +97,7 @@ export function build(ctx: RoutingContext, segment: Segment, converge = false): 
       segment.band = [from, to]
       if (track) segment.track = track
       else delete segment.track
+      if (pushed) giveWay(ctx, segment, own)
       return
     }
   }
@@ -110,6 +112,25 @@ export function build(ctx: RoutingContext, segment: Segment, converge = false): 
   const around = boundaryCourse(ctx, segment, own, converge)
   if (around) ctx.aroundBoundaries.add(segment)
   segment.route = around ?? elkCourse(ctx, segment, own)
+}
+
+/**
+ * Among boundaries, an S pushed under a heading (see `clearOfBoundaries`) that crosses routes sharing an end with it gives way to the course round the boundaries and
+ * those routes (see `boundaryCourse`) when that crosses fewer: an S whose turns a heading pushes under it can cross
+ * the routes leaving its card with it, which turn above.
+ */
+function giveWay(ctx: RoutingContext, segment: Segment, own: readonly string[]): void {
+  if (!ctx.input.boundaries?.length) return
+  const crossings = ctx.crossingsOf(segment)
+  if (!crossings) return
+  const found = {...segment}
+  const around = boundaryCourse(ctx, segment, own, true)
+  if (!around) return
+  segment.route = around
+  if (ctx.crossingsOf(segment) < crossings) {
+    unbend(segment)
+    ctx.aroundBoundaries.add(segment)
+  } else Object.assign(segment, found)
 }
 
 /**
@@ -138,15 +159,16 @@ function clearOfBoundaries(
   start: Point,
   end: Point,
   candidates: readonly (readonly [number, number])[],
-): (readonly [number, number])[] {
+): (readonly [number, number, boolean])[] {
   const boundaries = ctx.input.boundaries ?? []
-  if (!boundaries.length) return [...candidates]
+  if (!boundaries.length) return candidates.map(([from, to]) => [from, to, false] as const)
   const {along, across} = ctx
   const origin = along(start)
   const axis = ctx.input.direction === 'DOWN' ? 'y' : 'x'
+  // Each part is marked when a boundary pushed its start past the band's: its turns go under a heading or outline.
   return candidates.flatMap(([from, to]) =>
     openAlong(boundaries, axis, [origin + from, origin + to], [across(start), across(end)])
-      .map(([low, high]) => [low - origin, high - origin] as const)
+      .map(([low, high]) => [low - origin, high - origin, low - origin > from + 0.5] as const)
       .filter(([low, high]) => high - low >= 12)
       .toSorted((a, b) => b[1] - b[0] - (a[1] - a[0])),
   )

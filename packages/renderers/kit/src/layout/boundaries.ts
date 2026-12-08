@@ -3,6 +3,7 @@ import type {ArrowBoundary} from '../edge-arrows/boundaries.js'
 import {boundaryGutter, boundaryPadding} from '../edge-arrows/boundaries.js'
 import {arrowHeadReach} from '../arrowhead.js'
 import {routeRadius} from '../routes/s-bend.js'
+import {trackSpacing} from '../routes/tracks.js'
 import {nodeSpacing} from './placement.js'
 import type {Point} from '../edge-arrows.js'
 import {cardTextWidth, entityKindLine} from '../card-text.js'
@@ -20,9 +21,16 @@ const heading = {inset: 16, top: 15, height: 18}
  */
 export const headingEntry = Math.ceil(2 * routeRadius + arrowHeadReach - (headingRow - 33 - boundaryGutter))
 
-/** ELK's padding round a boundary's children: its heading row (and the room under it top to bottom), and `boundaryPadding`. */
-export function elkBoundaryPadding(direction: 'DOWN' | 'RIGHT'): string {
-  const top = headingRow + (direction === 'DOWN' ? headingEntry : 0)
+/** Most routes the room under a heading holds a track apart (see `elkBoundaryPadding`). */
+const entryTracks = 4
+
+/**
+ * ELK's padding round a boundary's children: its heading row and `boundaryPadding`, and top to bottom the room under
+ * the heading for the routes that come in from outside it (`entering`), a track apart, up to `entryTracks` of them.
+ */
+export function elkBoundaryPadding(direction: 'DOWN' | 'RIGHT', entering = 1): string {
+  const tracks = Math.max(0, Math.min(entering, entryTracks) - 1)
+  const top = headingRow + (direction === 'DOWN' ? headingEntry + tracks * trackSpacing : 0)
   return `[top=${top},left=${boundaryPadding},bottom=${boundaryPadding},right=${boundaryPadding}]`
 }
 
