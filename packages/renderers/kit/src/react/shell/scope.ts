@@ -25,29 +25,30 @@ export function useScopeView(
 ): {scope: ScopeView | undefined; document: DocumentModel | undefined} {
   const subsetLayout = options?.layout === 'subset'
   const more = options?.layout === 'subset' ? options.context : undefined
+  const parts = options?.layout === 'subset' ? (options.parts ?? 'omit') : undefined
   const hostScope = useMemo(() => {
     const scope = changesScope(resolved, filter)
     if (!scope || !resolved || !subsetLayout) return scope
-    // What the renderer needs to place the changes, beyond their endpoints and containers, each change's owner and the
-    // containers of everything shown, so nothing laid out floats without its container: shown as context.
-    const extra = subsetContext(resolved, scope, more, renderer)
+    // What the renderer needs to place the changes, beyond their endpoints and containers: what it names, each modified
+    // card's neighbourhood, each change's owner and the containers of everything shown, so nothing laid out floats
+    // without its container: shown as context.
+    const extra = subsetContext(resolved, scope, more, renderer, parts)
     if (!extra.length) return scope
     return {changes: scope.changes, context: new Set([...scope.context, ...extra]), shown: new Set([...scope.shown, ...extra])}
-  }, [resolved, filter, subsetLayout, more, renderer])
+  }, [resolved, filter, subsetLayout, more, renderer, parts])
   const key = hostScope ? [...hostScope.shown].toSorted().join('\n') : ''
   // What the person opened since the host last changed the scope: items, and folds (which keep their place).
   const [opened, setOpened] = useState<{key: string; ids: ReadonlySet<string>}>({key, ids: none})
   const openedIds = opened.key === key ? opened.ids : none
-  const subset = options?.layout === 'subset' ? (options.parts ?? 'omit') : undefined
   const scoped = useMemo(() => {
     if (!hostScope || !resolved) return undefined
     const items = [...openedIds].filter(id => !isFold(id))
     const shown = items.length ? new Set([...hostScope.shown, ...items]) : hostScope.shown
     const folds = new Set([...openedIds].filter(isFold))
-    const narrowed = subset ? scopedModel(resolved, shown, subset, folds) : undefined
+    const narrowed = parts ? scopedModel(resolved, shown, parts, folds) : undefined
     const open = [...folds].flatMap(id => narrowed?.folds.get(id) ?? [])
     return {shown: open.length ? new Set([...shown, ...open]) : shown, narrowed}
-  }, [hostScope, resolved, openedIds, subset])
+  }, [hostScope, resolved, openedIds, parts])
   const change = useCallback(
     (ids: Iterable<string>, add: boolean) =>
       setOpened(previous => {

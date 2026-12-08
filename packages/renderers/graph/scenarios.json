@@ -26,6 +26,14 @@
       }
     },
     {
+      "id": "endpoint-access",
+      "title": "Endpoints change style, and keep what they touch",
+      "description": "Three item endpoints move from controllers to minimal APIs; nothing they reach changes. In the Changes scope each modified endpoint keeps its unchanged repository and specification links, and the aggregate and specifications they reach, drawn neutral as context; the brands endpoint, the basket service and the Basket aggregate are left out.",
+      "renderer": "graph",
+      "before": "fixtures/endpoint-access-before.json",
+      "after": "fixtures/endpoint-access-after.json"
+    },
+    {
       "id": "module-version-pin",
       "title": "A version pin changed on a relationship",
       "description": "Five modules whose requirements pin versions: checkout moves its pin on ledger-client from 2.3.1 to 2.4.0, and nothing else changes. The modified relationship's old and new pin show on the card it points to.",

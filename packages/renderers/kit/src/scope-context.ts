@@ -4,6 +4,7 @@ import {isContainment} from '@githubnext/projections-renderer-sdk/presentation'
 import type {ComparisonModel} from './model.js'
 import {changesScope, isFold, scopedModel, type ScopedParts} from './scope.js'
 import {sides} from './scope-parts.js'
+import {modifiedNeighbourhood} from './scope-neighbourhood.js'
 
 /** Which relationships `followContext` follows, by kind: to an item's sources (`incoming`), or its targets (`outgoing`). */
 export interface ContextPaths {
@@ -120,18 +121,21 @@ export type NamedContext = (all: ComparisonModel, changes: ReadonlySet<string>, 
 
 /**
  * What a subset canvas shows beyond a Changes scope, as context: the items the renderer names (`named`) that the scope
- * doesn't show, then what places them and the scope's own (`placingContext`). Returns their row IDs, none the scope
- * shows.
+ * doesn't show, each modified card's neighbourhood (`modifiedNeighbourhood`, by the canvas's `parts` policy), then what
+ * places them all and the scope's own (`placingContext`). Returns their row IDs, none the scope shows.
  */
 export function subsetContext(
   model: ComparisonModel,
   scope: {changes: ReadonlySet<string>; shown: ReadonlySet<string>},
   named: NamedContext | undefined,
   renderer: string,
+  parts: ScopedParts = 'omit',
 ): string[] {
   const more = named ? [...new Set(named(model, scope.changes, renderer))].filter(id => !scope.shown.has(id)) : []
-  const shown = more.length ? new Set([...scope.shown, ...more]) : scope.shown
-  return [...more, ...placingContext(model, scope.changes, shown)]
+  const withNamed = more.length ? new Set([...scope.shown, ...more]) : scope.shown
+  const neighbours = [...modifiedNeighbourhood(model, scope.changes, withNamed, parts)]
+  const shown = neighbours.length ? new Set([...withNamed, ...neighbours]) : withNamed
+  return [...more, ...neighbours, ...placingContext(model, scope.changes, shown)]
 }
 
 /**
@@ -143,7 +147,7 @@ export function subsetContext(
 export function drawnBeyondScope(model: ComparisonModel, parts: ScopedParts, named: NamedContext | undefined, renderer: string): string[] {
   const scope = changesScope(model, {query: '', changesOnly: true, ids: null})
   if (!scope) return []
-  const extra = subsetContext(model, scope, named, renderer)
+  const extra = subsetContext(model, scope, named, renderer, parts)
   const shown = extra.length ? new Set([...scope.shown, ...extra]) : scope.shown
   const drawn = scopedModel(model, shown, parts).model
   return [...drawn.entities, ...drawn.relationships].map(row => row.id).filter(id => !scope.shown.has(id) && !isFold(id))

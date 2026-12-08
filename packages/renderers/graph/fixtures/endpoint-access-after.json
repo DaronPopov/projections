@@ -1,0 +1,136 @@
+{
+  "protocolVersion": 0,
+  "schema": "graph/v0",
+  "entities": [
+    {
+      "id": "endpoint:list-items",
+      "kind": "endpoint",
+      "label": "GET /items",
+      "data": {
+        "style": "minimal-api"
+      }
+    },
+    {
+      "id": "endpoint:get-item",
+      "kind": "endpoint",
+      "label": "GET /items/{id}",
+      "data": {
+        "style": "minimal-api"
+      }
+    },
+    {
+      "id": "endpoint:update-item",
+      "kind": "endpoint",
+      "label": "PUT /items/{id}",
+      "data": {
+        "style": "minimal-api"
+      }
+    },
+    {
+      "id": "endpoint:list-brands",
+      "kind": "endpoint",
+      "label": "GET /brands",
+      "data": {
+        "style": "controller"
+      }
+    },
+    {
+      "id": "aggregate:Catalog",
+      "kind": "aggregate",
+      "label": "Catalog"
+    },
+    {
+      "id": "aggregate:Brand",
+      "kind": "aggregate",
+      "label": "Brand"
+    },
+    {
+      "id": "aggregate:Basket",
+      "kind": "aggregate",
+      "label": "Basket"
+    },
+    {
+      "id": "spec:ItemsPage",
+      "kind": "specification",
+      "label": "ItemsPage"
+    },
+    {
+      "id": "spec:ItemById",
+      "kind": "specification",
+      "label": "ItemById"
+    },
+    {
+      "id": "service:basket",
+      "kind": "service",
+      "label": "BasketService"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "endpoint:list-items--repository->aggregate:Catalog",
+      "kind": "repository",
+      "from": "endpoint:list-items",
+      "to": "aggregate:Catalog"
+    },
+    {
+      "id": "endpoint:list-items--applies->spec:ItemsPage",
+      "kind": "applies",
+      "from": "endpoint:list-items",
+      "to": "spec:ItemsPage"
+    },
+    {
+      "id": "endpoint:get-item--repository->aggregate:Catalog",
+      "kind": "repository",
+      "from": "endpoint:get-item",
+      "to": "aggregate:Catalog"
+    },
+    {
+      "id": "endpoint:get-item--applies->spec:ItemById",
+      "kind": "applies",
+      "from": "endpoint:get-item",
+      "to": "spec:ItemById"
+    },
+    {
+      "id": "endpoint:update-item--repository->aggregate:Catalog",
+      "kind": "repository",
+      "from": "endpoint:update-item",
+      "to": "aggregate:Catalog"
+    },
+    {
+      "id": "endpoint:update-item--applies->spec:ItemById",
+      "kind": "applies",
+      "from": "endpoint:update-item",
+      "to": "spec:ItemById"
+    },
+    {
+      "id": "endpoint:list-brands--repository->aggregate:Brand",
+      "kind": "repository",
+      "from": "endpoint:list-brands",
+      "to": "aggregate:Brand"
+    },
+    {
+      "id": "service:basket--repository->aggregate:Basket",
+      "kind": "repository",
+      "from": "service:basket",
+      "to": "aggregate:Basket"
+    },
+    {
+      "id": "service:basket--repository->aggregate:Catalog",
+      "kind": "repository",
+      "from": "service:basket",
+      "to": "aggregate:Catalog"
+    },
+    {
+      "id": "spec:ItemsPage--selects->aggregate:Catalog",
+      "kind": "selects",
+      "from": "spec:ItemsPage",
+      "to": "aggregate:Catalog"
+    },
+    {
+      "id": "spec:ItemById--selects->aggregate:Catalog",
+      "kind": "selects",
+      "from": "spec:ItemById",
+      "to": "aggregate:Catalog"
+    }
+  ]
+}
