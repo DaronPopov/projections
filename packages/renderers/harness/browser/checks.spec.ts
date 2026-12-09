@@ -24,6 +24,7 @@ const knownIssues: Record<string, Partial<Record<CheckId, string>>> = {
   'graph/boundary-transports': {'link-craft': canvasBoundaries},
   'graph/module-architecture-now': {'link-craft': canvasBoundaries},
   'graph/openrewrite-junit5-migration': {'link-craft': canvasBoundaries},
+  'graph/service-containers': {'link-craft': canvasBoundaries},
   'graph/terraform-database-replacement': {'link-craft': canvasBoundaries},
   'graph/terraform-modules-nat-per-az': {'link-craft': canvasBoundaries},
   'graph/terraform-plan-snapshot': {'link-craft': canvasBoundaries},
