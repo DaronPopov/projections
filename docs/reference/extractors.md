@@ -798,6 +798,7 @@ A definition to start from:
 
 | Input | Meaning |
 |---|---|
+| `appConfiguration` | Object of placeholder configuration values (key to string) the application requires to build its host, which is never started; the lowest-priority configuration source, so the application's own settings win. |
 | `assembly` | Application assembly; default the project's build output. |
 | `dotnet` | The dotnet executable path, not a shell command; default dotnet on PATH. |
 | `environment` | Context environment; default Development. |
