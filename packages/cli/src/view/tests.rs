@@ -29,8 +29,29 @@ fn the_page_may_be_framed_by_itself_and_loopback_and_by_the_sources_asked_for() 
         frame_ancestors(Some("vscode-webview:  https://preview.example:8443 *")).unwrap(),
         format!("{DEFAULT_FRAME_ANCESTORS} vscode-webview: https://preview.example:8443 *")
     );
-    // A source that would end the directive, add another or break the header is refused, not dropped.
-    for refused in ["a; script-src *", "https://a.example,https://b.example", "'unsafe-inline'", "a\"b"] {
+    for accepted in [
+        "app:",
+        "https://*.example.com:8443/pane/",
+        "http://localhost:*",
+        "preview.example",
+        "*.example",
+    ] {
+        assert!(frame_ancestors(Some(accepted)).is_ok(), "{accepted}");
+    }
+    // A source that would end the directive, add another or break the header, or that the browser would ignore, is
+    // refused, not dropped.
+    for refused in [
+        "a; script-src *",
+        "https://a.example,https://b.example",
+        "'unsafe-inline'",
+        "a\"b",
+        "https://preview.example:abc",
+        "http://",
+        ":",
+        "1app:",
+        "https://a..example",
+        "https://[::1]:8080",
+    ] {
         let error = frame_ancestors(Some(refused)).unwrap_err().to_string();
         assert!(error.contains("PROJECTIONS_VIEW_FRAME_ANCESTORS"), "{error}");
     }

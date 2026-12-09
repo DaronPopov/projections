@@ -65,7 +65,9 @@ there. A page, an embedder, or a browser's history holding the link can show the
 viewer and do what the page does (report the person's selection, switch the
 projection from the title) but can't drive it. A web page on another origin
 can't send the header at all without a CORS preflight, which the viewer never
-grants.
+grants. Without the key, `control/state` answers only `{pid}`, so an earlier
+version's CLI, which probes it to tell a running viewer from a stale record,
+doesn't remove the record (and with it the key) of one that still runs.
 
 **The bare port explains itself and leaks nothing.** Any request whose path
 doesn't start with the token (the bare port, a typo, or a pre-rotation link)

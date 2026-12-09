@@ -104,13 +104,50 @@ pub fn frame_ancestors_from_environment() -> Result<String> {
     frame_ancestors(std::env::var(FRAME_ANCESTORS_VARIABLE).ok().as_deref())
 }
 
-/// Whether `source` may be a `frame-ancestors` source: a keyword the directive takes, or a scheme, host or origin
-/// made only of the characters those have, so it can't end the directive (`;`), start another or break the header.
+/// Whether `source` is a `frame-ancestors` source as CSP writes one: `'self'`, `'none'`, `*`, a scheme (`app:`), or a
+/// host with an optional scheme, port and path (`https://*.example.com:8443/pane`). Anything else (a `;` that would
+/// end the directive, a port that isn't one) is a source the browser would ignore, leaving an embedder's frame blank.
 fn frame_source(source: &str) -> bool {
-    matches!(source, "'self'" | "'none'")
-        || source
+    if matches!(source, "'self'" | "'none'" | "*") {
+        return true;
+    }
+    let (scheme, rest) = match source.split_once("://") {
+        Some((scheme, rest)) => (Some(scheme), rest),
+        None => match source.strip_suffix(':') {
+            Some(scheme) => return csp_scheme(scheme),
+            None => (None, source),
+        },
+    };
+    if scheme.is_some_and(|scheme| !csp_scheme(scheme)) {
+        return false;
+    }
+    let (authority, path) = rest.find('/').map_or((rest, ""), |slash| rest.split_at(slash));
+    let (host, port) = authority
+        .split_once(':')
+        .map_or((authority, None), |(host, port)| (host, Some(port)));
+    csp_host(host)
+        && port.is_none_or(|port| port == "*" || (!port.is_empty() && port.bytes().all(|byte| byte.is_ascii_digit())))
+        && path
             .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"*.:/-_+[]%~".contains(&byte))
+            .all(|byte| byte.is_ascii_alphanumeric() || b"/-._~%!$&()*+=@".contains(&byte))
+}
+
+/// A CSP scheme: a letter, then letters, digits, `+`, `-` or `.`.
+fn csp_scheme(scheme: &str) -> bool {
+    scheme.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+        && scheme
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'-' | b'.'))
+}
+
+/// A CSP host: `*`, or dot-separated labels of letters, digits and `-`, the first of which may be `*`.
+fn csp_host(host: &str) -> bool {
+    let host = host.strip_prefix("*.").unwrap_or(host);
+    host == "*"
+        || (!host.is_empty()
+            && host
+                .split('.')
+                .all(|label| !label.is_empty() && label.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')))
 }
 
 /// A fresh script nonce for one page response: 128 random bits, as hex.

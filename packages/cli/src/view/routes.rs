@@ -98,6 +98,12 @@ pub(super) fn loopback_host(request: &Request, port: u16) -> bool {
 /// What a control request without the viewer's control key gets. It names where the key is without giving it.
 const NEEDS_CONTROL_KEY: &str = "The viewer's controls need its control key, which only its record in the per-user cache holds: drive it with the projections CLI or projections mcp of the version that started it";
 
+/// The one control endpoint that answers without the control key, and then only with the viewer's process ID: a CLI
+/// of an earlier version, which sends no key, probes it to tell a running viewer from a stale record, and would
+/// otherwise remove the record (and with it the only copy of the key) of a viewer that still runs. The process ID is
+/// all that probe reads, and says nothing about what the viewer shows.
+const LIVENESS: &str = "/control/state";
+
 /// Whether `path` (after the token) is one of the agents' control endpoints, which need the control key too.
 pub(super) fn controls(path: &str) -> bool {
     path.starts_with("/control/")
@@ -155,6 +161,9 @@ pub(super) async fn route(State(shared): State<Arc<Shared>>, request: Request) -
 async fn handle(shared: &Arc<Shared>, request: Request, path: &str) -> Result<Response, Failure> {
     let method = request.method().clone();
     if controls(path) && !holds_control_key(&request, &shared.control) {
+        if method == Method::GET && path == LIVENESS {
+            return Ok(json_response(StatusCode::OK, &json!({"pid": std::process::id()})));
+        }
         discard(request).await;
         return Err((StatusCode::FORBIDDEN, NEEDS_CONTROL_KEY.to_owned()));
     }

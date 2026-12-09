@@ -1,8 +1,9 @@
 //! The viewer's address, kept per project: the port it last listened on and its session token, so a viewer that
 //! restarts (after `projections view stop`, its idle exit or a reboot) serves the same URL and a person's open tab or
-//! app pane, which keeps asking at it, finds it again. The port is kept for good; the token only for a while
-//! ([`TOKEN_REUSE`]) after it was made, so a link seen once (in a browser's history, a log or a screenshot) stops
-//! working within a day rather than never. It lives beside the record in the per-user cache
+//! app pane, which keeps asking at it, finds it again. The port is kept for good; the token is reused only by a viewer
+//! that starts within [`TOKEN_REUSE`] of its making, so a link seen once (in a browser's history, a log or a
+//! screenshot) doesn't outlive every restart. A running viewer, and one replacing it, keep their token however old it
+//! is, so ending a disclosed link at once still takes `--rotate`. It lives beside the record in the per-user cache
 //! (`views/<key>.address.json`, owner-only in an owner-only directory), never in the repository.
 //! `projections view stop --rotate` forgets it, so the next viewer has a new token at once and every earlier link stops
 //! working.

@@ -204,7 +204,6 @@ async fn the_link_shows_the_viewer_but_only_the_control_key_drives_it() {
     // With the link alone, or another key, no control answers: a page holding the URL can't drive the viewer.
     for control in [None, Some("0".repeat(64)), Some(String::new())] {
         for (method, path) in [
-            ("GET", "control/state"),
             ("GET", "control/defaults"),
             ("POST", "control/show"),
             ("POST", "control/refresh"),
@@ -218,6 +217,11 @@ async fn the_link_shows_the_viewer_but_only_the_control_key_drives_it() {
         }
     }
     assert!(!fixture.viewer.closing(), "an unkeyed stop stops nothing");
+    // Without the key, its state says only that it runs, as which process: an earlier version's CLI probes it so, and
+    // must not take a running viewer for a stale one.
+    let alive = request(None, "GET", "control/state").await;
+    assert_eq!(alive.status, 200);
+    assert_eq!(alive.json().unwrap(), json!({"pid": std::process::id()}));
     // A page's own requests need only the link.
     assert_eq!(request(None, "GET", "view/state").await.status, 200);
     // With its key, the controls answer.
