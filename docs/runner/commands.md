@@ -401,7 +401,7 @@ them using `<picture>` and `prefers-color-scheme`.
 | `--theme light\|dark` | `light` | Host theme passed to the renderer. |
 | `--frame card\|none` | `card` | `card` wraps the renderer's content, legend, and summary bar in a rounded card with transparent corners, shrinking vertically to hug the content up to `--height` (`--frames` keeps every frame at the full viewport size). `none` outputs the renderer's content edge to edge and opaque for embedding in your own frame. |
 | `--matte COLOR` | | Card frame only: fills outside the rounded corners with `#rgb` or `#rrggbb` instead of transparency, for image formats without alpha (see animations below). |
-| `--width N`, `--height N` | fitted, `800` | Viewport dimensions in CSS pixels (64–4096). Without `--width`, a card fits content that 1280 would cut off (see below). A given `--width` is kept, with a warning if it cuts the content off. The card hugs the content's height: without `--height` it grows to fit (up to 4096 CSS pixels), with a note or warning if it still doesn't; `--height` caps it. With `--entity`, the image is framed on that item at a readable size: the card keeps 1280 (or `--width`) and at most the viewport's height, and what lies outside it is cut off on purpose, without a warning. |
+| `--width N`, `--height N` | fitted, `800` | Viewport dimensions in CSS pixels (64–4096). Without `--width`, a card fits content that 1280 would cut off (see below). A given `--width` is kept, with a warning if it cuts the content off. The card hugs the content's height: without `--height` it grows to fit (up to 4096 CSS pixels), with a note or warning if it still doesn't; `--height` caps it. |
 | `--scale N` | `1` | Device pixels per CSS pixel (0.5–4); use `2` for high-density displays. |
 | `--mode animated\|side-by-side\|diff` | the renderer's default | Comparisons only. Without `--mode`, it defaults to the mode the Inspector opens in: the renderer's diff if it supports one, otherwise side by side. Choosing an unsupported mode fails and lists the available modes. |
 | `--progress 0..1` | `1` | Animated comparisons only (implies `--mode animated`): transition progress, from 0 (base) to 1 (head). |
@@ -412,10 +412,10 @@ them using `<picture>` and `prefers-color-scheme`.
 **Wide content.** Without `--width`, a card image is 1280 pixels wide unless the
 renderer would cut its content off at that width. Then the image is drawn again
 as wide as the content at its own size, up to 4000 CSS pixels (and 8192 device
-pixels), and wider content is scaled down to fit rather than cut off, however
-wide it is. Below 60% of its size, where body text drops under the 8 pixels a
-renderer ever opens at, a warning names the projection and suggests `--entity`
-or `--focus` to narrow the view. `--frames` keeps 1280.
+pixels), and wider content is scaled down to fit rather than cut off. Below 60%
+of its size (body text under the 8 pixels a renderer ever opens at), a warning
+names the projection and suggests `--entity` or `--focus` to narrow the view.
+`--frames` keeps 1280, and `--entity` frames its item in 1280 by `--height`.
 
 On `show`, `--from FILE` renders a saved extraction or comparison without
 running any extractor; `--definition`, `--trust`, and the container options
