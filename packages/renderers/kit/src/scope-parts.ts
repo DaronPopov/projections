@@ -32,6 +32,18 @@ export function partsOf(model: ComparisonModel): Map<string, Set<string>> {
 }
 
 /**
+ * The cards drawn around other drawn cards (a module's boundary around its services, where a canvas draws parts as
+ * cards of their own): a container is connected through what it holds, being drawn to place it (`placingContext`).
+ */
+export function holdsDrawn(model: ComparisonModel, cards: ReadonlySet<string>): Set<string> {
+  const holding = new Set<string>()
+  for (const [container, children] of partsOf(model)) {
+    if (cards.has(container) && [...children].some(child => cards.has(child))) holding.add(container)
+  }
+  return holding
+}
+
+/**
  * A fold's label: `7 unchanged columns` for parts of one kind, else `Unchanged: 6 columns, 1 primary key and 2 indexes`,
  * the most numerous kind first.
  */

@@ -2,7 +2,7 @@
 // the card's unchanged neighbours, with the neighbours nothing else needs grouped into one card.
 import {isContainment, isScopeChange} from '@githubnext/projections-renderer-sdk/presentation'
 import type {ComparisonModel} from './model.js'
-import {foldPrefix, partsOf, sides} from './scope-parts.js'
+import {foldPrefix, holdsDrawn, partsOf, sides} from './scope-parts.js'
 import type {ScopedParts} from './scope.js'
 
 /**
@@ -130,16 +130,18 @@ const lineDrawn = (line: Line, drawn: ReadonlySet<string>) =>
 /**
  * The connection rule: the cards a scope draws (`shown`, by the canvas's `parts` policy) that have a line in All (a
  * relationship to another card, containment aside) and none drawn, by row ID. A card connected to nothing in All is
- * connected to nothing in the Changes scope; any other card the scope draws keeps a line (`connectingContext`).
+ * connected to nothing in the Changes scope; any other card the scope draws keeps a line (`connectingContext`). A card
+ * drawn around other drawn cards is connected through them (`holdsDrawn`): it is drawn to place them.
  */
 export function unconnectedCards(model: ComparisonModel, shown: ReadonlySet<string>, parts: ScopedParts = 'omit'): string[] {
   const card = cardOf(model, parts)
   const lines = linesOf(model, card)
   const drawn = drawnRows(model, shown, parts)
   const cards = new Set(model.entities.filter(row => drawn.has(row.id)).map(row => card(row.id)))
+  const holding = holdsDrawn(model, cards)
   return [...cards].filter(id => {
     const own = lines.get(id) ?? []
-    return own.length > 0 && !own.some(line => lineDrawn(line, drawn))
+    return own.length > 0 && !holding.has(id) && !own.some(line => lineDrawn(line, drawn))
   })
 }
 

@@ -11,7 +11,7 @@ import type {FilterPayload} from '@githubnext/projections-renderer-sdk/protocol'
 import type {Extraction} from '@githubnext/projections-schemas'
 import type {ComparisonModel} from './model.js'
 import {foldParts, foldPrefix, partsOf, sides, type Side} from './scope-parts.js'
-import {groupRows} from './scope-groups.js'
+import {groupRows, openedMembers} from './scope-groups.js'
 import type {NeighbourGroup} from './scope-neighbourhood.js'
 
 export {foldPrefix} from './scope-parts.js'
@@ -146,7 +146,9 @@ export function scopedModel<X extends Extraction>(
   open: ReadonlySet<string> = new Set(),
   groups: ReadonlyMap<string, NeighbourGroup> = new Map(),
 ): ScopedModel<X> {
-  const entities = new Set(model.entities.filter(row => shown.has(row.id)).map(row => row.id))
+  // An open neighbour group's members are drawn, in their containers, like what the scope shows (`openedMembers`).
+  const opened = openedMembers(model, groups, open)
+  const entities = new Set(model.entities.filter(row => shown.has(row.id) || opened.has(row.id)).map(row => row.id))
   const contained = parts === 'omit' ? undefined : partsOf(model)
   if (parts === 'whole' && contained) {
     const stack = [...entities]

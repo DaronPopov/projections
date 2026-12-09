@@ -523,3 +523,44 @@ test('parts drawn in their card connect it by their lines, and keep their own st
   const arrivals = changesScope(schemaModel, {query: '', changesOnly: true, ids: null})
   assert.deepEqual(connectingContext(schemaModel, arrivals.shown, 'fold').ids, [])
 })
+
+test('a container placed to hold a neighbour is connected through it, and an opened group draws its members in their containers', () => {
+  // `a` changes with no changed link; its neighbour `b` sits in module `c`, which links to `d`; `a` also uses `x` and `y`
+  // in module `m`, whose `x` holds a part `x.p`.
+  const graph = version =>
+    api(
+      [
+        {id: 'a', kind: 'service', label: 'a', data: {version}},
+        ...['b', 'c', 'd', 'x', 'y', 'm', 'x.p'].map(id => ({
+          id,
+          kind: id.length === 1 && 'cdm'.includes(id) ? 'module' : 'service',
+          label: id,
+        })),
+      ],
+      [
+        {id: 'a>b', kind: 'calls', from: 'a', to: 'b'},
+        {id: 'c:b', kind: 'contains', from: 'c', to: 'b'},
+        {id: 'c>d', kind: 'calls', from: 'c', to: 'd'},
+        {id: 'a>x', kind: 'uses', from: 'a', to: 'x'},
+        {id: 'a>y', kind: 'uses', from: 'a', to: 'y'},
+        {id: 'm:x', kind: 'contains', from: 'm', to: 'x'},
+        {id: 'm:y', kind: 'contains', from: 'm', to: 'y'},
+        {id: 'x:p', kind: 'contains', from: 'x', to: 'x.p'},
+      ],
+    )
+  const all = comparisonModel(graph(1), graph(2), {protocolVersion: 0, changes: [modifiedRow('a')], steps: [{changes: ['a']}]})
+  const scope = changesScope(all, {query: '', changesOnly: true, ids: null})
+  const {ids: extra, groups} = subsetContext(all, scope, undefined, 'graph', 'omit', true)
+  // `b` and its module are drawn; the module holds `b`, so it needs no line of its own, and `d` stays out: one step.
+  assert.ok(extra.includes('b') && extra.includes('c'))
+  assert.equal(extra.includes('d'), false)
+  const shown = new Set([...scope.shown, ...extra])
+  assert.deepEqual(unconnectedCards(all, shown), [])
+  // `x` and `y` are one group; opened, they are drawn in `m`, and with `parts: 'whole'`, `x` keeps its part.
+  const [group] = [...groups.values()]
+  assert.deepEqual(group.members, ['x', 'y'])
+  const opened = new Set(scopedModel(all, shown, 'whole', new Set([group.id]), groups).model.entities.map(row => row.id))
+  for (const id of ['x', 'y', 'm', 'x.p']) assert.ok(opened.has(id), id)
+  const closed = new Set(scopedModel(all, shown, 'whole', new Set(), groups).model.entities.map(row => row.id))
+  for (const id of ['x', 'y', 'm', 'x.p']) assert.equal(closed.has(id), false, id)
+})

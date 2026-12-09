@@ -2,7 +2,7 @@
 // (`connectingContext`), linked to it, which opens in place.
 import type {Extraction} from '@githubnext/projections-schemas'
 import type {ComparisonModel} from './model.js'
-import {foldLabel, sides, type FoldedParts, type Side} from './scope-parts.js'
+import {foldLabel, partsOf, sides, type FoldedParts, type Side} from './scope-parts.js'
 import type {NeighbourGroup} from './scope-neighbourhood.js'
 
 /**
@@ -54,7 +54,33 @@ export function groupRows<X extends Extraction>(
       status: 'unchanged',
       correspondence: 'exact',
     })
-    if (opened) for (const member of group.members) entities.add(member)
   }
   return {folds, rows, links}
+}
+
+/**
+ * What the groups in `open` draw (`scopedModel`): their members and every container that holds one, in either
+ * revision, so a member opens in its boundary as any shown entity is placed in its own (`placingContext`), before the
+ * canvas's parts policy keeps their parts whole or folds them. Their links to the anchor are unchanged, so they are
+ * drawn with them.
+ */
+export function openedMembers(model: ComparisonModel, groups: ReadonlyMap<string, NeighbourGroup>, open: ReadonlySet<string>): Set<string> {
+  const members = new Set<string>()
+  for (const group of groups.values()) {
+    if (open.has(group.id)) for (const member of group.members) members.add(member)
+  }
+  if (!members.size) return members
+  const container = new Map<string, string[]>()
+  for (const [parent, children] of partsOf(model)) {
+    for (const child of children) container.set(child, [...(container.get(child) ?? []), parent])
+  }
+  const stack = [...members]
+  for (let id = stack.pop(); id !== undefined; id = stack.pop()) {
+    for (const parent of container.get(id) ?? []) {
+      if (members.has(parent)) continue
+      members.add(parent)
+      stack.push(parent)
+    }
+  }
+  return members
 }
