@@ -35,7 +35,7 @@ export function partsOf(model: ComparisonModel): Map<string, Set<string>> {
  * A fold's label: `7 unchanged columns` for parts of one kind, else `Unchanged: 6 columns, 1 primary key and 2 indexes`,
  * the most numerous kind first.
  */
-function foldLabel(rows: readonly {before?: {kind: string}; after?: {kind: string}}[]): string {
+export function foldLabel(rows: readonly {before?: {kind: string}; after?: {kind: string}}[]): string {
   const counts = new Map<string, number>()
   for (const row of rows) {
     const kind = (row.after ?? row.before)!.kind

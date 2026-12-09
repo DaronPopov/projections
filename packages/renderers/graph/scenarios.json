@@ -28,7 +28,7 @@
     {
       "id": "endpoint-access",
       "title": "Endpoints change style, and keep what they touch",
-      "description": "Three item endpoints move from controllers to minimal APIs; nothing they reach changes. In the Changes scope each modified endpoint keeps its unchanged repository and specification links, and the aggregate and specifications they reach, drawn neutral as context; the brands endpoint, the basket service and the Basket aggregate are left out.",
+      "description": "Three item endpoints move from controllers to minimal APIs; nothing they reach changes. No changed link connects them, so in the Changes scope each keeps its unchanged repository and specification links (the connection rule), and the aggregate and specifications they reach, drawn neutral as context; the brands endpoint, the basket service and the Basket aggregate are left out.",
       "renderer": "graph",
       "before": "fixtures/endpoint-access-before.json",
       "after": "fixtures/endpoint-access-after.json"

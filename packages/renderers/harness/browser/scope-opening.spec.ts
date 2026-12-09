@@ -152,3 +152,24 @@ test('context neighbours keep a Changes scope within its stage: endpoint-access 
     )
     .toBeLessThanOrEqual(1)
 })
+
+/**
+ * The connection rule's group card: the Gemfile changes only its Ruby version, so no changed link connects it; its two
+ * unchanged dependencies are drawn as one card that counts them, which opens in place to draw them and folds again.
+ */
+test('a neighbour group card opens in place to draw the neighbours it counts, and folds them again', async ({page}, info) => {
+  test.skip(info.project.name !== 'chromium-desktop', 'One host interaction, in desktop Chromium.')
+  const inspector = harnessInspector()
+  const load = {scenario: 'graph/bundler-ruby-update', comparisonMode: 'diff', width: 1280, height: 720} as const
+  const {subject} = await openStage(page, inspector, load)
+  await openStage(page, inspector, {...load, filter: {query: '', changesOnly: true, ids: null, scope: changesScope(subject)}})
+  const frame = await rendererFrame(page)
+  // The card is named for what activating it does; its link to the Gemfile opens it too.
+  const cards = frame.locator('[data-entity-id^="package:"]')
+  await expect(frame.getByRole('button', {name: 'Show 2 unchanged packages', exact: true})).toBeVisible()
+  await expect(cards).toHaveCount(0)
+  await frame.getByRole('button', {name: 'Show 2 unchanged packages', exact: true}).click()
+  await expect(cards).toHaveCount(2)
+  await frame.getByRole('button', {name: 'Hide 2 unchanged packages', exact: true}).click()
+  await expect(cards).toHaveCount(0)
+})

@@ -4,7 +4,7 @@ import {isContainment} from '@githubnext/projections-renderer-sdk/presentation'
 import type {ComparisonModel} from './model.js'
 import {changesScope, isFold, scopedModel, type ScopedParts} from './scope.js'
 import {sides} from './scope-parts.js'
-import {modifiedNeighbourhood} from './scope-neighbourhood.js'
+import {connectingContext, type NeighbourGroup} from './scope-neighbourhood.js'
 
 /** Which relationships `followContext` follows, by kind: to an item's sources (`incoming`), or its targets (`outgoing`). */
 export interface ContextPaths {
@@ -119,10 +119,19 @@ export function placingContext(model: ComparisonModel, changes: ReadonlySet<stri
 /** What a subset renderer names to place its changes (`MountOptions.scope` `context`). */
 export type NamedContext = (all: ComparisonModel, changes: ReadonlySet<string>, renderer: string) => Iterable<string>
 
+/** What a subset canvas shows beyond a Changes scope (`subsetContext`). */
+export interface SubsetContext {
+  /** Row IDs drawn as context, none the scope shows. */
+  ids: string[]
+  /** Neighbours drawn as one card each (`connectingContext`), by the group card's ID. */
+  groups: ReadonlyMap<string, NeighbourGroup>
+}
+
 /**
  * What a subset canvas shows beyond a Changes scope, as context: the items the renderer names (`named`) that the scope
- * doesn't show, each modified card's neighbourhood (`modifiedNeighbourhood`, by the canvas's `parts` policy), then what
- * places them all and the scope's own (`placingContext`). Returns their row IDs, none the scope shows.
+ * doesn't show, what places them and the scope's own (`placingContext`), then what keeps every card drawn connected
+ * when All connects it (`connectingContext`, by the canvas's `parts` policy, grouping where the canvas draws groups),
+ * and what places that.
  */
 export function subsetContext(
   model: ComparisonModel,
@@ -130,24 +139,34 @@ export function subsetContext(
   named: NamedContext | undefined,
   renderer: string,
   parts: ScopedParts = 'omit',
-): string[] {
+  group = false,
+): SubsetContext {
   const more = named ? [...new Set(named(model, scope.changes, renderer))].filter(id => !scope.shown.has(id)) : []
   const withNamed = more.length ? new Set([...scope.shown, ...more]) : scope.shown
-  const neighbours = [...modifiedNeighbourhood(model, scope.changes, withNamed, parts)]
-  const shown = neighbours.length ? new Set([...withNamed, ...neighbours]) : withNamed
-  return [...more, ...neighbours, ...placingContext(model, scope.changes, shown)]
+  const placed = [...placingContext(model, scope.changes, withNamed)]
+  const drawn = placed.length ? new Set([...withNamed, ...placed]) : withNamed
+  const connecting = connectingContext(model, drawn, parts, group)
+  const connected = connecting.ids.length ? new Set([...drawn, ...connecting.ids]) : drawn
+  const placedMore = connecting.ids.length ? [...placingContext(model, scope.changes, connected)] : []
+  return {ids: [...more, ...placed, ...connecting.ids, ...placedMore], groups: connecting.groups}
 }
 
 /**
  * What a subset canvas draws of the whole Changes scope beyond the scope itself, as the host should count it: every row
  * of its model (`scopedModel` of the scope and its `subsetContext`, with the renderer's `parts` policy) the scope doesn't
- * show, entities and relationships alike, but not the folds standing for parts it leaves out. Empty outside a
- * comparison.
+ * show, entities and relationships alike, but not the folds standing for parts it leaves out, nor a neighbour group's
+ * members (`group`), which its card stands for. Empty outside a comparison.
  */
-export function drawnBeyondScope(model: ComparisonModel, parts: ScopedParts, named: NamedContext | undefined, renderer: string): string[] {
+export function drawnBeyondScope(
+  model: ComparisonModel,
+  parts: ScopedParts,
+  named: NamedContext | undefined,
+  renderer: string,
+  group = false,
+): string[] {
   const scope = changesScope(model, {query: '', changesOnly: true, ids: null})
   if (!scope) return []
-  const extra = subsetContext(model, scope, named, renderer, parts)
+  const extra = subsetContext(model, scope, named, renderer, parts, group).ids
   const shown = extra.length ? new Set([...scope.shown, ...extra]) : scope.shown
   const drawn = scopedModel(model, shown, parts).model
   return [...drawn.entities, ...drawn.relationships].map(row => row.id).filter(id => !scope.shown.has(id) && !isFold(id))

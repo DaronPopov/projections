@@ -6,10 +6,12 @@ import type {FilterPayload} from '@githubnext/projections-renderer-sdk/protocol'
 import type {ComparisonModel} from '../../model.js'
 import {changesScope, isFold, scopedModel, type ScopeView} from '../../scope.js'
 import {drawnBeyondScope, subsetContext} from '../../scope-context.js'
+import type {NeighbourGroup} from '../../scope-neighbourhood.js'
 import type {DocumentModel} from './document.js'
 import type {MountOptions} from './props.js'
 
 const none: ReadonlySet<string> = new Set()
+const noGroups: ReadonlyMap<string, NeighbourGroup> = new Map()
 
 /**
  * The renderer's `scope` and the document it presents: the host's Changes scope (`changesScope`) with what the person
@@ -23,19 +25,21 @@ export function useScopeView(
   options: MountOptions['scope'],
   renderer = '',
 ): {scope: ScopeView | undefined; document: DocumentModel | undefined} {
-  const subsetLayout = options?.layout === 'subset'
-  const more = options?.layout === 'subset' ? options.context : undefined
-  const parts = options?.layout === 'subset' ? (options.parts ?? 'omit') : undefined
+  const subset = options?.layout === 'subset' ? options : undefined
+  const subsetLayout = subset !== undefined
+  const more = subset?.context
+  const parts = subset ? (subset.parts ?? 'omit') : undefined
+  const grouping = subset?.groups === true
   const hostScope = useMemo(() => {
     const scope = changesScope(resolved, filter)
-    if (!scope || !resolved || !subsetLayout) return scope
-    // What the renderer needs to place the changes, beyond their endpoints and containers: what it names, each modified
-    // card's neighbourhood, each change's owner and the containers of everything shown, so nothing laid out floats
-    // without its container: shown as context.
-    const extra = subsetContext(resolved, scope, more, renderer, parts)
-    if (!extra.length) return scope
-    return {changes: scope.changes, context: new Set([...scope.context, ...extra]), shown: new Set([...scope.shown, ...extra])}
-  }, [resolved, filter, subsetLayout, more, renderer, parts])
+    if (!scope || !resolved || !subsetLayout) return scope && {...scope, groups: noGroups}
+    // What the renderer needs to place the changes, beyond their endpoints and containers: what it names, each change's
+    // owner and the containers of everything shown, so nothing laid out floats without its container, and what keeps
+    // every card connected that All connects (`connectingContext`): shown as context.
+    const {ids, groups} = subsetContext(resolved, scope, more, renderer, parts, grouping)
+    if (!ids.length && !groups.size) return {...scope, groups: noGroups}
+    return {changes: scope.changes, context: new Set([...scope.context, ...ids]), shown: new Set([...scope.shown, ...ids]), groups}
+  }, [resolved, filter, subsetLayout, more, renderer, parts, grouping])
   const key = hostScope ? [...hostScope.shown].toSorted().join('\n') : ''
   // What the person opened since the host last changed the scope: items, and folds (which keep their place).
   const [opened, setOpened] = useState<{key: string; ids: ReadonlySet<string>}>({key, ids: none})
@@ -45,7 +49,7 @@ export function useScopeView(
     const items = [...openedIds].filter(id => !isFold(id))
     const shown = items.length ? new Set([...hostScope.shown, ...items]) : hostScope.shown
     const folds = new Set([...openedIds].filter(isFold))
-    const narrowed = parts ? scopedModel(resolved, shown, parts, folds) : undefined
+    const narrowed = parts ? scopedModel(resolved, shown, parts, folds, hostScope.groups) : undefined
     const open = [...folds].flatMap(id => narrowed?.folds.get(id) ?? [])
     return {shown: open.length ? new Set([...shown, ...open]) : shown, narrowed}
   }, [hostScope, resolved, openedIds, parts])
@@ -90,9 +94,10 @@ export function useScopeContextReport(
   const subset = options?.layout === 'subset' ? options : undefined
   const named = subset?.context
   const parts = subset?.parts ?? 'omit'
+  const grouping = subset?.groups === true
   const context = useMemo(
-    () => (subset && resolved ? drawnBeyondScope(resolved, parts, named, renderer) : []),
-    [subset, resolved, parts, named, renderer],
+    () => (subset && resolved ? drawnBeyondScope(resolved, parts, named, renderer, grouping) : []),
+    [subset, resolved, parts, named, renderer, grouping],
   )
   const sent = useRef<{client: RendererClient; key: string}>(undefined)
   useEffect(() => {

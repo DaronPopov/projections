@@ -9,7 +9,9 @@ import {
   isFold,
   layoutFilter,
   partOwners,
-  modifiedNeighbourhood,
+  connectingContext,
+  neighbourGroupMinimum,
+  unconnectedCards,
   placingContext,
   scopedModel,
   showsNoChanges,
@@ -309,12 +311,12 @@ test('what a subset shows beyond the whole Changes scope: the items it names, th
   // The project isn't the change's context in the comparison, so the host would count it as hidden.
   assert.deepEqual([...whole.shown], ['json'])
   const dependents = all => followContext(all, new Set(['json']), {incoming: () => true})
-  assert.deepEqual(subsetContext(upgraded, whole, dependents, 'dependencies').toSorted(), ['project', 'project>json'])
-  // Without a renderer's own context, the modified package keeps its link from the project, and the project; what the
-  // scope shows is never named again.
-  assert.deepEqual(subsetContext(upgraded, whole, undefined, 'graph'), ['project>json', 'project'])
+  assert.deepEqual(subsetContext(upgraded, whole, dependents, 'dependencies').ids.toSorted(), ['project', 'project>json'])
+  // Without a renderer's own context, the package's owner is still shown, which connects it; what the scope shows is
+  // never named again.
+  assert.deepEqual(subsetContext(upgraded, whole, undefined, 'graph').ids, ['project'])
   const shown = {changes: whole.changes, shown: new Set([...whole.shown, 'project', 'project>json'])}
-  assert.deepEqual(subsetContext(upgraded, shown, dependents, 'dependencies'), [])
+  assert.deepEqual(subsetContext(upgraded, shown, dependents, 'dependencies').ids, [])
   // What the host is told is drawn: the subset's rows beyond the scope, the relationship it keeps between them too.
   assert.deepEqual(drawnBeyondScope(upgraded, 'omit', undefined, 'graph').toSorted(), ['project', 'project>json'])
 })
@@ -352,8 +354,11 @@ test('the Changes scope of a comparison without changes draws the no-change stat
   assert.equal(showsNoChanges(extractionModel(schemaBefore), changes), false)
 })
 
-test('a modified card keeps its unchanged links and the cards they reach, one step out, as context', () => {
-  // Two endpoints reach one aggregate through a repository and apply one specification; both endpoints change.
+const modifiedRow = id => ({id, collection: 'entities', before: [id], after: [id], status: 'modified', correspondence: 'exact'})
+
+test('the connection rule: a card the Changes scope draws keeps a line when All draws one, through its unchanged neighbours', () => {
+  // Two endpoints reach one aggregate through a repository; one applies a specification. Both change style, and no link
+  // changes, so the scope alone draws them connected to nothing.
   const access = style =>
     api(
       [
@@ -367,29 +372,118 @@ test('a modified card keeps its unchanged links and the cards they reach, one st
         {id: 'list>catalog', kind: 'IRepository', from: 'endpoint:list', to: 'aggregate:catalog'},
         {id: 'get>catalog', kind: 'IRepository', from: 'endpoint:get', to: 'aggregate:catalog'},
         {id: 'get>spec', kind: 'applies', from: 'endpoint:get', to: 'spec:by-id'},
-        // The aggregate's own links are a neighbour's, not a modified card's: not followed.
+        // A neighbour's own links are not followed: one step out.
         {id: 'orders>basket', kind: 'IRepository', from: 'service:orders', to: 'aggregate:basket'},
         {id: 'spec>basket', kind: 'selects', from: 'spec:by-id', to: 'aggregate:basket'},
       ],
     )
-  const modified = id => ({id, collection: 'entities', before: [id], after: [id], status: 'modified', correspondence: 'exact'})
   const all = comparisonModel(access('controller'), access('minimal'), {
     protocolVersion: 0,
-    changes: [modified('endpoint:list'), modified('endpoint:get')],
+    changes: [modifiedRow('endpoint:list'), modifiedRow('endpoint:get')],
     steps: [{changes: ['endpoint:list', 'endpoint:get']}],
   })
   const scope = changesScope(all, {query: '', changesOnly: true, ids: null})
-  const context = subsetContext(all, scope, undefined, 'graph')
-  assert.deepEqual(context.toSorted(), ['aggregate:catalog', 'get>catalog', 'get>spec', 'list>catalog', 'spec:by-id'])
-  const scoped = scopedModel(all, new Set([...scope.shown, ...context])).model
-  assert.deepEqual(scoped.relationships.map(row => row.id).toSorted(), ['get>catalog', 'get>spec', 'list>catalog'])
-  // Every neighbour and link is unchanged, so drawn neutral: only the endpoints are changes.
-  for (const id of context) assert.equal(scope.changes.has(id), false, id)
+  assert.deepEqual(unconnectedCards(all, scope.shown).toSorted(), ['endpoint:get', 'endpoint:list'])
+  // The shared aggregate, and the lone specification (a group of one is its card), each drawn on its own, grouped or not.
+  for (const group of [false, true]) {
+    const {ids: extra, groups} = subsetContext(all, scope, undefined, 'graph', 'omit', group)
+    assert.deepEqual(extra.toSorted(), ['aggregate:catalog', 'get>catalog', 'get>spec', 'list>catalog', 'spec:by-id'])
+    assert.equal(groups.size, 0)
+    assert.deepEqual(unconnectedCards(all, new Set([...scope.shown, ...extra])), [])
+    // Every neighbour and link is unchanged, so drawn neutral: only the endpoints are changes.
+    for (const id of extra) assert.equal(scope.changes.has(id), false, id)
+  }
   // The host counts them as drawn, not hidden.
+  const context = subsetContext(all, scope, undefined, 'graph').ids
   assert.deepEqual(drawnBeyondScope(all, 'omit', undefined, 'graph').toSorted(), context.toSorted())
+  // An endpoint a changed link already connects brings nothing: its unchanged neighbours are not what changed.
+  const linked = comparisonModel(access('controller'), access('minimal'), {
+    protocolVersion: 0,
+    changes: [modifiedRow('endpoint:get'), {...modifiedRow('get>spec'), collection: 'relationships'}],
+    steps: [{changes: ['endpoint:get', 'get>spec']}],
+  })
+  const connected = changesScope(linked, {query: '', changesOnly: true, ids: null})
+  assert.deepEqual(unconnectedCards(linked, connected.shown), [])
+  assert.deepEqual(connectingContext(linked, connected.shown).ids, [])
 })
 
-test('an added card brings no neighbourhood, and parts drawn in their card keep their own structure', () => {
+test("a card's neighbours that nothing else needs are grouped by direction and kind; shared ones are drawn on their own", () => {
+  // Two packages change version and no dependency changes: `app` depends on three unchanged packages, a build tool and
+  // `json`, which `web` depends on too.
+  const graph = version =>
+    api(
+      [
+        ...['app', 'web'].map(id => ({id, kind: 'package', label: id, data: {version}})),
+        ...['pg', 'debug', 'tzinfo', 'json', 'rake'].map(id => ({id, kind: 'package', label: id})),
+      ],
+      [
+        ...['pg', 'debug', 'tzinfo', 'json'].map(id => ({id: `app>${id}`, kind: 'depends-on', from: 'app', to: id})),
+        {id: 'app>rake', kind: 'builds-with', from: 'app', to: 'rake'},
+        {id: 'web>json', kind: 'depends-on', from: 'web', to: 'json'},
+      ],
+    )
+  const all = comparisonModel(graph(1), graph(2), {
+    protocolVersion: 0,
+    changes: [modifiedRow('app'), modifiedRow('web')],
+    steps: [{changes: ['app', 'web']}],
+  })
+  const scope = changesScope(all, {query: '', changesOnly: true, ids: null})
+  const {ids: extra, groups} = subsetContext(all, scope, undefined, 'graph', 'omit', true)
+  // `json` is both packages' neighbour, and `rake` is alone of its kind: each drawn on its own.
+  assert.deepEqual(extra.toSorted(), ['app>json', 'app>rake', 'json', 'rake', 'web>json'])
+  assert.equal(neighbourGroupMinimum, 2)
+  const [group] = [...groups.values()]
+  assert.deepEqual(
+    [groups.size, group.anchor, group.direction, group.kind, group.members],
+    [1, 'app', 'out', 'depends-on', ['debug', 'pg', 'tzinfo']],
+  )
+  assert.deepEqual(group.links, ['app>debug', 'app>pg', 'app>tzinfo'])
+  // The group is one card, linked to its anchor, counting its members; they are not drawn, nor counted as drawn.
+  const shown = new Set([...scope.shown, ...extra])
+  const scoped = scopedModel(all, shown, 'omit', new Set(), groups)
+  const card = scoped.model.entities.find(row => row.id === group.id)
+  assert.deepEqual(
+    [card.status, card.after.kind, card.after.label, card.after.data],
+    ['unchanged', 'package', '3 unchanged packages', {count: 3}],
+  )
+  const link = scoped.model.relationships.find(row => row.id === `${group.id}:link`)
+  assert.deepEqual([link.status, link.after.kind, link.after.from, link.after.to], ['unchanged', 'depends-on', 'app', group.id])
+  assert.equal(
+    scoped.model.entities.some(row => group.members.includes(row.id)),
+    false,
+  )
+  assert.deepEqual(scoped.folds.get(group.id), ['debug', 'pg', 'tzinfo'])
+  assert.deepEqual(
+    unconnectedCards(scoped.model, new Set([...scoped.model.entities, ...scoped.model.relationships].map(row => row.id))),
+    [],
+  )
+  assert.deepEqual(drawnBeyondScope(all, 'omit', undefined, 'graph', true).toSorted(), extra.toSorted())
+  // Open, its members are drawn with their links, and the card stays as the way to fold them again.
+  const open = scopedModel(all, shown, 'omit', new Set([group.id]), groups).model
+  assert.equal(open.entities.find(row => row.id === group.id).after.label, 'Hide 3 unchanged packages')
+  for (const id of ['pg', 'debug', 'tzinfo', 'app>pg', 'app>debug', 'app>tzinfo']) {
+    assert.ok(
+      [...open.entities, ...open.relationships].some(row => row.id === id),
+      id,
+    )
+  }
+  // A canvas that draws no group cards draws every neighbour.
+  assert.deepEqual(subsetContext(all, scope, undefined, 'graph').ids.toSorted(), [
+    'app>debug',
+    'app>json',
+    'app>pg',
+    'app>rake',
+    'app>tzinfo',
+    'debug',
+    'json',
+    'pg',
+    'rake',
+    'tzinfo',
+    'web>json',
+  ])
+})
+
+test('parts drawn in their card connect it by their lines, and keep their own structure', () => {
   // `orders.total` changes type: its key is another part of `orders`, but its key to `customers.id` reaches a neighbour.
   const shop = type =>
     db(
@@ -410,30 +504,22 @@ test('an added card brings no neighbourhood, and parts drawn in their card keep 
     )
   const typed = comparisonModel(shop('int'), shop('bigint'), {
     protocolVersion: 0,
-    changes: [
-      {
-        id: 'orders.total',
-        collection: 'entities',
-        before: ['orders.total'],
-        after: ['orders.total'],
-        status: 'modified',
-        correspondence: 'exact',
-      },
-    ],
+    changes: [modifiedRow('orders.total')],
     steps: [{changes: ['orders.total']}],
   })
   const changes = new Set(['orders.total'])
-  assert.deepEqual([...modifiedNeighbourhood(typed, changes, changes, 'fold')].toSorted(), ['customers.id', 'total>customer'])
+  // Drawn in `orders`, the column's card is `orders`: its key is the card's own structure, its foreign key a line.
+  assert.deepEqual(connectingContext(typed, new Set([...changes, 'orders']), 'fold').ids.toSorted(), ['customers.id', 'total>customer'])
   // A canvas that draws every entity as its own card links the index too.
-  assert.deepEqual([...modifiedNeighbourhood(typed, changes, changes, 'omit')].toSorted(), [
+  assert.deepEqual(connectingContext(typed, new Set([...changes, 'orders']), 'omit').ids.toSorted(), [
     'customers.id',
     'ix',
     'ix>total',
     'total>customer',
   ])
   // Placing the neighbour brings its table.
-  assert.ok(subsetContext(typed, {changes, shown: changes}, undefined, 'database', 'fold').includes('customers'))
-  // `schemaModel`'s changes are all added: their own relationships bring their ends, and nothing more is added.
+  assert.ok(subsetContext(typed, {changes, shown: changes}, undefined, 'database', 'fold').ids.includes('customers'))
+  // `schemaModel`'s changes are all added: their own relationships connect them, and nothing more is added.
   const arrivals = changesScope(schemaModel, {query: '', changesOnly: true, ids: null})
-  assert.equal(modifiedNeighbourhood(schemaModel, arrivals.changes, arrivals.shown).size, 0)
+  assert.deepEqual(connectingContext(schemaModel, arrivals.shown, 'fold').ids, [])
 })

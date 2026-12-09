@@ -22,6 +22,7 @@ import {fanInWidths} from '../../graph-canvas/fan-in.js'
 import {subtitleGrowth} from './subtitle.js'
 import {labelGrowth, totalGrowth} from './card-growth.js'
 import {useMassFolds} from './mass-folds.js'
+import {useNeighbourGroups} from './neighbour-groups.js'
 import {isMassFold} from '../../mass-fold.js'
 
 /**
@@ -68,10 +69,11 @@ interface Laid {
  * same clock as their cards, stable framing across the whole transition, and
  * host-driven change emphasis. A dozen or more sibling cards removed (or added)
  * together fold into one card that counts them and opens in place
- * (`foldMassChanges`).
+ * (`foldMassChanges`), as do the Changes scope's neighbour groups
+ * (`useNeighbourGroups`).
  */
 export function GraphCanvas(props: GraphCanvasProps) {
-  return <Canvas {...useMassFolds(props)} />
+  return <Canvas {...useMassFolds(useNeighbourGroups(props))} />
 }
 
 function Canvas(props: GraphCanvasProps) {

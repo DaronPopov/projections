@@ -149,9 +149,11 @@ function graphNounsOf({model, rendererName}: SummaryFactContext): SummaryNouns {
 mountRenderer(GraphRenderer, {
   name: 'graph',
   // The Changes scope lays out only the changes and their context: the rest takes no room. A dependency graph keeps each
-  // changed package's path from the workspace, which says why it is installed.
+  // changed package's path from the workspace, which says why it is installed. A card's neighbours that only connect it
+  // are drawn as one group card each (`connectingContext`).
   scope: {
     layout: 'subset',
+    groups: true,
     context: (all, changes, renderer) => (renderer === 'dependencies' ? dependencyContext(all, changes) : []),
   },
   accepts,
