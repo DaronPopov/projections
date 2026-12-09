@@ -103,7 +103,7 @@ fn body_end(source: &str, from: usize) -> usize {
 /// C# `text` with its comments and string and character literals (regular, verbatim, interpolated and raw) blanked,
 /// so only declarations are left to match. Each blanked character becomes as many spaces as its bytes, and lines are
 /// kept, so an index into it is the same index into `text`.
-fn code(text: &str) -> String {
+pub(super) fn code(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let at = |index: usize| chars.get(index).copied();
     let mut code = String::with_capacity(text.len());

@@ -86,12 +86,12 @@ pub(super) fn candidates(
     let mut found = super::per_file(descriptor, "project", &projects, authored);
     // Each reads its project's directory, which a sweep's pre-signal counts the changes to.
     for candidate in &mut found {
-        let file = candidate["basis"]["file"].as_str().unwrap_or_default();
-        let project = directory(file).to_owned();
+        let file = candidate["basis"]["file"].as_str().unwrap_or_default().to_owned();
+        let project = directory(&file).to_owned();
         candidate["basis"]["project"] = serde_json::json!(project);
         // The configuration it requires just to build its host, with placeholders, reviewed in the definition.
         if descriptor["id"] == "dotnet-di" {
-            let required = configuration::required(root, &project, files);
+            let required = configuration::required(root, &file, files);
             if !required.is_empty() {
                 candidate["definition"]["inputs"]["appConfiguration"] = serde_json::json!(required);
             }
@@ -285,6 +285,13 @@ mod tests {
             ),
             ("src/WebApp/obj/Generated.cs", "configuration.GetRequiredValue(\"BuildOutput\");"),
             ("src/Other/Other.cs", "configuration.GetRequiredValue(\"ElsewhereUrl\");"),
+            // A nested project is its own, and a host setting is the extractor's to supply.
+            ("src/WebApp/Tools/Tools.csproj", "<Project />"),
+            ("src/WebApp/Tools/Seed.cs", "configuration.GetRequiredValue(\"SeedUrl\");"),
+            (
+                "src/WebApp/Hosting.cs",
+                "var environment = builder.Configuration[\"environment\"] ?? throw new X();",
+            ),
         ]);
         let matched = vec![("**/Program.cs", &files[1])];
         let di = candidates(root.path(), &descriptor("dotnet-di"), &matched, &files, &[]).unwrap();

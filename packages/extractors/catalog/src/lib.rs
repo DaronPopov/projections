@@ -345,6 +345,12 @@ pub fn jpa_discovers(path: &str) -> bool {
     projections_extractor_jpa_schema::discovers(path)
 }
 
+/// Whether a configuration key is a host setting, which `dotnet-di`'s `inputs.appConfiguration` refuses: explore
+/// proposes no placeholder for one.
+pub fn dotnet_di_host_setting(key: &str) -> bool {
+    projections_extractor_dotnet_di::host_setting(key)
+}
+
 /// Whether C# source declares an Aspire AppHost (it calls `DistributedApplication.CreateBuilder`), read as
 /// `aspire-app-model` reads it: explore proposes that extractor only for a repository with one.
 pub fn declares_aspire_app_host(source: &str) -> bool {

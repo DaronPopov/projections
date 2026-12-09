@@ -82,13 +82,17 @@ project:
   environment and the command line all win over them. They live in the
   definition, so they are reviewed in its diff and are the same on every
   revision and runner, CI included. `projections explore` finds the keys an
-  application requires statically (`GetRequiredValue("Key")`, and
-  `configuration["Key"]`, `GetValue<T>("Key")` or `GetConnectionString("Name")`
-  followed by `?? throw`) and proposes placeholders: `http://localhost` for a
-  key ending in `Url`, `Uri`, `Endpoint`, `Address` or `Authority`,
-  `Host=localhost` for a connection string, and `placeholder` otherwise. Host
-  settings (`environment`, `urls`, `contentRoot` and the like) aren't accepted
-  as keys.
+  application's own sources (not a nested project's) require statically, in code
+  rather than comments or strings and across lines: `GetRequiredValue("Key")`,
+  and `configuration["Key"]`, `GetValue<T>("Key")` or
+  `GetConnectionString("Name")` directly followed by `?? throw`, each with a
+  literal key. It proposes placeholders: one `GetValue<T>` parses as its type
+  (`0`, `false`, `00:00:01`), `http://localhost` for a key ending in `Url`,
+  `Uri`, `Endpoint`, `Address` or `Authority`, `Host=localhost` for a connection
+  string, and `placeholder` otherwise. Host settings (`environment`, `urls`,
+  `contentRoot` and the like) aren't accepted as keys, and aren't proposed. A
+  value a granted `DOTNET_<key>` or `ASPNETCORE_<key>` variable holds wins over
+  the placeholder.
 - **Or an adapter.** Set `factoryType` and `factoryMethod` to a public static
   method that returns an `IServiceCollection` (for instance, by calling your
   production registration helper) instead of discovering the host. If you omit

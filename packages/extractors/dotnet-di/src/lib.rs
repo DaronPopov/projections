@@ -108,6 +108,11 @@ const HOST_SETTINGS: [&str; 15] = [
     "webroot",
 ];
 
+/// Whether a configuration key is a host setting ([`HOST_SETTINGS`]), which `inputs.appConfiguration` refuses.
+pub fn host_setting(key: &str) -> bool {
+    HOST_SETTINGS.iter().any(|setting| setting.eq_ignore_ascii_case(key))
+}
+
 /// Checks `inputs.appConfiguration`: an object whose keys are configuration keys (`IdentityUrl`,
 /// `ConnectionStrings:Catalog`) other than host settings, each a string.
 fn app_configuration(configuration: &Value) -> Result<()> {
@@ -120,7 +125,7 @@ fn app_configuration(configuration: &Value) -> Result<()> {
             "inputs.{APP_CONFIGURATION} has an empty key or one with `=`: {key:?}"
         );
         anyhow::ensure!(
-            !HOST_SETTINGS.iter().any(|setting| setting.eq_ignore_ascii_case(key)),
+            !host_setting(key),
             "inputs.{APP_CONFIGURATION}.{key} is a host setting, not the application's configuration; use inputs.environment for the environment"
         );
         anyhow::ensure!(value.is_string(), "inputs.{APP_CONFIGURATION}.{key} must be a string");

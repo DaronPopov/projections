@@ -77,7 +77,8 @@ internal static partial class Composition
     /// `inputs.appConfiguration`: placeholder values for configuration the application requires only to build its host,
     /// which is never started. Each is the host's lowest-priority configuration (see
     /// <see cref="Constants.HostConfigurationPrefixes"/>), so appsettings.json, user secrets, the environment and the
-    /// command line all win over it; a variable already set wins too. The extractor has checked each is a string.
+    /// command line all win over it. A value a granted variable of either prefix already holds wins too: it fills the
+    /// other prefix as well, so no host reads the placeholder over it. The extractor has checked each is a string.
     /// </summary>
     private static void UseAppConfiguration(JsonElement options)
     {
@@ -85,8 +86,12 @@ internal static partial class Composition
         foreach (var item in configuration.EnumerateObject())
         {
             var name = item.Name.Replace(":", Constants.EnvironmentSectionSeparator);
+            var granted = Constants.HostConfigurationPrefixes
+                .Select(prefix => Environment.GetEnvironmentVariable(prefix + name))
+                .FirstOrDefault(value => value is not null);
+            var value = granted ?? item.Value.GetString();
             foreach (var prefix in Constants.HostConfigurationPrefixes)
-                if (Environment.GetEnvironmentVariable(prefix + name) is null) Environment.SetEnvironmentVariable(prefix + name, item.Value.GetString());
+                if (Environment.GetEnvironmentVariable(prefix + name) is null) Environment.SetEnvironmentVariable(prefix + name, value);
         }
     }
 
