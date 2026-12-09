@@ -169,7 +169,7 @@ async function routedToTheEnd(nodes, edges) {
   let laid = await layOut(nodes, edges, {}, gap)
   for (let attempt = 0; attempt < layerGapAttempts && laid.crowding > 0.5 && gap < widest; attempt++) {
     gap = Math.min(widest, gap + Math.ceil(laid.crowding / 2) * 2)
-    laid = await layOut(nodes, edges, {}, gap, {...laid.plan, alignment: laid.alignment})
+    laid = await layOut(nodes, edges, {}, gap, laid.plan)
   }
   return laid.layout
 }
@@ -181,8 +181,8 @@ async function routedToTheEnd(nodes, edges) {
  */
 test('a try that is redone stops routing once its crowding is final, and the layout is the same', async () => {
   for (const [name, stops] of [
-    // Its two wide layers wrap into rows, whose routes take two tries to grow the gap they need.
-    ['mcp-tools-after', 2],
+    // Its two wide layers wrap into rows, whose routes take three tries to grow the gap they need.
+    ['mcp-tools-after', 3],
     ['terraform-before', 1],
     ['module-graph-hub-heavy', 1],
   ]) {

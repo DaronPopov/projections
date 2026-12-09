@@ -19,6 +19,7 @@ import {
   wrapAcross,
 } from '../dist/index.js'
 import {wrapRows} from '../dist/layout/wraps.js'
+import {layerGap} from '../dist/layout/placement.js'
 import {LaidOutGraph} from '../dist/react/graph-canvas/laid-out-graph.js'
 import {graphCap} from '../dist/graph-canvas/cap.js'
 import {freePorts} from '../dist/layout/back-edge-ports.js'
@@ -2035,4 +2036,27 @@ test('cards whose relationships all run back in their union are laid out in its 
       assert.deepEqual(layoutIssues(layout, edges, 'vertical'), [], held ?? 'transition')
     }
   }
+})
+
+test("a wider-gap try places its cards as the first did, though their straight relationships can't name its alignment", async () => {
+  // Three endpoints, two applying a specification each, all reaching one aggregate: which relationships run straight
+  // can't tell the alignment ELK kept, an endpoint over each specification in three columns, from one that names a
+  // column more. Its routes need a wider layer gap; that try once took the alignment named and drew four columns.
+  const nodes = ['update', 'get', 'list', 'page', 'byId', 'catalog'].map(id => ({id, kind: 'card', width: 216, height: 72}))
+  const edges = [
+    ['list', 'catalog'],
+    ['list', 'page'],
+    ['get', 'catalog'],
+    ['get', 'byId'],
+    ['update', 'catalog'],
+    ['update', 'byId'],
+    ['page', 'catalog'],
+    ['byId', 'catalog'],
+  ].map(([from, to], index) => ({id: `e${index}`, from, to, kind: 'uses'}))
+  const across = layout => [...layout.points].map(([id, point]) => [id, Math.round(point.x)])
+  const first = await layoutGraph(nodes, edges, {layerGap})
+  const fitted = await layoutGraph(nodes, edges)
+  assert.ok(fitted.layerGap > layerGap, 'the routes ask for a wider gap')
+  assert.deepEqual(across(fitted), across(first))
+  assert.equal(new Set(across(fitted).map(([, x]) => x)).size, 3)
 })

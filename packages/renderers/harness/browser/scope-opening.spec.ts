@@ -124,3 +124,31 @@ test('a graph whose scope arrives with its documents opens on the scope, never o
   expect(labels[0], 'the scope, not every item').not.toBe(everything)
   for (const view of views) expect(view.drawn, `${view.label} at zoom ${view.zoom}`).toBeLessThanOrEqual(view.stage + 1)
 })
+
+/**
+ * A modified card keeps its unchanged links and the cards they reach, as context (the kit's `modifiedNeighbourhood`).
+ * That context mustn't push a diff past the narrowest gallery stage at the text floor: three endpoints change style,
+ * and their Changes scope (the endpoints, their specifications and the aggregate they reach) opens across a 588px
+ * stage, with nothing to scroll sideways, and draws the context it promises.
+ */
+test('context neighbours keep a Changes scope within its stage: endpoint-access opens across 588px', async ({page}, info) => {
+  test.skip(info.project.name !== 'chromium-desktop', 'The stage is a fixed size; one engine measures it.')
+  const inspector = harnessInspector()
+  const load = {scenario: 'graph/endpoint-access', comparisonMode: 'diff', width: 588, height: 640} as const
+  const {subject} = await openStage(page, inspector, load)
+  await openStage(page, inspector, {...load, filter: {query: '', changesOnly: true, ids: null, scope: changesScope(subject)}})
+  const frame = await rendererFrame(page)
+  await expect(frame.locator('svg.graph')).toBeVisible()
+  for (const context of ['ItemsPage', 'ItemById', 'Catalog']) await expect(frame.locator('svg.graph')).toContainText(context)
+  await expect(frame.locator('svg.graph')).not.toContainText('BasketService')
+  await expect
+    .poll(
+      () =>
+        frame.evaluate(() => {
+          const scroller = document.querySelector<HTMLElement>('.graph-scroll')
+          return scroller ? scroller.scrollWidth - scroller.clientWidth : Number.POSITIVE_INFINITY
+        }),
+      {message: 'the Changes scope scrolls sideways in a 588px stage'},
+    )
+    .toBeLessThanOrEqual(1)
+})

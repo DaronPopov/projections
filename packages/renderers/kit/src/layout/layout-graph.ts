@@ -89,7 +89,12 @@ async function layOutFitting(
   const widest = layerGap + layerGapGrowth
   let gap = layerGap
   // Each try grows the gap by what the last one lacked, until the runs fit or the growth reaches its limit, keeping
-  // the first try's order and alignment (one ELK run each). Large graphs with boundaries, whose dense routes rarely all
+  // the first try's order and alignment (one ELK run each): its plan, the alignment as given. Where ELK chose the
+  // narrowest of the four (`NONE`), it chooses the same one again, as Brandes–Köpf places cards across the layers
+  // whatever the gap between them. The alignment a layout records (`identifyAlignment`) is read from which
+  // relationships came out straight, which can't always tell the four apart: a wider try placed in the one it named
+  // among a tie moved its cards, an endpoint over the specification it applies to a column of its own, the drawing a
+  // column wider. Large graphs with boundaries, whose dense routes rarely all
   // fit and whose every layout is costly, grow once; smaller ones grow as others do, so routes converging on a hub
   // each keep a track of their own rather than one shared run.
   const attempts = boundaryKinds(options.compound).length && nodes.length > compoundGrowthLimit ? 1 : layerGapAttempts
@@ -101,7 +106,7 @@ async function layOutFitting(
   let laid = await layOut(nodes, edges, options, gap, undefined, redone(0))
   for (let attempt = 0; attempt < attempts && laid.crowding > redoneAbove && gap < widest; attempt++) {
     gap = Math.min(widest, gap + Math.ceil(laid.crowding / 2) * 2)
-    laid = await layOut(nodes, edges, options, gap, {...laid.plan, alignment: laid.alignment}, redone(attempt + 1))
+    laid = await layOut(nodes, edges, options, gap, laid.plan, redone(attempt + 1))
   }
   if (!laid.layout) throw new Error('Graph layout stopped routing without growing its layer gap.')
   return laid.layout
