@@ -11,7 +11,7 @@ use std::time::Instant;
 use anyhow::Result;
 use serde_json::{Value, json};
 
-use super::{Browser, Capture, MAX_PIXELS, evaluate_string, navigate, wait_ready};
+use super::{Browser, Capture, MAX_PIXELS, evaluate_string, navigate, raster, wait_ready};
 
 /// The tallest viewport a card grows to, in CSS pixels: what `--height` allows, and at most `MAX_PIXELS` device pixels.
 pub(super) fn tallest(scale: f64) -> u32 {
@@ -19,9 +19,10 @@ pub(super) fn tallest(scale: f64) -> u32 {
 }
 
 /// The tallest page a card grows to, in CSS pixels: `tallest`, more when the page is drawn smaller (`Capture::zoom`),
-/// so the image is at most `tallest`, and at most `rendererLimits.maxHeight`, the tallest frame a renderer asks for.
+/// so the image is at most `tallest`, and at most the largest page its renderers' frames rasterize
+/// (`raster::largest_page`).
 pub(super) fn tallest_page(options: &Capture) -> u32 {
-    ((f64::from(tallest(options.scale)) / options.zoom).floor() as u32).min(20_000)
+    ((f64::from(tallest(options.scale)) / options.zoom).floor() as u32).min(raster::largest_page(options.scale))
 }
 
 /// Sizes the page to `options`: its width and height, drawn at the image's density times its zoom.

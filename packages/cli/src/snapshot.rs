@@ -36,6 +36,8 @@ mod drawn;
 mod height;
 mod hugging;
 mod page;
+mod paint;
+mod raster;
 mod readiness;
 mod recording;
 mod settings;
@@ -566,8 +568,8 @@ const READING_INTERVAL: Duration = Duration::from_millis(100);
 /// How many captures `stable_capture` takes at most, since the page was last ready, to find two consecutive ones alike.
 const STABLE_ATTEMPTS: usize = 10;
 
-/// Same input, same image: waits for fonts and two frames, then takes
-/// captures until two consecutive ones match, each taken while the page is still ready (`readiness`): a snapshot page
+/// Same input, same image: waits for fonts and for every frame of the page to show what it painted (`paint::settle`),
+/// then takes captures until two consecutive ones match, each taken while the page is still ready (`readiness`): a snapshot page
 /// that stops being ready (a renderer asked for a new height, or its frame resized) is waited for again, and its
 /// captures from before don't count. Returns the PNG and whether they matched.
 fn stable_capture(browser: &mut Browser, session: &str, options: &Capture, deadline: Instant) -> Result<(Vec<u8>, bool)> {
@@ -578,14 +580,11 @@ fn stable_capture(browser: &mut Browser, session: &str, options: &Capture, deadl
         attempts += 1;
         browser.call(
             "Runtime.evaluate",
-            json!({
-                "expression": "document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))))",
-                "awaitPromise": true,
-                "returnByValue": true,
-            }),
+            json!({"expression": "document.fonts.ready.then(() => true)", "awaitPromise": true, "returnByValue": true}),
             Some(session),
             deadline,
         )?;
+        paint::settle(browser, session, deadline)?;
         let parameters = hugging::capture_parameters(browser, session, options, deadline)?;
         let shot = browser.call("Page.captureScreenshot", parameters, Some(session), deadline)?;
         let png = browser::base64_decode(shot["data"].as_str().context("No screenshot data")?)?;

@@ -682,9 +682,113 @@ fn a_wide_card_widens_to_its_content_unless_the_width_is_given() {
     // Wider than the widest page even at its smallest readable text: its renderer is asked to fit it to that page.
     let (fitted, notes) = draw(200, &[]);
     assert!(
-        fitted == 4000 && notes.contains("at 20% of its size or less to fit 4000 px of width"),
+        fitted == 4000 && notes.contains("at 49% of its size or less to fit 4000 px of width"),
         "{fitted} px: {notes}"
     );
+}
+
+/// A NestJS-shaped dependency-injection container of `count` providers in modules of 45, each class injecting the
+/// next two providers of its module: the size of a real application's container whose image once came out blank.
+fn container(count: usize) -> serde_json::Value {
+    let (mut entities, mut relationships) = (Vec::new(), Vec::new());
+    let module_of = |index: usize| format!("Feature{:02}Module", index / 45);
+    let name_of = |index: usize| format!("Feature{:02}Service{:03}", index / 45, index % 45);
+    let service_of = |index: usize| format!("service:{}:class:{}", module_of(index), name_of(index));
+    for index in 0..count {
+        let (module, name, service) = (module_of(index), name_of(index), service_of(index));
+        let registration = format!("{service}:registration");
+        let implementation = format!("implementation:{module}:class:{name}");
+        entities.push(json!({"id": service, "kind": "service", "label": name,
+            "data": {"token": format!("class:{name}"), "tokenKind": "class", "module": module, "exported": false}}));
+        entities.push(
+            json!({"id": registration, "kind": "registration", "label": format!("{name} ({module})"),
+            "data": {"lifetime": "singleton", "scope": "DEFAULT", "ordinal": 0, "registrationKind": "class", "module": module,
+                "exported": false, "role": "provider", "origin": "application", "implementation": name}}),
+        );
+        entities.push(json!({"id": implementation, "kind": "implementation", "label": name, "data": {"type": name}}));
+        relationships.push(json!({"id": format!("{registration}:binds"), "kind": "registration", "from": service, "to": registration}));
+        relationships
+            .push(json!({"id": format!("{registration}:implements"), "kind": "implements", "from": registration, "to": implementation}));
+        for (position, next) in [index + 1, index + 2].into_iter().enumerate() {
+            if next >= count || next / 45 != index / 45 {
+                continue;
+            }
+            relationships.push(
+                json!({"id": format!("{implementation}:dependsOn:constructor:{position}"), "kind": "dependsOn",
+                "from": implementation, "to": service_of(next), "label": name_of(next), "confidence": "authoritative",
+                "data": {"injection": "constructor", "optional": false, "collection": false, "parameter": name_of(next),
+                    "position": position, "token": format!("class:{}", name_of(next))}}),
+            );
+        }
+    }
+    json!({"protocolVersion": 0, "schema": "architecture/v0", "vocabularies": ["dependency-injection/v0"],
+        "entities": entities, "relationships": relationships})
+}
+
+/// How many levels a channel differs from the image's background for `drawn_rows` to count it as drawn: more than the
+/// stage's dot grid, less than a card's border or text.
+const DRAWN: u8 = 24;
+
+/// The share of the image's rows, from a twentieth of its height down to a tenth from its foot (clear of the legend and
+/// summary), that draw something other than its background (the colour most of its opaque pixels have).
+fn drawn_rows(png: &[u8]) -> f64 {
+    let (width, height, channels, bytes) = pixels(png);
+    let at = |x: u32, y: u32| &bytes[(y * width + x) as usize * channels..][..channels];
+    let opaque = |pixel: &[u8]| channels < 4 || pixel[3] == 255;
+    let mut counts = std::collections::HashMap::<[u8; 3], usize>::new();
+    for y in (0..height).step_by(7) {
+        for x in (0..width).step_by(7) {
+            let pixel = at(x, y);
+            if opaque(pixel) {
+                *counts.entry([pixel[0], pixel[1], pixel[2]]).or_default() += 1;
+            }
+        }
+    }
+    let background = counts.into_iter().max_by_key(|(_, count)| *count).unwrap().0;
+    let body = height / 20..height - height / 10;
+    let rows = body.clone().len();
+    let drawn = body
+        .filter(|&y| {
+            (0..width).any(|x| {
+                let pixel = at(x, y);
+                opaque(pixel) && pixel.iter().zip(background).any(|(a, b)| a.abs_diff(b) > DRAWN)
+            })
+        })
+        .count();
+    drawn as f64 / rows as f64
+}
+
+/// A container too tall for the tallest snapshot draws its cards in the image's body, not only the card's edge and
+/// footer: Chrome showed a large renderer's frame only once it had rasterized all of it, which took seconds after the
+/// renderer acknowledged painting, and two captures of the empty stage in a row were saved.
+#[test]
+fn a_tall_container_draws_its_cards() {
+    let Some(browser) = prerequisites("snapshot of a tall container") else {
+        return;
+    };
+    let (repo, _, _) = repository();
+    fs::write(
+        repo.path().join(".projections/container.json"),
+        serde_json::to_vec(&json!({"id": "container", "title": "Container", "renderer": "dependency-injection",
+            "extractor": {"command": ["node", "-e", "0"]}}))
+        .unwrap(),
+    )
+    .unwrap();
+    let output = tempfile::tempdir().unwrap();
+    let (document, png) = (output.path().join("container.json"), output.path().join("container.png"));
+    fs::write(&document, serde_json::to_vec(&container(270)).unwrap()).unwrap();
+    let (document, png) = (document.to_string_lossy(), png.to_string_lossy());
+    let drawn = cli(
+        repo.path(),
+        &browser,
+        &["show", "--from", &document, "-p", "container", "--png", &png],
+    );
+    succeeded(&drawn);
+    let image = fs::read(&*png).unwrap();
+    let (_, height) = dimensions(&image);
+    assert!(height > 2000, "{height} px tall");
+    let share = drawn_rows(&image);
+    assert!(share > 0.5, "only {:.0}% of the image's rows draw anything", share * 100.0);
 }
 
 /// A GitHub Actions workflow whose jobs all run on a runner whose name, `runner` characters long, widens their cards: a
