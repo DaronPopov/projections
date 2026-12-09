@@ -5,6 +5,7 @@ import {createNativeEngine} from '@githubnext/projections-engine/native'
 import {comparisonModel, createGraphTransition, extractionModel, moduleGroups, scheduleSteps} from '@githubnext/projections-renderer-kit'
 import {
   architectureBoundaryKinds,
+  boundaryKindsOf,
   architectureView,
   collapseAbove,
   oneRevisionCollapseAbove,
@@ -205,8 +206,9 @@ test("a descendant two boundaries' children share stays outside both, uncounted"
 })
 
 test('a boundary is judged on both revisions, as the canvas lays them out', async () => {
-  // A service holds storage before and another package after. In the union storage has a parent that isn't a
-  // boundary, so the canvas draws storage as a card and the unchanged package inside it as one too: neither collapses.
+  // A service holds storage before and another package after. The service also calls that package, so it is no
+  // boundary: in the union storage has a parent that isn't one, so the canvas draws storage as a card and the unchanged
+  // package inside it as one too: neither collapses.
   const rewired = (document, to) => {
     const document_ = packaged(document)
     return {
@@ -222,6 +224,7 @@ test('a boundary is judged on both revisions, as the canvas lays them out', asyn
       relationships: [
         ...document_.relationships,
         {id: 'rewired', kind: 'contains', from: 'holder', to},
+        {id: 'calls:holder->elsewhere', kind: 'calls', from: 'holder', to: 'elsewhere'},
         {id: 'contains:storage->inner', kind: 'contains', from: 'storage', to: 'storage/inner'},
         {id: 'contains:inner->a', kind: 'contains', from: 'storage/inner', to: 'storage/inner/a'},
         {id: 'contains:inner->b', kind: 'contains', from: 'storage/inner', to: 'storage/inner/b'},
@@ -345,4 +348,28 @@ test('an Aspire AppHost is a boundary round the resources it declares', async ()
   })
   // Every resource of both revisions, the added ordering ones and the unchanged ones alike.
   assert.equal(moduleGroups(nodes, edges, architectureBoundaryKinds).get('app-host:src/Shop.AppHost')?.length, nodes.length - 1)
+})
+
+test('nesting follows containment: any containment-only container is a boundary, whatever its kind', async () => {
+  const before = fixture('service-contracts-before'),
+    after = fixture('service-contracts-after')
+  const model = comparisonModel(before, after, await engine.compare(before, after))
+  assert.deepEqual(boundaryKindsOf(model).toSorted(), ['app-host', 'module', 'package', 'service'])
+  const view = architectureView(model, 'all', new Set())
+  const nodes = view.model.entities.map(row => ({id: row.id, kind: (row.after ?? row.before).kind}))
+  const edges = view.model.relationships.map(row => row.after ?? row.before)
+  const groups = moduleGroups(nodes, edges, boundaryKindsOf(model))
+  assert.deepEqual([...groups.keys()].toSorted(), [
+    'service:Basket.API',
+    'service:Catalog.API',
+    'service:Ordering.API',
+    'service:Payment.API',
+  ])
+  // A container with any other relationship stays a card.
+  const calling = {
+    ...after,
+    relationships: [...after.relationships, {id: 'calls', kind: 'calls', from: 'service:Payment.API', to: 'service:Basket.API'}],
+  }
+  const nodesAfter = calling.entities.map(({id, kind}) => ({id, kind}))
+  assert.ok(!moduleGroups(nodesAfter, calling.relationships, boundaryKindsOf(model)).has('service:Payment.API'))
 })

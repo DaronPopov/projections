@@ -1,0 +1,229 @@
+{
+  "protocolVersion": 0,
+  "schema": "graph/v0",
+  "entities": [
+    {
+      "id": "service:Basket.API",
+      "kind": "service",
+      "label": "Basket.API"
+    },
+    {
+      "id": "service:Catalog.API",
+      "kind": "service",
+      "label": "Catalog.API"
+    },
+    {
+      "id": "service:Ordering.API",
+      "kind": "service",
+      "label": "Ordering.API"
+    },
+    {
+      "id": "service:Payment.API",
+      "kind": "service",
+      "label": "Payment.API"
+    },
+    {
+      "id": "endpoint:Basket.API/GET /api/basket",
+      "kind": "endpoint",
+      "label": "GET /api/basket"
+    },
+    {
+      "id": "endpoint:Basket.API/POST /api/basket/checkout",
+      "kind": "endpoint",
+      "label": "POST /api/basket/checkout"
+    },
+    {
+      "id": "integration-event:Basket.API/UserCheckoutAccepted",
+      "kind": "integration-event",
+      "label": "UserCheckoutAccepted"
+    },
+    {
+      "id": "endpoint:Catalog.API/GET /api/catalog/items",
+      "kind": "endpoint",
+      "label": "GET /api/catalog/items"
+    },
+    {
+      "id": "endpoint:Catalog.API/GET /api/catalog/items/{id}",
+      "kind": "endpoint",
+      "label": "GET /api/catalog/items/{id}"
+    },
+    {
+      "id": "integration-event:Catalog.API/ProductPriceChanged",
+      "kind": "integration-event",
+      "label": "ProductPriceChanged"
+    },
+    {
+      "id": "handler:Catalog.API/OrderStatusChangedToPaidHandler",
+      "kind": "handler",
+      "label": "OrderStatusChangedToPaidHandler"
+    },
+    {
+      "id": "endpoint:Ordering.API/GET /api/orders",
+      "kind": "endpoint",
+      "label": "GET /api/orders"
+    },
+    {
+      "id": "endpoint:Ordering.API/PUT /api/orders/cancel",
+      "kind": "endpoint",
+      "label": "PUT /api/orders/cancel"
+    },
+    {
+      "id": "integration-event:Ordering.API/OrderStatusChangedToPaid",
+      "kind": "integration-event",
+      "label": "OrderStatusChangedToPaid"
+    },
+    {
+      "id": "handler:Ordering.API/UserCheckoutAcceptedHandler",
+      "kind": "handler",
+      "label": "UserCheckoutAcceptedHandler"
+    },
+    {
+      "id": "handler:Ordering.API/OrderPaymentSucceededHandler",
+      "kind": "handler",
+      "label": "OrderPaymentSucceededHandler"
+    },
+    {
+      "id": "handler:Payment.API/OrderStatusChangedToStockConfirmedHandler",
+      "kind": "handler",
+      "label": "OrderStatusChangedToStockConfirmedHandler"
+    },
+    {
+      "id": "integration-event:Payment.API/OrderPaymentSucceeded",
+      "kind": "integration-event",
+      "label": "OrderPaymentSucceeded"
+    },
+    {
+      "id": "handler:Basket.API/ProductPriceChangedHandler",
+      "kind": "handler",
+      "label": "ProductPriceChangedHandler"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "contains:Basket.API->GET /api/basket",
+      "kind": "contains",
+      "from": "service:Basket.API",
+      "to": "endpoint:Basket.API/GET /api/basket"
+    },
+    {
+      "id": "contains:Basket.API->POST /api/basket/checkout",
+      "kind": "contains",
+      "from": "service:Basket.API",
+      "to": "endpoint:Basket.API/POST /api/basket/checkout"
+    },
+    {
+      "id": "contains:Basket.API->UserCheckoutAccepted",
+      "kind": "contains",
+      "from": "service:Basket.API",
+      "to": "integration-event:Basket.API/UserCheckoutAccepted"
+    },
+    {
+      "id": "contains:Catalog.API->GET /api/catalog/items",
+      "kind": "contains",
+      "from": "service:Catalog.API",
+      "to": "endpoint:Catalog.API/GET /api/catalog/items"
+    },
+    {
+      "id": "contains:Catalog.API->GET /api/catalog/items/{id}",
+      "kind": "contains",
+      "from": "service:Catalog.API",
+      "to": "endpoint:Catalog.API/GET /api/catalog/items/{id}"
+    },
+    {
+      "id": "contains:Catalog.API->ProductPriceChanged",
+      "kind": "contains",
+      "from": "service:Catalog.API",
+      "to": "integration-event:Catalog.API/ProductPriceChanged"
+    },
+    {
+      "id": "contains:Catalog.API->OrderStatusChangedToPaidHandler",
+      "kind": "contains",
+      "from": "service:Catalog.API",
+      "to": "handler:Catalog.API/OrderStatusChangedToPaidHandler"
+    },
+    {
+      "id": "contains:Ordering.API->GET /api/orders",
+      "kind": "contains",
+      "from": "service:Ordering.API",
+      "to": "endpoint:Ordering.API/GET /api/orders"
+    },
+    {
+      "id": "contains:Ordering.API->PUT /api/orders/cancel",
+      "kind": "contains",
+      "from": "service:Ordering.API",
+      "to": "endpoint:Ordering.API/PUT /api/orders/cancel"
+    },
+    {
+      "id": "contains:Ordering.API->OrderStatusChangedToPaid",
+      "kind": "contains",
+      "from": "service:Ordering.API",
+      "to": "integration-event:Ordering.API/OrderStatusChangedToPaid"
+    },
+    {
+      "id": "contains:Ordering.API->UserCheckoutAcceptedHandler",
+      "kind": "contains",
+      "from": "service:Ordering.API",
+      "to": "handler:Ordering.API/UserCheckoutAcceptedHandler"
+    },
+    {
+      "id": "contains:Ordering.API->OrderPaymentSucceededHandler",
+      "kind": "contains",
+      "from": "service:Ordering.API",
+      "to": "handler:Ordering.API/OrderPaymentSucceededHandler"
+    },
+    {
+      "id": "contains:Payment.API->OrderStatusChangedToStockConfirmedHandler",
+      "kind": "contains",
+      "from": "service:Payment.API",
+      "to": "handler:Payment.API/OrderStatusChangedToStockConfirmedHandler"
+    },
+    {
+      "id": "contains:Payment.API->OrderPaymentSucceeded",
+      "kind": "contains",
+      "from": "service:Payment.API",
+      "to": "integration-event:Payment.API/OrderPaymentSucceeded"
+    },
+    {
+      "id": "contains:Basket.API->ProductPriceChangedHandler",
+      "kind": "contains",
+      "from": "service:Basket.API",
+      "to": "handler:Basket.API/ProductPriceChangedHandler"
+    },
+    {
+      "id": "publishes:endpoint:Basket.API/POST /api/basket/checkout->integration-event:Basket.API/UserCheckoutAccepted",
+      "kind": "publishes",
+      "from": "endpoint:Basket.API/POST /api/basket/checkout",
+      "to": "integration-event:Basket.API/UserCheckoutAccepted"
+    },
+    {
+      "id": "handles:handler:Ordering.API/UserCheckoutAcceptedHandler->integration-event:Basket.API/UserCheckoutAccepted",
+      "kind": "handles",
+      "from": "handler:Ordering.API/UserCheckoutAcceptedHandler",
+      "to": "integration-event:Basket.API/UserCheckoutAccepted"
+    },
+    {
+      "id": "handles:handler:Basket.API/ProductPriceChangedHandler->integration-event:Catalog.API/ProductPriceChanged",
+      "kind": "handles",
+      "from": "handler:Basket.API/ProductPriceChangedHandler",
+      "to": "integration-event:Catalog.API/ProductPriceChanged"
+    },
+    {
+      "id": "handles:handler:Ordering.API/OrderPaymentSucceededHandler->integration-event:Payment.API/OrderPaymentSucceeded",
+      "kind": "handles",
+      "from": "handler:Ordering.API/OrderPaymentSucceededHandler",
+      "to": "integration-event:Payment.API/OrderPaymentSucceeded"
+    },
+    {
+      "id": "handles:handler:Catalog.API/OrderStatusChangedToPaidHandler->integration-event:Ordering.API/OrderStatusChangedToPaid",
+      "kind": "handles",
+      "from": "handler:Catalog.API/OrderStatusChangedToPaidHandler",
+      "to": "integration-event:Ordering.API/OrderStatusChangedToPaid"
+    },
+    {
+      "id": "calls:endpoint:Basket.API/GET /api/basket->endpoint:Catalog.API/GET /api/catalog/items/{id}",
+      "kind": "calls",
+      "from": "endpoint:Basket.API/GET /api/basket",
+      "to": "endpoint:Catalog.API/GET /api/catalog/items/{id}"
+    }
+  ]
+}

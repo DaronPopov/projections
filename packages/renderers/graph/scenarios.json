@@ -1853,6 +1853,14 @@
     },
     {
       "renderer": "architecture",
+      "id": "service-containers",
+      "title": "Services that contain their endpoints",
+      "description": "A synthetic service catalog whose containers are services, not modules: each service contains its endpoints, integration events and handlers, which publish, handle and call across services. Payment gains a failure event and Ordering a handler for it. Each service is drawn as a boundary round what it contains, since containment is all it takes part in.",
+      "before": "fixtures/service-contracts-before.json",
+      "after": "fixtures/service-contracts-after.json"
+    },
+    {
+      "renderer": "architecture",
       "id": "aspire-ordering",
       "title": "Aspire: ordering joins the app model",
       "description": "What aspire-app-model reads from a synthetic shop's AppHost: an ordering API and worker arrive with their own database and a RabbitMQ broker, which helper extension methods reference and wait for; the catalog now waits for a migrations container to complete, the basket waits for the cache, and an Azure Container Apps environment is added only when publishing. Every resource sits inside the AppHost's boundary.",

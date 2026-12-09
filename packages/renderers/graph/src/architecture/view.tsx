@@ -5,20 +5,20 @@ import type {Entity} from '@githubnext/projections-schemas'
 import {defineControls, type SubjectIconName} from '@githubnext/projections-renderer-sdk/protocol'
 import {FactGraph} from '../fact-graph.js'
 import {drawnKinds, withRelationships} from '../facts.js'
-import {architectureBoundaryKinds, architectureView, isSynthetic} from './collapse.js'
+import {architectureView, boundaryKindsOf, isSynthetic} from './collapse.js'
 import {replacement} from './replacement.js'
 
 /**
  * Containment is drawn as boundaries, so it is no figure of the summary bar, which counts the components by kind; nor
- * are modules, packages and AppHosts that are only boundaries round them (see `boundaryNouns`).
+ * are the containers that are only boundaries round them (see `boundaryNouns`, `boundaryKindsOf`).
  */
 export const architectureNouns = (model: RendererProps['model']): SummaryNouns => ({
   contains: false,
-  ...boundaryNouns(model, architectureBoundaryKinds),
+  ...boundaryNouns(model, boundaryKindsOf(model)),
 })
 
 /**
- * The subject of each boundary kind the presentation draws (`architectureBoundaryKinds`): a module, a package, and an
+ * The subject of each boundary kind the presentation knows (`architectureBoundaryKinds`): a module, a package, and an
  * Aspire AppHost, which hosts the app's resources.
  */
 const boundaryIcons: Readonly<Record<string, SubjectIconName>> = {module: 'module', package: 'package', 'app-host': 'host'}
@@ -89,6 +89,7 @@ export function ArchitectureRenderer(props: RendererProps) {
   const pinned = useMemo(() => new Set(focused ? [focused] : []), [focused])
   // Only the relationships the **Relationships** control draws join summary cards.
   const kinds = useMemo(() => drawnKinds(model, 'architecture'), [model])
+  const boundaryKinds = useMemo(() => boundaryKindsOf(model), [model])
   const shown = kinds.length > 1 ? String(props.controls.relationships ?? 'all') : 'all'
   const drawn = useMemo(() => withRelationships(model, shown), [model, shown])
   const view = useMemo(() => architectureView(drawn, all ? 'all' : expanded, pinned), [drawn, all, expanded, pinned])
@@ -160,7 +161,7 @@ export function ArchitectureRenderer(props: RendererProps) {
         model={view.model}
         anchor={anchor}
         onSelect={select}
-        compound={architectureBoundaryKinds}
+        compound={boundaryKinds}
         kindLine={kindLine}
         kindIcon={kindIcon}
         prose={entity => (entity.kind === 'collapse' || entity.kind === 'unchanged') && isSynthetic(entity.id)}
