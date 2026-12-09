@@ -4,7 +4,7 @@ import {columnsLayout} from './columns-layout.js'
 import {schemaMetrics, type SchemaLayout, type SchemaModel} from './schema.js'
 import {layerDepths} from './schema-model.js'
 import {laneAssignments, stackLayout, type LaneSharing} from './stack-layout.js'
-import {layoutPlan, stackGutter} from './layout-plan.js'
+import {layoutPlan} from './layout-plan.js'
 import {wrapRanks} from './wrapped-ranks.js'
 
 /**
@@ -107,12 +107,12 @@ export function layoutStates(
               [...laneAssignments(model, maxStackedCard, sizer, undefined, sharing).values()].map(index => index + 1),
             ),
           ),
+    ...(links ? {placedLanes: (sharing: LaneSharing, cardWidth: number) => placedLanes(models, cardWidth, sizer, sharing)} : {}),
   })
   if (plan.mode === 'columns') return backwards(models, (model, later) => columnsLayout(model, plan.cardWidth, sizer, later))
   if (plan.mode === 'stack') {
-    const {cardWidth, sharing} = plan
-    // Without links drawn, a stack has no gutter.
-    const gutter = links ? Math.max(plan.gutter, stackGutter(placedLanes(models, cardWidth, sizer, sharing))) : plan.gutter
+    // The plan's gutter holds every stage's lanes as placed (`LayoutDemand.placedLanes`); without links, it has none.
+    const {cardWidth, gutter, sharing} = plan
     return backwards(models, (model, later) => stackLayout(model, cardWidth, gutter, sizer, later, sharing))
   }
   const wrapped = fixedColumns(source, wrapRanks(models, depth, plan.cardWidth, plan.room, sizer))

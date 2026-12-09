@@ -43,6 +43,9 @@ test('the layout plan: ranked columns where the ranks fit, a stack while its lan
   assert.equal(layoutPlan(358, demand(3, 8)).mode, 'stack')
   assert.equal(layoutPlan(358, demand(3, 9)).mode, 'wrapped')
   assert.equal(layoutPlan(358, demand(3, 13)).mode, 'wrapped')
+  // A stack whose stages, placed in each other's order, take more lanes than planned is held to the same rule.
+  assert.equal(layoutPlan(358, {...demand(3, 8), placedLanes: () => 8}).gutter, stackGutter(8))
+  assert.equal(layoutPlan(358, {...demand(3, 8), placedLanes: () => 9}).mode, 'wrapped')
   // A hundred lanes would leave the cards a sliver beside a drawing of lines.
   const wrapped = layoutPlan(1280, demand(7, 100, 60))
   assert.equal(wrapped.mode, 'wrapped')
@@ -230,7 +233,7 @@ test('a wrapped schema animates in one frame: every stage wraps, cards keep thei
     [generated('--tables', '103', '--drop', 'billing_entry'), hundred],
   ]) {
     const model = comparisonModel(a, b, await engine.compare(a, b))
-    for (const available of [588]) {
+    for (const available of [588, 390]) {
       const transition = createDatabaseTransition(model, scheduleSteps(model), {available})
       assert.ok(transition.layouts.length > 1)
       for (const layout of transition.layouts) assert.equal(layout.mode, 'columns')

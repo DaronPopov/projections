@@ -28,6 +28,11 @@ export interface LayoutDemand {
   floor: number
   /** Whether a drawn link references its own table in any stage: a self-loop takes `selfLoopRoom` right of the cards. */
   selfLoops: boolean
+  /**
+   * How many lanes a stack's stages take as they are placed, sharing them as `sharing` says, at a card width: a stage
+   * kept in the next one's order can take more than `lanes` counts. Left out, `lanes` is what a stack takes.
+   */
+  placedLanes?: (sharing: LaneSharing, cardWidth: number) => number
 }
 
 /**
@@ -99,7 +104,8 @@ const laneSharings: readonly LaneSharing[] = ['link', 'target']
  * The layout's mode policy, its rules in order:
  *
  * 1. **Ranked columns** when every rank fits the frame's width (`ranksFit`), cards `columnCardWidth` wide.
- * 2. **Stack** while its lanes take at most a third of the drawing (`stackServes`): one column of cards, `stackCardWidth` wide,
+ * 2. **Stack** while its lanes, as planned and as its stages are placed (`placedLanes`), take at most a third of the
+ *    drawing (`stackServes`): one column of cards, `stackCardWidth` wide,
  *    beside a gutter of link lanes (`stackGutter`), read by scrolling down. A lane for each link where that serves, else
  *    a lane for each target row its links share (`LaneSharing`), so a schema whose keys mostly reference a few hubs
  *    still stacks, and the many schemas that serve with a lane each keep it.
@@ -112,8 +118,12 @@ const laneSharings: readonly LaneSharing[] = ['link', 'target']
 export function layoutPlan(available: number, demand: LayoutDemand): LayoutPlan {
   if (ranksFit(available, demand.ranks)) return {mode: 'columns', cardWidth: columnCardWidth(available, demand.ranks, demand.need)}
   for (const sharing of laneSharings) {
-    const gutter = stackGutter(demand.lanes(sharing))
-    const cardWidth = stackCardWidth(available, gutter, demand.need)
+    const planned = stackGutter(demand.lanes(sharing))
+    const cardWidth = stackCardWidth(available, planned, demand.need)
+    if (!stackServes(planned, cardWidth)) continue
+    // The gutter its stages take as placed, which the rule holds too: a stack that serves only as planned doesn't.
+    const placed = demand.placedLanes?.(sharing, cardWidth)
+    const gutter = placed === undefined ? planned : Math.max(planned, stackGutter(placed))
     if (stackServes(gutter, cardWidth)) return {mode: 'stack', cardWidth, gutter, sharing}
   }
   return {mode: 'wrapped', cardWidth: wrappedCardWidth(demand.need), room: wrappedRoom(available, demand.floor, demand.selfLoops)}
