@@ -1144,13 +1144,13 @@
         "tags": [
           "projections"
         ],
-        "userDescription": "Describe a built-in part a projection definition can use: an extractor (what it reads, its schema, its inputs, its default renderer, whether it runs repository code, and a definition template), a renderer (the schemas it accepts, the names it answers to and its comparison modes) or the comparator (the default one's options, and rules).",
-        "modelDescription": "Describe a built-in part a projection definition can use: an extractor (what it reads, its schema, its inputs, its default renderer, whether it runs repository code, and a definition template), a renderer (the schemas it accepts, the names it answers to and its comparison modes) or the comparator (the default one's options, and rules). Without id, lists the built-ins of that part.",
+        "userDescription": "Describe a built-in part a projection definition can use: an extractor (what it reads, its schema, its inputs, its default renderer, whether it runs repository code, and a definition template), a renderer (the schemas it accepts, the names it answers to and its comparison modes) or a comparator (the default one's options, custom comparator files, and the built-in api-compatibility).",
+        "modelDescription": "Describe a built-in part a projection definition can use: an extractor (what it reads, its schema, its inputs, its default renderer, whether it runs repository code, and a definition template), a renderer (the schemas it accepts, the names it answers to and its comparison modes) or a comparator (the default one's options, custom comparator files, and the built-in api-compatibility). Without id, lists the built-ins of that part.",
         "inputSchema": {
           "additionalProperties": false,
           "properties": {
             "id": {
-              "description": "The built-in's ID or name (for a comparator: default or custom); omit to list them",
+              "description": "The built-in's ID or name (for a comparator: default, custom or api-compatibility); omit to list them",
               "maxLength": 100,
               "minLength": 1,
               "type": "string"

@@ -37,6 +37,49 @@ fn a_custom_comparator_scenario_names_its_file_by_its_repository_path() {
 }
 
 #[test]
+fn a_built_in_comparator_scenario_runs_its_embedded_file_with_the_definition_options() {
+    let fixture = |name: &str| -> serde_json::Value {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../renderers/api/fixtures")
+            .join(name);
+        serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+    };
+    let (before, after) = (fixture("go-before.json"), fixture("go-after.json"));
+    for comparator in [
+        json!("api-compatibility"),
+        json!({"builtin": "api-compatibility", "options": {"ecosystem": "go"}}),
+    ] {
+        let definition = json!({"id": "api", "renderer": "api", "comparator": comparator});
+        let directory = tempfile::tempdir().unwrap();
+        let path = write_scenarios(
+            directory.path(),
+            directory.path(),
+            &definition,
+            "API",
+            json!("api"),
+            &json!({"extraction": after}),
+            Some(&json!({"before": {"extraction": before}, "after": {"extraction": after}})),
+        )
+        .unwrap();
+        let loaded = fixtures::load(&[path], &[], "", true, false);
+        assert_eq!(loaded.errors(), Vec::<String>::new(), "{comparator}");
+        let head = loaded.value["scenarios"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|scenario| scenario["id"] == "head")
+            .unwrap();
+        assert_eq!(
+            head["comparator"]["options"],
+            comparator.get("options").cloned().unwrap_or_else(|| json!({})),
+            "{comparator}"
+        );
+        // The loader ran it (no errors above): the CLI's embedded file, written beside the scenarios.
+        assert_eq!(head["comparator"]["id"], ".builtin-comparators/api-compatibility.comparator.yaml");
+    }
+}
+
+#[test]
 fn scenarios_present_as_the_definition_does() {
     let root = tempfile::tempdir().unwrap();
     let extraction = json!({"protocolVersion": 0, "schema": "graph/v0",

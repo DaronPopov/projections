@@ -443,6 +443,53 @@ fn a_command_or_starter_extractor_drops_the_old_extractors_version_attributes() 
 }
 
 #[test]
+fn a_built_in_comparator_follows_the_extractor_and_a_repository_comparator_stays() {
+    let repository = tempfile::tempdir().unwrap();
+    let options = |extractor: Extractor| Options {
+        root: repository.path().to_path_buf(),
+        id: Some("api".into()),
+        title: None,
+        extractor: Some(extractor),
+        renderer: None,
+        comparator: false,
+        definition_directory: ".github/projections".into(),
+        checkout: None,
+        skills: Default::default(),
+    };
+    let path = repository.path().join(".github/projections/api.json");
+    let definition = || serde_json::from_str::<Value>(&fs::read_to_string(&path).unwrap()).unwrap();
+    let write = |comparator: &str| {
+        fs::write(
+            &path,
+            format!(r#"{{"id": "api", "extractor": "go-public-api", "renderer": "api", "comparator": {comparator}}}"#),
+        )
+        .unwrap();
+    };
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+
+    // A command or starter extractor writes no api/v0 facts for it to read.
+    for extractor in [
+        Extractor::Command(json!(["node", "x.mjs"])),
+        Extractor::Starter(Some(Language::Node)),
+    ] {
+        write(r#""api-compatibility""#);
+        init(options(extractor)).unwrap();
+        assert!(definition().get("comparator").is_none(), "{}", definition());
+    }
+    // Another public-API extractor names it again; one without it leaves the default comparator.
+    write(r#"{"builtin": "api-compatibility", "options": {"ecosystem": "go"}}"#);
+    init(options(Extractor::Builtin("rust-public-api".into()))).unwrap();
+    assert_eq!(definition()["comparator"], "api-compatibility");
+    write(r#""api-compatibility""#);
+    init(options(Extractor::Builtin("workspace-dependencies".into()))).unwrap();
+    assert!(definition().get("comparator").is_none(), "{}", definition());
+    // A comparator file is the repository's own.
+    write(r#""tools/api.comparator.yaml""#);
+    init(options(Extractor::Builtin("rust-public-api".into()))).unwrap();
+    assert_eq!(definition()["comparator"], "tools/api.comparator.yaml");
+}
+
+#[test]
 fn titles_and_renderer_names_derive_from_ids() {
     assert_eq!(title_for("service-map"), "Service map");
     assert_eq!(title_for("contracts-api"), "Contracts API");
