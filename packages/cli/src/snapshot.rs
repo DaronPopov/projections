@@ -337,6 +337,7 @@ async fn prepare(request: Request) -> Result<Prepared> {
         grow: request.grow,
         fit_width: request.fit_width,
         focusable: hugging::unfocused(&request.focus),
+        framed: request.focus.entity.is_some(),
         snapshot: true,
         timeout: request.timeout,
         cancel: request.cancel,
@@ -376,6 +377,11 @@ struct Capture {
     fit_width: bool,
     /// Whether a card the tallest snapshot cuts off may suggest `--focus changes` (see `hugging::unfocused`).
     focusable: bool,
+    /// Whether the request opens the image on one item (`--entity`): its renderer frames that item and what it connects
+    /// to at a readable size and cuts the rest off on purpose, so the image is neither widened (`width::widen`) nor
+    /// grown (`hugging::fit`) to the whole content, says nothing of what it cuts off, and nothing suggests `--entity`
+    /// again (`hugging::Cropped::notice`).
+    framed: bool,
     /// Whether the page marks its snapshot readiness (`data-projections-snapshot`, see `readiness`), which a capture
     /// that sees it lapse waits for again; the viewer's own page marks its readiness another way (see `page`).
     snapshot: bool,

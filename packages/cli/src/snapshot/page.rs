@@ -48,6 +48,7 @@ pub async fn page(request: PageRequest) -> Result<Snapshot> {
         grow: false,
         fit_width: false,
         focusable: false,
+        framed: false,
         snapshot: false,
         timeout: request.timeout,
         cancel: Arc::new(AtomicBool::new(false)),

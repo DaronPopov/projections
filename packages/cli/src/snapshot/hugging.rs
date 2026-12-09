@@ -79,9 +79,10 @@ pub(super) struct Cropped {
 
 impl Cropped {
     /// What the image says: how much it cut off and, past the tallest snapshot, what opens on less of it, naming
-    /// `--focus changes` only when `focus`.
-    pub fn notice(&self, focus: bool) -> String {
+    /// `--focus changes` only when `focus`, and nothing when the image is opened on one item already (`framed`).
+    pub fn notice(&self, focus: bool, framed: bool) -> String {
         let limit = match self.tallest {
+            Some(tallest) if framed => format!("the tallest snapshot, {tallest} px at this --scale"),
             Some(tallest) => format!(
                 "the tallest snapshot, {tallest} px at this --scale; {} opens on less of it",
                 if focus { "--focus changes or --entity ID" } else { "--entity ID" }
@@ -133,7 +134,7 @@ pub(super) fn notice(browser: &mut Browser, session: &str, options: &Capture, cr
         )?;
         focusable(&mode)
     };
-    Ok(cropped.notice(focus))
+    Ok(cropped.notice(focus, options.framed))
 }
 
 /// Grows the page to the height its renderer asks for, at most `most` CSS px: a renderer can ask again once its stage
@@ -152,12 +153,13 @@ pub(super) fn grow(browser: &mut Browser, session: &str, options: &mut Capture, 
 }
 
 /// Gives a hugging card the height its content asks for: grows the viewport to it when `options.grow` and `growing`
-/// (at most `tallest`), then says when the image still cuts the content off and no height could fit it.
+/// (at most `tallest`), then says when the image still cuts the content off and no height could fit it. A card opened
+/// on one item (`Capture::framed`) keeps the viewport's height, framed on the item, and says nothing of the rest.
 fn fit(browser: &mut Browser, session: &str, options: &mut Capture, growing: bool, deadline: Instant) -> Result<Option<Cropped>> {
     if !options.hug {
         return Ok(None);
     }
-    let most = if options.grow && growing {
+    let most = if options.grow && growing && !options.framed {
         tallest_page(options)
     } else {
         options.height
@@ -167,7 +169,7 @@ fn fit(browser: &mut Browser, session: &str, options: &mut Capture, growing: boo
     let needed = options.height + short.ceil() as u32;
     let tallest_page = tallest_page(options);
     // An explicit height is the most the image is, which a renderer fitted to its stage only draws smaller in.
-    if short < 1.0 || !(options.grow || needed > tallest_page) {
+    if short < 1.0 || options.framed || !(options.grow || needed > tallest_page) {
         return Ok(None);
     }
     // In the image's pixels, which a page drawn smaller (`Capture::zoom`) has fewer of than its own.

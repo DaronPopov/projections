@@ -452,7 +452,9 @@ fn widen(
     last: bool,
     deadline: Instant,
 ) -> Result<(bool, Option<String>)> {
-    if !options.hug {
+    // An image opened on one item (`--entity`) is framed on it, the rest cut off on purpose: drawing the whole content
+    // would draw the item too small to read.
+    if !options.hug || options.framed {
         return Ok((false, None));
     }
     let given = options.width;

@@ -602,6 +602,12 @@ fn a_tall_card_grows_to_its_content_unless_the_height_is_given() {
     );
     let (_, notes) = draw(100, &["--mode", "side-by-side"]);
     assert!(notes.contains("--focus changes or --entity ID opens on less of it"), "{notes}");
+    // Opened on one item, the image keeps the viewport's height, framed on that item, and says nothing of the rest.
+    let (framed, notes) = draw(100, &["--mode", "side-by-side", "--entity", "function:f50"]);
+    assert!(
+        framed <= 800 && !notes.contains("note:") && !notes.contains("--entity"),
+        "{framed} px: {notes}"
+    );
     // Asked for already, it isn't suggested again, nor with `--fit`, which opens on the changes too.
     for focused in [&["--focus", "changes"][..], &["--fit"]] {
         let (_, notes) = draw(100, &[&["--mode", "side-by-side"][..], focused].concat());
@@ -690,6 +696,25 @@ fn a_wide_card_widens_to_its_content_unless_the_width_is_given() {
     assert!(
         fitted == 4000 && notes.contains("at 20% of its size or less to fit 4000 px of width"),
         "{fitted} px: {notes}"
+    );
+    // Opened on one stage of it, the image is framed on that stage and its neighbours at a readable size, the rest
+    // cut off on purpose: neither widened to the whole pipeline nor warned about, and `--entity` never suggested again.
+    let (framed, notes) = draw(200, &["--entity", "s100"]);
+    let drawn = cards(&fs::read(file("drawn.png")).unwrap());
+    assert!(
+        framed == 1280 && !notes.contains("warning:") && !notes.contains("--entity"),
+        "{framed} px: {notes}"
+    );
+    // Its stages' cards (the summary bar below them is as wide as the image), a few, at a readable size, one of them
+    // the stage it opens on, at the image's middle.
+    let stages: Vec<_> = drawn
+        .iter()
+        .map(|(bounds, _)| *bounds)
+        .filter(|[left, right, top, bottom]| bottom - top >= 40 && right - left < framed / 2)
+        .collect();
+    assert!(
+        (3..=12).contains(&stages.len()) && stages.iter().any(|[left, right, _, _]| (*left..=*right).contains(&(framed / 2))),
+        "a few stages at a readable size, one in the middle: {drawn:?}"
     );
 }
 
