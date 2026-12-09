@@ -496,7 +496,7 @@ fn widen(
     options.zoom = (f64::from(widest) / f64::from(options.width)).min(1.0);
     // The page keeps its layout and draws at a lower density, so `height` stays what the image may be.
     options.height = ((f64::from(height) / options.zoom).ceil() as u32).min(largest);
-    let warning = (options.zoom < READABLE).then(|| {
+    let warning = too_small(options.zoom, fills).then(|| {
         format!(
             "The image draws {projection} at {}% of its size{} to fit {widest} px of width, so its text may be too small \
              to read; {NARROW}",
@@ -505,6 +505,14 @@ fn widen(
         )
     });
     Ok((true, warning))
+}
+
+/// Whether an image drawing a page at `zoom` may draw its text too small to read: below `READABLE`, or whenever its
+/// renderer fits content that `fills` even the largest page (`raster::largest_page`) into it, smaller than its own size
+/// by more than can be measured. At `--scale 2` the largest page is barely wider than the image, so the zoom alone says
+/// such content is drawn at nearly its own size.
+fn too_small(zoom: f64, fills: bool) -> bool {
+    fills || zoom < READABLE
 }
 
 /// The least width, CSS px, a card captured again after `given` is: an eighth more, at least 64 px, up to the `largest`
@@ -578,6 +586,14 @@ mod tests {
         for (whole, width) in [(1353.0, 1353), (1352.6, 1353), (1200.0, 1353), (1709.0, 1709), (2552.4, 2552)] {
             assert_eq!(needs(whole, width, "width"), format!("needs more than the {width} px of width"));
         }
+    }
+
+    /// Content its renderer fits into the largest page is warned of whatever the page's zoom.
+    #[test]
+    fn content_fitted_to_the_largest_page_may_be_too_small_at_any_zoom() {
+        assert!(too_small(0.98, true));
+        assert!(too_small(0.5, false));
+        assert!(!too_small(0.98, false));
     }
 
     /// Captured again, a card is always wider, up to the widest page.

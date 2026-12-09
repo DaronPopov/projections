@@ -685,6 +685,10 @@ fn a_wide_card_widens_to_its_content_unless_the_width_is_given() {
         fitted == 4000 && notes.contains("at 49% of its size or less to fit 4000 px of width"),
         "{fitted} px: {notes}"
     );
+    // At `--scale 2` the largest page is barely wider than the image: what its renderer fits the content into still
+    // draws it too small to read.
+    let (_, notes) = draw(200, &["--scale", "2"]);
+    assert!(notes.contains("% of its size or less to fit 4000 px of width"), "{notes}");
 }
 
 /// A NestJS-shaped dependency-injection container of `count` providers in modules of 45, each class injecting the
