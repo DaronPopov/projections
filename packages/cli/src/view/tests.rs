@@ -22,7 +22,7 @@ fn only_loopback_hosts_on_this_port_are_answered() {
 
 #[test]
 fn the_page_may_be_framed_by_itself_and_loopback_and_by_the_sources_asked_for() {
-    use super::{DEFAULT_FRAME_ANCESTORS, frame_ancestors, viewer_csp};
+    use super::{DEFAULT_FRAME_ANCESTORS, frame_ancestors, script_nonce, viewer_csp};
     assert_eq!(frame_ancestors(None).unwrap(), DEFAULT_FRAME_ANCESTORS);
     assert_eq!(frame_ancestors(Some("  ")).unwrap(), DEFAULT_FRAME_ANCESTORS);
     assert_eq!(
@@ -34,7 +34,7 @@ fn the_page_may_be_framed_by_itself_and_loopback_and_by_the_sources_asked_for() 
         let error = frame_ancestors(Some(refused)).unwrap_err().to_string();
         assert!(error.contains("PROJECTIONS_VIEW_FRAME_ANCESTORS"), "{error}");
     }
-    let policy = viewer_csp("n", DEFAULT_FRAME_ANCESTORS);
+    let policy = viewer_csp(&script_nonce(), DEFAULT_FRAME_ANCESTORS);
     assert!(
         policy.contains("; frame-ancestors 'self' http://127.0.0.1:* http://localhost:*;"),
         "{policy}"
