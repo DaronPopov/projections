@@ -20,8 +20,21 @@ const rendererOptions = {
   graph: {},
   'graph-horizontal': {orientation: 'horizontal'},
   dag: {},
-  architecture: {compound: true},
   infrastructure: {compound: ['module', 'resource-group', 'resource']},
+}
+/**
+ * The kinds the architecture renderer lets become boundaries (its `boundaryKindsOf`): modules, packages and AppHosts,
+ * and the kind of every entity that contains another.
+ */
+function architectureBoundaryKinds(documents) {
+  const kinds = new Set(['module', 'package', 'app-host'])
+  for (const document of documents.filter(Boolean)) {
+    const kindOf = new Map(document.entities.map(item => [item.id, item.kind]))
+    for (const edge of document.relationships) {
+      if (edge.kind === 'contains' && kindOf.has(edge.from)) kinds.add(kindOf.get(edge.from))
+    }
+  }
+  return [...kinds]
 }
 /** Most times a layout grows its gap (see the kit's `layerGapAttempts`). */
 const growths = 3
@@ -40,12 +53,15 @@ async function scenarios() {
   for (const scenario of listed) {
     const renderer = scenario.renderer ?? 'graph'
     if (renderer === 'dependencies') continue
+    const before = scenario.before && (await load(scenario.before)),
+      after = scenario.after && (await load(scenario.after)),
+      one = scenario.extraction && (await load(scenario.extraction))
     result.push({
       scenario,
-      options: rendererOptions[renderer],
-      before: scenario.before && (await load(scenario.before)),
-      after: scenario.after && (await load(scenario.after)),
-      extraction: scenario.extraction && (await load(scenario.extraction)),
+      options: renderer === 'architecture' ? {compound: architectureBoundaryKinds([before, after, one])} : rendererOptions[renderer],
+      before,
+      after,
+      extraction: one,
     })
   }
   return result
