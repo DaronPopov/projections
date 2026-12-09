@@ -78,6 +78,7 @@ fn native_dotnet_host_and_design_time_conventions() {
         "MinimalHost/MinimalHost.csproj",
         "TelemetryHost/TelemetryHost.csproj",
         "RoslynHost/RoslynHost.csproj",
+        "ConfiguredHost/ConfiguredHost.csproj",
     ];
     let packages = prime_nuget_packages(&dotnet, &scratch.0, root, &projects);
     if let Ok(version) = std::env::var("PROJECTIONS_DOTNET_SDK_VERSION") {
@@ -216,6 +217,19 @@ fn native_dotnet_host_and_design_time_conventions() {
         assert_eq!(column["data"]["databaseType"], column["data"]["type"], "{column}");
     }
     never_started("MinimalHost");
+
+    // An application that requires configuration just to build its host: without it, its own error says so; with
+    // inputs.appConfiguration, the placeholder is its lowest-priority configuration, so appsettings.json's Mode wins.
+    let configured = "ConfiguredHost/ConfiguredHost.csproj";
+    let error = collect("dotnet-di", configured, json!({})).unwrap_err();
+    assert!(format!("{error:#}").contains("IdentityUrl is required"), "{error:#}");
+    let placeholders = json!({"appConfiguration": {"IdentityUrl": "http://localhost", "Mode": "placeholder"}});
+    let registered = services(&collect("dotnet-di", configured, placeholders).unwrap());
+    for service in ["ConfiguredHost.IdentityEndpoint", "ConfiguredHost.IConfiguredMode"] {
+        assert!(registered.contains(service), "{service} in {registered:?}");
+    }
+    assert!(!registered.contains("ConfiguredHost.IPlaceholderMode"), "{registered:?}");
+    never_started("ConfiguredHost");
 
     // OpenTelemetry 1.21 brings System.Diagnostics.DiagnosticSource 11, newer than the runtime's: the application's
     // own copy loads, as it does when the application runs, and its host events still stop it.

@@ -21,6 +21,16 @@ internal static class Constants
     /// <summary>The diagnostic listener whose HostBuilding and HostBuilt events stop a minimal host.</summary>
     public const string HostingListener = "Microsoft.Extensions.Hosting";
 
+    /// <summary>
+    /// The prefixes of the environment variables every .NET host reads as its own configuration, which comes before
+    /// appsettings.json and every other source the application adds: a value set this way is its lowest-priority
+    /// configuration. `DOTNET_` is the generic and minimal hosts', `ASPNETCORE_` the web hosts'.
+    /// </summary>
+    public static readonly string[] HostConfigurationPrefixes = ["DOTNET_", "ASPNETCORE_"];
+
+    /// <summary>The separator a configuration key's sections take in an environment variable's name (`Section__Key`).</summary>
+    public const string EnvironmentSectionSeparator = "__";
+
     public const string JsonElementType = "System.Text.Json.JsonElement";
     public const string JsonDocumentType = "System.Text.Json.JsonDocument";
     public const string JsonDocumentOptionsType = "System.Text.Json.JsonDocumentOptions";

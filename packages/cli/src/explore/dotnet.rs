@@ -8,6 +8,7 @@ use serde_json::Value;
 use std::io::Read as _;
 use std::path::Path;
 
+mod configuration;
 mod contexts;
 
 /// The most of one file read for evidence of a host.
@@ -86,7 +87,15 @@ pub(super) fn candidates(
     // Each reads its project's directory, which a sweep's pre-signal counts the changes to.
     for candidate in &mut found {
         let file = candidate["basis"]["file"].as_str().unwrap_or_default();
-        candidate["basis"]["project"] = serde_json::json!(file.rsplit_once('/').map_or("", |(directory, _)| directory));
+        let project = directory(file).to_owned();
+        candidate["basis"]["project"] = serde_json::json!(project);
+        // The configuration it requires just to build its host, with placeholders, reviewed in the definition.
+        if descriptor["id"] == "dotnet-di" {
+            let required = configuration::required(root, &project, files);
+            if !required.is_empty() {
+                candidate["definition"]["inputs"]["appConfiguration"] = serde_json::json!(required);
+            }
+        }
     }
     Some(found)
 }
@@ -259,6 +268,29 @@ mod tests {
                 "dotnet-public-api-app-csproj",
                 "dotnet-public-api-c-app-csproj"
             ]
+        );
+    }
+
+    #[test]
+    fn dotnet_di_proposes_placeholders_for_the_configuration_its_host_requires() {
+        let (root, files) = repository(&[
+            ("src/WebApp/WebApp.csproj", "<Project Sdk=\"Microsoft.NET.Sdk.Web\" />"),
+            (
+                "src/WebApp/Program.cs",
+                "var builder = WebApplication.CreateBuilder(args);\nbuilder.AddApplicationServices();",
+            ),
+            (
+                "src/WebApp/Extensions/Extensions.cs",
+                "var identityUrl = configuration.GetRequiredValue(\"IdentityUrl\");\nvar callBackUrl = configuration.GetRequiredValue(\"CallBackUrl\");",
+            ),
+            ("src/WebApp/obj/Generated.cs", "configuration.GetRequiredValue(\"BuildOutput\");"),
+            ("src/Other/Other.cs", "configuration.GetRequiredValue(\"ElsewhereUrl\");"),
+        ]);
+        let matched = vec![("**/Program.cs", &files[1])];
+        let di = candidates(root.path(), &descriptor("dotnet-di"), &matched, &files, &[]).unwrap();
+        assert_eq!(
+            di[0]["definition"]["inputs"]["appConfiguration"],
+            json!({"CallBackUrl": "http://localhost", "IdentityUrl": "http://localhost"})
         );
     }
 

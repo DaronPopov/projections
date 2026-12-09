@@ -33,6 +33,7 @@ pub fn descriptor() -> Descriptor {
             "factoryType": "Optional factory type full name; default the application's host",
             "factoryMethod": "Optional static factory method",
             "environment": "Context environment; default Development",
+            "appConfiguration": "Object of placeholder configuration values (key to string) the application requires to build its host, which is never started; the lowest-priority configuration source, so the application's own settings win",
             "dotnet": "The dotnet executable path, not a shell command; default dotnet on PATH",
             "snapshot": "Pre-exported DI state",
         }),
@@ -78,9 +79,70 @@ pub fn collect(cx: &Context) -> Result<Value> {
 }
 
 fn extract(cx: &Context) -> Result<Value> {
+    if let Some(configuration) = cx.definition()["inputs"].get(APP_CONFIGURATION) {
+        app_configuration(configuration)?;
+    }
     projections_extractor_dotnet_support::collect(cx, &CONTRACT)
+}
+
+/// The input of placeholder configuration values.
+const APP_CONFIGURATION: &str = "appConfiguration";
+
+/// Host settings a configuration key of the same name would change (case-insensitively), which a placeholder for
+/// the application's configuration must not: the host reads its own configuration from where the placeholders go.
+const HOST_SETTINGS: [&str; 15] = [
+    "applicationName",
+    "captureStartupErrors",
+    "contentRoot",
+    "detailedErrors",
+    "environment",
+    "hostingStartupAssemblies",
+    "hostingStartupExcludeAssemblies",
+    "http_ports",
+    "https_ports",
+    "preventHostingStartup",
+    "shutdownTimeoutSeconds",
+    "startupAssembly",
+    "suppressStatusMessages",
+    "urls",
+    "webroot",
+];
+
+/// Checks `inputs.appConfiguration`: an object whose keys are configuration keys (`IdentityUrl`,
+/// `ConnectionStrings:Catalog`) other than host settings, each a string.
+fn app_configuration(configuration: &Value) -> Result<()> {
+    let entries = configuration
+        .as_object()
+        .ok_or_else(|| anyhow::anyhow!("inputs.{APP_CONFIGURATION} must be an object of configuration keys and string values"))?;
+    for (key, value) in entries {
+        anyhow::ensure!(
+            !key.trim().is_empty() && !key.contains('='),
+            "inputs.{APP_CONFIGURATION} has an empty key or one with `=`: {key:?}"
+        );
+        anyhow::ensure!(
+            !HOST_SETTINGS.iter().any(|setting| setting.eq_ignore_ascii_case(key)),
+            "inputs.{APP_CONFIGURATION}.{key} is a host setting, not the application's configuration; use inputs.environment for the environment"
+        );
+        anyhow::ensure!(value.is_string(), "inputs.{APP_CONFIGURATION}.{key} must be a string");
+    }
+    Ok(())
 }
 
 fn validate(_value: &Value) -> Result<()> {
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn app_configuration_is_string_values_for_the_applications_own_keys() {
+        assert!(app_configuration(&json!({"IdentityUrl": "http://localhost", "ConnectionStrings:Catalog": "Host=localhost"})).is_ok());
+        let error = |value: Value| format!("{:#}", app_configuration(&value).unwrap_err());
+        assert!(error(json!(["IdentityUrl"])).contains("must be an object"));
+        assert!(error(json!({"Retries": 3})).contains("Retries must be a string"));
+        assert!(error(json!({"ENVIRONMENT": "Production"})).contains("is a host setting"));
+        assert!(error(json!({"": "x"})).contains("empty key"));
+    }
 }

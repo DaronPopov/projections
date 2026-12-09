@@ -16,5 +16,8 @@ Applications without a Projections adapter, discovered the way `dotnet ef` does:
 * `RoslynHost`: minimal hosting whose Microsoft.CodeAnalysis 4.8 only the application provides.
   Its startup registers the syntax walkers of every loaded assembly, so it reads the types of the
   Projections helper too, which reference Roslyn.
+* `ConfiguredHost`: minimal hosting that throws while building its host unless `IdentityUrl` is
+  configured, as eShop's WebApp does, and registers by `Mode`, which its `appsettings.json` sets:
+  `inputs.appConfiguration` supplies `IdentityUrl`, and its `Mode` loses to the application's.
 
 Each writes a marker file if its host ever starts; tests assert that none does.

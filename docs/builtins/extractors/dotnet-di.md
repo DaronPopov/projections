@@ -71,6 +71,24 @@ project:
   granted `DOTNET_ENVIRONMENT` or `ASPNETCORE_ENVIRONMENT`). Just like under
   `dotnet ef`, a `Development` host can load your local user secrets; set a
   different environment if you want to avoid that.
+- **Configuration the host needs just to be built**, through `appConfiguration`:
+  an object of configuration keys (`IdentityUrl`, `ConnectionStrings:Catalog`)
+  and placeholder string values. An application that throws unless a value is
+  configured (eShop's WebApp reads `IdentityUrl` with `GetRequiredValue`, and
+  its Aspire AppHost supplies it at run time) fails on every revision without
+  it. Since the host is never started, a placeholder only has to get past the
+  application's own checks; nothing connects to it. The values are the host's
+  lowest-priority configuration source, so `appsettings.json`, user secrets, the
+  environment and the command line all win over them. They live in the
+  definition, so they are reviewed in its diff and are the same on every
+  revision and runner, CI included. `projections explore` finds the keys an
+  application requires statically (`GetRequiredValue("Key")`, and
+  `configuration["Key"]`, `GetValue<T>("Key")` or `GetConnectionString("Name")`
+  followed by `?? throw`) and proposes placeholders: `http://localhost` for a
+  key ending in `Url`, `Uri`, `Endpoint`, `Address` or `Authority`,
+  `Host=localhost` for a connection string, and `placeholder` otherwise. Host
+  settings (`environment`, `urls`, `contentRoot` and the like) aren't accepted
+  as keys.
 - **Or an adapter.** Set `factoryType` and `factoryMethod` to a public static
   method that returns an `IServiceCollection` (for instance, by calling your
   production registration helper) instead of discovering the host. If you omit
@@ -93,16 +111,17 @@ type name, so renaming or moving a class appears as a removal and an addition.
 ## Options
 
 <!-- generated: inputs -->
-
-| Input           | Meaning                                                                  |
-| --------------- | ------------------------------------------------------------------------ |
-| `assembly`      | Application assembly; default the project's build output.                |
-| `dotnet`        | The dotnet executable path, not a shell command; default dotnet on PATH. |
-| `environment`   | Context environment; default Development.                                |
-| `factoryMethod` | Optional static factory method.                                          |
-| `factoryType`   | Optional factory type full name; default the application's host.         |
-| `project`       | Application project path.                                                |
-| `snapshot`      | Pre-exported DI state.                                                   |
+<!-- prettier-ignore -->
+| Input | Meaning |
+|---|---|
+| `appConfiguration` | Object of placeholder configuration values (key to string) the application requires to build its host, which is never started; the lowest-priority configuration source, so the application's own settings win. |
+| `assembly` | Application assembly; default the project's build output. |
+| `dotnet` | The dotnet executable path, not a shell command; default dotnet on PATH. |
+| `environment` | Context environment; default Development. |
+| `factoryMethod` | Optional static factory method. |
+| `factoryType` | Optional factory type full name; default the application's host. |
+| `project` | Application project path. |
+| `snapshot` | Pre-exported DI state. |
 
 <!-- end generated: inputs -->
 
