@@ -1,6 +1,7 @@
 // The schema layout's mode policy: which arrangement a schema takes at the frame's width, and how wide its cards are.
 import {schemaMetrics} from './schema.js'
 import {selfLoopRoom} from './links.js'
+import {stackGutterShare} from './constants.js'
 import type {LaneSharing} from './stack-layout.js'
 
 /** How a schema's cards are arranged (`layoutPlan`), and how wide they are. */
@@ -61,13 +62,13 @@ export function ranksFit(available: number, ranks: number): boolean {
 }
 
 /**
- * Whether a stack's links leave it about its cards: its gutter of link lanes is no wider than the cards beside it. A
- * large schema's lanes (one for each foreign key whose span overlaps another's) can outgrow any frame, leaving the cards
- * a sliver at the right of a drawing that is mostly lines; a gutter a little wider than a phone leaves a stack worth
- * scrolling, so this compares the gutter with the cards, not with the frame.
+ * Whether a stack's links leave it about its cards: its gutter of link lanes is no wider than half the cards beside it
+ * (`stackGutterShare`), so lanes take at most a third of the drawing. A large schema's lanes (one for each foreign key
+ * whose span overlaps another's) can outgrow any frame, leaving the cards a sliver at the right of a drawing that is
+ * mostly lines; this compares the gutter with the cards, not with the frame, so the rule is the same at every width.
  */
 export function stackServes(gutter: number, cardWidth: number): boolean {
-  return gutter <= cardWidth
+  return gutter <= cardWidth * stackGutterShare
 }
 
 /**
@@ -98,7 +99,7 @@ const laneSharings: readonly LaneSharing[] = ['link', 'target']
  * The layout's mode policy, its rules in order:
  *
  * 1. **Ranked columns** when every rank fits the frame's width (`ranksFit`), cards `columnCardWidth` wide.
- * 2. **Stack** while its links leave it about its cards (`stackServes`): one column of cards, `stackCardWidth` wide,
+ * 2. **Stack** while its lanes take at most a third of the drawing (`stackServes`): one column of cards, `stackCardWidth` wide,
  *    beside a gutter of link lanes (`stackGutter`), read by scrolling down. A lane for each link where that serves, else
  *    a lane for each target row its links share (`LaneSharing`), so a schema whose keys mostly reference a few hubs
  *    still stacks, and the many schemas that serve with a lane each keep it.

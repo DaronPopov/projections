@@ -29,7 +29,7 @@ const demand = (ranks, lanes, targets = lanes) => ({
   selfLoops: false,
 })
 
-test('the layout plan: ranked columns where the ranks fit, a stack while its lanes are no wider than its cards, else wrapped ranks', () => {
+test('the layout plan: ranked columns where the ranks fit, a stack while its lanes are no wider than half its cards, else wrapped ranks', () => {
   assert.equal(layoutPlan(1280, demand(4, 30)).mode, 'columns')
   // Seven ranks don't fit a desktop frame: a stack with a modest gutter serves, read by scrolling.
   const stacked = layoutPlan(1280, demand(7, 10))
@@ -37,10 +37,12 @@ test('the layout plan: ranked columns where the ranks fit, a stack while its lan
   assert.equal(stacked.gutter, stackGutter(10))
   assert.equal(stacked.sharing, 'link')
   // Too many lanes for a stack a link each, but its links reference a few rows: a lane for each of those serves.
-  const shared = layoutPlan(588, demand(9, 42, 16))
-  assert.deepEqual([shared.mode, shared.sharing, shared.gutter], ['stack', 'target', stackGutter(16)])
-  // A gutter a little wider than a phone still leaves a stack about its cards.
-  assert.equal(layoutPlan(260, demand(3, 8)).mode, 'stack')
+  const shared = layoutPlan(588, demand(9, 42, 12))
+  assert.deepEqual([shared.mode, shared.sharing, shared.gutter], ['stack', 'target', stackGutter(12)])
+  // A 390px phone's drawing: up to 8 lanes, a third of it, still stack; 9 or more would be mostly lines, so they wrap.
+  assert.equal(layoutPlan(358, demand(3, 8)).mode, 'stack')
+  assert.equal(layoutPlan(358, demand(3, 9)).mode, 'wrapped')
+  assert.equal(layoutPlan(358, demand(3, 13)).mode, 'wrapped')
   // A hundred lanes would leave the cards a sliver beside a drawing of lines.
   const wrapped = layoutPlan(1280, demand(7, 100, 60))
   assert.equal(wrapped.mode, 'wrapped')
@@ -89,7 +91,9 @@ const crosses = (a, b, box) => {
 
 test('a large schema stacks with a lane for each target row, every trunk in the gutter and every key its own arrowhead', () => {
   const schema = read('large-schema')
-  for (const available of [1280, 748, 588, 390]) {
+  // On a 390px phone its lanes would take more than a third of the drawing: it wraps into ranked columns there instead.
+  assert.equal(createDatabaseDiff(extractionModel(schema), {available: 390}).layout.mode, 'columns')
+  for (const available of [1280, 748, 588]) {
     const {frame, layout} = createDatabaseDiff(extractionModel(schema), {available})
     assert.equal(layout.mode, 'stack', `${available}`)
     // No wider than the frame: it opens across it and scrolls only down.
@@ -117,7 +121,7 @@ test('a bundled stack keeps every route inside its frame through a comparison, i
     [later, read('large-schema')],
   ]) {
     const model = comparisonModel(a, b, await engine.compare(a, b))
-    for (const available of [588, 390]) {
+    for (const available of [588]) {
       const transition = createDatabaseTransition(model, scheduleSteps(model), {available})
       assert.ok(transition.layouts.every(layout => layout.mode === 'stack'))
       for (let index = 0; index <= 20; index++) {
@@ -226,7 +230,7 @@ test('a wrapped schema animates in one frame: every stage wraps, cards keep thei
     [generated('--tables', '103', '--drop', 'billing_entry'), hundred],
   ]) {
     const model = comparisonModel(a, b, await engine.compare(a, b))
-    for (const available of [588, 390]) {
+    for (const available of [588]) {
       const transition = createDatabaseTransition(model, scheduleSteps(model), {available})
       assert.ok(transition.layouts.length > 1)
       for (const layout of transition.layouts) assert.equal(layout.mode, 'columns')

@@ -63,8 +63,10 @@ to fit. The view draws exactly the lines the layout counted.
 Tables rank from referenced (principal) tables on the left to dependent tables
 on the right, and each foreign key links its dependent row to the principal row,
 routed around any card it would cross. When the ranks don't fit the frame's
-width, cards stack in one column and links run in lanes along the left gutter.
-When a lane for each foreign key would be wider than the cards (a large schema's
+width, cards stack in one column and links run in lanes along the left gutter. A
+stack serves while its lanes take at most a third of the drawing: a gutter no
+wider than half the cards (`stackGutterShare`), about 8 lanes on a 390 px phone.
+When a lane for each foreign key would be wider than that (a large schema's
 lanes, one for each key whose span overlaps another's, can outgrow any frame),
 the keys to one row share a lane instead: a trunk from the topmost of them to
 the bottommost, which each leaves on a branch of its own into its own port and
@@ -72,9 +74,9 @@ arrowhead (`LaneSharing` in `src/stack-layout.ts`). A large schema's keys mostly
 reference a few hub tables, so it takes about as many lanes as it has hubs. A
 hovered or selected link, or a hovered or selected table's, is drawn again over
 the others (the kit's `raisedEdges`), so it reads whole along a shared trunk.
-When even shared lanes would be wider than the cards, the ranks wrap: each
-rank's cards fill columns of one shared height, a tall rank continuing in the
-next column, so the schema becomes a grid of about a desktop stage's proportions
+When even shared lanes would be wider than that, the ranks wrap: each rank's
+cards fill columns of one shared height, a tall rank continuing in the next
+column, so the schema becomes a grid of about a desktop stage's proportions
 (16:10) rather than one tall column, and never wider than the frame shows at the
 opening floor (`wrappedRoom`), so it scrolls down rather than sideways, unless
 its ranks alone are wider. A link crossing a column there runs in a band above

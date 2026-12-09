@@ -18,3 +18,11 @@ export const slotMiddle = 0.5
  * styles.css's `--projections-font-size-xs`.
  */
 export const smallestTextPx = 12
+
+/**
+ * The widest a stack's gutter of link lanes may be, as a share of its cards' width (`stackServes`): half, so lanes take
+ * at most a third of the drawing and a stack stays mostly cards. Past it, one-direction scrolling stops paying off (on
+ * a 390 px phone, lanes would fill 40-50% of the screen and push the cards off its edge), and the schema wraps into
+ * the grid instead. About 8 lanes at 390 px (owner decision 2026-12-08-database-narrow-stack).
+ */
+export const stackGutterShare = 1 / 2
