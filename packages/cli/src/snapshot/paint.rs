@@ -10,9 +10,10 @@
 //! that the page's frames say nothing about. So before a capture, each of the page's frames, its own included, is made
 //! to commit again (`script`): a frame doesn't commit while it has a tree waiting to be rasterized, and a frame's
 //! callbacks don't run until its last commit is done, so once each frame has run `SETTLE_FRAMES` of them after it
-//! committed, it shows its drawing.
+//! committed, it shows its drawing. A frame Chrome doesn't animate, off the page's viewport, draws nothing visible and
+//! isn't waited for (`FIRST_FRAME_WAIT`).
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
 use serde_json::json;
@@ -23,8 +24,15 @@ use super::Browser;
 /// its commit waits for its tree to be rasterized in, the one that draws it, and one to spare.
 const SETTLE_FRAMES: usize = 3;
 
+/// How long a frame may take to run its first animation frame before it is taken to draw nothing visible: Chrome runs
+/// none in a frame outside the page's viewport (a gallery's nested renderers below a clipped image), so waiting for its
+/// frames would spend the capture's whole deadline. A frame on screen runs one within a frame or two, and the page is
+/// idle by now (it is ready), so a busy machine's longest pause is well inside this.
+const FIRST_FRAME_WAIT: Duration = Duration::from_secs(2);
+
 /// The script that makes a frame commit again and waits until it shows its drawing (see the module), then removes what
-/// it added: a transparent pixel that its compositor draws as a layer of its own, moved to make the frame commit.
+/// it added: a transparent pixel that its compositor draws as a layer of its own, moved to make the frame commit. A
+/// frame that runs no animation frame within `FIRST_FRAME_WAIT` draws nothing visible, and isn't waited for.
 fn script() -> String {
     format!(
         "(async () => {{ \
@@ -32,12 +40,16 @@ fn script() -> String {
            const probe = document.createElement('div'); \
            probe.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;will-change:transform'; \
            document.documentElement.append(probe); \
-           await frame(); \
-           probe.style.transform = 'translateX(1px)'; \
-           for (let count = 0; count < {SETTLE_FRAMES}; count++) await frame(); \
+           const drawn = await Promise.race([frame().then(() => true), \
+             new Promise(resolve => setTimeout(() => resolve(false), {wait}))]); \
+           if (drawn) {{ \
+             probe.style.transform = 'translateX(1px)'; \
+             for (let count = 0; count < {SETTLE_FRAMES}; count++) await frame(); \
+           }} \
            probe.remove(); \
-           return true; \
-         }})()"
+           return drawn; \
+         }})()",
+        wait = FIRST_FRAME_WAIT.as_millis()
     )
 }
 
@@ -117,13 +129,16 @@ mod tests {
     /// The share of rows a capture that shows the sheet draws in, at least.
     const MOST: f64 = 0.5;
 
+    /// How far below the page's top the frame off its viewport is, CSS px.
+    const OFFSCREEN: u32 = 20_000;
+
     /// How much slower the frame's renderer runs, as on a busy machine.
     const THROTTLING: u32 = 4;
 
     /// A page whose sandboxed frame (out of process, as a renderer's is) paints nothing at first, then a sheet of cards
     /// as large as itself, as a renderer that lays its drawing out once it knows its size does, and only then tells the
     /// page it painted (`painted`), as a renderer acknowledges painting.
-    fn page() -> String {
+    fn page(offscreen: bool) -> String {
         let frame = "<body style='margin:0;background:#efeee9'><script>\
             const frame = () => new Promise(resolve => requestAnimationFrame(resolve));\
             frame().then(frame).then(() => {\
@@ -137,9 +152,18 @@ mod tests {
               return frame().then(frame);\
             }).then(() => parent.postMessage('painted', '*'));\
             </script></body>";
+        // A frame far below the viewport, as a gallery's nested renderers below a clipped image are: Chrome animates none.
+        let below = if offscreen {
+            format!(
+                "<iframe sandbox='allow-scripts' style='position:absolute;left:0;top:{OFFSCREEN}px;width:400px;height:300px;border:0' \
+                 srcdoc='<body>Below</body>'></iframe>"
+            )
+        } else {
+            String::new()
+        };
         let page = format!(
             "<body style='margin:0;background:#efeee9'><iframe sandbox='allow-scripts' \
-             style='border:0;display:block;width:100vw;height:100vh' srcdoc=\"{frame}\"></iframe><script>\
+             style='border:0;display:block;width:100vw;height:100vh' srcdoc=\"{frame}\"></iframe>{below}<script>\
              addEventListener('message', event => {{ if (event.data === 'painted') window.painted = true }})</script></body>"
         );
         format!("data:text/html;base64,{}", browser::base64_encode(page.as_bytes()))
@@ -167,16 +191,16 @@ mod tests {
         drawn as f64 / count as f64
     }
 
-    /// Once settled, a capture shows what a large out-of-process frame painted, though its renderer runs slowly: taken
-    /// as the frame acknowledged painting, it showed the empty frame that Chrome kept showing while it rasterized.
-    #[test]
-    fn a_settled_capture_shows_what_a_large_frame_painted() {
+    /// Opens the page (`page`), waits for its frame to say it painted, throttles every frame's renderer, settles the page
+    /// and captures it: the share of the capture's rows that draw a card, and how long settling took. `None` without a
+    /// browser, which fails in CI.
+    fn settled(offscreen: bool) -> Option<(f64, Duration)> {
         let executable = match browser::find(None) {
             Ok(executable) => executable,
             Err(error) => {
                 assert!(std::env::var_os("CI").is_none(), "{error}");
                 eprintln!("skipping: {error}");
-                return;
+                return None;
             }
         };
         let pool = Pool::single_use();
@@ -204,34 +228,38 @@ mod tests {
             )
             .unwrap();
         browser
-            .call("Page.navigate", json!({"url": page()}), Some(&session), deadline)
+            .call("Page.navigate", json!({"url": page(offscreen)}), Some(&session), deadline)
             .unwrap();
         let painted = || json!({"expression": "window.painted === true", "returnByValue": true});
         while browser.call("Runtime.evaluate", painted(), Some(&session), deadline).unwrap()["result"]["value"] != true {
             assert!(Instant::now() < deadline, "the frame never painted");
             thread::sleep(Duration::from_millis(20));
         }
-        // The frame is a renderer's: out of process, where the page's own frames say nothing about its compositor.
+        // The frames are renderers': out of process, where the page's own frames say nothing about their compositors.
         let targets = frames(&mut browser, &session, deadline).unwrap();
-        assert_eq!(targets.len(), 1, "{targets:?}");
-        let attached = browser
-            .call(
-                "Target.attachToTarget",
-                json!({"targetId": targets[0], "flatten": true}),
-                None,
-                deadline,
-            )
-            .unwrap();
-        let frame = attached["sessionId"].as_str().unwrap().to_owned();
-        browser
-            .call(
-                "Emulation.setCPUThrottlingRate",
-                json!({"rate": THROTTLING}),
-                Some(&frame),
-                deadline,
-            )
-            .unwrap();
+        assert_eq!(targets.len(), if offscreen { 2 } else { 1 }, "{targets:?}");
+        for target in targets {
+            let attached = browser
+                .call(
+                    "Target.attachToTarget",
+                    json!({"targetId": target, "flatten": true}),
+                    None,
+                    deadline,
+                )
+                .unwrap();
+            let frame = attached["sessionId"].as_str().unwrap().to_owned();
+            browser
+                .call(
+                    "Emulation.setCPUThrottlingRate",
+                    json!({"rate": THROTTLING}),
+                    Some(&frame),
+                    deadline,
+                )
+                .unwrap();
+        }
+        let started = Instant::now();
         settle(&mut browser, &session, deadline).unwrap();
+        let elapsed = started.elapsed();
         let shot = browser
             .call(
                 "Page.captureScreenshot",
@@ -242,7 +270,27 @@ mod tests {
             .unwrap();
         let png = browser::base64_decode(shot["data"].as_str().unwrap()).unwrap();
         let _ = pool.give(browser, page_session);
-        let share = drawn_rows(&png);
+        Some((drawn_rows(&png), elapsed))
+    }
+
+    /// Once settled, a capture shows what a large out-of-process frame painted, though its renderer runs slowly: taken
+    /// as the frame acknowledged painting, it showed the empty frame that Chrome kept showing while it rasterized.
+    #[test]
+    fn a_settled_capture_shows_what_a_large_frame_painted() {
+        let Some((share, _)) = settled(false) else {
+            return;
+        };
         assert!(share > MOST, "only {:.0}% of the capture's rows draw a card", share * 100.0);
+    }
+
+    /// A frame off the page's viewport, which Chrome doesn't animate, isn't waited for: settling the page takes about
+    /// `FIRST_FRAME_WAIT`, not the capture's deadline, and still shows what the frame on it painted.
+    #[test]
+    fn settling_passes_over_a_frame_off_the_viewport() {
+        let Some((share, elapsed)) = settled(true) else {
+            return;
+        };
+        assert!(share > MOST, "only {:.0}% of the capture's rows draw a card", share * 100.0);
+        assert!(elapsed < 3 * FIRST_FRAME_WAIT, "settled in {elapsed:?}");
     }
 }
