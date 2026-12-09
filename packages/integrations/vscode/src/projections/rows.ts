@@ -1,4 +1,4 @@
-import {customComparator} from '@githubnext/projections-schemas'
+import {builtinComparator, customComparator} from '@githubnext/projections-schemas'
 import type {ProjectionFailure} from '../protocol.js'
 import type {DefinitionPolicy, InvalidDefinition, Definition} from './definitions.ts'
 
@@ -99,9 +99,10 @@ export function parts(definition: Definition): {part: 'extractor' | 'comparator'
             : {}),
         }
   const comparatorFile = customComparator(definition.comparator)?.file
+  const builtin = builtinComparator(definition.comparator)?.builtin
   const comparator = comparatorFile
     ? {part: 'comparator' as const, label: comparatorFile, file: comparatorFile}
-    : {part: 'comparator' as const, label: 'default'}
+    : {part: 'comparator' as const, label: builtin ?? 'default'}
   const renderer =
     typeof definition.renderer === 'string'
       ? {part: 'renderer' as const, label: definition.renderer}

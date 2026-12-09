@@ -51,10 +51,28 @@ fn validation_errors_name_their_field() {
             json!({"options": {"order": {"by": "dependents"}}}),
             json!({"options": {"order": {"by": "dependents"}}}),
         ),
+        // A built-in comparator's ID stays as written, as a built-in renderer's name does.
+        (json!("api-compatibility"), json!("api-compatibility")),
+        (
+            json!({"builtin": "api-compatibility", "options": {"ecosystem": "go"}}),
+            json!({"builtin": "api-compatibility", "options": {"ecosystem": "go"}}),
+        ),
     ] {
         let definition =
             validate_definition(&json!({"id": "x", "extractor": "repository-map", "renderer": "graph", "comparator": comparator})).unwrap();
         assert_eq!(definition["comparator"], normalized);
+    }
+    for (comparator, pointer) in [
+        (json!({"builtin": "no-such-comparator"}), "/comparator/builtin"),
+        (
+            json!({"builtin": "api-compatibility", "file": "x.comparator.yaml"}),
+            "/comparator/file",
+        ),
+        (json!("no-such-comparator"), "/comparator"),
+    ] {
+        let error = validate_definition(&json!({"id": "x", "extractor": "repository-map", "renderer": "graph", "comparator": comparator}))
+            .unwrap_err();
+        assert_eq!(error_pointer(&error).as_deref(), Some(pointer), "{comparator}: {error:#}");
     }
     let error = validate_definition(&json!({"id": "x", "extractor": "repository-map", "renderer": "graph", "colour": 1})).unwrap_err();
     assert_eq!(error_pointer(&error).as_deref(), Some("/colour"));

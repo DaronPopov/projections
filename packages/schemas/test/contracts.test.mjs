@@ -48,3 +48,17 @@ test('presenceChange mirrors the engine on the shared corpus', () => {
   for (const {id, request, expectedResult} of cases) assert.deepEqual(presenceChange(request.before, request.after), expectedResult, id)
   assert.deepEqual(extractionPresence({}), {presence: 'unknown', inferred: false})
 })
+
+test('a built-in comparator is named by its ID, never read as a comparator file path', async () => {
+  const {builtinComparator, customComparator, rulesComparator} = await import('../dist/index.js')
+  assert.equal(customComparator('api-compatibility'), undefined)
+  assert.deepEqual(builtinComparator('api-compatibility'), {builtin: 'api-compatibility'})
+  assert.deepEqual(rulesComparator({builtin: 'api-compatibility', options: {ecosystem: 'go'}}), {
+    id: 'api-compatibility',
+    builtin: true,
+    options: {ecosystem: 'go'},
+  })
+  assert.deepEqual(rulesComparator('tools/api.comparator.yaml'), {id: 'tools/api.comparator.yaml', builtin: false})
+  assert.equal(rulesComparator({options: {}}), undefined)
+  assert.equal(builtinComparator({builtin: 'no-such-comparator'}), undefined)
+})

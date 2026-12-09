@@ -1,5 +1,5 @@
 import {
-  customComparator,
+  rulesComparator,
   type ComparisonDocument,
   type Definition,
   type Diagnostic,
@@ -121,14 +121,14 @@ async function verifyComparison(value: ComparisonDocument, engine: ProjectionEng
   const before = await verifyExtraction(value.before, engine, '/before')
   const after = await verifyExtraction(value.after, engine, '/after')
   const comparator = before.provenance.definition.comparator
-  const custom = customComparator(comparator)
+  const custom = rulesComparator(comparator)
   if (custom && rules) return rerunCustom(value, engine, [before, after], custom, rules)
   if (custom) {
-    if (value.comparator.id !== custom.file) {
+    if (value.comparator.id !== custom.id) {
       throw new ArtifactError(
         'ARTIFACT_COMPARATOR',
         '/comparator/id',
-        `The comparison names ${value.comparator.id}, but its definition uses the comparator file ${custom.file}`,
+        `The comparison names ${value.comparator.id}, but its definition uses the comparator ${custom.id}`,
       )
     }
     return asSaved(value, engine, [before, after])
@@ -170,14 +170,14 @@ async function rerunCustom(
   value: ComparisonDocument,
   engine: ProjectionEngine,
   [before, after]: [ExtractionDocument, ExtractionDocument],
-  custom: NonNullable<ReturnType<typeof customComparator>>,
+  custom: NonNullable<ReturnType<typeof rulesComparator>>,
   rules: ArtifactRules,
 ): Promise<ComparisonDocument> {
-  if (value.comparator.id !== custom.file) {
+  if (value.comparator.id !== custom.id) {
     throw new ArtifactError(
       'ARTIFACT_COMPARATOR',
       '/comparator/id',
-      `The comparison names ${value.comparator.id}, but its definition uses the comparator file ${custom.file}`,
+      `The comparison names ${value.comparator.id}, but its definition uses the comparator ${custom.id}`,
     )
   }
   // The file supplied must be the comparator file that produced the comparison: its digest covers its meaning and the interpreter.
@@ -188,14 +188,14 @@ async function rerunCustom(
     throw new ArtifactError(
       'ARTIFACT_RULES',
       '/comparator',
-      `The comparator file ${custom.file} is invalid: ${error instanceof Error ? error.message : String(error)}`,
+      `The comparator ${custom.id} is invalid: ${error instanceof Error ? error.message : String(error)}`,
     )
   }
   if (digest !== value.comparator.digest) {
     throw new ArtifactError(
       'ARTIFACT_COMPARATOR',
       '/comparator/digest',
-      `The comparison was produced by another comparator than ${custom.file} (${digest})`,
+      `The comparison was produced by another comparator than ${custom.id} (${digest})`,
     )
   }
   let output: unknown
@@ -209,7 +209,7 @@ async function rerunCustom(
     throw new ArtifactError(
       'ARTIFACT_RULES',
       '/comparator',
-      `The comparator file ${custom.file} failed: ${error instanceof Error ? error.message : String(error)}`,
+      `The comparator ${custom.id} failed: ${error instanceof Error ? error.message : String(error)}`,
     )
   }
   const comparison = await engine.validateComparison(before.extraction, after.extraction, output)

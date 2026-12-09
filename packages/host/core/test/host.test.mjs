@@ -313,6 +313,38 @@ test('the default comparator runs with the definition options; a module runs on 
   )
 })
 
+test('a built-in comparator runs as the comparator file its host supplies, recorded by its ID with its options', async () => {
+  const bytes = new TextEncoder().encode('format: projections.comparator\nversion: 0\n')
+  const digest = 'sha256:builtin'
+  for (const [declared, options] of [
+    ['api-compatibility', {}],
+    [{builtin: 'api-compatibility', options: {ecosystem: 'go'}}, {ecosystem: 'go'}],
+  ]) {
+    const builtinDefinition = {...definition, comparator: declared}
+    const docs = {before: document(before, {definition: builtinDefinition}), after: document(after, {definition: builtinDefinition})}
+    let input
+    const result = await computeComparison({
+      engine,
+      ...docs,
+      comparator: {kind: 'rules', id: 'api-compatibility', bytes, digest},
+      rules: {
+        check: async () => ({digest}),
+        compare: async (_bytes, value) => {
+          input = value
+          return comparison
+        },
+      },
+    })
+    assert.deepEqual(result.comparator, {id: 'api-compatibility', digest})
+    assert.deepEqual(input.options, options)
+    // Its name is no comparator file, and never the default comparator.
+    await assert.rejects(
+      computeComparison({engine, ...docs, comparator: {kind: 'default'}}),
+      error => error.code === 'comparator-unavailable' && /built-in comparator api-compatibility/u.test(error.message),
+    )
+  }
+})
+
 test('hosts supply built-in renderer documents by name from their own catalog, and refuse anything else', async () => {
   const fetched = []
   let failNext = true

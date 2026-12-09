@@ -991,7 +991,12 @@ Fix what fails, redraw and check again before showing the person.
 ## Comparator
 
 Leave `comparator` out of the definition unless the default comparison
-misses what a change means. Configure the default one first for order:
+misses what a change means, or a built-in comparator fits: a public-API
+projection (`go-public-api`, `dotnet-public-api`, `typescript-public-api`,
+`rust-public-api`, with the `api` renderer) names `"comparator":
+"api-compatibility"`, which ships with the CLI and classifies each change as
+breaking, additive or compatible for review (never as a CI gate); explore
+proposes it, so keep it when adopting. Configure the default one first for order:
 `{"comparator": {"options": {"order": {"by": "dependents", "direction": "descending"}}}}`.
 Write a custom one when the domain knows something about change that the
 extraction can't say alone, because only the comparator sees both revisions:

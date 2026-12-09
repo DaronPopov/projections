@@ -8,9 +8,9 @@ The public API of one library crate, read from rustdoc's JSON output: every item
 reachable from the crate root through public modules and re-exports, with its
 signature and the contract facts the
 [Cargo SemVer reference](https://doc.rust-lang.org/cargo/reference/semver.html)'s
-rules inspect. The
-[`api-compatibility` comparator](../../comparators/api-compatibility) classifies
-changes from them; see
+rules inspect. The built-in
+[`api-compatibility` comparator](../../comparators/api-compatibility), which
+explore proposes it with, classifies changes from them; see
 [API compatibility](../../../docs/models/api-compatibility.md#rust-the-cargo-semver-reference).
 
 ```json
@@ -18,7 +18,7 @@ changes from them; see
   "extractor": "rust-public-api",
   "renderer": "api",
   "inputs": {"toolchain": "nightly-2026-09-17", "package": "throttle"},
-  "comparator": ".github/projections/api-compatibility.comparator.yaml",
+  "comparator": "api-compatibility",
   "execution": {"timeoutMs": 300000, "environment": ["HOME", "RUSTUP_HOME", "CARGO_HOME"]}
 }
 ```

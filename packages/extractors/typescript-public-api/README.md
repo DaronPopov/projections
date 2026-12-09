@@ -159,8 +159,9 @@ checker's text and its union constituents (each literal with the primitive it
 widens to). Only `contract.native.nominalBrand` and `staticNominalBrand` are
 TypeScript's own: a class with private (static) members, which TypeScript
 compares nominally. The extraction declares `metadata.ecosystem: "typescript"`.
-The [`api-compatibility` comparator](../../comparators/api-compatibility)
-classifies changes from them; see
+The built-in
+[`api-compatibility` comparator](../../comparators/api-compatibility), which
+explore proposes it with, classifies changes from them; see
 [API compatibility](../../../docs/models/api-compatibility.md#typescript-assignability-over-the-checkers-types).
 
 The shared TypeScript input contract and runtime requirements (Node.js and the

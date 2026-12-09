@@ -132,16 +132,21 @@ fn describe_renderer(id: Option<&str>) -> Answer {
     Ok(Outcome::new(out, json!({"part": "renderer", "renderer": manifest})))
 }
 
-/// The comparators: the default one, a custom comparator file, or both.
+/// The comparators: the default one, a custom comparator file, a built-in
+/// comparator, or all of them.
 fn describe_comparator(id: Option<&str>) -> Answer {
     let default = help_text::from_markdown(include_str!("describe-part/default-comparator.md"));
     let rules = help_text::from_markdown(include_str!("describe-part/custom-comparator.md"));
+    let api = help_text::from_markdown(include_str!("describe-part/api-compatibility-comparator.md"));
     let (text, id) = match id {
-        None => (format!("{default}\n\n{rules}\n"), Value::Null),
+        None => (format!("{default}\n\n{rules}\n\n{api}\n"), Value::Null),
         Some("default") => (format!("{default}\n"), json!("default")),
         Some("custom") => (format!("{rules}\n"), json!("custom")),
+        Some("api-compatibility") => (format!("{api}\n"), json!("api-compatibility")),
         Some(other) => {
-            return Err(Failure(format!("No comparator {other}: the comparators are default and custom")));
+            return Err(Failure(format!(
+                "No comparator {other}: the comparators are default, custom and api-compatibility"
+            )));
         }
     };
     Ok(Outcome::new(text, json!({"part": "comparator", "id": id})))

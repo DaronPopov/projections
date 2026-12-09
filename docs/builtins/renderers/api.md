@@ -2,9 +2,9 @@
 
 This renderer lists a library's exported declarations one per row, with each
 name beside its signature. Across a pull request, it shows which declarations
-were added, removed, or altered and exactly how each signature changed. Pair it
-with the `api-compatibility` comparator file and it also tells you which of
-those changes break consumers.
+were added, removed, or altered and exactly how each signature changed. With the
+built-in `api-compatibility` comparator, which explore proposes for public APIs,
+it also tells you which of those changes break consumers.
 
 <!-- generated: facts -->
 
@@ -23,10 +23,10 @@ than a diagram, it stays readable even across hundreds of changes. It works the
 same way for TypeScript, Rust, Go, Swift, and .NET public APIs, as well as Rails
 and Phoenix routes ([`rails-routes`](../extractors/rails-routes.md),
 [`phoenix-routes`](../extractors/phoenix-routes.md)) and OpenAPI documents
-([`openapi-spec`](../extractors/openapi-spec.md)). Pair it with the
+([`openapi-spec`](../extractors/openapi-spec.md)). Name the built-in
 [`api-compatibility`](../../../packages/comparators/api-compatibility/README.md)
-comparator file to classify each change using that ecosystem's compatibility
-rules.
+comparator (`"comparator": "api-compatibility"`) to classify each change using
+that ecosystem's compatibility rules.
 
 It doesn't show relationships between declarations such as inheritance or module
 imports; use [`graph`](graph.md) when you need that view.
@@ -84,7 +84,7 @@ the declarations containing it, so truncation only drops unchanged rows.
 
 ## Options
 
-When the comparison comes from the `api-compatibility` comparator file, the host
+When the comparison comes from the `api-compatibility` comparator, the host
 shows one toggle. Set its initial value in `presentation.rendererOptions`:
 
 | Control       | ID             | Values                                       | Default |
@@ -132,7 +132,7 @@ The **summary bar** totals every declaration into one count, regardless of kind
 labels that kind's count instead (`157 tools`), and folds and notices use the
 same noun when all their declarations share it.
 
-**With the `api-compatibility` comparator file**, each change also gets a
+**With the `api-compatibility` comparator**, each change also gets a
 compatibility level:
 
 - The summary bar breaks changes down by level, breaking first, with each count
@@ -163,6 +163,7 @@ table, where the details panel shows the comparator's summary.
 
 ```json
 {
+  "comparator": "api-compatibility",
   "extractor": "typescript-public-api",
   "id": "typescript-public-api",
   "renderer": "api",
@@ -184,9 +185,9 @@ their added runs inline.
 
 - It shows declarations, signatures and `data.attributes` only—not doc comments
   or relationships between declarations.
-- Without the `api-compatibility` comparator file (or another comparator that
-  writes `metadata.compatibility`), every change is simply added, removed, or
-  modified, with no indication of whether it is breaking.
+- Without the `api-compatibility` comparator (or another comparator that writes
+  `metadata.compatibility`), every change is simply added, removed, or modified,
+  with no indication of whether it is breaking.
 - At most 500 declarations are shown (every change, with the declarations
   containing it, before any other). Use **Breaking only** to focus a classified
   comparison, or check the host's table for the full list.
@@ -230,10 +231,10 @@ renderer when your team needs to see the API differently:
   flags, or a schema language's native syntax.
 
 Check the lighter options first. If you just want to classify which changes
-matter, use the `api-compatibility` comparator file or write your own comparator
-that outputs `metadata.compatibility`—this renderer already knows how to draw
-levels, reasons, summary counts, and the **Breaking only** toggle. You can also
-set `presentation.mode` to open in Diff or Side by side, or switch to
+matter, use the built-in `api-compatibility` comparator or write your own
+comparator that outputs `metadata.compatibility`—this renderer already knows how
+to draw levels, reasons, summary counts, and the **Breaking only** toggle. You
+can also set `presentation.mode` to open in Diff or Side by side, or switch to
 [`graph`](graph.md) with a `graph/v0` extractor if you want structure rather
 than signatures.
 

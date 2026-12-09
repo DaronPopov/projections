@@ -25,6 +25,9 @@ pub(super) use sweep::sweep;
 pub(crate) fn part_text(name: &str, value: &Value) -> String {
     match (name, value) {
         ("comparator", Value::Null) => "default".to_owned(),
+        ("comparator", value) if crate::artifact::definition_builtin(&json!({"comparator": value})).is_some() => {
+            format!("built-in {}", value.as_str().unwrap_or_else(|| text(&value["builtin"])))
+        }
         ("comparator", Value::String(file)) => format!("custom {file}"),
         ("comparator", value) if value["file"].is_string() => {
             format!("custom {}", text(&value["file"]))

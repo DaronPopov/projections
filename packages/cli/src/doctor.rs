@@ -68,7 +68,9 @@ fn projection(
     } else if let Some(name) = definition["renderer"].as_str() {
         items.push(item("pass", "Renderer", format!("Built-in renderer {name}")));
     }
-    if let Some(rules) = crate::artifact::custom_comparator(definition) {
+    if let Some(builtin) = crate::artifact::definition_builtin(definition) {
+        items.push(item("pass", "Comparator", format!("Built-in comparator {}", builtin.id)));
+    } else if let Some(rules) = crate::artifact::custom_comparator(definition) {
         items.push(if project.join(rules).is_file() {
             item("pass", "Comparator", format!("Custom comparator {rules}"))
         } else {

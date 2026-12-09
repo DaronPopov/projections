@@ -471,7 +471,8 @@ pub fn validate(args: Validate) -> Result<()> {
         }
     };
     if result["format"] == "projections.comparison" && args.comparator.is_none() {
-        let custom = value["comparator"]["id"].as_str().is_some_and(|id| id != "default");
+        // A built-in comparator is embedded, so it was rerun; only a repository's comparator file needs supplying.
+        let custom = artifact::custom_comparator(&value["before"]["provenance"]["definition"]).is_some();
         if custom {
             result["reproduced"] = json!(false);
         }

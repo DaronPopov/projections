@@ -386,6 +386,12 @@ pub fn basis_text(candidate: &Value) -> String {
     }
 }
 
+/// The built-in comparator a candidate's definition names, as a note (`compared with api-compatibility`), so the
+/// terminal says what its comparisons will classify before it is adopted.
+fn comparator_note(candidate: &Value) -> Option<String> {
+    crate::artifact::definition_builtin(&candidate["definition"]).map(|builtin| format!("compared with {}", builtin.id))
+}
+
 /// The candidates as text, for the terminal.
 pub fn text(candidates: &[Value]) -> String {
     if candidates.is_empty() {
@@ -421,6 +427,7 @@ pub fn text(candidates: &[Value]) -> String {
                 .map(|packages| format!("{} packages in one picture", packages.len())),
         );
         notes.extend(openapi::same_api_note(candidate));
+        notes.extend(comparator_note(candidate));
         notes.extend(needs::trust_note(candidate));
         notes.extend(timeouts::note(candidate));
         for need in candidate["needs"].as_array().into_iter().flatten() {
@@ -472,6 +479,15 @@ pub fn trials(candidates: &[Value]) -> Vec<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_candidate_says_which_built_in_comparator_its_definition_names() {
+        let candidate = |definition: Value| json!({"id": "go-public-api", "title": "Go public API", "definition": definition});
+        let named = text(&[candidate(json!({"extractor": "go-public-api", "comparator": "api-compatibility"}))]);
+        assert!(named.contains("(compared with api-compatibility"), "{named}");
+        let default = text(&[candidate(json!({"extractor": "go-dependencies"}))]);
+        assert!(!default.contains("compared with"), "{default}");
+    }
 
     #[test]
     fn tests_fixtures_and_projections_files_are_ignored() {

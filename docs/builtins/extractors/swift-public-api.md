@@ -150,12 +150,13 @@ and every constraint of the extension that declares it). The extraction sets
 ## What a comparison shows
 
 You see every added, removed, or modified declaration with its before and after
-signatures. If you pair it with the
-[`api-compatibility` comparator](../../../packages/comparators/api-compatibility/api-compatibility.comparator.yaml),
-cross-ecosystem rules classify basic changes (removals as breaking, additions as
-additive). Swift-specific rules aren't included yet, so changes like making a
-class non-`open` or adding a protocol requirement appear as modifications rather
-than being flagged as breaking.
+signatures. If you name the built-in
+[`api-compatibility` comparator](../../../packages/comparators/api-compatibility/README.md)
+(`"comparator": "api-compatibility"`), cross-ecosystem rules classify basic
+changes (removals as breaking, additions as additive). Swift-specific rules
+aren't included yet, so changes like making a class non-`open` or adding a
+protocol requirement appear as modifications rather than being flagged as
+breaking.
 
 ## Start from this definition
 

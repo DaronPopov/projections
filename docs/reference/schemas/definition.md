@@ -13,7 +13,7 @@ definitions into [`packages/schemas/schemas/definition/v0.json`](../../../packag
 | `title` | string |  | At least 1 character. |
 | `description` | string |  | At least 1 character. |
 | `extractor` | string or object | Yes |  |
-| `comparator` | [`comparatorFile`](#comparatorfile) or object or object |  | How changes are matched, explained and ordered. A string or an object with `file` names a custom comparator file (`<name>.comparator.yaml`); an object without `file` is the default comparator, with its options. Omitted, the default comparator with no options. |
+| `comparator` | [`builtinComparator`](#builtincomparator) or [`comparatorFile`](#comparatorfile) or object or object or object |  | How changes are matched, explained and ordered. A built-in comparator's ID (`api-compatibility`) or an object with `builtin` names a comparator that ships with the CLI; a path or an object with `file` names a custom comparator file (`<name>.comparator.yaml`); an object with neither is the default comparator, with its options. Omitted, the default comparator with no options. |
 | `renderer` | [`renderer`](#renderer) | Yes |  |
 | `inputs` | [`data`](extraction.md#data) |  |  |
 | `correspondence` | map of array of string |  |  |
@@ -75,6 +75,12 @@ No other properties are allowed.
 A comparator file (`<name>.comparator.yaml` or `.comparator.yml`), relative to the definition's project: the custom comparator, run sandboxed over the default comparator.
 
 Type: [`path`](#path) and string.
+
+### `builtinComparator`
+
+A comparator that ships with the CLI, named by its ID as a built-in renderer is: `api-compatibility` classifies public-API changes as breaking, additive or compatible for review (never a CI gate).
+
+Type: `"api-compatibility"`.
 
 ### `renderer`
 

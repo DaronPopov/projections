@@ -1,5 +1,5 @@
 import {
-  customComparator,
+  rulesComparator,
   type DefaultComparatorOptions,
   type Comparison,
   type ComparisonReview,
@@ -12,7 +12,8 @@ import {
 
 /**
  * Where the comparator for a projection comes from: the default comparator,
- * or a custom comparator file's bytes, run by the rules interpreter.
+ * or a comparator file's bytes (a custom one's, or a built-in one's the CLI
+ * supplies), run by the rules interpreter.
  */
 export type ComparatorSource = {kind: 'default'} | {kind: 'rules'; id: string; bytes: Uint8Array; digest: string}
 
@@ -138,12 +139,12 @@ export async function computeComparison({
     )
   }
   const declared = before.provenance.definition.comparator
-  const custom = customComparator(declared)
+  const custom = rulesComparator(declared)
   if (custom) {
     if (comparator.kind !== 'rules') {
       throw new ComparisonError(
         'comparator-unavailable',
-        `The definition uses the custom comparator ${custom.file}, which is not available here.`,
+        `The definition uses the ${custom.builtin ? 'built-in' : 'custom'} comparator ${custom.id}, which is not available here.`,
       )
     }
     return compareExtractions({
@@ -151,7 +152,7 @@ export async function computeComparison({
       before: before.extraction,
       after: after.extraction,
       rules,
-      comparator: {kind: 'rules', id: custom.file, bytes: comparator.bytes, digest: comparator.digest, options: custom.options ?? {}},
+      comparator: {kind: 'rules', id: custom.id, bytes: comparator.bytes, digest: comparator.digest, options: custom.options ?? {}},
     })
   }
   if (comparator.kind !== 'default') {
@@ -161,7 +162,10 @@ export async function computeComparison({
     engine,
     before: before.extraction,
     after: after.extraction,
-    comparator: {kind: 'default', options: typeof declared === 'object' && !('file' in declared) ? (declared.options ?? {}) : {}},
+    comparator: {
+      kind: 'default',
+      options: typeof declared === 'object' && !('file' in declared) && !('builtin' in declared) ? (declared.options ?? {}) : {},
+    },
   })
 }
 

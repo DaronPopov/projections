@@ -20,8 +20,8 @@ constant values and attributes) as
 with C#'s word for each kind of declaration as `term` (such as `record class`);
 only the `virtual`, `override` and `sealed` modifiers are .NET's own, in
 `contract.native`. The extraction declares `metadata.ecosystem: "dotnet"`. The
-[`api-compatibility` comparator](../../comparators/api-compatibility) classifies
-changes from them; see
+built-in [`api-compatibility` comparator](../../comparators/api-compatibility),
+which explore proposes it with, classifies changes from them; see
 [API compatibility](../../../docs/models/api-compatibility.md#net-apicompats-default-mode-reproduced).
 `tests/fixtures/compatibility` holds a before and after library whose every
 change the native test classifies.

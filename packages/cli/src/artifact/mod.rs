@@ -1,6 +1,7 @@
 //! Projection artifacts: definitions, extraction documents and comparison
 //! documents, validated strictly, and read from disk without following links.
 
+mod builtin;
 mod comparison;
 mod definition;
 mod execution;
@@ -13,10 +14,11 @@ mod relevance;
 mod upstream;
 mod values;
 
+pub use builtin::{BUILTIN_COMPARATORS, BuiltinComparator, builtin_comparator, builtin_comparator_ids, definition_builtin};
 pub use comparison::{
-    DEFAULT_COMPARATOR, MAX_NOTICES, compare_extractions, compare_extractions_from, compare_extractions_with, custom_comparator,
-    default_comparator, default_comparator_options, default_comparison, load_comparator, notices, pairing_mismatch, presence_summary,
-    rules_interpreter, run_custom_comparator, run_custom_comparator_with_coverage, set_notices, validate_comparison,
+    DEFAULT_COMPARATOR, MAX_NOTICES, comparator_rules, compare_extractions, compare_extractions_from, compare_extractions_with,
+    custom_comparator, default_comparator, default_comparator_options, default_comparison, load_comparator, notices, pairing_mismatch,
+    presence_summary, rules_interpreter, run_custom_comparator, run_custom_comparator_with_coverage, set_notices, validate_comparison,
     validate_comparison_with,
 };
 pub use definition::{COMPARATOR_DOCS, definition_sources, extraction_sources, scope, validate_definition};

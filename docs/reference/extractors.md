@@ -136,6 +136,7 @@ A definition to start from:
 
 ```json
 {
+  "comparator": "api-compatibility",
   "extractor": "typescript-public-api",
   "id": "typescript-public-api",
   "renderer": "api",
@@ -169,6 +170,7 @@ A definition to start from:
 
 ```json
 {
+  "comparator": "api-compatibility",
   "execution": {
     "environment": [
       "HOME",
@@ -207,6 +209,7 @@ A definition to start from:
 
 ```json
 {
+  "comparator": "api-compatibility",
   "execution": {
     "environment": [
       "HOME",
@@ -769,6 +772,7 @@ A definition to start from:
 
 ```json
 {
+  "comparator": "api-compatibility",
   "execution": {
     "environment": [
       "HOME",

@@ -1,5 +1,5 @@
 import Type from 'typebox'
-import {kindColors} from '../constants.js'
+import {builtinComparators, kindColors, type BuiltinComparatorId as BuiltinId} from '../constants.js'
 import {Data} from './extraction.js'
 import {Closed, define, Dictionary, MaxTimeoutMs} from './support.js'
 
@@ -90,7 +90,7 @@ export const CommandExtractorSchema = Closed({
 /** The JSON Schema of a `DefaultComparator`, `{options?}`. */
 export const DefaultComparatorSchema = Closed(
   {options: Type.Optional(DefaultComparatorOptionsSchema)},
-  {description: 'The default comparator, with its options. An object without `file` is always the default comparator.'},
+  {description: 'The default comparator, with its options. An object without `file` or `builtin` is always the default comparator.'},
 )
 /**
  * A comparator file's path, a `RepositoryPath` (relative to the project) ending in `.comparator.yaml` or `.comparator.yml`; the
@@ -104,6 +104,25 @@ export const ComparatorFilePath = define(
       "A comparator file (`<name>.comparator.yaml` or `.comparator.yml`), relative to the definition's project: the custom comparator, run sandboxed over the default comparator.",
     allOf: [RepositoryPath, {type: 'string', pattern: '\\.comparator\\.ya?ml$'}],
   }),
+)
+/** A built-in comparator's ID (`builtinComparators`); the definition schema's `$defs/builtinComparator`. */
+export const BuiltinComparatorId = define(
+  document,
+  'builtinComparator',
+  Type.Unsafe<BuiltinId>({
+    type: 'string',
+    enum: [...builtinComparators],
+    description:
+      'A comparator that ships with the CLI, named by its ID as a built-in renderer is: `api-compatibility` classifies public-API changes as breaking, additive or compatible for review (never a CI gate).',
+  }),
+)
+/** The JSON Schema of a `BuiltinComparator`, `{builtin, options?}`. */
+export const BuiltinComparatorSchema = Closed(
+  {
+    builtin: BuiltinComparatorId,
+    options: Type.Optional(Data),
+  },
+  {description: 'A built-in comparator, with options it reads as `options`.'},
 )
 /** The JSON Schema of a `CustomComparator`, `{file, sources?, options?}`. */
 export const CustomComparatorSchema = Closed(
@@ -237,9 +256,9 @@ export const DefinitionSchema = define(
       description: Type.Optional(NonEmpty),
       extractor: Type.Union([NonEmpty, CommandExtractorSchema]),
       comparator: Type.Optional(
-        Type.Union([ComparatorFilePath, CustomComparatorSchema, DefaultComparatorSchema], {
+        Type.Union([BuiltinComparatorId, ComparatorFilePath, BuiltinComparatorSchema, CustomComparatorSchema, DefaultComparatorSchema], {
           description:
-            'How changes are matched, explained and ordered. A string or an object with `file` names a custom comparator file (`<name>.comparator.yaml`); an object without `file` is the default comparator, with its options. Omitted, the default comparator with no options.',
+            "How changes are matched, explained and ordered. A built-in comparator's ID (`api-compatibility`) or an object with `builtin` names a comparator that ships with the CLI; a path or an object with `file` names a custom comparator file (`<name>.comparator.yaml`); an object with neither is the default comparator, with its options. Omitted, the default comparator with no options.",
         }),
       ),
       renderer: RendererReference,

@@ -4,6 +4,7 @@
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 
+use super::builtin::{builtin_comparator, definition_builtin};
 use super::missing::missing_input_notices;
 use super::{byte_sha256, extraction::sha256_digest, fields, validate_extraction};
 use projections_engine::Pairing;
@@ -36,9 +37,24 @@ pub const DEFAULT_COMPARATOR: &str = "default";
 
 /// The custom comparator a definition names, if any: its comparator file's
 /// path, from either form (`"comparator": "<path>"` or `{"file": "<path>"}`).
+/// A built-in comparator's ID is not a path ([`comparator_rules`] covers both).
 pub fn custom_comparator(definition: &Value) -> Option<&str> {
     let comparator = &definition["comparator"];
-    comparator.as_str().or_else(|| comparator["file"].as_str())
+    comparator
+        .as_str()
+        .filter(|id| builtin_comparator(id).is_none())
+        .or_else(|| comparator["file"].as_str())
+}
+
+/// The comparator file the rules interpreter runs for a definition: a custom
+/// comparator's (its path, with `rules`, the file read from the definition's
+/// revision) or a built-in comparator's (its ID, with the file this executable
+/// embeds); `None` for the default comparator. The ID is what the comparison records.
+pub fn comparator_rules<'a>(definition: &'a Value, rules: Option<&'a [u8]>) -> Option<(&'a str, Option<&'a [u8]>)> {
+    if let Some(builtin) = definition_builtin(definition) {
+        return Some((builtin.id, Some(rules.unwrap_or(builtin.rules))));
+    }
+    custom_comparator(definition).map(|path| (path, rules))
 }
 
 /// The rules comparator module embedded in this executable, compiled once.
@@ -220,8 +236,8 @@ pub fn compare_extractions_from(before: &Value, after: &Value, rules: Option<&[u
     }
     let definition = &before["provenance"]["definition"];
     let options = definition["comparator"].get("options").cloned().unwrap_or_else(|| json!({}));
-    let (comparison, comparator) = match custom_comparator(definition) {
-        Some(path) => {
+    let (comparison, comparator) = match comparator_rules(definition, rules) {
+        Some((path, rules)) => {
             let rules = rules.with_context(|| {
                 format!(
                     "Projection {} uses the custom comparator {path}; supply that file from the definition's revision (--comparator FILE)",
@@ -406,12 +422,15 @@ pub fn validate_comparison_with(value: &Value, rules: Option<&[u8]>) -> Result<V
         return as_saved(value, notices);
     }
     let mut comparison = compare_extractions_with(&value["before"], &value["after"], rules)?;
-    // Another version's default comparator (a document saved by an older CLI) can't be reproduced, but it is checked
-    // against its extractions as a custom comparator's is: it can't hide or invent changes.
-    if rules.is_none() && value["comparator"]["id"] == "default" && value["comparator"] != comparison["comparator"] {
+    // Another version's default or built-in comparator (a document saved by another CLI) can't be reproduced, but it
+    // is checked against its extractions as a custom comparator's is: it can't hide or invent changes.
+    let id = &value["comparator"]["id"];
+    let embedded = definition_builtin(&value["before"]["provenance"]["definition"]).map_or(DEFAULT_COMPARATOR, |builtin| builtin.id);
+    if rules.is_none() && *id == embedded && value["comparator"] != comparison["comparator"] {
         let mut notices = notices;
         notices.push(format!(
-            "Another version of the default comparator ({}) compared these extractions: this is the comparison as saved, checked against them. Compare them again to apply this version's.",
+            "Another version of the {} comparator ({}) compared these extractions: this is the comparison as saved, checked against them. Compare them again to apply this version's.",
+            id.as_str().unwrap_or_default(),
             value["comparator"]["digest"].as_str().unwrap_or_default()
         ));
         return as_saved(value, notices);

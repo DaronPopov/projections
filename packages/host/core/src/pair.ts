@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
-import {customComparator, type ExtractionDocument, type ProjectionEngine} from '@githubnext/projections-schemas'
+import {rulesComparator, type ExtractionDocument, type ProjectionEngine} from '@githubnext/projections-schemas'
 import {ComparisonError, computeComparison, type ComparatorSource, type ComputedComparison, type RulesRuntime} from './compare.js'
 import {
   builtinRendererDocuments,
@@ -187,7 +187,7 @@ export function useComparisonPair(options: ComparisonPairOptions): ComparisonPai
       }
       const declared = afterDocument.provenance.definition.comparator
       let comparator: ComparatorSource = {kind: 'default'}
-      const custom = customComparator(declared)?.file
+      const custom = rulesComparator(declared)?.id
       // Only a comparable pair needs its comparator; computeComparison reports any other.
       if (custom && (await engine.pair(beforeDocument, afterDocument)).pairing === 'same') {
         const {loadComparator} = callbacks.current

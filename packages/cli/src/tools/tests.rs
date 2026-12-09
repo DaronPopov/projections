@@ -332,6 +332,8 @@ fn built_in_parts_are_described() {
     let comparator = describe_part(&json!({"part": "comparator", "id": "default"})).unwrap();
     assert!(comparator.text.contains("\"order\""), "{}", comparator.text);
     assert!(describe_part(&json!({"part": "comparator", "id": "module"})).is_err());
+    let builtin = describe_part(&json!({"part": "comparator", "id": "api-compatibility"})).unwrap();
+    assert!(builtin.text.contains("\"comparator\": \"api-compatibility\""), "{}", builtin.text);
     // Renderers come from the embedded Inspector build, which a test build may lack.
     let renderers = describe_part(&json!({"part": "renderer"})).unwrap();
     assert!(renderers.text.contains("Built-in renderers"), "{}", renderers.text);

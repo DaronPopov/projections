@@ -86,10 +86,15 @@ impl Runner {
     }
 
     /// The comparator a viewer runs for a projection defined at `reference`:
-    /// `{"default": true}`, or a comparator file's bytes (`rules`) and digest.
+    /// `{"default": true}`, or a comparator file's bytes (`rules`) and digest:
+    /// the repository's, or the one a built-in comparator embeds.
     pub fn comparator(&self, id: &str, reference: &str) -> Result<Value> {
         let definitions = self.capture_paths(reference, Some(&definition_paths()))?;
         let definition = self.definition(&definitions, id)?;
+        if let Some(builtin) = artifact::definition_builtin(&definition) {
+            let rules = artifact::load_comparator(builtin.id, builtin.rules)?;
+            return Ok(json!({"rules": artifact::base64(builtin.rules), "digest": rules.digest()}));
+        }
         let Some(path) = artifact::custom_comparator(&definition) else {
             return Ok(json!({"default": true}));
         };

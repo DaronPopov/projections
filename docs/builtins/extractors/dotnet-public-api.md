@@ -118,11 +118,11 @@ The summary bar tallies declarations and deltas (for example,
 
 ### Classify changes as breaking
 
-By default, the comparator only reports _that_ a declaration changed. To see
-whether a change breaks consumers, use the `api-compatibility` comparator file
-shipped with Projections. Copy
-[`api-compatibility.comparator.yaml`](../../../packages/comparators/api-compatibility/api-compatibility.comparator.yaml)
-into your repository and reference it in your definition:
+The default comparator only reports _that_ a declaration changed. To see whether
+a change breaks consumers, name the built-in
+[`api-compatibility`](../../../packages/comparators/api-compatibility/README.md)
+comparator, which ships with the CLI. `projections explore` proposes this
+extractor with it, so an adopted definition already names it:
 
 ```json
 {
@@ -131,7 +131,7 @@ into your repository and reference it in your definition:
   "extractor": "dotnet-public-api",
   "renderer": "api",
   "inputs": {"project": "src/Http/Http.csproj"},
-  "comparator": ".github/projections/api-compatibility.comparator.yaml",
+  "comparator": "api-compatibility",
   "execution": {"timeoutMs": 300000, "environment": ["HOME"]}
 }
 ```
@@ -175,6 +175,7 @@ for the complete rule list.
 
 ```json
 {
+  "comparator": "api-compatibility",
   "execution": {
     "environment": [
       "HOME",
@@ -246,8 +247,9 @@ you need to review:
 Check the built-in options first: `framework` and `configuration` select what
 gets built, and `snapshot` imports an API your CI build already exported. If you
 want to customize what counts as breaking (for example, ignoring parameter
-renames), copy `api-compatibility.comparator.yaml` and adjust its rules. To
-change the visual presentation, keep this extractor and write a custom renderer.
+renames), copy `api-compatibility.comparator.yaml` into the repository, adjust
+its rules and name its path as the comparator. To change the visual
+presentation, keep this extractor and write a custom renderer.
 
 **In VS Code**, open the Projections view, choose **+ New Projection…**, and
 select **Write a custom extractor, renderer or comparator** › **Custom

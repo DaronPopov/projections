@@ -4,6 +4,7 @@ import type {DataOf, TypedKind} from './domains.js'
 import type {PresenceChange, PresenceSide} from './presence.js'
 import type {ChangeSchema, ComparisonSchema, ContextSchema, StepSchema, VariedSchema} from './typebox/comparison.js'
 import type {
+  BuiltinComparatorSchema,
   DefaultComparatorSchema,
   DefaultComparatorOptionsSchema,
   CommandExtractorSchema,
@@ -38,10 +39,11 @@ import type {ScenarioComparatorSchema, ScenarioSchema, ScenariosDocumentSchema} 
 // The document types are the static types of the TypeBox schemas in `./typebox`, which also generate the
 // published JSON Schemas. This entry imports them as types only, so it never loads TypeBox at runtime.
 
-export {customComparator, isComparatorFile} from './comparator.js'
+export {builtinComparator, customComparator, isComparatorFile, rulesComparator} from './comparator.js'
 export {extractionPresence, presenceChange} from './presence.js'
 export type {ExtractionPresence, PresenceChange, PresenceSide, PresenceTransition, SidePresence} from './presence.js'
 export {
+  builtinComparators,
   comparisonModes,
   domainSchemas,
   kindColors,
@@ -51,6 +53,7 @@ export {
   schemaBaseUrl,
   schemaUrl,
   vocabularyNames,
+  type BuiltinComparatorId,
   type DomainSchema,
   type Json,
   type KindColor,
@@ -246,6 +249,11 @@ export interface CommandExtractor extends Static<typeof CommandExtractorSchema> 
  */
 export interface DefaultComparator extends Static<typeof DefaultComparatorSchema> {}
 /**
+ * A built-in comparator in its object form, `{builtin, options?}`: a comparator file that ships with the CLI, named by
+ * its ID. A definition may also name it by its ID alone, as a string (`"comparator": "api-compatibility"`).
+ */
+export interface BuiltinComparator extends Static<typeof BuiltinComparatorSchema> {}
+/**
  * A custom comparator in its object form: a comparator file (`<name>.comparator.yaml`) run sandboxed over the
  * default comparator, with its options. A definition may also name the file alone, as a string.
  */
@@ -262,8 +270,11 @@ export interface PresentationSettings extends Static<typeof PresentationSettings
 /** A projection definition, `.github/projections/<id>.json`. */
 export interface Definition extends Omit<Static<typeof DefinitionSchema>, 'extractor' | 'comparator' | 'renderer' | 'presentation'> {
   extractor: string | CommandExtractor
-  /** A comparator file's path or `{file, ...}` is a custom comparator; an object without `file` is the built-in one. */
-  comparator?: string | CustomComparator | DefaultComparator
+  /**
+   * A built-in comparator's ID or `{builtin, ...}` names a comparator that ships with the CLI; a comparator file's path
+   * or `{file, ...}` is a custom comparator; an object with neither is the default comparator.
+   */
+  comparator?: string | BuiltinComparator | CustomComparator | DefaultComparator
   renderer: string | RendererBundle
   /** Initial host and renderer settings for viewers, who can still change them. */
   presentation?: PresentationSettings

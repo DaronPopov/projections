@@ -180,10 +180,10 @@ The summary bar tallies declarations and deltas (`36 declarations +10 −1 ~6`).
 ### Classify changes as breaking
 
 The default comparator tells you _that_ an item changed. To see whether a change
-is major, minor, or patch, use the `api-compatibility` comparator file that
-ships with Projections. Copy
-[`api-compatibility.comparator.yaml`](../../../packages/comparators/api-compatibility/api-compatibility.comparator.yaml)
-into your repository and reference it in your projection definition:
+is major, minor, or patch, name the built-in
+[`api-compatibility`](../../../packages/comparators/api-compatibility/README.md)
+comparator, which ships with the CLI. `projections explore` proposes this
+extractor with it, so an adopted definition already names it:
 
 ```json
 {
@@ -192,7 +192,7 @@ into your repository and reference it in your projection definition:
   "extractor": "rust-public-api",
   "renderer": "api",
   "inputs": {"toolchain": "nightly-2026-09-17"},
-  "comparator": ".github/projections/api-compatibility.comparator.yaml"
+  "comparator": "api-compatibility"
 }
 ```
 
@@ -230,6 +230,7 @@ for the complete rule list.
 
 ```json
 {
+  "comparator": "api-compatibility",
   "execution": {
     "environment": [
       "HOME",
@@ -299,8 +300,9 @@ Before writing one from scratch, check the built-in options: `package`,
 `features`, `allFeatures`, `noDefaultFeatures`, `rustflags`, and `rustdocflags`
 control what gets documented, and `rustdocJson` lets you reuse JSON your CI
 already builds. If you want different breaking-change rules (for instance, a
-pre-1.0 policy), copy and edit `api-compatibility.comparator.yaml`; to visualize
-the API differently, keep this extractor and write a custom renderer.
+pre-1.0 policy), copy `api-compatibility.comparator.yaml` into the repository,
+edit it and name its path as the comparator; to visualize the API differently,
+keep this extractor and write a custom renderer.
 
 **In VS Code**, open the Projections view, select **+ New Projection…**, choose
 **Write a custom extractor, renderer or comparator** › **Custom extractor** (or

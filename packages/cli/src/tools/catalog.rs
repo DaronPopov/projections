@@ -157,11 +157,11 @@ pub fn catalog() -> Vec<Tool> {
         Tool {
             name: "describe_part",
             title: "Describe a built-in part",
-            description: "Describe a built-in part a projection definition can use: an extractor (what it reads, its schema, its inputs, its default renderer, whether it runs repository code, and a definition template), a renderer (the schemas it accepts, the names it answers to and its comparison modes) or the comparator (the default one's options, and rules). Without id, lists the built-ins of that part.",
+            description: "Describe a built-in part a projection definition can use: an extractor (what it reads, its schema, its inputs, its default renderer, whether it runs repository code, and a definition template), a renderer (the schemas it accepts, the names it answers to and its comparison modes) or a comparator (the default one's options, custom comparator files, and the built-in api-compatibility). Without id, lists the built-ins of that part.",
             input_schema: object(
                 json!({
                     "part": {"type": "string", "enum": ["extractor", "renderer", "comparator"], "description": "Which part"},
-                    "id": {"type": "string", "minLength": 1, "maxLength": 100, "description": "The built-in's ID or name (for a comparator: default or custom); omit to list them"},
+                    "id": {"type": "string", "minLength": 1, "maxLength": 100, "description": "The built-in's ID or name (for a comparator: default, custom or api-compatibility); omit to list them"},
                 }),
                 &["part"],
             ),

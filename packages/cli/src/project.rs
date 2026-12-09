@@ -106,7 +106,7 @@ pub fn check(definition: &Value) -> Result<()> {
         }
     }
     let comparator = &definition["comparator"];
-    if comparator.is_string() {
+    if comparator.is_string() && crate::artifact::definition_builtin(definition).is_none() {
         paths.push(("/comparator".into(), comparator));
     } else if let Some(file) = comparator.get("file") {
         paths.push(("/comparator/file".into(), file));

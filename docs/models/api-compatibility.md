@@ -88,7 +88,10 @@ comparator, split along the existing architecture:
 2. **The comparator applies the official rules** across the two contracts.
    `api-compatibility` is a regular comparator file
    ([`api-compatibility.comparator.yaml`](../../packages/comparators/api-compatibility/api-compatibility.comparator.yaml))
-   loaded with no special privileges. It layers classifications onto the default
+   loaded with no special privileges. It ships with the CLI as a built-in
+   comparator, which a definition names by ID
+   (`"comparator": "api-compatibility"`) and explore proposes for the Go, .NET,
+   TypeScript and Rust extractors. It layers classifications onto the default
    baseline without altering correspondence or ordering.
 
 Why not hash each declaration into binary- and source-relevant **fingerprints**?

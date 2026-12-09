@@ -278,10 +278,10 @@ The summary bar tallies declarations and deltas (`25 declarations +7 −1 ~8`).
 ### Classify changes as breaking
 
 The default comparator tells you _that_ a declaration changed. To see what that
-change means for consumers, use the `api-compatibility` comparator file shipped
-with Projections. Copy
-[`api-compatibility.comparator.yaml`](../../../packages/comparators/api-compatibility/api-compatibility.comparator.yaml)
-into your repository and reference it in your definition:
+change means for consumers, name the built-in
+[`api-compatibility`](../../../packages/comparators/api-compatibility/README.md)
+comparator, which ships with the CLI. `projections explore` proposes this
+extractor with it, so an adopted definition already names it:
 
 ```json
 {
@@ -289,7 +289,7 @@ into your repository and reference it in your definition:
   "title": "Public API",
   "extractor": "typescript-public-api",
   "renderer": "api",
-  "comparator": ".github/projections/api-compatibility.comparator.yaml"
+  "comparator": "api-compatibility"
 }
 ```
 
@@ -328,6 +328,7 @@ for the complete rule list.
 
 ```json
 {
+  "comparator": "api-compatibility",
   "extractor": "typescript-public-api",
   "id": "typescript-public-api",
   "renderer": "api",
@@ -395,9 +396,10 @@ the surface you need:
 
 Check the built-in options first: `entrypoints` limits extraction to published
 subpaths (skipping test helpers) and `tsconfig` selects the program. To
-customize breaking-change rules, copy and edit
-`api-compatibility.comparator.yaml` or write your own comparator file; to change
-the presentation, keep this extractor and write a custom renderer.
+customize breaking-change rules, copy `api-compatibility.comparator.yaml` into
+the repository, edit it and name its path as the comparator, or write your own
+comparator file; to change the presentation, keep this extractor and write a
+custom renderer.
 
 **In VS Code**, open the Projections view, select **+ New Projection…**, choose
 **Write a custom extractor, renderer or comparator** › **Custom extractor** (or

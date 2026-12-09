@@ -6,6 +6,14 @@
  * any other version are rejected, never upgraded.
  */
 export const protocolVersion = 0 as const
+/**
+ * The built-in comparators: comparator files that ship with the CLI, which a definition names by ID
+ * (`"comparator": "api-compatibility"`), as it names a built-in renderer. `api-compatibility` classifies public-API
+ * changes as breaking, additive or compatible for review; it never gates CI.
+ */
+export const builtinComparators = ['api-compatibility'] as const
+/** A built-in comparator's ID, from `builtinComparators`. */
+export type BuiltinComparatorId = (typeof builtinComparators)[number]
 /** Every domain schema an extraction can declare as its `schema`, in documentation order. */
 export const domainSchemas = ['graph/v0', 'dag/v0', 'treemap/v0', 'metrics/v0', 'api/v0', 'database/v0', 'architecture/v0'] as const
 /** A domain schema name, such as `graph/v0`: what an extraction's items mean and which rules apply to them. */

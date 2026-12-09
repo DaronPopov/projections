@@ -88,12 +88,26 @@ impl Draft<'_> {
         for (key, value) in template.as_object().context("Invalid extractor template")? {
             if key == "execution" {
                 merge_execution(&mut self.definition["execution"], value);
-            } else if key != "id" && key != "title" && key != "presentation" && (key != "renderer" || !self.existing) {
+            } else if key != "id" && key != "title" && key != "presentation" && !self.keeps_own(key) {
                 self.definition[key] = value.clone();
             }
         }
         replace_version_attributes(&mut self.definition, &template);
+        if template.get("comparator").is_none() && !self.keeps_own("comparator") {
+            if let Some(fields) = self.definition.as_object_mut() {
+                fields.remove("comparator");
+            }
+        }
         Ok(())
+    }
+
+    /// Whether an existing definition keeps its own `key` over a built-in extractor's template: its renderer, and a
+    /// comparator file it names or default comparator options it sets. A built-in comparator follows the extractor:
+    /// the new template's replaces it, or it goes when the template names none, since it reads one kind of data.
+    fn keeps_own(&self, key: &str) -> bool {
+        let own_comparator =
+            || self.definition.get("comparator").is_some() && crate::artifact::definition_builtin(&self.definition).is_none();
+        self.existing && (key == "renderer" || (key == "comparator" && own_comparator()))
     }
 
     /// A built-in renderer's name, or a custom renderer package named `name`.

@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react'
-import {type Definition, customComparator} from '@githubnext/projections-schemas'
+import {type DefaultComparatorOptions, type Definition, customComparator} from '@githubnext/projections-schemas'
 import type {PartOverrides} from '../parts/model.js'
 import type {InspectorDefinitionList, InspectorPolicy} from '../types.js'
 import {keyed} from '@githubnext/projections-renderer-sdk/presentation'
@@ -22,6 +22,12 @@ export function partPath(definition: Definition | undefined, part: 'extractor' |
   }
   if (part === 'renderer') return typeof definition.renderer === 'string' ? undefined : definition.renderer.bundle
   return customComparator(definition.comparator)?.file
+}
+
+/** The order a definition's default comparator options set: none for a comparator file or a built-in comparator. */
+export function defaultComparatorOrder(comparator: Definition['comparator']): DefaultComparatorOptions['order'] {
+  if (typeof comparator !== 'object' || 'file' in comparator || 'builtin' in comparator) return undefined
+  return comparator.options?.order
 }
 
 /**

@@ -10,9 +10,9 @@ project's own Go toolchain: every exported package-level declaration of every
 importable package, the method sets and selectable fields of its types, and the
 contract facts
 [apidiff](https://github.com/golang/exp/blob/master/apidiff/README.md)'s rules
-inspect. The
-[`api-compatibility` comparator](../../comparators/api-compatibility) classifies
-changes from them; see
+inspect. The built-in
+[`api-compatibility` comparator](../../comparators/api-compatibility), which
+explore proposes it with, classifies changes from them; see
 [API compatibility](../../../docs/models/api-compatibility.md#go-apidiffs-rules).
 
 ```json
@@ -20,7 +20,7 @@ changes from them; see
   "extractor": "go-public-api",
   "renderer": "api",
   "inputs": { "patterns": ["./..."] },
-  "comparator": ".github/projections/api-compatibility.comparator.yaml",
+  "comparator": "api-compatibility",
   "execution": {
     "timeoutMs": 300000,
     "environment": ["HOME", "GOCACHE", "GOMODCACHE"]

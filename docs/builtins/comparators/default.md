@@ -139,11 +139,12 @@ for more side-by-side examples.
 
 ## Related
 
-- Built-in comparator files that ship with Projections:
+- Comparator files that ship with Projections:
   [`api-compatibility`](../../../packages/comparators/api-compatibility/README.md),
-  [`runtime-policy`](../../../packages/comparators/runtime-policy/README.md),
-  and
-  [`agentic-workflows`](../../../packages/comparators/agentic-workflows/README.md).
+  built into the CLI and named by its ID (`"comparator": "api-compatibility"`);
+  [`runtime-policy`](../../../packages/comparators/runtime-policy/README.md) and
+  [`agentic-workflows`](../../../packages/comparators/agentic-workflows/README.md),
+  which you copy into the repository.
 - [Comparisons](../../contracts/comparisons.md) — the contract every comparison
   follows, regardless of which comparator produced it.
 

@@ -514,7 +514,7 @@ fn comparator_files_are_definitions_and_join_the_digest() {
         error_contains(
             validate_definition(&json!({"id": "x", "renderer": "graph",
                 "extractor": "repository-map", "comparator": file})),
-            "comparator must name a comparator file, ending in `.comparator.yaml` or `.comparator.yml`",
+            "comparator must name a built-in comparator (`api-compatibility`) or a comparator file, ending in `.comparator.yaml` or `.comparator.yml`",
         );
         error_contains(
             validate_definition(&json!({"id": "x", "renderer": "graph",
@@ -656,4 +656,51 @@ fn missing_input_notices_and_presence_match_the_shared_cases() {
             case["id"]
         );
     }
+}
+
+/// A saved extraction of an api renderer fixture whose definition names `comparator`.
+fn saved_api(fixture: &str, comparator: &Value) -> Value {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../renderers/api/fixtures")
+        .join(fixture);
+    let raw: Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    let extraction = engine("normalize", json!({"extraction": raw}));
+    let canonical = engine("canonicalize", json!({"extraction": extraction}));
+    json!({
+        "format": "projections.extraction", "version": 0,
+        "projection": {"id": "api", "title": "api", "renderer": "api"},
+        "extraction": extraction, "digest": canonical["digest"],
+        "provenance": {
+            "revision": {"kind": "commit", "ref": COMMIT, "commit": COMMIT, "dirty": false},
+            "extractor": {"id": "executable", "version": "1"},
+            "definition": {
+                "id": "api", "renderer": "api", "extractor": {"command": ["go-api"]}, "comparator": comparator,
+            },
+            "definitionDigest": DEFINITION_DIGEST,
+            "reproducibility": "local", "limitations": [],
+        },
+    })
+}
+
+#[test]
+fn a_built_in_comparator_runs_from_the_cli_and_its_comparisons_are_reproduced_without_a_file() {
+    for comparator in [
+        json!("api-compatibility"),
+        json!({"builtin": "api-compatibility", "options": {"ecosystem": "go"}}),
+    ] {
+        let (before, after) = (saved_api("go-before.json", &comparator), saved_api("go-after.json", &comparator));
+        let comparison = compare_extractions(&before, &after).unwrap();
+        assert_eq!(comparison["comparator"]["id"], "api-compatibility", "{comparator}");
+        let counts = &comparison["comparison"]["metadata"]["compatibility"]["counts"];
+        assert!(counts["breaking"].as_u64().unwrap() > 0, "{counts}");
+        // Nothing to supply: the CLI embeds the comparator file, so validating reruns it.
+        assert_eq!(validate_comparison(&comparison).unwrap(), comparison);
+        let mut forged = comparison.clone();
+        forged["comparator"]["id"] = json!("default");
+        assert!(validate_comparison(&forged).is_err());
+    }
+    // A comparator file of the same name is the repository's own, never the built-in.
+    let file = json!("api-compatibility.comparator.yaml");
+    let (before, after) = (saved_api("go-before.json", &file), saved_api("go-after.json", &file));
+    error_contains(compare_extractions(&before, &after), "supply that file");
 }
