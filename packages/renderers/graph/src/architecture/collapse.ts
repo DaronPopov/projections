@@ -27,13 +27,19 @@ export const architectureBoundaryKinds: readonly string[] = ['module', 'package'
  * `moduleGroups`' rule: containment must be all they take part in, no child may have two containers, and there may be
  * no cycle; a container with any other relationship stays a card.
  */
-export function boundaryKindsOf(model: Pick<ComparisonModel, 'before' | 'after'>): string[] {
+export function boundaryKindsOf(model: Pick<ComparisonModel, 'before' | 'after' | 'entities' | 'entityRow'>): string[] {
   const kinds = new Set(architectureBoundaryKinds)
-  for (const extraction of [model.before, model.after]) {
-    const kindOf = new Map(extraction.entities.map(entity => [entity.id, entity.kind]))
+  const rows = new Map(model.entities.map(row => [row.id, row]))
+  // Every kind a container's row has in either revision: the union draws a row as one of them, so an entity that
+  // becomes a container as it changes kind (a `component` that is a `service` holding endpoints After) still nests.
+  for (const [extraction, rowOf] of [
+    [model.before, model.entityRow.before],
+    [model.after, model.entityRow.after],
+  ] as const) {
     for (const relationship of extraction.relationships) {
-      const kind = relationship.kind === 'contains' ? kindOf.get(relationship.from) : undefined
-      if (kind !== undefined) kinds.add(kind)
+      if (relationship.kind !== 'contains') continue
+      const row = rows.get(rowOf.get(relationship.from) ?? relationship.from)
+      for (const entity of [row?.before, row?.after]) if (entity) kinds.add(entity.kind)
     }
   }
   return [...kinds]

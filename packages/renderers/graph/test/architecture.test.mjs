@@ -373,3 +373,25 @@ test('nesting follows containment: any containment-only container is a boundary,
   const nodesAfter = calling.entities.map(({id, kind}) => ({id, kind}))
   assert.ok(!moduleGroups(nodesAfter, calling.relationships, boundaryKindsOf(model)).has('service:Payment.API'))
 })
+
+test('a container that changes kind as it gains or loses its containment still nests, either way', async () => {
+  const before = fixture('service-contracts-before')
+  // Payment.API was a component that contained nothing; After it is a service holding its events and handler.
+  const component = {
+    ...before,
+    entities: before.entities.map(entity => (entity.id === 'service:Payment.API' ? {...entity, kind: 'component'} : entity)),
+    relationships: before.relationships.filter(edge => !(edge.kind === 'contains' && edge.from === 'service:Payment.API')),
+  }
+  const service = fixture('service-contracts-after')
+  for (const [from, to] of [
+    [component, service],
+    [service, component],
+  ]) {
+    const model = comparisonModel(from, to, await engine.compare(from, to))
+    assert.ok(boundaryKindsOf(model).includes('component'))
+    const view = architectureView(model, 'all', new Set())
+    const nodes = view.model.entities.map(row => ({id: row.id, kind: (row.after ?? row.before).kind}))
+    const edges = view.model.relationships.map(row => row.after ?? row.before)
+    assert.ok(moduleGroups(nodes, edges, boundaryKindsOf(model)).has('service:Payment.API'))
+  }
+})
