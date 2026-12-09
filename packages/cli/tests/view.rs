@@ -97,6 +97,7 @@ impl Fixture {
                 idle: None,
                 definition_revision: None,
                 token: None,
+                frame_ancestors: None,
             },
         )
         .unwrap();
@@ -109,9 +110,17 @@ impl Fixture {
     }
 
     async fn request(&self, method: &str, path: &str, body: Option<&Value>) -> client::Response {
-        client::request(self.viewer.url(), method, path, body, Duration::from_secs(30))
+        client::request(self.endpoint(), method, path, body, Duration::from_secs(30))
             .await
             .unwrap()
+    }
+
+    /// The viewer, with its control key, as the CLI reaches it.
+    fn endpoint(&self) -> client::Endpoint<'_> {
+        client::Endpoint {
+            url: self.viewer.url(),
+            control: Some(self.viewer.control_key()),
+        }
     }
 
     async fn close(self) {
@@ -162,11 +171,63 @@ async fn requests_need_the_token_and_a_loopback_host() {
             .contains(&format!("location: /{token}/?viewer=side\r\n")),
         "{answer}"
     );
+    // Only the page itself and pages on loopback may frame it, unless more are asked for.
+    let page = raw_answer(&url, &format!("/{token}/"), None).await;
+    assert!(
+        page.contains("frame-ancestors 'self' http://127.0.0.1:* http://localhost:*;"),
+        "{page}"
+    );
     let page = fixture.request("GET", "", None).await;
     assert_eq!(page.status, 200);
     assert!(page.content_type.starts_with("text/html"));
     assert!(String::from_utf8_lossy(&page.body).contains("./viewer.js"));
     assert_eq!(fixture.request("GET", "mount.js", None).await.status, 200);
+    fixture.close().await;
+}
+
+#[tokio::test]
+async fn the_link_shows_the_viewer_but_only_the_control_key_drives_it() {
+    let fixture = Fixture::new().await;
+    let url = fixture.viewer.url().to_owned();
+    let request = |control: Option<String>, method: &'static str, path: &'static str| {
+        let url = url.clone();
+        async move {
+            let endpoint = client::Endpoint {
+                url: &url,
+                control: control.as_deref(),
+            };
+            client::request(endpoint, method, path, Some(&json!({})), Duration::from_secs(30))
+                .await
+                .unwrap()
+        }
+    };
+    // With the link alone, or another key, no control answers: a page holding the URL can't drive the viewer.
+    for control in [None, Some("0".repeat(64)), Some(String::new())] {
+        for (method, path) in [
+            ("GET", "control/state"),
+            ("GET", "control/defaults"),
+            ("POST", "control/show"),
+            ("POST", "control/refresh"),
+            ("POST", "control/stop"),
+            ("POST", "control/tool/open_projection"),
+            ("POST", "control/tool/current_view"),
+        ] {
+            let refused = request(control.clone(), method, path).await;
+            assert_eq!(refused.status, 403, "{method} {path} with {control:?}");
+            assert!(String::from_utf8_lossy(&refused.body).contains("control key"), "it says why");
+        }
+    }
+    assert!(!fixture.viewer.closing(), "an unkeyed stop stops nothing");
+    // A page's own requests need only the link.
+    assert_eq!(request(None, "GET", "view/state").await.status, 200);
+    // With its key, the controls answer.
+    assert_eq!(fixture.request("GET", "control/state", None).await.status, 200);
+    assert_eq!(
+        fixture.request("POST", "control/tool/current_view", Some(&json!({}))).await.status,
+        200
+    );
+    assert_ne!(fixture.viewer.control_key(), "");
+    assert!(!url.contains(fixture.viewer.control_key()), "the key is never in the URL");
     fixture.close().await;
 }
 
@@ -549,7 +610,13 @@ fn a_stale_record_is_replaced_and_a_viewer_stops_or_is_replaced_with_trust() {
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let instance = |url: &str| {
         let state = runtime
-            .block_on(client::request(url, "GET", "view/state", None, Duration::from_secs(10)))
+            .block_on(client::request(
+                client::Endpoint::page(url),
+                "GET",
+                "view/state",
+                None,
+                Duration::from_secs(10),
+            ))
             .unwrap();
         state.json().unwrap()["instance"].as_str().unwrap().to_owned()
     };
@@ -565,6 +632,7 @@ fn a_stale_record_is_replaced_and_a_viewer_stops_or_is_replaced_with_trust() {
     fs::create_dir_all(record_file.parent().unwrap()).unwrap();
     let json = registry::Record {
         url: stale.clone(),
+        control: None,
         pid: gone.id(),
         trust: false,
     }
@@ -580,7 +648,13 @@ fn a_stale_record_is_replaced_and_a_viewer_stops_or_is_replaced_with_trust() {
     // Recorded only once it shows its first pair: a process that starts it (`view show --choice now`) and shows
     // something else through it is never undone by that first show.
     let state = runtime
-        .block_on(client::request(&url, "GET", "view/state", None, Duration::from_secs(10)))
+        .block_on(client::request(
+            client::Endpoint::page(&url),
+            "GET",
+            "view/state",
+            None,
+            Duration::from_secs(10),
+        ))
         .unwrap()
         .json()
         .unwrap();
@@ -653,6 +727,7 @@ fn a_restarted_viewer_keeps_its_url_until_rotated_and_ports_are_never_silently_i
     let port_of = |url: &str| {
         registry::Record {
             url: url.to_owned(),
+            control: None,
             pid: 0,
             trust: false,
         }
@@ -702,6 +777,18 @@ fn a_restarted_viewer_keeps_its_url_until_rotated_and_ports_are_never_silently_i
     // Stopped and started again, it serves the same URL: the same port and token.
     assert!(projections(&["view", "stop"]).status.success());
     assert_eq!(show(&[]), first);
+
+    // Once its token is older than a viewer reuses, the next viewer keeps the port and makes a new token: a link seen
+    // once doesn't work for good.
+    assert!(projections(&["view", "stop"]).status.success());
+    let mut address: Value = serde_json::from_slice(&fs::read(&kept).unwrap()).unwrap();
+    let made = address["issued"].as_u64().expect("the address says when its token was made");
+    address["issued"] = json!(made - projections_cli::view::address::TOKEN_REUSE.as_secs());
+    fs::write(&kept, address.to_string()).unwrap();
+    let aged = show(&[]);
+    assert_eq!(port_of(&aged).0, port_of(&first).0, "the port is kept");
+    assert_ne!(port_of(&aged).1, port_of(&first).1, "the token isn't");
+    let first = aged;
 
     // Rotated, the next viewer has a new token.
     let rotated = projections(&["view", "stop", "--rotate"]);

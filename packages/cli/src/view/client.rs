@@ -35,9 +35,24 @@ fn split(url: &str) -> Result<(String, String)> {
     Ok((address.to_owned(), format!("/{path}")))
 }
 
-/// Sends one request to `path` under the viewer at `url`, within `limit`.
-pub async fn request(url: &str, method: &str, path: &str, body: Option<&Value>, limit: Duration) -> Result<Response> {
-    let (address, prefix) = split(url)?;
+/// A viewer as a client reaches it: its URL, and the key its control endpoints need (see
+/// [`super::CONTROL_KEY_SCHEME`]), which a page's own requests don't carry.
+#[derive(Clone, Copy)]
+pub struct Endpoint<'a> {
+    pub url: &'a str,
+    pub control: Option<&'a str>,
+}
+
+impl<'a> Endpoint<'a> {
+    /// The viewer at `url`, for requests a page makes too: without its control key.
+    pub fn page(url: &'a str) -> Self {
+        Self { url, control: None }
+    }
+}
+
+/// Sends one request to `path` under the viewer at `endpoint`, within `limit`; with its control key, when it has one.
+pub async fn request(endpoint: Endpoint<'_>, method: &str, path: &str, body: Option<&Value>, limit: Duration) -> Result<Response> {
+    let (address, prefix) = split(endpoint.url)?;
     let body = body.map(serde_json::to_vec).transpose()?;
     timeout(limit, async {
         let mut stream = TcpStream::connect(&address)
@@ -45,6 +60,9 @@ pub async fn request(url: &str, method: &str, path: &str, body: Option<&Value>, 
             .with_context(|| format!("No viewer answers at {address}"))?;
         let mut head =
             format!("{method} {prefix}{path} HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\nAccept: application/json, image/png\r\n");
+        if let Some(key) = endpoint.control {
+            head.push_str(&format!("Authorization: {} {key}\r\n", super::CONTROL_KEY_SCHEME));
+        }
         if let Some(body) = &body {
             head.push_str(&format!("Content-Type: application/json\r\nContent-Length: {}\r\n", body.len()));
         } else {

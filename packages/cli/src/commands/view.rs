@@ -363,17 +363,18 @@ async fn view_tool(root: &Path, command: ViewCommand) -> Result<()> {
     if let (Some(record), Some((_, port))) = (&running, start) {
         same_port(record, port)?;
     }
-    let url = match (running, start) {
+    let record = match (running, start) {
         // Asked for trust, a viewer running without it is replaced at its URL (its port, which `same_port` checked).
         (Some(record), Some((true, _))) if !record.trust => start_viewer(root, true, None).await?,
-        (Some(record), _) => record.url,
+        (Some(record), _) => record,
         (None, Some((trust, port))) => start_viewer(root, trust, port).await?,
         (None, None) => bail!(
             "No viewer is running for this repository: start one with projections view, or show a projection with projections view show"
         ),
     };
+    let url = record.url.clone();
     let response = client::request(
-        &url,
+        record.endpoint(),
         "POST",
         &format!("control/tool/{name}"),
         Some(&input),
@@ -460,7 +461,7 @@ pub async fn view(directory: &Path, mut args: View) -> Result<()> {
         Some(record) => {
             let mut url = record.url.clone();
             if asked {
-                let response = client::request(&record.url, "POST", "control/show", Some(&input), Duration::from_secs(120)).await?;
+                let response = client::request(record.endpoint(), "POST", "control/show", Some(&input), Duration::from_secs(120)).await?;
                 let answer = response.json()?;
                 ensure!(
                     response.status == 200,
@@ -516,6 +517,7 @@ pub async fn view(directory: &Path, mut args: View) -> Result<()> {
         &root,
         &registry::Record {
             url: url.clone(),
+            control: Some(viewer.control_key().to_owned()),
             pid: std::process::id(),
             trust: args.trust,
         },

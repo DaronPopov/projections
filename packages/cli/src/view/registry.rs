@@ -1,6 +1,6 @@
 //! The per-project record of a running viewer, so `projections view …`
-//! subcommands and `projections mcp` find it: its URL (with the token), its
-//! process and whether it runs repository code. It lives in the per-user
+//! subcommands and `projections mcp` find it: its URL (with the token), the key
+//! its control endpoints need, its process and whether it runs repository code. It lives in the per-user
 //! cache, owner-only, never in the repository. A record outlives a viewer that
 //! was killed or a machine that restarted: [`live`] checks its process and its
 //! URL before anything trusts it, and removes it when either is gone.
@@ -19,13 +19,28 @@ use sha2::{Digest, Sha256};
 pub struct Record {
     /// The page's URL, `http://127.0.0.1:PORT/TOKEN/`.
     pub url: String,
+    /// The key its control endpoints need (see [`super::CONTROL_KEY_SCHEME`]); none in a record an earlier version
+    /// wrote, whose viewer needs none.
+    pub control: Option<String>,
     pub pid: u32,
     pub trust: bool,
 }
 
 impl Record {
     pub fn json(&self) -> Value {
-        json!({"format": "projections.viewer", "version": 1, "url": self.url, "pid": self.pid, "trust": self.trust})
+        let mut value = json!({"format": "projections.viewer", "version": 1, "url": self.url, "pid": self.pid, "trust": self.trust});
+        if let Some(control) = &self.control {
+            value["control"] = json!(control);
+        }
+        value
+    }
+
+    /// How a client reaches its viewer: its URL, with its control key.
+    pub fn endpoint(&self) -> super::client::Endpoint<'_> {
+        super::client::Endpoint {
+            url: &self.url,
+            control: self.control.as_deref(),
+        }
     }
 
     /// Its port and token, so a viewer that replaces it can keep its URL.
@@ -45,6 +60,7 @@ impl Record {
         }
         Some(Self {
             url: value["url"].as_str()?.to_owned(),
+            control: value["control"].as_str().map(str::to_owned),
             pid: u32::try_from(value["pid"].as_u64()?).ok()?,
             trust: value["trust"].as_bool()?,
         })
@@ -119,7 +135,7 @@ pub async fn live(root: &Path, limit: Duration) -> Option<Record> {
 
 /// Whether the viewer answers at its URL, as the process its record names.
 async fn answers(record: &Record, limit: Duration) -> bool {
-    match super::client::request(&record.url, "GET", "control/state", None, limit).await {
+    match super::client::request(record.endpoint(), "GET", "control/state", None, limit).await {
         Ok(response) if response.status == 200 => response
             .json()
             .is_ok_and(|state| state["pid"].as_u64().is_none_or(|pid| pid == u64::from(record.pid))),
@@ -167,10 +183,14 @@ mod tests {
     fn records_round_trip_and_reject_other_documents() {
         let record = Record {
             url: "http://127.0.0.1:1/t/".into(),
+            control: Some("k".into()),
             pid: 7,
             trust: true,
         };
-        assert_eq!(Record::parse(&record.json()), Some(record));
+        assert_eq!(Record::parse(&record.json()), Some(record.clone()));
+        // An earlier version's record, without a control key, still names its viewer.
+        let earlier = Record { control: None, ..record };
+        assert_eq!(Record::parse(&earlier.json()), Some(earlier));
         assert_eq!(Record::parse(&json!({"format": "other"})), None);
     }
 
@@ -178,6 +198,7 @@ mod tests {
     fn a_record_names_its_port_and_token() {
         let record = |url: &str| Record {
             url: url.into(),
+            control: None,
             pid: 7,
             trust: false,
         };

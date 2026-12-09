@@ -144,7 +144,13 @@ fn saved_documents_show_without_a_repository() {
     let runtime = tokio::runtime::Runtime::new().unwrap();
     let get = |url: &str, path: &str| {
         runtime
-            .block_on(client::request(url, "GET", path, None, Duration::from_secs(10)))
+            .block_on(client::request(
+                client::Endpoint::page(url),
+                "GET",
+                path,
+                None,
+                Duration::from_secs(10),
+            ))
             .unwrap()
     };
 
@@ -163,7 +169,7 @@ fn saved_documents_show_without_a_repository() {
     // Nothing runs for a document: its service has no jobs.
     let job = runtime
         .block_on(client::request(
-            &url,
+            client::Endpoint::page(&url),
             "POST",
             &format!("documents/{key}/api/jobs"),
             Some(&serde_json::json!({})),

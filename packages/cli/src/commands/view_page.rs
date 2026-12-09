@@ -22,7 +22,7 @@ pub async fn screenshot(
         "No viewer is running for this repository: start one with projections view, or show a projection with projections view show",
     )?;
     let defaults = client::request(
-        &record.url,
+        record.endpoint(),
         "GET",
         &format!("control/defaults?viewer={name}"),
         None,

@@ -9,6 +9,7 @@ import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {createInterface} from 'node:readline'
+import {controlHeaders} from './viewer-control.js'
 
 const noop = () => undefined
 
@@ -56,7 +57,8 @@ test.beforeAll(async () => {
   long = git('commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', subject).toString().trim()
   viewer = spawn(cli, ['view', '--trust', '-p', 'packages', '--choice', 'last-commit'], {
     cwd: repository,
-    env: {...process.env, PROJECTIONS_CACHE_DIR: cache},
+    // The app preview the framing test plays may frame the page; other pages that aren't on loopback may not.
+    env: {...process.env, PROJECTIONS_CACHE_DIR: cache, PROJECTIONS_VIEW_FRAME_ANCESTORS: 'http://preview.invalid'},
     stdio: ['ignore', 'pipe', 'inherit'],
   })
   url = await new Promise<string>((resolve, reject) => {
@@ -98,10 +100,12 @@ interface CurrentView {
   structuredContent: {mode?: string; pages?: number}
 }
 
+/** A request to the viewer as the CLI makes it: with its control key, which only its control endpoints need. */
 function request(path: string, body?: unknown) {
   return fetch(new URL(path, url), {
     method: body === undefined ? 'GET' : 'POST',
-    ...(body === undefined ? {} : {headers: {'content-type': 'application/json'}, body: JSON.stringify(body)}),
+    headers: {...controlHeaders(cache), ...(body === undefined ? {} : {'content-type': 'application/json'})},
+    ...(body === undefined ? {} : {body: JSON.stringify(body)}),
   })
 }
 async function control(path: string, body?: unknown) {
@@ -150,6 +154,16 @@ test('a page framed by a document that is not a secure context still counts as o
     await expect(page.frameLocator('iframe').locator('.pi-viewer-header')).toContainText('Package map', {timeout: 30_000})
     expect(await page.frames()[1]!.evaluate(() => isSecureContext)).toBe(false)
     await expect.poll(async () => (await state('framed')).pages, {timeout: 15_000}).toBe(1)
+
+    // A page that PROJECTIONS_VIEW_FRAME_ANCESTORS doesn't name can't frame it, though it has the link.
+    const elsewhere = await browser.newPage()
+    await elsewhere.route('http://elsewhere.invalid/', route =>
+      route.fulfill({contentType: 'text/html', body: `<iframe src="${url}?viewer=elsewhere"></iframe>`}),
+    )
+    const refused = elsewhere.waitForEvent('console', message => message.text().includes('frame-ancestors'))
+    await elsewhere.goto('http://elsewhere.invalid/')
+    await refused
+    await expect(elsewhere.frameLocator('iframe').locator('.pi-viewer-header')).toHaveCount(0)
   } finally {
     await browser.close()
   }

@@ -6,6 +6,7 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 import {createInterface} from 'node:readline'
+import {controlHeaders} from './viewer-control.js'
 
 const cli = process.env.PROJECTIONS_CLI ?? 'projections'
 const fixtures = resolve(import.meta.dirname, '../../renderers/graph/fixtures')
@@ -80,7 +81,7 @@ interface ViewerState {
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 /** The viewer's state, as the control API reports it. */
 async function state(): Promise<ViewerState> {
-  const value: unknown = await (await fetch(new URL('control/state', url))).json()
+  const value: unknown = await (await fetch(new URL('control/state', url), {headers: controlHeaders(join(root, 'cache'))})).json()
   if (!isObject(value)) throw new Error('control/state answered no object')
   return value
 }
@@ -117,7 +118,9 @@ test('a saved comparison plays, selects and discloses its details as a live one 
   await expect.poll(async () => (await state()).page?.selection, {timeout: 10_000}).toBe(id)
 
   // The agent reads that it is a document; the page names no files.
-  const current: unknown = await (await fetch(new URL('control/tool/current_view', url), {method: 'POST', body: '{}'})).json()
+  const current: unknown = await (
+    await fetch(new URL('control/tool/current_view', url), {method: 'POST', headers: controlHeaders(join(root, 'cache')), body: '{}'})
+  ).json()
   expect(JSON.stringify(current)).toContain('Document:')
   const text = await page.evaluate(() => document.body.innerText)
   expect(text).not.toContain('deps.json')

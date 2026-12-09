@@ -28,10 +28,10 @@ pub(super) fn same_port(record: &registry::Record, port: Option<u16>) -> Result<
 
 /// Stops the viewer `record` names and waits until its URL no longer answers, so its port is free.
 pub(super) async fn stop_viewer(root: &Path, record: &registry::Record) -> Result<()> {
-    let response = client::request(&record.url, "POST", "control/stop", None, Duration::from_secs(10)).await?;
+    let response = client::request(record.endpoint(), "POST", "control/stop", None, Duration::from_secs(10)).await?;
     ensure!(response.status == 200, "The viewer refused to stop ({})", response.status);
     for _ in 0..100 {
-        if client::request(&record.url, "GET", "control/state", None, Duration::from_secs(1))
+        if client::request(record.endpoint(), "GET", "control/state", None, Duration::from_secs(1))
             .await
             .is_err()
         {
@@ -45,8 +45,11 @@ pub(super) async fn stop_viewer(root: &Path, record: &registry::Record) -> Resul
 
 /// Starts `projections view` in the background for this project of `root`,
 /// stopping itself when idle, and returns its URL once it is recorded and
-/// answers. With `trust`, it replaces a viewer running without trust. It listens on `port`, else the project's kept one.
-pub(super) async fn start_viewer(root: &Path, trust: bool, port: Option<u16>) -> Result<String> {
+/// answers, with the record that says how to reach it. With `trust`, it replaces a viewer running without trust. It
+/// listens on `port`, else the project's kept one.
+pub(super) async fn start_viewer(root: &Path, trust: bool, port: Option<u16>) -> Result<registry::Record> {
+    // Said here, since the viewer's own output goes nowhere.
+    crate::view::frame_ancestors_from_environment()?;
     let mut command = std::process::Command::new(std::env::current_exe()?);
     // The same project as this command's, which a viewer started at the repository's root wouldn't find again.
     let project = crate::project::prefix();
@@ -84,7 +87,7 @@ pub(super) async fn start_viewer(root: &Path, trust: bool, port: Option<u16>) ->
             && record.pid == child.id()
         {
             eprintln!("Started the Projections viewer: {}", record.url);
-            return Ok(record.url);
+            return Ok(record);
         }
         if let Some(status) = child.try_wait()? {
             bail!("The viewer stopped as it started ({status})");

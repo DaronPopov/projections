@@ -95,6 +95,29 @@ pub(super) fn loopback_host(request: &Request, port: u16) -> bool {
         .any(|name| host.eq_ignore_ascii_case(&format!("{name}:{port}")))
 }
 
+/// What a control request without the viewer's control key gets. It names where the key is without giving it.
+const NEEDS_CONTROL_KEY: &str = "The viewer's controls need its control key, which only its record in the per-user cache holds: drive it with the projections CLI or projections mcp of the version that started it";
+
+/// Whether `path` (after the token) is one of the agents' control endpoints, which need the control key too.
+pub(super) fn controls(path: &str) -> bool {
+    path.starts_with("/control/")
+}
+
+/// Whether the request carries `key` as its control key (`Authorization: Bearer KEY`, see
+/// [`super::CONTROL_KEY_SCHEME`]), compared in constant time.
+pub(super) fn holds_control_key(request: &Request, key: &str) -> bool {
+    let Some(given) = request
+        .headers()
+        .get(header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix(super::CONTROL_KEY_SCHEME))
+        .and_then(|value| value.strip_prefix(' '))
+    else {
+        return false;
+    };
+    bool::from(given.as_bytes().ct_eq(key.as_bytes()))
+}
+
 pub(super) async fn route(State(shared): State<Arc<Shared>>, request: Request) -> Response {
     if !loopback_host(&request, shared.port) {
         shared.seen.foreign_host();
@@ -131,6 +154,10 @@ pub(super) async fn route(State(shared): State<Arc<Shared>>, request: Request) -
 
 async fn handle(shared: &Arc<Shared>, request: Request, path: &str) -> Result<Response, Failure> {
     let method = request.method().clone();
+    if controls(path) && !holds_control_key(&request, &shared.control) {
+        discard(request).await;
+        return Err((StatusCode::FORBIDDEN, NEEDS_CONTROL_KEY.to_owned()));
+    }
     if let Some(name) = path.strip_prefix("/control/tool/")
         && method == Method::POST
     {
@@ -193,7 +220,7 @@ async fn endpoint(shared: &Arc<Shared>, request: Request, method: &Method, path:
             bytes_response(
                 page(&nonce).into_bytes(),
                 "text/html; charset=utf-8",
-                Some(&super::viewer_csp(&nonce)),
+                Some(&super::viewer_csp(&nonce, &shared.frame_ancestors)),
             )
         }
         (Method::GET, "/viewer.js") => {

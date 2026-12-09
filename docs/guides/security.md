@@ -201,7 +201,7 @@ projections and run workflows or hosts:
 | Renderer sandbox | If you [embed Projections in your app](embedding.md#embedding-projections-in-your-own-app), serve renderer bundles with [the renderer response headers](host.md#serving-renderer-bundles) and never weaken the frame's sandbox or content security policy. Load custom renderers only when the repository is trusted, matching the CLI. |
 | Artifact digests | Don't add or edit files inside a `projections` artifact after the Action uploads it—an unlisted file rejects the whole artifact, and a modified document fails verification. Any custom viewer you build should verify documents with the Engine's loader. |
 | Hosted views | Grant a hosted view access only to repositories whose projections readers should be able to view. Artifacts expire according to your repository's retention settings. |
-| Agent viewer link | The viewer listens only on loopback behind a URL token that survives restarts ([agent viewer](../design/agent-viewer.md)). Treat that URL like a secret, since anyone on the same machine who has it can watch the repository's projections. Once shared, rotate it with `projections view stop --rotate`. |
+| Agent viewer link | The viewer listens only on loopback behind a URL token that survives restarts for a day ([agent viewer](../design/agent-viewer.md)). Treat that URL like a secret: anyone on the machine who has it can watch the repository's projections. Once shared, rotate it with `projections view stop --rotate`. |
 
 ## Component overview
 
