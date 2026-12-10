@@ -983,8 +983,9 @@ nothing: its unchanged neighbours are not what changed.
 A neighbour another drawn card needs (shared: another unconnected card's neighbour too, or linked to a card the scope
 draws) is drawn on its own, as it says how the changes relate. The rest, a card's neighbours nothing else needs, are
 grouped by direction and relationship kind (`group`): `neighbourGroupMinimum` or more of them are drawn as one card,
-a `NeighbourGroup` (`3 unchanged packages`), which opens in place; fewer are drawn on their own. Without `group` (a
-canvas that draws no group cards), every neighbour is drawn on its own.
+a `NeighbourGroup` (`3 unchanged packages`), which opens in place; fewer are drawn on their own. A neighbour linked to
+its card more than one way (two directions or kinds) is drawn on its own too, so it is drawn or counted once, never
+both. Without `group` (a canvas that draws no group cards), every neighbour is drawn on its own.
 
 Changed lines a filter left out are not context, and a neighbour never brings neighbours of its own. Returns the rows
 to draw beyond `shown`, the parts of an unconnected card that carry its lines among them, and the groups.
@@ -2730,6 +2731,15 @@ isMassFold(id: string): boolean
 ```
 
 Whether an item is a card or link `foldMassChanges` adds.
+
+### `isNeighbourGroup`
+
+```ts
+isNeighbourGroup(id: string): boolean
+```
+
+Whether `id` is a neighbour group's card (`NeighbourGroup.id`) or its link (the card's ID and `:link`), whatever the
+scope: a canvas still draws a group card as one while it fades out of a view that no longer has it.
 
 ### `isRewrite`
 

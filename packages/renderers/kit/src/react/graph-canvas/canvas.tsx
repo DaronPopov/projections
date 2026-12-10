@@ -117,7 +117,12 @@ function Canvas(props: GraphCanvasProps) {
   const textScale = useCardTextScale()
   // Cards with badges grow a row for each row of them, and are at least as wide as their widest badge needs.
   const {badges, icon, labelLines} = props
-  const textInputs = [diff, model, fields, textScale, badges, icon, comparing, orientation, labelLines]
+  // Which cards are compact, by value: a new but equivalent `compact` sizes nothing again, a changed one does.
+  const compactIds = model.entities
+    .filter(row => props.compact?.(row.id) ?? false)
+    .map(row => row.id)
+    .join('\n')
+  const textInputs = [diff, model, fields, textScale, badges, icon, comparing, orientation, labelLines, compactIds]
   const [text, setText] = useState({inputs: textInputs, props})
   if (!sameItems(text.inputs, textInputs)) setText({inputs: textInputs, props})
   const badgeWidth = useMemo(() => badgeCardWidth(model.entities, badges, textScale), [model, badges, textScale])

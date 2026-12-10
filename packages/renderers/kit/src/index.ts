@@ -54,7 +54,7 @@ export {changesScope, foldList, foldPrefix, isFold, scopedModel, showsNoChanges}
 export * from './mass-fold.js'
 export {changedEnds, drawnItem, drawnSize, drawsChange, nothingDrawn, totalDrawn, type DrawnLink, type DrawnRow} from './drawn.js'
 export {followContext, placingContext} from './scope-context.js'
-export {connectingContext, neighbourGroupMinimum, neighbourGroupPrefix, unconnectedCards} from './scope-neighbourhood.js'
+export {connectingContext, isNeighbourGroup, neighbourGroupMinimum, neighbourGroupPrefix, unconnectedCards} from './scope-neighbourhood.js'
 export type {ConnectingContext, NeighbourGroup} from './scope-neighbourhood.js'
 export {layoutFilter, partOwners} from './scope-filter.js'
 export type {ContextPaths} from './scope-context.js'

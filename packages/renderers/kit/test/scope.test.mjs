@@ -10,6 +10,7 @@ import {
   layoutFilter,
   partOwners,
   connectingContext,
+  isNeighbourGroup,
   neighbourGroupMinimum,
   unconnectedCards,
   placingContext,
@@ -447,6 +448,11 @@ test("a card's neighbours that nothing else needs are grouped by direction and k
     ['unchanged', 'package', '3 unchanged packages', {count: 3}],
   )
   const link = scoped.model.relationships.find(row => row.id === `${group.id}:link`)
+  // A canvas tells a group's card and link from every other row in any view, as one fades out of a view without it.
+  assert.deepEqual(
+    [...scoped.model.entities, ...scoped.model.relationships].filter(row => isNeighbourGroup(row.id)).map(row => row.id),
+    [group.id, `${group.id}:link`],
+  )
   assert.deepEqual([link.status, link.after.kind, link.after.from, link.after.to], ['unchanged', 'depends-on', 'app', group.id])
   assert.equal(
     scoped.model.entities.some(row => group.members.includes(row.id)),
@@ -523,6 +529,26 @@ test('parts drawn in their card connect it by their lines, and keep their own st
   // `schemaModel`'s changes are all added: their own relationships connect them, and nothing more is added.
   const arrivals = changesScope(schemaModel, {query: '', changesOnly: true, ids: null})
   assert.deepEqual(connectingContext(schemaModel, arrivals.shown, 'fold').ids, [])
+})
+
+test('a neighbour linked to its card two ways is drawn on its own, never also counted in a group', () => {
+  // `app` changes version; it uses `b` and `c`, and also calls `b`.
+  const graph = version =>
+    api(
+      [{id: 'app', kind: 'package', label: 'app', data: {version}}, ...['b', 'c', 'd'].map(id => ({id, kind: 'package', label: id}))],
+      [
+        ...['b', 'c', 'd'].map(id => ({id: `app>${id}`, kind: 'uses', from: 'app', to: id})),
+        {id: 'app~b', kind: 'calls', from: 'app', to: 'b'},
+      ],
+    )
+  const all = comparisonModel(graph(1), graph(2), {protocolVersion: 0, changes: [modifiedRow('app')], steps: [{changes: ['app']}]})
+  const scope = changesScope(all, {query: '', changesOnly: true, ids: null})
+  const {ids: extra, groups} = subsetContext(all, scope, undefined, 'graph', 'omit', true)
+  assert.deepEqual(extra.toSorted(), ['app>b', 'app~b', 'b'])
+  assert.deepEqual(
+    [...groups.values()].map(group => [group.kind, group.members]),
+    [['uses', ['c', 'd']]],
+  )
 })
 
 test('a container placed to hold a neighbour is connected through it, and an opened group draws its members in their containers', () => {

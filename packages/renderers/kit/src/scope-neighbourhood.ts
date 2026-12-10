@@ -15,6 +15,14 @@ export const neighbourGroupMinimum = 2
 export const neighbourGroupPrefix = `${foldPrefix}neighbours:`
 
 /**
+ * Whether `id` is a neighbour group's card (`NeighbourGroup.id`) or its link (the card's ID and `:link`), whatever the
+ * scope: a canvas still draws a group card as one while it fades out of a view that no longer has it.
+ */
+export function isNeighbourGroup(id: string): boolean {
+  return id.startsWith(neighbourGroupPrefix)
+}
+
+/**
  * Unchanged neighbours of one card, by direction and relationship kind, drawn as one card that counts them (`3 unchanged
  * packages`) and opens in place (`ScopeView.expand`): what the card links to (`out`) or what links to it (`in`) that no
  * other drawn card needs (`connectingContext`).
@@ -155,8 +163,9 @@ export function unconnectedCards(model: ComparisonModel, shown: ReadonlySet<stri
  * A neighbour another drawn card needs (shared: another unconnected card's neighbour too, or linked to a card the scope
  * draws) is drawn on its own, as it says how the changes relate. The rest, a card's neighbours nothing else needs, are
  * grouped by direction and relationship kind (`group`): `neighbourGroupMinimum` or more of them are drawn as one card,
- * a `NeighbourGroup` (`3 unchanged packages`), which opens in place; fewer are drawn on their own. Without `group` (a
- * canvas that draws no group cards), every neighbour is drawn on its own.
+ * a `NeighbourGroup` (`3 unchanged packages`), which opens in place; fewer are drawn on their own. A neighbour linked to
+ * its card more than one way (two directions or kinds) is drawn on its own too, so it is drawn or counted once, never
+ * both. Without `group` (a canvas that draws no group cards), every neighbour is drawn on its own.
  *
  * Changed lines a filter left out are not context, and a neighbour never brings neighbours of its own. Returns the rows
  * to draw beyond `shown`, the parts of an unconnected card that carry its lines among them, and the groups.
@@ -191,14 +200,20 @@ export function connectingContext(
   }
   const groups = new Map<string, NeighbourGroup>()
   const order = new Map(model.entities.map((row, index) => [row.id, index]))
+  const bucket = (anchor: string, line: Line) => JSON.stringify([anchor, line.direction, line.kind])
   for (const anchor of anchors) {
+    // The ways (direction and kind) each of the anchor's neighbours is linked to it.
+    const ways = new Map<string, Set<string>>()
+    for (const line of offered.get(anchor) ?? []) {
+      ways.set(line.otherCard, new Set([...(ways.get(line.otherCard) ?? []), bucket(anchor, line)]))
+    }
     const sets = new Map<string, Line[]>()
     for (const line of offered.get(anchor) ?? []) {
-      if (!group || shared(line.otherCard, anchor)) {
+      if (!group || shared(line.otherCard, anchor) || (ways.get(line.otherCard)?.size ?? 0) > 1) {
         add(line)
         continue
       }
-      const key = JSON.stringify([anchor, line.direction, line.kind])
+      const key = bucket(anchor, line)
       sets.set(key, [...(sets.get(key) ?? []), line])
     }
     for (const [key, set] of sets) {
