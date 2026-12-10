@@ -18,12 +18,8 @@ pub const APPLICATION_MARKERS: [&str; 2] = ["artisan", "bootstrap/app.php"];
 pub const METAPACKAGE: &str = "metapackage";
 pub const PROJECT: &str = "project";
 
-/// The prefix of every ID, and of a namespace's.
+/// The prefix of every ID.
 pub const ID_PREFIX: &str = "php:";
-pub const NAMESPACE_PREFIX: &str = "php:namespace:";
-
-/// How the global namespace is labeled and written.
-pub const GLOBAL_NAMESPACE: &str = "\\";
 
 /// The ecosystem the extraction declares, which selects compatibility rules.
 pub const ECOSYSTEM: &str = "php";

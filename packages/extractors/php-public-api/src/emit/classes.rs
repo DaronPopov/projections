@@ -7,7 +7,7 @@ use crate::parse::*;
 use serde_json::json;
 
 impl Api {
-    pub(super) fn class(&mut self, class: &ClassLike, name: &str, container: &str, path: &str) {
+    pub(super) fn class(&mut self, class: &ClassLike, name: &str, container: Option<&str>, path: &str) {
         let declared = &class.declared;
         let mut header = Vec::new();
         if class.modifiers.final_ {
@@ -72,14 +72,7 @@ impl Api {
         }
         let id = format!("{ID_PREFIX}{name}");
         let data = Self::data(signature, contract, declared);
-        if !self.add(
-            id.clone(),
-            kind,
-            &declared.name,
-            data,
-            Place { path, line: declared.line },
-            container,
-        ) {
+        if !self.add(id.clone(), kind, data, Place { path, line: declared.line }, container) {
             return;
         }
         for member in &class.members {

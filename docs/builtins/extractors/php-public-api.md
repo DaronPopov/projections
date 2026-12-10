@@ -102,14 +102,16 @@ nothing:
   or a `#[\Deprecated]` attribute also shows a **deprecated** attribute beside
   its signature, with the tag's text or the attribute's arguments.
 
-IDs are `php:` followed by the fully qualified name, with `()` after a function
-or method, `$` before a property and `::` between a class and its member:
-`php:Acme\Ledger\Ledger`, `php:Acme\Ledger\Ledger::post()`,
-`php:Acme\Ledger\Ledger::$name`, `php:Acme\Ledger\Kind::Credit`,
-`php:Acme\Ledger\open_ledger()`. A namespace's ID is `php:namespace:` and its
-name (`php:namespace:` alone for the global namespace, labeled `\`). Moving a
-class to another file without changing its namespace produces no diff. Evidence
-points to the declaring file and line. The extraction declares
+Each declaration is labeled as PHP spells it, by its fully qualified name, with
+`()` after a function or method, `$` before a property and `::` between a class
+and its member: `Acme\Ledger\Ledger`, `Acme\Ledger\Ledger::post()`,
+`Acme\Ledger\Ledger::$name`, `Acme\Ledger\Kind::Credit`,
+`Acme\Ledger\open_ledger()`. Its ID is `php:` followed by its label. A
+namespace's ID ends in `\` (`php:Acme\Ledger\`), so it never shares an ID with a
+class of the same name and is listed just before what it holds; declarations in
+the global namespace (`ledger()`) have no namespace entity. Moving a class to
+another file without changing its namespace produces no diff. Evidence points to
+the declaring file and line. The extraction declares
 `metadata.ecosystem: "php"`; `metadata.package` is the Composer package name,
 `metadata.sources` the directories its `autoload` reads and `metadata.files` how
 many files it read.

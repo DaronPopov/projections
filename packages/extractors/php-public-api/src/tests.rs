@@ -60,9 +60,8 @@ fn the_autoloaded_public_declarations_are_read_and_internal_private_and_test_one
     assert_eq!(extraction["metadata"]["sources"], json!(["src"]));
     let ids = ids(&extraction);
     for id in [
-        "php:namespace:Acme\\Ledger",
-        "php:namespace:Acme\\Ledger\\Formats",
-        "php:namespace:",
+        "php:Acme\\Ledger\\",
+        "php:Acme\\Ledger\\Formats\\",
         "php:Acme\\Ledger\\Ledger",
         "php:Acme\\Ledger\\Ledger::post()",
         "php:Acme\\Ledger\\Ledger::$entries",
@@ -80,14 +79,27 @@ fn the_autoloaded_public_declarations_are_read_and_internal_private_and_test_one
         "php:Acme\\Ledger\\Ledger::SALT",
         "php:Acme\\Ledger\\Ledger::rows()",
         "php:Acme\\Ledger\\Internal\\Checksum",
-        "php:namespace:Acme\\Ledger\\Internal",
+        "php:Acme\\Ledger\\Internal\\",
         "php:Acme\\Ledger\\Tests\\LedgerTest",
         "php:Acme\\Ledger\\Entry::cents()",
         "php:Acme\\Ledger\\Formats\\CsvWriter::$separator",
     ] {
         assert!(!ids.contains(&absent), "{absent} in {ids:?}");
     }
-    assert_eq!(entity(&extraction, "php:namespace:")["label"], "\\");
+    // Each declaration is labeled as PHP spells it; a namespace's ID ends in `\`, and the global namespace has none.
+    assert_eq!(
+        entity(&extraction, "php:Acme\\Ledger\\Entry::$amount")["label"],
+        "Acme\\Ledger\\Entry::$amount"
+    );
+    assert_eq!(entity(&extraction, "php:Acme\\Ledger\\")["label"], "Acme\\Ledger");
+    assert_eq!(entity(&extraction, "php:ledger()")["label"], "ledger()");
+    assert!(
+        !extraction["relationships"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|relationship| relationship["to"] == "php:ledger()")
+    );
     assert_eq!(
         entity(&extraction, "php:Acme\\Ledger\\Ledger")["evidence"][0],
         json!({"kind": "source", "source": "src/Ledger.php", "location": {"line": 17}})

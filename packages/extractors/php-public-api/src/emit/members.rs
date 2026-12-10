@@ -36,14 +36,7 @@ impl Api {
         contract.insert("signatures".into(), json!([signature_fact(callable, constructor)]));
         let data = Self::data(signature, contract, declared);
         let place = Place { path, line: declared.line };
-        self.add(
-            format!("{class_id}::{}()", declared.name),
-            "method",
-            &declared.name,
-            data,
-            place,
-            class_id,
-        );
+        self.add(format!("{class_id}::{}()", declared.name), "method", data, place, Some(class_id));
         if constructor {
             for parameter in &callable.parameters {
                 self.promoted(class, parameter, class_id, path, sealed);
@@ -79,14 +72,7 @@ impl Api {
         contract.insert("value".into(), json!(constant.value));
         let data = Self::data(signature, contract, declared);
         let place = Place { path, line: declared.line };
-        self.add(
-            format!("{class_id}::{}", declared.name),
-            "constant",
-            &declared.name,
-            data,
-            place,
-            class_id,
-        );
+        self.add(format!("{class_id}::{}", declared.name), "constant", data, place, Some(class_id));
     }
 
     pub(super) fn case(&mut self, case: &Case, class_id: &str, path: &str) {
@@ -105,14 +91,7 @@ impl Api {
         }
         let data = Self::data(signature, contract, declared);
         let place = Place { path, line: declared.line };
-        self.add(
-            format!("{class_id}::{}", declared.name),
-            "member",
-            &declared.name,
-            data,
-            place,
-            class_id,
-        );
+        self.add(format!("{class_id}::{}", declared.name), "member", data, place, Some(class_id));
     }
 
     pub(super) fn property(&mut self, class: &ClassLike, property: &Property, class_id: &str, path: &str, sealed: bool) {
@@ -163,13 +142,6 @@ impl Api {
         }
         let data = Self::data(signature, contract, declared);
         let place = Place { path, line: declared.line };
-        self.add(
-            format!("{class_id}::${}", declared.name),
-            "property",
-            &declared.name,
-            data,
-            place,
-            class_id,
-        );
+        self.add(format!("{class_id}::${}", declared.name), "property", data, place, Some(class_id));
     }
 }

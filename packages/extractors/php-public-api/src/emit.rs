@@ -48,21 +48,26 @@ struct Place<'a> {
 }
 
 impl Api {
-    fn add(&mut self, id: String, kind: &str, label: &str, data: Value, place: Place<'_>, container: &str) -> bool {
+    /// Adds the entity `id`, labeled as PHP spells it (its ID without the prefix: `Acme\Ledger\Ledger::post()`), and
+    /// its `contains` relationship from `container`; false, adding nothing, when the ID is already taken.
+    fn add(&mut self, id: String, kind: &str, data: Value, place: Place<'_>, container: Option<&str>) -> bool {
         if self.entities.contains_key(&id) {
             self.duplicates.push((place.path.to_owned(), place.line, id));
             return false;
         }
+        let label = id.strip_prefix(ID_PREFIX).unwrap_or(&id).to_owned();
         let entity = json!({
             "id": id, "kind": kind, "label": label, "data": data, "confidence": "authoritative",
             "evidence": [{"kind": "source", "source": place.path, "location": {"line": place.line}}],
         });
         self.entities.insert(id.clone(), entity);
-        let relationship = format!("contains:{container}->{id}");
-        self.relationships.insert(
-            relationship.clone(),
-            json!({"id": relationship, "kind": "contains", "from": container, "to": id, "confidence": "authoritative"}),
-        );
+        if let Some(container) = container {
+            let relationship = format!("contains:{container}->{id}");
+            self.relationships.insert(
+                relationship.clone(),
+                json!({"id": relationship, "kind": "contains", "from": container, "to": id, "confidence": "authoritative"}),
+            );
+        }
         true
     }
 
@@ -75,22 +80,26 @@ impl Api {
         data
     }
 
-    /// The namespace entity `namespace` is contained by, added the first time.
-    fn namespace(&mut self, namespace: &str, place: Place<'_>) -> String {
-        let id = format!("{NAMESPACE_PREFIX}{namespace}");
+    /// The namespace entity a declaration in `namespace` is contained by, added the first time: `php:` and the
+    /// namespace with a trailing `\` (`php:Acme\Ledger\`), so it never shares an ID with a class of the same name and
+    /// sorts just before what it holds. The global namespace has none.
+    fn namespace(&mut self, namespace: &str, place: Place<'_>) -> Option<String> {
+        if namespace.is_empty() {
+            return None;
+        }
+        let id = format!("{ID_PREFIX}{namespace}\\");
         if !self.entities.contains_key(&id) {
-            let label = if namespace.is_empty() { GLOBAL_NAMESPACE } else { namespace };
             let entity = json!({
-                "id": id, "kind": "module", "label": label, "confidence": "authoritative",
+                "id": id, "kind": "module", "label": namespace, "confidence": "authoritative",
                 "data": {
-                    "signature": format!("namespace {label}"),
+                    "signature": format!("namespace {namespace}"),
                     "contract": {"declaration": "module", "term": "namespace", "visibility": "public"},
                 },
                 "evidence": [{"kind": "source", "source": place.path, "location": {"line": place.line}}],
             });
             self.entities.insert(id.clone(), entity);
         }
-        id
+        Some(id)
     }
 
     /// Adds one file's public declarations.
@@ -111,7 +120,7 @@ impl Api {
             let container = self.namespace(&declaration.namespace, place);
             let name = qualified(&declaration.namespace, &declared.name);
             match &declaration.item {
-                Item::Class(class) => self.class(class, &name, &container, path),
+                Item::Class(class) => self.class(class, &name, container.as_deref(), path),
                 Item::Function(function) => {
                     let callable = &function.callable;
                     let reference = if callable.by_reference { "&" } else { "" };
@@ -119,7 +128,7 @@ impl Api {
                     let mut contract = contract("function", "function", Visibility::Public, declared);
                     contract.insert("signatures".into(), json!([signature_fact(callable, false)]));
                     let data = Self::data(signature, contract, declared);
-                    self.add(format!("{ID_PREFIX}{name}()"), "function", &declared.name, data, place, &container);
+                    self.add(format!("{ID_PREFIX}{name}()"), "function", data, place, container.as_deref());
                 }
                 Item::Constant(constant) => {
                     let signature = format!("const {} = {}", declared.name, constant.value);
@@ -127,7 +136,7 @@ impl Api {
                     contract.insert("readonly".into(), json!(true));
                     contract.insert("value".into(), json!(constant.value));
                     let data = Self::data(signature, contract, declared);
-                    self.add(format!("{ID_PREFIX}{name}"), "constant", &declared.name, data, place, &container);
+                    self.add(format!("{ID_PREFIX}{name}"), "constant", data, place, container.as_deref());
                 }
             }
         }

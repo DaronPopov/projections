@@ -4,6 +4,52 @@
       "confidence": "authoritative",
       "data": {
         "contract": {
+          "declaration": "module",
+          "term": "namespace",
+          "visibility": "public"
+        },
+        "signature": "namespace Acme\\Ledger"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 5
+          },
+          "source": "src/Entry.php"
+        }
+      ],
+      "id": "php:Acme\\Ledger\\",
+      "kind": "module",
+      "label": "Acme\\Ledger"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "module",
+          "term": "namespace",
+          "visibility": "public"
+        },
+        "signature": "namespace Acme\\Ledger\\Concerns"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 5
+          },
+          "source": "src/Concerns/HasMemo.php"
+        }
+      ],
+      "id": "php:Acme\\Ledger\\Concerns\\",
+      "kind": "module",
+      "label": "Acme\\Ledger\\Concerns"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
           "declaration": "class",
           "term": "trait",
           "visibility": "public"
@@ -21,7 +67,7 @@
       ],
       "id": "php:Acme\\Ledger\\Concerns\\HasMemo",
       "kind": "class",
-      "label": "HasMemo"
+      "label": "Acme\\Ledger\\Concerns\\HasMemo"
     },
     {
       "confidence": "authoritative",
@@ -51,7 +97,7 @@
       ],
       "id": "php:Acme\\Ledger\\Concerns\\HasMemo::$memo",
       "kind": "property",
-      "label": "memo"
+      "label": "Acme\\Ledger\\Concerns\\HasMemo::$memo"
     },
     {
       "confidence": "authoritative",
@@ -83,7 +129,7 @@
       ],
       "id": "php:Acme\\Ledger\\Concerns\\HasMemo::count()",
       "kind": "method",
-      "label": "count"
+      "label": "Acme\\Ledger\\Concerns\\HasMemo::count()"
     },
     {
       "confidence": "authoritative",
@@ -114,7 +160,7 @@
       ],
       "id": "php:Acme\\Ledger\\Concerns\\HasMemo::memo()",
       "kind": "method",
-      "label": "memo"
+      "label": "Acme\\Ledger\\Concerns\\HasMemo::memo()"
     },
     {
       "confidence": "authoritative",
@@ -141,7 +187,7 @@
       ],
       "id": "php:Acme\\Ledger\\Entry",
       "kind": "class",
-      "label": "Entry"
+      "label": "Acme\\Ledger\\Entry"
     },
     {
       "confidence": "authoritative",
@@ -174,7 +220,7 @@
       ],
       "id": "php:Acme\\Ledger\\Entry::$amount",
       "kind": "property",
-      "label": "amount"
+      "label": "Acme\\Ledger\\Entry::$amount"
     },
     {
       "confidence": "authoritative",
@@ -207,7 +253,7 @@
       ],
       "id": "php:Acme\\Ledger\\Entry::$kind",
       "kind": "property",
-      "label": "kind"
+      "label": "Acme\\Ledger\\Entry::$kind"
     },
     {
       "confidence": "authoritative",
@@ -240,7 +286,7 @@
       ],
       "id": "php:Acme\\Ledger\\Entry::$note",
       "kind": "property",
-      "label": "note"
+      "label": "Acme\\Ledger\\Entry::$note"
     },
     {
       "confidence": "authoritative",
@@ -300,7 +346,7 @@
       ],
       "id": "php:Acme\\Ledger\\Entry::__construct()",
       "kind": "method",
-      "label": "__construct"
+      "label": "Acme\\Ledger\\Entry::__construct()"
     },
     {
       "confidence": "authoritative",
@@ -341,7 +387,30 @@
       ],
       "id": "php:Acme\\Ledger\\Entry::withNote()",
       "kind": "method",
-      "label": "withNote"
+      "label": "Acme\\Ledger\\Entry::withNote()"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "module",
+          "term": "namespace",
+          "visibility": "public"
+        },
+        "signature": "namespace Acme\\Ledger\\Formats"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 7
+          },
+          "source": "src/Formats/CsvWriter.php"
+        }
+      ],
+      "id": "php:Acme\\Ledger\\Formats\\",
+      "kind": "module",
+      "label": "Acme\\Ledger\\Formats"
     },
     {
       "confidence": "authoritative",
@@ -370,7 +439,7 @@
       ],
       "id": "php:Acme\\Ledger\\Formats\\CsvWriter",
       "kind": "class",
-      "label": "CsvWriter"
+      "label": "Acme\\Ledger\\Formats\\CsvWriter"
     },
     {
       "confidence": "authoritative",
@@ -412,7 +481,7 @@
       ],
       "id": "php:Acme\\Ledger\\Formats\\CsvWriter::__construct()",
       "kind": "method",
-      "label": "__construct"
+      "label": "Acme\\Ledger\\Formats\\CsvWriter::__construct()"
     },
     {
       "confidence": "authoritative",
@@ -462,7 +531,7 @@
       ],
       "id": "php:Acme\\Ledger\\Formats\\CsvWriter::write()",
       "kind": "method",
-      "label": "write"
+      "label": "Acme\\Ledger\\Formats\\CsvWriter::write()"
     },
     {
       "confidence": "authoritative",
@@ -486,7 +555,7 @@
       ],
       "id": "php:Acme\\Ledger\\Formats\\Writer",
       "kind": "class",
-      "label": "Writer"
+      "label": "Acme\\Ledger\\Formats\\Writer"
     },
     {
       "confidence": "authoritative",
@@ -517,7 +586,7 @@
       ],
       "id": "php:Acme\\Ledger\\Formats\\Writer::header()",
       "kind": "method",
-      "label": "header"
+      "label": "Acme\\Ledger\\Formats\\Writer::header()"
     },
     {
       "confidence": "authoritative",
@@ -568,7 +637,7 @@
       ],
       "id": "php:Acme\\Ledger\\Formats\\Writer::write()",
       "kind": "method",
-      "label": "write"
+      "label": "Acme\\Ledger\\Formats\\Writer::write()"
     },
     {
       "confidence": "authoritative",
@@ -591,7 +660,7 @@
       ],
       "id": "php:Acme\\Ledger\\HasLabel",
       "kind": "interface",
-      "label": "HasLabel"
+      "label": "Acme\\Ledger\\HasLabel"
     },
     {
       "confidence": "authoritative",
@@ -623,7 +692,7 @@
       ],
       "id": "php:Acme\\Ledger\\HasLabel::label()",
       "kind": "method",
-      "label": "label"
+      "label": "Acme\\Ledger\\HasLabel::label()"
     },
     {
       "confidence": "authoritative",
@@ -654,7 +723,7 @@
       ],
       "id": "php:Acme\\Ledger\\Kind",
       "kind": "enum",
-      "label": "Kind"
+      "label": "Acme\\Ledger\\Kind"
     },
     {
       "confidence": "authoritative",
@@ -679,7 +748,7 @@
       ],
       "id": "php:Acme\\Ledger\\Kind::Credit",
       "kind": "member",
-      "label": "Credit"
+      "label": "Acme\\Ledger\\Kind::Credit"
     },
     {
       "confidence": "authoritative",
@@ -704,7 +773,7 @@
       ],
       "id": "php:Acme\\Ledger\\Kind::DEFAULT",
       "kind": "constant",
-      "label": "DEFAULT"
+      "label": "Acme\\Ledger\\Kind::DEFAULT"
     },
     {
       "confidence": "authoritative",
@@ -729,7 +798,7 @@
       ],
       "id": "php:Acme\\Ledger\\Kind::Debit",
       "kind": "member",
-      "label": "Debit"
+      "label": "Acme\\Ledger\\Kind::Debit"
     },
     {
       "confidence": "authoritative",
@@ -760,7 +829,7 @@
       ],
       "id": "php:Acme\\Ledger\\Kind::label()",
       "kind": "method",
-      "label": "label"
+      "label": "Acme\\Ledger\\Kind::label()"
     },
     {
       "confidence": "authoritative",
@@ -799,7 +868,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger",
       "kind": "class",
-      "label": "Ledger"
+      "label": "Acme\\Ledger\\Ledger"
     },
     {
       "confidence": "authoritative",
@@ -830,7 +899,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::$default",
       "kind": "property",
-      "label": "default"
+      "label": "Acme\\Ledger\\Ledger::$default"
     },
     {
       "confidence": "authoritative",
@@ -860,7 +929,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::$entries",
       "kind": "property",
-      "label": "entries"
+      "label": "Acme\\Ledger\\Ledger::$entries"
     },
     {
       "confidence": "authoritative",
@@ -893,7 +962,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::$kind",
       "kind": "property",
-      "label": "kind"
+      "label": "Acme\\Ledger\\Ledger::$kind"
     },
     {
       "confidence": "authoritative",
@@ -926,7 +995,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::$name",
       "kind": "property",
-      "label": "name"
+      "label": "Acme\\Ledger\\Ledger::$name"
     },
     {
       "confidence": "authoritative",
@@ -951,7 +1020,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::CURRENCIES",
       "kind": "constant",
-      "label": "CURRENCIES"
+      "label": "Acme\\Ledger\\Ledger::CURRENCIES"
     },
     {
       "confidence": "authoritative",
@@ -976,7 +1045,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::MAX_ENTRIES",
       "kind": "constant",
-      "label": "MAX_ENTRIES"
+      "label": "Acme\\Ledger\\Ledger::MAX_ENTRIES"
     },
     {
       "confidence": "authoritative",
@@ -1002,7 +1071,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::ROUNDING",
       "kind": "constant",
-      "label": "ROUNDING"
+      "label": "Acme\\Ledger\\Ledger::ROUNDING"
     },
     {
       "confidence": "authoritative",
@@ -1053,7 +1122,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::__construct()",
       "kind": "method",
-      "label": "__construct"
+      "label": "Acme\\Ledger\\Ledger::__construct()"
     },
     {
       "confidence": "authoritative",
@@ -1095,7 +1164,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::balance()",
       "kind": "method",
-      "label": "balance"
+      "label": "Acme\\Ledger\\Ledger::balance()"
     },
     {
       "confidence": "authoritative",
@@ -1126,7 +1195,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::count()",
       "kind": "method",
-      "label": "count"
+      "label": "Acme\\Ledger\\Ledger::count()"
     },
     {
       "confidence": "authoritative",
@@ -1167,7 +1236,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::find()",
       "kind": "method",
-      "label": "find"
+      "label": "Acme\\Ledger\\Ledger::find()"
     },
     {
       "confidence": "authoritative",
@@ -1198,7 +1267,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::getIterator()",
       "kind": "method",
-      "label": "getIterator"
+      "label": "Acme\\Ledger\\Ledger::getIterator()"
     },
     {
       "confidence": "authoritative",
@@ -1239,7 +1308,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::merge()",
       "kind": "method",
-      "label": "merge"
+      "label": "Acme\\Ledger\\Ledger::merge()"
     },
     {
       "confidence": "authoritative",
@@ -1290,7 +1359,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::open()",
       "kind": "method",
-      "label": "open"
+      "label": "Acme\\Ledger\\Ledger::open()"
     },
     {
       "confidence": "authoritative",
@@ -1331,7 +1400,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::post()",
       "kind": "method",
-      "label": "post"
+      "label": "Acme\\Ledger\\Ledger::post()"
     },
     {
       "confidence": "authoritative",
@@ -1373,7 +1442,7 @@
       ],
       "id": "php:Acme\\Ledger\\Ledger::totals()",
       "kind": "method",
-      "label": "totals"
+      "label": "Acme\\Ledger\\Ledger::totals()"
     },
     {
       "confidence": "authoritative",
@@ -1402,7 +1471,7 @@
       ],
       "id": "php:Acme\\Ledger\\Store",
       "kind": "interface",
-      "label": "Store"
+      "label": "Acme\\Ledger\\Store"
     },
     {
       "confidence": "authoritative",
@@ -1427,7 +1496,7 @@
       ],
       "id": "php:Acme\\Ledger\\Store::VERSION",
       "kind": "constant",
-      "label": "VERSION"
+      "label": "Acme\\Ledger\\Store::VERSION"
     },
     {
       "confidence": "authoritative",
@@ -1469,7 +1538,7 @@
       ],
       "id": "php:Acme\\Ledger\\Store::load()",
       "kind": "method",
-      "label": "load"
+      "label": "Acme\\Ledger\\Store::load()"
     },
     {
       "confidence": "authoritative",
@@ -1511,7 +1580,7 @@
       ],
       "id": "php:Acme\\Ledger\\Store::save()",
       "kind": "method",
-      "label": "save"
+      "label": "Acme\\Ledger\\Store::save()"
     },
     {
       "confidence": "authoritative",
@@ -1536,7 +1605,7 @@
       ],
       "id": "php:Acme\\Ledger\\VERSION",
       "kind": "constant",
-      "label": "VERSION"
+      "label": "Acme\\Ledger\\VERSION"
     },
     {
       "confidence": "authoritative",
@@ -1577,7 +1646,7 @@
       ],
       "id": "php:Acme\\Ledger\\open_ledger()",
       "kind": "function",
-      "label": "open_ledger"
+      "label": "Acme\\Ledger\\open_ledger()"
     },
     {
       "confidence": "authoritative",
@@ -1608,99 +1677,7 @@
       ],
       "id": "php:ledger()",
       "kind": "function",
-      "label": "ledger"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "contract": {
-          "declaration": "module",
-          "term": "namespace",
-          "visibility": "public"
-        },
-        "signature": "namespace \\"
-      },
-      "evidence": [
-        {
-          "kind": "source",
-          "location": {
-            "line": 19
-          },
-          "source": "src/helpers.php"
-        }
-      ],
-      "id": "php:namespace:",
-      "kind": "module",
-      "label": "\\"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "contract": {
-          "declaration": "module",
-          "term": "namespace",
-          "visibility": "public"
-        },
-        "signature": "namespace Acme\\Ledger"
-      },
-      "evidence": [
-        {
-          "kind": "source",
-          "location": {
-            "line": 5
-          },
-          "source": "src/Entry.php"
-        }
-      ],
-      "id": "php:namespace:Acme\\Ledger",
-      "kind": "module",
-      "label": "Acme\\Ledger"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "contract": {
-          "declaration": "module",
-          "term": "namespace",
-          "visibility": "public"
-        },
-        "signature": "namespace Acme\\Ledger\\Concerns"
-      },
-      "evidence": [
-        {
-          "kind": "source",
-          "location": {
-            "line": 5
-          },
-          "source": "src/Concerns/HasMemo.php"
-        }
-      ],
-      "id": "php:namespace:Acme\\Ledger\\Concerns",
-      "kind": "module",
-      "label": "Acme\\Ledger\\Concerns"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {
-        "contract": {
-          "declaration": "module",
-          "term": "namespace",
-          "visibility": "public"
-        },
-        "signature": "namespace Acme\\Ledger\\Formats"
-      },
-      "evidence": [
-        {
-          "kind": "source",
-          "location": {
-            "line": 7
-          },
-          "source": "src/Formats/CsvWriter.php"
-        }
-      ],
-      "id": "php:namespace:Acme\\Ledger\\Formats",
-      "kind": "module",
-      "label": "Acme\\Ledger\\Formats"
+      "label": "ledger()"
     }
   ],
   "metadata": {
@@ -1715,6 +1692,70 @@
   "presence": "present",
   "protocolVersion": 0,
   "relationships": [
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "php:Acme\\Ledger\\",
+      "id": "contains:php:Acme\\Ledger\\->php:Acme\\Ledger\\Entry",
+      "kind": "contains",
+      "to": "php:Acme\\Ledger\\Entry"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "php:Acme\\Ledger\\",
+      "id": "contains:php:Acme\\Ledger\\->php:Acme\\Ledger\\HasLabel",
+      "kind": "contains",
+      "to": "php:Acme\\Ledger\\HasLabel"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "php:Acme\\Ledger\\",
+      "id": "contains:php:Acme\\Ledger\\->php:Acme\\Ledger\\Kind",
+      "kind": "contains",
+      "to": "php:Acme\\Ledger\\Kind"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "php:Acme\\Ledger\\",
+      "id": "contains:php:Acme\\Ledger\\->php:Acme\\Ledger\\Ledger",
+      "kind": "contains",
+      "to": "php:Acme\\Ledger\\Ledger"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "php:Acme\\Ledger\\",
+      "id": "contains:php:Acme\\Ledger\\->php:Acme\\Ledger\\Store",
+      "kind": "contains",
+      "to": "php:Acme\\Ledger\\Store"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "php:Acme\\Ledger\\",
+      "id": "contains:php:Acme\\Ledger\\->php:Acme\\Ledger\\VERSION",
+      "kind": "contains",
+      "to": "php:Acme\\Ledger\\VERSION"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "php:Acme\\Ledger\\",
+      "id": "contains:php:Acme\\Ledger\\->php:Acme\\Ledger\\open_ledger()",
+      "kind": "contains",
+      "to": "php:Acme\\Ledger\\open_ledger()"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "php:Acme\\Ledger\\Concerns\\",
+      "id": "contains:php:Acme\\Ledger\\Concerns\\->php:Acme\\Ledger\\Concerns\\HasMemo",
+      "kind": "contains",
+      "to": "php:Acme\\Ledger\\Concerns\\HasMemo"
+    },
     {
       "confidence": "authoritative",
       "data": {},
@@ -1778,6 +1819,22 @@
       "id": "contains:php:Acme\\Ledger\\Entry->php:Acme\\Ledger\\Entry::withNote()",
       "kind": "contains",
       "to": "php:Acme\\Ledger\\Entry::withNote()"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "php:Acme\\Ledger\\Formats\\",
+      "id": "contains:php:Acme\\Ledger\\Formats\\->php:Acme\\Ledger\\Formats\\CsvWriter",
+      "kind": "contains",
+      "to": "php:Acme\\Ledger\\Formats\\CsvWriter"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "php:Acme\\Ledger\\Formats\\",
+      "id": "contains:php:Acme\\Ledger\\Formats\\->php:Acme\\Ledger\\Formats\\Writer",
+      "kind": "contains",
+      "to": "php:Acme\\Ledger\\Formats\\Writer"
     },
     {
       "confidence": "authoritative",
@@ -2002,94 +2059,6 @@
       "id": "contains:php:Acme\\Ledger\\Store->php:Acme\\Ledger\\Store::save()",
       "kind": "contains",
       "to": "php:Acme\\Ledger\\Store::save()"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {},
-      "from": "php:namespace:",
-      "id": "contains:php:namespace:->php:ledger()",
-      "kind": "contains",
-      "to": "php:ledger()"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {},
-      "from": "php:namespace:Acme\\Ledger",
-      "id": "contains:php:namespace:Acme\\Ledger->php:Acme\\Ledger\\Entry",
-      "kind": "contains",
-      "to": "php:Acme\\Ledger\\Entry"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {},
-      "from": "php:namespace:Acme\\Ledger",
-      "id": "contains:php:namespace:Acme\\Ledger->php:Acme\\Ledger\\HasLabel",
-      "kind": "contains",
-      "to": "php:Acme\\Ledger\\HasLabel"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {},
-      "from": "php:namespace:Acme\\Ledger",
-      "id": "contains:php:namespace:Acme\\Ledger->php:Acme\\Ledger\\Kind",
-      "kind": "contains",
-      "to": "php:Acme\\Ledger\\Kind"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {},
-      "from": "php:namespace:Acme\\Ledger",
-      "id": "contains:php:namespace:Acme\\Ledger->php:Acme\\Ledger\\Ledger",
-      "kind": "contains",
-      "to": "php:Acme\\Ledger\\Ledger"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {},
-      "from": "php:namespace:Acme\\Ledger",
-      "id": "contains:php:namespace:Acme\\Ledger->php:Acme\\Ledger\\Store",
-      "kind": "contains",
-      "to": "php:Acme\\Ledger\\Store"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {},
-      "from": "php:namespace:Acme\\Ledger",
-      "id": "contains:php:namespace:Acme\\Ledger->php:Acme\\Ledger\\VERSION",
-      "kind": "contains",
-      "to": "php:Acme\\Ledger\\VERSION"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {},
-      "from": "php:namespace:Acme\\Ledger",
-      "id": "contains:php:namespace:Acme\\Ledger->php:Acme\\Ledger\\open_ledger()",
-      "kind": "contains",
-      "to": "php:Acme\\Ledger\\open_ledger()"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {},
-      "from": "php:namespace:Acme\\Ledger\\Concerns",
-      "id": "contains:php:namespace:Acme\\Ledger\\Concerns->php:Acme\\Ledger\\Concerns\\HasMemo",
-      "kind": "contains",
-      "to": "php:Acme\\Ledger\\Concerns\\HasMemo"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {},
-      "from": "php:namespace:Acme\\Ledger\\Formats",
-      "id": "contains:php:namespace:Acme\\Ledger\\Formats->php:Acme\\Ledger\\Formats\\CsvWriter",
-      "kind": "contains",
-      "to": "php:Acme\\Ledger\\Formats\\CsvWriter"
-    },
-    {
-      "confidence": "authoritative",
-      "data": {},
-      "from": "php:namespace:Acme\\Ledger\\Formats",
-      "id": "contains:php:namespace:Acme\\Ledger\\Formats->php:Acme\\Ledger\\Formats\\Writer",
-      "kind": "contains",
-      "to": "php:Acme\\Ledger\\Formats\\Writer"
     }
   ],
   "schema": "api/v0"
