@@ -21,6 +21,7 @@ import {
 import {wrapRows} from '../dist/layout/wraps.js'
 import {LaidOutGraph} from '../dist/react/graph-canvas/laid-out-graph.js'
 import {graphCap} from '../dist/graph-canvas/cap.js'
+import {shownIn} from '../dist/react/graph-canvas/opened-view.js'
 import {freePorts} from '../dist/layout/back-edge-ports.js'
 import {cardWidths, compare, entity, extraction, relationship, sizedNodes} from './engine.mjs'
 
@@ -1199,6 +1200,54 @@ test('past the entity limit a graph keeps its changes, then its hubs, and the re
   assert.equal(graphCap(model, 34).include.size, 34)
   // A view narrowed by search counts only what it presents.
   assert.equal(graphCap(model, 10, new Set(['leaf00', 'zhub-a'])).leftOut, 0)
+})
+
+test('a graph opened on one item lays out the item and those nearest it, whatever its size, and nothing it does not reach', async () => {
+  // A chain a00 → a01 → … → a29, with a hub every link of which is to a chain member far from a10, and an island.
+  const ids = Array.from({length: 30}, (_, index) => `a${String(index).padStart(2, '0')}`)
+  const graph = extraction(
+    'graph/v0',
+    [...ids.map(id => entity(id, 'module')), entity('hub'), entity('island')],
+    [
+      ...ids.slice(1).map((id, index) => relationship(`${ids[index]}->${id}`, ids[index], id)),
+      ...ids.slice(20).map(id => relationship(`hub->${id}`, 'hub', id)),
+    ],
+  )
+  const model = comparisonModel(graph, graph, await compare(graph, graph))
+  const cap = graphCap(model, 5, undefined, 'a10')
+  // Nearest first, both ways along the chain; the hub, most connected but far, isn't among them.
+  assert.deepEqual([...cap.include].toSorted(), ['a08', 'a09', 'a10', 'a11', 'a12'])
+  assert.equal(cap.around, 'a10')
+  assert.equal(cap.leftOut, 27)
+  // Under the limit, everything it reaches, but not the island it doesn't.
+  assert.deepEqual(graphCap(model, 500, undefined, 'a10').include.has('island'), false)
+  assert.equal(graphCap(model, 500, undefined, 'a10').include.size, 31)
+  // A relationship opens on its ends.
+  assert.ok(graphCap(model, 3, undefined, 'a00->a01').include.has('a00'))
+  // An item the view doesn't present is ignored: the graph lays out as it would unopened.
+  assert.deepEqual(graphCap(model, 500, undefined, 'missing').include.size, 32)
+})
+
+test('a view opened on one item draws the cards wholly in it and only the relationships whose two ends it draws', () => {
+  const card = (id, x, y, group = false) => ({id, x, y, width: 40, height: 20, group})
+  const link = (fromId, toId) => ({id: `${fromId}->${toId}`, fromId, toId, points: [{x: 0, y: 0}], containment: false})
+  const frame = {
+    // In view; cut off at the right; out of view; a boundary reaching into view.
+    nodes: [card('in', 50, 50), card('cut', 195, 50), card('far', 500, 50), card('box', 215, 80, true), card('item', 900, 900)],
+    edges: [link('in', 'cut'), link('in', 'far'), link('in', 'box'), link('in', 'item')],
+    junctions: [],
+  }
+  const shown = shownIn(frame, {x: 0, y: 0, width: 200, height: 100}, 1, 'item')
+  assert.deepEqual(
+    shown.nodes.map(node => node.id),
+    ['in', 'box', 'item'],
+  )
+  assert.deepEqual(
+    shown.edges.map(edge => edge.id),
+    ['in->box', 'in->item'],
+  )
+  // Without a view, everything.
+  assert.equal(shownIn(frame, undefined, 1, 'item').edges.length, 4)
 })
 
 /** The longest stretch, in layout units, along which two routes lie within a unit of one another. */

@@ -23,6 +23,11 @@ export interface FocusArea {
    */
   changed: ContentBox[]
   drawn: ContentBox[]
+  /**
+   * The cards of the item a request names itself (an entity's, or a relationship's two ends'): what an opening that
+   * can't hold the whole area centres on, so the item is never cut off for the cards it connects to.
+   */
+  item?: ContentBox
 }
 
 /**
@@ -92,10 +97,28 @@ export function focusArea(
   const left = Math.min(...xs) - margin,
     top = Math.min(...ys) - margin
   const drawn = [...nodes.values()].map(boxOf)
+  const item =
+    request?.id === undefined
+      ? undefined
+      : itemBox(boxesOf(nodes.has(request.id) ? [request.id] : routes.flatMap(edge => [edge.fromId, edge.toId])))
   return {
     box: {x: left, y: top, width: Math.max(...xs) + margin - left, height: Math.max(...ys) + margin - top},
     cards,
     changed: boxesOf(own),
     drawn,
+    ...(item ? {item} : {}),
+  }
+}
+
+/** The box round `cards`, or undefined for none. */
+function itemBox(cards: readonly ContentBox[]): ContentBox | undefined {
+  if (!cards.length) return undefined
+  const left = Math.min(...cards.map(card => card.x)),
+    top = Math.min(...cards.map(card => card.y))
+  return {
+    x: left,
+    y: top,
+    width: Math.max(...cards.map(card => card.x + card.width)) - left,
+    height: Math.max(...cards.map(card => card.y + card.height)) - top,
   }
 }

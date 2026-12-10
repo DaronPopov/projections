@@ -130,7 +130,11 @@ extraction of `job`s, each complete shared-prerequisite stage routes through a
 single join/split junction node in the ELK graph with a menu to inspect each
 dependency. Up to `graphEntityLimit` (500) entities are rendered; past that the
 canvas keeps changes, then the most connected entities and the relationships
-among them, and its `Notice` says what it left out.
+among them, and its `Notice` says what it left out. Opened on one item (the
+host's `focus.id`, as `--entity` sends), it lays out that item and the entities
+nearest it instead (up to 40, nothing it doesn't reach), centres on the item,
+and, until the person zooms or pans, draws only the cards wholly in view and the
+relationships whose two ends it draws; its notice counts those.
 
 **Graph layout.** Calling
 `layoutGraph(nodes, edges, {orientation, compound, junctions, hints})` runs

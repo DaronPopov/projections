@@ -3,7 +3,7 @@ import {useMemo, useRef, useState, type CSSProperties} from 'react'
 import {entityLabels, keyed} from '@githubnext/projections-renderer-sdk/presentation'
 import type {RendererFocus} from '@githubnext/projections-renderer-sdk/protocol'
 import {emphasisInset} from '../../border.js'
-import {Notice} from '../components.js'
+import {Notice, StatusNotice} from '../components.js'
 import type {GraphCap} from '../../graph-canvas/cap.js'
 import {drawing, type LaidOutGraphProps} from './drawing.js'
 import {useFraming, useGraphZoom} from './framing.js'
@@ -18,6 +18,7 @@ import {BlockTray} from './block-tray.js'
 import type {TransitionEdge} from '../../graph-transition.js'
 import {provisional, useViewChange, type Drawn} from './moving-view.js'
 import {useAnchoredScroll} from './anchored-scroll.js'
+import {shownIn, useOpenedView} from './opened-view.js'
 import {useSelectable} from '../shell/frame.js'
 import {useDrawnPart} from '../drawn-report.js'
 import {changedEnds, drawnSize} from '../../drawn.js'
@@ -85,7 +86,7 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
   )
   if (!stale && (!opened || opened.area !== area || opened.request !== request)) setOpened({area, request})
   const drawn = nodes.map(node => ({x: node.x - node.width / 2, y: node.y - node.height / 2, width: node.width, height: node.height}))
-  const {zoom, scale, borders, keep, top, bottom} = useGraphZoom(
+  const {zoom, scale, borders, keep, top, bottom, moved} = useGraphZoom(
     scroller,
     framing,
     bounds,
@@ -99,10 +100,15 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
     setDrawnLast({transition, target, bounds, scale})
   }
   useAnchoredScroll(scroller, change, transition, target, bounds, scale, keep)
+  // Opened on one item, until the person moves the view, only what the view shows whole is drawn, and the relationships
+  // between what it draws: a line whose other end is out of view is just a line.
+  const item = request?.id
+  const view = useOpenedView(scroller, item !== undefined && !moved, bounds, scale)
+  const inView = shownIn({nodes, edges, junctions: frame.junctions}, view, scale, item)
   const draw = drawing(props, diff, emphasisInset(borders), borders.normal, selectable)
   const caption = props.focus ? props.focus.label : ''
   const blockOf = new Map(frame.blocks.flatMap(block => block.members.map(id => [id, block] as const)))
-  const links = drawnLinks(edges, nodeById, draw, labelsIn, borders, blockOf)
+  const links = drawnLinks(inView.edges, nodeById, draw, labelsIn, borders, blockOf)
   const hot = new Set([pointed, focused].filter(key => key !== null))
   // Sets a key while it is entered and clears it when the same one is left.
   const track = (set: typeof setPointed, key: string) => (entered: boolean) =>
@@ -141,7 +147,7 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
               ...(overflow || flush ? {overflow: 'visible'} : {}),
             }}
           >
-            {nodes
+            {inView.nodes
               .filter(node => node.group)
               .map(node => (
                 <GroupNode key={node.id} node={node} drawing={draw} holdsChanges={holding.has(node.id)} />
@@ -168,10 +174,10 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
                 <RaisedLink key={link.edge.key} link={link} drawing={draw} hot={hot.has(link.edge.key)} />
               ))}
             </g>
-            {keyed(frame.junctions, point => `${point.x},${point.y}`).map(([key, point]) => (
+            {keyed(inView.junctions, point => `${point.x},${point.y}`).map(([key, point]) => (
               <circle key={key} className="graph-junction" cx={point.x} cy={point.y} r="2.5" aria-hidden="true" />
             ))}
-            {nodes
+            {inView.nodes
               .filter(node => !node.group)
               .map(node => (
                 <EntityCard key={node.id} node={node} drawing={draw} />
@@ -192,9 +198,18 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
         )}
       </div>
       {/* Under the drawing, which starts at the frame's top as every renderer's content does. */}
-      <Notice shown={cap.include.size} total={cap.total} noun="entities">
-        {leftOut(cap)}
-      </Notice>
+      {view ? (
+        <OpenedNotice
+          shown={inView.nodes.length}
+          relationships={inView.edges.length}
+          total={cap.total}
+          label={itemLabel(props.model, item)}
+        />
+      ) : (
+        <Notice shown={cap.include.size} total={cap.total} noun="entities">
+          {leftOut(cap)}
+        </Notice>
+      )}
       <GraphFooter
         caption={caption}
         strip={!selectable ? 'none' : 'focus' in props ? 'reserved' : 'needed'}
@@ -206,6 +221,28 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
       />
     </div>
   )
+}
+
+/**
+ * What a view opened on one item shows, in words: how many entities it draws of how many the graph presents, that they
+ * are those nearest the item, and how many relationships it draws among them (only those whose two ends it draws).
+ * Nothing when it draws every one.
+ */
+function OpenedNotice({shown, relationships, total, label}: {shown: number; relationships: number; total: number; label: string}) {
+  if (total <= shown) return null
+  const count = (value: number, one: string, many: string) => `${value.toLocaleString()} ${value === 1 ? one : many}`
+  const among = relationships ? `, with the ${count(relationships, 'relationship', 'relationships')} among them` : ''
+  return (
+    <StatusNotice>
+      Showing {shown.toLocaleString()} of {count(total, 'entity', 'entities')}: {label} and those nearest it{among}.
+    </StatusNotice>
+  )
+}
+
+/** The name of the item a view opened on: its entity's label, else its ID. */
+function itemLabel(model: LaidOutGraphProps['model'], id: string | undefined): string {
+  const row = model.entities.find(entity => entity.id === id)
+  return (row?.after ?? row?.before)?.label ?? id ?? ''
 }
 
 /** What a capped graph kept and what it left out, in words. */

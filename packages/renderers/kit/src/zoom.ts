@@ -73,6 +73,8 @@ export interface StageZoom {
   scale: number
   /** Keeps the view where the caller just scrolled it, as though the person had: later changes of scale keep its middle. */
   keep: () => void
+  /** Whether the person has zoomed or panned since the view opened: until then it shows the opening view. */
+  moved: boolean
 }
 
 /** Where `useStageZoom` opens the view; by default fitted, or at the text floor when fitting draws text too small. */
