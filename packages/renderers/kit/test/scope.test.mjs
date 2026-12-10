@@ -460,7 +460,8 @@ test("a card's neighbours that nothing else needs are grouped by direction and k
   assert.deepEqual(drawnBeyondScope(all, 'omit', undefined, 'graph', true).toSorted(), extra.toSorted())
   // Open, its members are drawn with their links, and the card stays as the way to fold them again.
   const open = scopedModel(all, shown, 'omit', new Set([group.id]), groups).model
-  assert.equal(open.entities.find(row => row.id === group.id).after.label, 'Hide 3 unchanged packages')
+  const opened = open.entities.find(row => row.id === group.id).after
+  assert.deepEqual([opened.label, opened.data.open], ['3 unchanged packages', true])
   for (const id of ['pg', 'debug', 'tzinfo', 'app>pg', 'app>debug', 'app>tzinfo']) {
     assert.ok(
       [...open.entities, ...open.relationships].some(row => row.id === id),

@@ -7,7 +7,7 @@ the kit's graph-based renderers.
 **Graph canvas (`GraphCanvas`).** The graph, DAG, architecture, infrastructure,
 and dependency graph renderers all share `GraphCanvas`. Alongside
 `RendererProps`, it accepts `orientation`, `compound`, `visibleIds`, `kindLine`,
-`icon`, `describeStatus`, `focus`, `detail`, `prose`, `synthetic`,
+`icon`, `describeStatus`, `focus`, `detail`, `prose`, `synthetic`, `compact`,
 `changedFields` and `changedRelationshipFields`.
 
 **What the canvas draws.** Every renderer says what it draws with every paint
@@ -78,6 +78,15 @@ Several props tailor how cards look and behave:
   monospace.
 - `synthetic(id)` marks presentation-only summary cards and links for collapsed
   items, giving them `data-graph-synthetic` instead of a selection ID.
+- `compact(id)` draws a card as one quiet line (`compactCard`): its icon, its
+  label in sans and its expander, with no kind line and no status footer, on the
+  stage's fill with muted text. It is for a card that stands for items with no
+  change of their own, such as the Changes scope's group of unchanged neighbours
+  (`2 unchanged packages`), and is laid out at its own height and width
+  (`compactCardMetrics`), so its relationships meet its border. A renderer that
+  draws its own SVG cards draws the same card with `CompactCard` (a button at a
+  given centre) or `CompactCardFace` (its surface and line) from the kit's React
+  entry.
 
 `GraphCanvas` fills the frame height with its caption pinned at the bottom. By
 default, it scales the graph down (never above 1×) and centers it to fit both

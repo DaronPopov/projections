@@ -61,6 +61,12 @@ export interface GraphCanvasProps extends RendererProps {
   /** Cards whose label is human language rather than an identifier (for example a summary card), drawn in sans. */
   prose?: ((entity: Entity) => boolean) | undefined
   /**
+   * Cards drawn compact (see `compactCard`): one quiet line, the card's icon, its label in the text font and its
+   * expander, without a kind line or a status footer. For a card that stands for items with no change of their own,
+   * such as a group of unchanged neighbours (`ScopeView.groups`), which can have no status to show.
+   */
+  compact?: ((id: string) => boolean) | undefined
+  /**
    * Presentation-only cards and links that stand for no extracted entity or
    * relationship, such as a summary of collapsed items: drawn and activated
    * (through `onSelect`) like the others, but carrying no selection ID

@@ -120,6 +120,12 @@ export interface GraphTransitionOptions {
   /** How much taller a row's card is than its kind's in every layout, for rows that draw more (badge rows, say). */
   grow?: ReadonlyMap<string, number>
   /**
+   * Cards of a fixed height in every layout, whatever their kind, footer, growth or diff text, and whatever their
+   * layer's depth (they take no `layerBands` depth, nor a left-to-right layer's width), such as compact cards
+   * (`compactCard`).
+   */
+  heights?: ReadonlyMap<string, number>
+  /**
    * How a relationship is drawn besides its change, such as its kind's color (`GraphCanvasProps.relationshipColor`):
    * routes drawn differently never share a port or a trunk (`LayoutEdge.bundle`), so neither hides the other.
    */

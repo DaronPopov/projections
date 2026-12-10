@@ -170,6 +170,40 @@ test('a neighbour group card opens in place to draw the neighbours it counts, an
   await expect(cards).toHaveCount(0)
   await frame.getByRole('button', {name: 'Show 2 unchanged packages', exact: true}).click()
   await expect(cards).toHaveCount(2)
-  await frame.getByRole('button', {name: 'Hide 2 unchanged packages', exact: true}).click()
+  // The group is a compact card: one line, well under half an entity card's height.
+  const group = frame.getByRole('button', {name: 'Hide 2 unchanged packages', exact: true})
+  await expect(group).toHaveClass(/pk-compact/u)
+  const [groupBox, cardBox] = [await group.boundingBox(), await cards.first().boundingBox()]
+  expect(groupBox?.height ?? Number.POSITIVE_INFINITY).toBeLessThan((cardBox?.height ?? 0) / 2)
+  await group.click()
   await expect(cards).toHaveCount(0)
+})
+
+/**
+ * Opening the group changes the Changes scope's view and lays it out again; the card the person activated stays where
+ * it was on screen in every frame while its members fade in around it (`GraphAnchor`), rather than the drawing
+ * jumping to its new centre and drifting back.
+ */
+test('a neighbour group card stays where it is on screen in every frame while it opens', async ({page}, info) => {
+  test.skip(info.project.name !== 'chromium-desktop', 'One host interaction, in desktop Chromium.')
+  await page.clock.install()
+  const inspector = harnessInspector()
+  const load = {scenario: 'graph/bundler-ruby-update', comparisonMode: 'diff', width: 1280, height: 720} as const
+  const {subject} = await openStage(page, inspector, load)
+  await openStage(page, inspector, {...load, filter: {query: '', changesOnly: true, ids: null, scope: changesScope(subject)}})
+  const frame = await rendererFrame(page)
+  const group = frame.locator('.graph-node.pk-compact')
+  const start = await group.boundingBox()
+  await page.clock.pauseAt(new Date(Date.now() + 60_000))
+  await group.click()
+  for (let step = 0; step < 24; step++) {
+    await page.clock.runFor(30)
+    const box = await group.boundingBox()
+    expect(
+      Math.max(Math.abs((box?.x ?? 0) - (start?.x ?? 0)), Math.abs((box?.y ?? 0) - (start?.y ?? 0))),
+      `${step * 30} ms`,
+    ).toBeLessThanOrEqual(1)
+  }
+  await page.clock.resume()
+  await expect(frame.locator('[data-entity-id^="package:"]')).toHaveCount(2)
 })

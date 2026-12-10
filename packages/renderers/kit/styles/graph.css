@@ -190,6 +190,19 @@
   fill: var(--muted);
   font-size: var(--projections-font-size-xs);
 }
+/* A compact card (GraphCanvas `compact`, such as a group of unchanged neighbours): quieter than the cards around it, on
+   the stage's own fill with its label in muted regular text, but bordered like a card and brought to the text color
+   when hovered or focused, as it opens. */
+.graph-node.pk-compact .node-surface {
+  fill: var(--stage);
+}
+.node-compact-label {
+  fill: var(--muted);
+  font-size: var(--projections-font-size-xs);
+}
+.graph-node.pk-compact:is(:hover, :focus-visible) .node-compact-label {
+  fill: var(--text);
+}
 /* The expander of a card that opens or closes a group: muted until the card is hovered or focused. */
 .node-expander {
   color: var(--muted);

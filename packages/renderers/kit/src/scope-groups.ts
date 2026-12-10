@@ -9,8 +9,8 @@ import type {NeighbourGroup} from './scope-neighbourhood.js'
  * The cards and links that draw neighbour groups in a scoped model (`scopedModel`): each group an unchanged entity of
  * its members' most common kind, labeled with their counts (`3 unchanged packages`), linked to its anchor in the group's
  * direction and kind, in each revision that has the anchor and a member. A group in `open` adds its members to
- * `entities` (their links to the anchor are unchanged, so they are drawn with them) and stays, labeled `Hide …` with
- * `data.open`, as the way to fold them again. Groups whose anchor isn't drawn are left out.
+ * `entities` (their links to the anchor are unchanged, so they are drawn with them) and stays, with the same label and
+ * `data.open`, as the way to fold them again (its card says which, `useNeighbourGroups`). Groups whose anchor isn't drawn are left out.
  */
 export function groupRows<X extends Extraction>(
   model: ComparisonModel<X>,
@@ -39,7 +39,7 @@ export function groupRows<X extends Extraction>(
     const card = {
       id: group.id,
       kind,
-      label: opened ? `Hide ${label.replace(/^Unchanged: /u, '')}` : label,
+      label,
       data: opened ? {count: members.length, open: true} : {count: members.length},
     } as X['entities'][number]
     const link = (side: Side) => {

@@ -82,8 +82,11 @@ export function stageLayout(
           moment === undefined
             ? [row.before?.kind, row.after?.kind].filter(revisionKind => revisionKind !== undefined).toSorted(compareIds)[0]!
             : displayed(row, moment).kind
-        const band = bands?.get(row.id) ?? 0
-        const own = (moment === undefined ? heights?.get(row.id) : undefined) ?? cardHeight(kind, footer) + (options.grow?.get(row.id) ?? 0)
+        // A card of a fixed height (`GraphTransitionOptions.heights`) keeps it, and its width, whatever its layer's depth.
+        const fixed = options.heights?.get(row.id)
+        const band = fixed === undefined ? (bands?.get(row.id) ?? 0) : 0
+        const own =
+          fixed ?? (moment === undefined ? heights?.get(row.id) : undefined) ?? cardHeight(kind, footer) + (options.grow?.get(row.id) ?? 0)
         const height = orientation === 'vertical' ? Math.max(band, own) : own
         const width = orientation === 'horizontal' && band ? Math.max(band, widths?.get(row.id) ?? cardWidth) : widths?.get(row.id)
         return {

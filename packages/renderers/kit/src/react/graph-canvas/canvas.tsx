@@ -22,6 +22,7 @@ import {fanInWidths} from '../../graph-canvas/fan-in.js'
 import {subtitleGrowth} from './subtitle.js'
 import {labelGrowth, totalGrowth} from './card-growth.js'
 import {useMassFolds} from './mass-folds.js'
+import {compactCards} from './compact-cards.js'
 import {useNeighbourGroups} from './neighbour-groups.js'
 import {isMassFold} from '../../mass-fold.js'
 
@@ -120,6 +121,9 @@ function Canvas(props: GraphCanvasProps) {
   const [text, setText] = useState({inputs: textInputs, props})
   if (!sameItems(text.inputs, textInputs)) setText({inputs: textInputs, props})
   const badgeWidth = useMemo(() => badgeCardWidth(model.entities, badges, textScale), [model, badges, textScale])
+  // Compact cards keep their own one-line size in every layout, and leave the other cards' shared width alone.
+  const compact = useMemo(() => compactCards(model, text.props, textScale), [model, text, textScale])
+  const sized = useMemo(() => model.entities.filter(row => !compact.has(row.id)), [model, compact])
   const cards = useMemo(() => {
     if (!diff) return undefined
     const {kindLine, detail, prose, describeStatus} = text.props
@@ -141,24 +145,25 @@ function Canvas(props: GraphCanvasProps) {
       })
     }
     // The graph's cards share the width the widest needs, and their text wraps to it.
-    const width = Math.max(cardWidthRange.min, badgeWidth, ...model.entities.map(row => card(row).width))
-    return new Map(model.entities.map(row => [row.id, card(row, width)]))
-  }, [diff, model, fields, textScale, badgeWidth, icon, text])
+    const width = Math.max(cardWidthRange.min, badgeWidth, ...sized.map(row => card(row).width))
+    return new Map(sized.map(row => [row.id, card(row, width)]))
+  }, [diff, sized, fields, textScale, badgeWidth, icon, text])
   // Hubs grow so the relationships into them keep apart (see `fanInWidths`); otherwise the cards keep one width and
   // line up in columns.
   const {subtitle} = props
   const widths = useMemo(() => {
-    if (cards) return fanInWidths(model, new Map([...cards].map(([id, card]) => [id, card.width])), orientation)
+    const own = [...compact].map(([id, card]) => [id, card.width] as const)
+    if (cards) return new Map([...fanInWidths(model, new Map([...cards].map(([id, card]) => [id, card.width])), orientation), ...own])
     const {kindLine, detail, prose, describeStatus} = text.props
     const status = describeStatus && ((row: EntityChange<Entity>) => describeStatus(statusNode(row)))
     const rowText = {kindLine, detail, prose, icon, status, comparing, textScale, labelLines}
     const width = Math.max(
       badgeWidth,
       cardWidthRange.min,
-      ...model.entities.map(row => graphCardWidth(row, rowText) + expanderRoom(text.props, row)),
+      ...sized.map(row => graphCardWidth(row, rowText) + expanderRoom(text.props, row)),
     )
-    return fanInWidths(model, new Map(model.entities.map(row => [row.id, width] as const)), orientation)
-  }, [cards, model, comparing, textScale, badgeWidth, orientation, icon, labelLines, text])
+    return new Map([...fanInWidths(model, new Map(sized.map(row => [row.id, width] as const)), orientation), ...own])
+  }, [cards, compact, model, sized, comparing, textScale, badgeWidth, orientation, icon, labelLines, text])
   // Cards grow for their badge rows, their label's wrapped lines and their subtitle's lines.
   const badgeRows = useMemo(
     () => (badges ? badgeGrowth(model.entities, badges, widths, textScale) : undefined),
@@ -177,8 +182,8 @@ function Canvas(props: GraphCanvasProps) {
   // Routes drawn in different colors (`relationshipColor`) never share a port or a trunk.
   const {relationshipColor} = props
   const inputs = useMemo(
-    () => [model, schedule, orientation, compound, include, junctions, diff, cards, widths, grow, held, relationshipColor],
-    [model, schedule, orientation, compound, include, junctions, diff, cards, widths, grow, held, relationshipColor],
+    () => [model, schedule, orientation, compound, include, junctions, diff, cards, compact, widths, grow, held, relationshipColor],
+    [model, schedule, orientation, compound, include, junctions, diff, cards, compact, widths, grow, held, relationshipColor],
   )
   const [laid, setLaid] = useState<Laid>()
   useEffect(() => {
@@ -192,6 +197,7 @@ function Canvas(props: GraphCanvasProps) {
       widths,
       footer: comparing,
       ...(grow ? {grow} : {}),
+      ...(compact.size ? {heights: new Map([...compact].map(([id, card]) => [id, card.height]))} : {}),
       ...(held ? {held} : {}),
       ...(diff ? {diffOnly: {heights}} : {}),
       ...(relationshipColor ? {drawn: relationshipColor} : {}),
@@ -217,6 +223,7 @@ function Canvas(props: GraphCanvasProps) {
     junctions,
     diff,
     cards,
+    compact,
     widths,
     grow,
     comparing,
