@@ -58,15 +58,18 @@ impl Address {
     }
 }
 
-/// The token a viewer that starts at `now` serves, and when it was made: the token of the viewer it replaces, whose
-/// pages are open now (made when the kept one was, if it is that, else now); else the kept one while it is
-/// [`reusable`](Address::reusable); else a new one.
-pub fn token_for(kept: Option<&Address>, replacing: Option<&str>, now: u64) -> (String, u64) {
-    if let Some(token) = replacing {
-        let issued = kept.filter(|kept| kept.token == token).map_or(now, |kept| kept.issued);
+/// The token a viewer that starts at `now` on `port` serves, and when it was made. A token is served again only at the
+/// port it was served at, since open pages keep asking there: at another, a new one, or whoever takes the freed port
+/// (another user on the machine) would catch the token from those pages. So: the token of the viewer it replaces, at
+/// that viewer's port, whose pages are open now, dated when the kept one was if it is that one, else unknown (0, too
+/// long ago to reuse again, so the replacement doesn't start the while afresh); else the kept one at the kept port
+/// while it is [`reusable`](Address::reusable); else a new one, made now. Port 0 (any free one) always has a new one.
+pub fn token_for(kept: Option<&Address>, replacing: Option<(u16, &str)>, port: u16, now: u64) -> (String, u64) {
+    if let Some((_, token)) = replacing.filter(|(at, _)| *at == port && port != 0) {
+        let issued = kept.filter(|kept| kept.token == token).map_or(0, |kept| kept.issued);
         return (token.to_owned(), issued);
     }
-    match kept.filter(|kept| kept.reusable(now)) {
+    match kept.filter(|kept| kept.port == port && port != 0 && kept.reusable(now)) {
         Some(kept) => (kept.token.clone(), kept.issued),
         None => (new_token(), now),
     }
@@ -118,9 +121,9 @@ pub fn forget(root: &Path) -> bool {
     path(root).is_ok_and(|file| std::fs::remove_file(file).is_ok())
 }
 
-/// Whether `file` is a regular file (not a link) that only the current user can read or write: a token another user
-/// could read or plant is never used.
-fn private_file(file: &Path) -> bool {
+/// Whether `file` is a regular file (not a link) that only the current user can read or write: a token or key another
+/// user could read or plant is never used.
+pub(super) fn private_file(file: &Path) -> bool {
     let Ok(metadata) = std::fs::symlink_metadata(file) else {
         return false;
     };
@@ -167,7 +170,7 @@ mod tests {
     }
 
     #[test]
-    fn a_kept_token_is_reused_only_for_a_while_after_it_was_made() {
+    fn a_kept_token_is_reused_only_for_a_while_after_it_was_made_and_only_at_its_port() {
         let day = TOKEN_REUSE.as_secs();
         let made = 1_800_000_000;
         let kept = Address {
@@ -175,22 +178,35 @@ mod tests {
             token: new_token(),
             issued: made,
         };
-        // Within the while, the kept token, still dated when it was made.
-        assert_eq!(token_for(Some(&kept), None, made + day - 1), (kept.token.clone(), made));
+        // Within the while, at its port, the kept token, still dated when it was made.
+        assert_eq!(token_for(Some(&kept), None, 4100, made + day - 1), (kept.token.clone(), made));
         // After it, or with a clock set back before it was made, a new one, made now.
         for now in [made + day, made + 10 * day, made - 1] {
-            let (fresh, issued) = token_for(Some(&kept), None, now);
+            let (fresh, issued) = token_for(Some(&kept), None, 4100, now);
             assert_ne!(fresh, kept.token, "at {now}");
             assert_eq!(issued, now);
         }
-        // A viewer replacing a running one (one started with --trust) keeps its token, whose pages are open, with the
-        // date it was made: the while doesn't start again.
+        // At another port (its own was taken, or another was asked for), or any free one, a new one: open pages keep
+        // asking at the old port, and whoever takes it would catch the token.
+        for port in [4101, 0] {
+            let (fresh, issued) = token_for(Some(&kept), None, port, made + 1);
+            assert_ne!(fresh, kept.token, "at port {port}");
+            assert_eq!(issued, made + 1);
+        }
+        // A viewer replacing a running one (one started with --trust) at its port keeps its token, whose pages are open,
+        // with the date it was made: the while doesn't start again.
         assert_eq!(
-            token_for(Some(&kept), Some(&kept.token), made + 2 * day),
+            token_for(Some(&kept), Some((4100, &kept.token)), 4100, made + 2 * day),
             (kept.token.clone(), made)
         );
-        assert_eq!(token_for(None, Some("ab12"), made), ("ab12".to_owned(), made));
-        let (fresh, issued) = token_for(None, None, made);
+        // Replacing one whose token isn't the kept one, when it was made is unknown: kept, but never reused again.
+        let (token, issued) = token_for(Some(&kept), Some((4200, "ab12")), 4200, made);
+        assert_eq!((token.as_str(), issued), ("ab12", 0));
+        assert_eq!(token_for(None, Some((4200, "ab12")), 4200, made), ("ab12".to_owned(), 0));
+        // Replacing it at another port: a new one.
+        let (fresh, _) = token_for(Some(&kept), Some((4100, &kept.token)), 4300, made);
+        assert_ne!(fresh, kept.token);
+        let (fresh, issued) = token_for(None, None, 4100, made);
         assert!(valid_token(&fresh));
         assert_eq!(issued, made);
     }

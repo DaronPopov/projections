@@ -1,6 +1,6 @@
 use axum::{body::Body, extract::Request, http::header};
 
-use super::routes::loopback_host;
+use super::guard::loopback_host;
 
 fn request(host: Option<&str>) -> Request {
     let mut builder = Request::builder().uri("/t/");
@@ -64,7 +64,7 @@ fn the_page_may_be_framed_by_itself_and_loopback_and_by_the_sources_asked_for() 
 
 #[test]
 fn only_a_request_with_the_control_key_drives_the_viewer() {
-    use super::routes::{controls, holds_control_key};
+    use super::guard::{controls, holds_control_key};
     let key = "k".repeat(64);
     let with = |authorization: Option<&str>| {
         let mut builder = Request::builder().uri("/t/control/state");
@@ -79,4 +79,53 @@ fn only_a_request_with_the_control_key_drives_the_viewer() {
     }
     assert!(controls("/control/state") && controls("/control/tool/current_view"));
     assert!(!controls("/view/state") && !controls("/") && !controls("/api/jobs"));
+}
+
+#[test]
+fn a_page_whose_policy_cant_be_a_header_fails_rather_than_go_unconfined() {
+    use super::routes::bytes_response;
+    use axum::http::StatusCode;
+    let page = bytes_response(b"<p>".to_vec(), "text/html", Some("default-src 'self'"));
+    assert_eq!(page.status(), StatusCode::OK);
+    assert_eq!(page.headers()[header::CONTENT_SECURITY_POLICY], "default-src 'self'");
+    let broken = bytes_response(b"<p>".to_vec(), "text/html", Some("default-src 'self'\nx: y"));
+    assert_eq!(broken.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(broken.headers().get(header::CONTENT_SECURITY_POLICY).is_none());
+}
+
+#[test]
+fn only_a_page_post_that_says_it_is_json_is_taken() {
+    use super::guard::declares_json;
+    let with = |kind: Option<&str>| {
+        let mut builder = Request::builder().method("POST").uri("/t/view/report");
+        if let Some(kind) = kind {
+            builder = builder.header(header::CONTENT_TYPE, kind);
+        }
+        builder.body(Body::empty()).unwrap()
+    };
+    for kind in ["application/json", "application/json; charset=utf-8", "Application/JSON"] {
+        assert!(declares_json(&with(Some(kind))), "{kind}");
+    }
+    for kind in [
+        None,
+        Some("text/plain"),
+        Some("application/x-www-form-urlencoded"),
+        Some("application/jsonx"),
+    ] {
+        assert!(!declares_json(&with(kind)), "{kind:?}");
+    }
+}
+
+#[test]
+fn a_request_line_naming_another_host_is_refused() {
+    let absolute = |uri: &str| {
+        Request::builder()
+            .uri(uri)
+            .header(header::HOST, "127.0.0.1:4000")
+            .body(Body::empty())
+            .unwrap()
+    };
+    assert!(loopback_host(&absolute("http://127.0.0.1:4000/t/"), 4000));
+    assert!(!loopback_host(&absolute("http://evil.example/t/"), 4000));
+    assert!(!loopback_host(&request(Some("localhost.:4000")), 4000));
 }

@@ -14,6 +14,7 @@ use subtle::ConstantTimeEq;
 
 use super::{
     MAX_RESPONSE_BYTES, Shared, Views,
+    guard::{LIVENESS, NEEDS_CONTROL_KEY, NEEDS_JSON, controls, declares_json, holds_control_key, loopback_host},
     pages::{control_state, page_state, query_map, report},
     show::{choose, show},
     state::{Chooser, ViewState},
@@ -69,7 +70,7 @@ pub(super) fn json_response(status: StatusCode, value: &Value) -> Response {
     response
 }
 
-fn bytes_response(bytes: Vec<u8>, kind: &str, csp: Option<&str>) -> Response {
+pub(super) fn bytes_response(bytes: Vec<u8>, kind: &str, csp: Option<&str>) -> Response {
     let mut response = Body::from(bytes).into_response();
     let headers = response.headers_mut();
     if let Ok(kind) = HeaderValue::from_str(kind) {
@@ -78,50 +79,14 @@ fn bytes_response(bytes: Vec<u8>, kind: &str, csp: Option<&str>) -> Response {
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     headers.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
     headers.insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
-    if let Some(csp) = csp.and_then(|csp| HeaderValue::from_str(csp).ok()) {
+    if let Some(csp) = csp {
+        // A page served without its policy would run unconfined: one that can't be a header fails instead.
+        let Ok(csp) = HeaderValue::from_str(csp) else {
+            return text(StatusCode::INTERNAL_SERVER_ERROR, "The page's content security policy is invalid");
+        };
         headers.insert(header::CONTENT_SECURITY_POLICY, csp);
     }
     response
-}
-
-/// Whether the request's `Host` is this server on loopback, so a page another
-/// site rebinds a name to can't reach it.
-pub(super) fn loopback_host(request: &Request, port: u16) -> bool {
-    let Some(host) = request.headers().get(header::HOST).and_then(|value| value.to_str().ok()) else {
-        return false;
-    };
-    ["127.0.0.1", "localhost", "[::1]"]
-        .iter()
-        .any(|name| host.eq_ignore_ascii_case(&format!("{name}:{port}")))
-}
-
-/// What a control request without the viewer's control key gets. It names where the key is without giving it.
-const NEEDS_CONTROL_KEY: &str = "The viewer's controls need its control key, which only its record in the per-user cache holds: drive it with the projections CLI or projections mcp of the version that started it";
-
-/// The one control endpoint that answers without the control key, and then only with the viewer's process ID: a CLI
-/// of an earlier version, which sends no key, probes it to tell a running viewer from a stale record, and would
-/// otherwise remove the record (and with it the only copy of the key) of a viewer that still runs. The process ID is
-/// all that probe reads, and says nothing about what the viewer shows.
-const LIVENESS: &str = "/control/state";
-
-/// Whether `path` (after the token) is one of the agents' control endpoints, which need the control key too.
-pub(super) fn controls(path: &str) -> bool {
-    path.starts_with("/control/")
-}
-
-/// Whether the request carries `key` as its control key (`Authorization: Bearer KEY`, see
-/// [`super::CONTROL_KEY_SCHEME`]), compared in constant time.
-pub(super) fn holds_control_key(request: &Request, key: &str) -> bool {
-    let Some(given) = request
-        .headers()
-        .get(header::AUTHORIZATION)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.strip_prefix(super::CONTROL_KEY_SCHEME))
-        .and_then(|value| value.strip_prefix(' '))
-    else {
-        return false;
-    };
-    bool::from(given.as_bytes().ct_eq(key.as_bytes()))
 }
 
 pub(super) async fn route(State(shared): State<Arc<Shared>>, request: Request) -> Response {
@@ -166,6 +131,10 @@ async fn handle(shared: &Arc<Shared>, request: Request, path: &str) -> Result<Re
         }
         discard(request).await;
         return Err((StatusCode::FORBIDDEN, NEEDS_CONTROL_KEY.to_owned()));
+    }
+    if method == Method::POST && !controls(path) && !declares_json(&request) {
+        discard(request).await;
+        return Err((StatusCode::UNSUPPORTED_MEDIA_TYPE, NEEDS_JSON.to_owned()));
     }
     if let Some(name) = path.strip_prefix("/control/tool/")
         && method == Method::POST

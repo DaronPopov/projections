@@ -18,6 +18,7 @@
 pub mod address;
 pub mod client;
 pub mod documents;
+mod guard;
 mod named;
 mod pages;
 pub mod registry;
@@ -79,8 +80,10 @@ pub fn viewer_csp(nonce: &str, frame_ancestors: &str) -> String {
 pub const DEFAULT_FRAME_ANCESTORS: &str = "'self' http://127.0.0.1:* http://localhost:*";
 
 /// The environment variable that lets more pages frame the viewer's page: CSP `frame-ancestors` sources, separated by
-/// spaces (`vscode-webview: https://preview.example`, or `*` for any), added to [`DEFAULT_FRAME_ANCESTORS`]. A desktop
-/// host that frames the page in a document of its own sets it for the processes that start the viewer.
+/// spaces (`vscode-webview: https://preview.example`), added to [`DEFAULT_FRAME_ANCESTORS`]. A desktop host that frames
+/// the page in a document of its own sets it for the processes that start the viewer. As in any CSP, `*` admits every
+/// web page but no custom scheme (name `vscode-webview:` itself), and a bare scheme (`https:`) admits every page with
+/// that scheme.
 pub const FRAME_ANCESTORS_VARIABLE: &str = "PROJECTIONS_VIEW_FRAME_ANCESTORS";
 
 /// The page's `frame-ancestors` sources: [`DEFAULT_FRAME_ANCESTORS`] and those `extra` lists (the value of
@@ -198,27 +201,32 @@ pub struct Start {
 }
 
 /// Starts a viewer for the project of the repository at `root` at its kept address, so a restarted viewer serves the
-/// URL the last one did: its port unless that is taken (or another is asked for), and its token while that may be
-/// reused ([`address::token_for`]). Keeps the address it started at.
+/// URL the last one did: its port unless that is taken (or another is asked for), and, at that port, its token while
+/// that may be reused ([`address::token_for`]). Keeps the address it started at.
 pub fn start_kept(service: Arc<Service>, root: &Path, start: Start) -> Result<Viewer> {
     let kept = address::read(root);
-    let (token, issued) = address::token_for(
-        kept.as_ref(),
-        start.replacing.as_ref().map(|(_, token)| token.as_str()),
-        address::now(),
-    );
+    let replacing = start.replacing.as_ref().map(|(port, token)| (*port, token.as_str()));
+    let now = address::now();
     let frame_ancestors = frame_ancestors_from_environment()?;
-    let options = |port: u16| ViewerOptions {
-        port,
-        idle: start.idle,
-        definition_revision: start.definition_revision.clone(),
-        token: Some(token.clone()),
-        frame_ancestors: Some(frame_ancestors.clone()),
+    // The token depends on the port it binds (see `address::token_for`): it is chosen for each port tried.
+    let start_at = |service: Arc<Service>, port: u16| -> Result<(Viewer, String, u64)> {
+        let (token, issued) = address::token_for(kept.as_ref(), replacing, port, now);
+        let viewer = Viewer::start(
+            service,
+            ViewerOptions {
+                port,
+                idle: start.idle,
+                definition_revision: start.definition_revision.clone(),
+                token: Some(token.clone()),
+                frame_ancestors: Some(frame_ancestors.clone()),
+            },
+        )?;
+        Ok((viewer, token, issued))
     };
-    let viewer = match start.port {
-        Port::Exactly(port) if port != 0 => Viewer::start(service, options(port))
+    let (viewer, token, issued) = match start.port {
+        Port::Exactly(port) if port != 0 => start_at(service, port)
             .with_context(|| format!("Port {port} is taken: stop what uses it, or pass another --port (or none, for any free one)"))?,
-        Port::Exactly(_) => Viewer::start(service, options(0))?,
+        Port::Exactly(_) => start_at(service, 0)?,
         Port::Kept => {
             let mut ports: Vec<u16> = start
                 .replacing
@@ -229,12 +237,10 @@ pub fn start_kept(service: Arc<Service>, root: &Path, start: Start) -> Result<Vi
             ports.retain(|port| *port != 0);
             ports.dedup();
             // The kept port may have been taken meanwhile: then the viewer has a new one, and keeps that.
-            let started = ports
-                .into_iter()
-                .find_map(|port| Viewer::start(service.clone(), options(port)).ok());
+            let started = ports.into_iter().find_map(|port| start_at(service.clone(), port).ok());
             match started {
-                Some(viewer) => viewer,
-                None => Viewer::start(service, options(0))?,
+                Some(started) => started,
+                None => start_at(service, 0)?,
             }
         }
     };

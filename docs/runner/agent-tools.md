@@ -176,14 +176,15 @@ token or arriving with a non-loopback `Host` header are refused; hitting the
 bare port (or an invalid token) returns a brief page explaining that the full
 link is required and how to fetch it (`projections view current`) without ever
 revealing the link. The token and port are stored per project in the user cache
-so restarts reuse the same URL: the port always, and the token for a day after
-it was made, after which the next viewer makes a new one at the same port. The
-link only shows the viewer: its control endpoints, which the view subcommands
-and `projections mcp` use, also need a per-run control key that only the
-viewer's record in the user cache holds. The page may be framed only by itself
-and by pages on loopback; an app that frames it from another origin or scheme
-lists those CSP sources in `PROJECTIONS_VIEW_FRAME_ANCESTORS` (separated by
-spaces) where it starts the viewer. Passing `--port N` to `projections view` or
+so restarts reuse the same URL: the port always, and the token at that port for
+a day after it was made, after which (or at another port) the next viewer makes
+a new one. The link only shows the viewer: its control endpoints, which the view
+subcommands and `projections mcp` use, also need a per-run control key that only
+the viewer's record in the user cache holds. The page may be framed only by
+itself and by pages on loopback; an app that frames it from another origin or
+scheme lists those CSP sources in `PROJECTIONS_VIEW_FRAME_ANCESTORS` (separated
+by spaces; `*` admits web pages but not custom schemes, which must be named)
+where it starts the viewer. Passing `--port N` to `projections view` or
 `projections view show` selects the port when starting a server and fails if a
 viewer is already running on a different port. Running
 `projections view stop --rotate` discards the saved link so the next server

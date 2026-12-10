@@ -164,6 +164,25 @@ test('a page framed by a document that is not a secure context still counts as o
     await elsewhere.goto('http://elsewhere.invalid/')
     await refused
     await expect(elsewhere.frameLocator('iframe').locator('.pi-viewer-header')).toHaveCount(0)
+
+    // Nor can it drive the viewer: a request with a key needs a CORS preflight, which the viewer never grants, and a
+    // report it can send without one (text/plain) is refused.
+    const driven = await elsewhere.evaluate(async base => {
+      try {
+        await fetch(new URL('control/stop', base), {method: 'POST', headers: {authorization: 'Bearer guess'}})
+        return 'answered'
+      } catch {
+        return 'refused'
+      }
+    }, url)
+    expect(driven).toBe('refused')
+    await elsewhere.evaluate(async base => {
+      const body = JSON.stringify({viewer: 'elsewhere', page: 'p-elsewhere', generation: 0, selection: 'package:a'})
+      await fetch(new URL('view/report', base), {method: 'POST', mode: 'no-cors', headers: {'content-type': 'text/plain'}, body})
+    }, url)
+    const after = await state('elsewhere')
+    expect(after.pages).toBe(0)
+    expect(after.views).toEqual([])
   } finally {
     await browser.close()
   }

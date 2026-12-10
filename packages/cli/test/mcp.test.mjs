@@ -2,7 +2,7 @@
 // `serve --stdio` (`tools/list`, `tools/call`), in a fixture repository.
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
-import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises'
+import {mkdtemp, readdir, readFile, rm, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {createInterface} from 'node:readline'
@@ -193,6 +193,15 @@ test('projections mcp shows a projection in the viewer: open_projection, current
 
   const current = await server.tool('current_view')
   assert.match(current.text, /The viewer shows "[^"]+" \(projection services-node\)/u)
+  // The viewer's control key is in its owner-only record, never in what the tools answer, and its URL alone doesn't
+  // drive it.
+  const views = path.join(cache, 'views')
+  const recordName = (await readdir(views)).find(name => name.endsWith('.json') && !name.endsWith('.address.json'))
+  const {control} = JSON.parse(await readFile(path.join(views, recordName), 'utf8'))
+  assert.match(control, /^[0-9a-f]{64}$/u)
+  for (const answer of [shown, current]) assert.ok(!JSON.stringify(answer).includes(control))
+  assert.equal((await fetch(new URL('control/stop', url), {method: 'POST'})).status, 403)
+  assert.deepEqual(Object.keys(await (await fetch(new URL('control/state', url))).json()), ['pid'])
   assert.deepEqual([current.structuredContent.before.ref, current.structuredContent.after.ref], ['HEAD~1', 'HEAD'])
 
   // Other tools default to what the viewer shows, and say so.
@@ -211,6 +220,7 @@ test('projections mcp shows a projection in the viewer: open_projection, current
   const refreshed = await server.tool('refresh')
   assert.equal(refreshed.isError, false)
   assert.match(refreshed.text, /extract again/u)
+  for (const answer of [compared, shot, refreshed]) assert.ok(!JSON.stringify(answer).includes(control))
 
   server.child.stdin.end()
   assert.deepEqual(await server.exited, {code: 0, signal: null})

@@ -88,9 +88,14 @@ fn path(root: &Path) -> Result<PathBuf> {
     Ok(path_in(&crate::cache::base()?, root, crate::project::prefix()))
 }
 
-/// The record for `root`, if there is one.
+/// The record for `root`, if there is one that only this user can read: it holds the viewer's control key, and a
+/// record another user could plant would point the CLI at their server.
 pub fn read(root: &Path) -> Option<Record> {
-    let bytes = std::fs::read(path(root).ok()?).ok()?;
+    let file = path(root).ok()?;
+    if !super::address::private_file(&file) {
+        return None;
+    }
+    let bytes = std::fs::read(file).ok()?;
     Record::parse(&serde_json::from_slice(&bytes).ok()?)
 }
 
@@ -102,13 +107,18 @@ pub fn write(root: &Path, record: &Record) -> Result<()> {
 /// Writes `value` to `file` in the cache, owner-only, replacing it whole: its directories are created owner-only and
 /// must be, and the file is written beside it and renamed over it.
 pub(super) fn write_private(file: &Path, value: &Value) -> Result<()> {
+    write_private_bytes(file, &serde_json::to_vec(value)?)
+}
+
+/// [`write_private`] for any bytes.
+pub fn write_private_bytes(file: &Path, bytes: &[u8]) -> Result<()> {
     let directory = file.parent().context("The viewer's file has no directory")?;
     crate::cache::private_directory(directory.parent().unwrap_or(directory))?;
     crate::cache::private_directory(directory)?;
     let name = file.file_name().unwrap_or_default().to_string_lossy();
     let temporary = directory.join(format!(".{name}.{}.tmp", std::process::id()));
     let _ = std::fs::remove_file(&temporary);
-    crate::create_file(&temporary, &serde_json::to_vec(value)?)?;
+    crate::create_file(&temporary, bytes)?;
     std::fs::rename(&temporary, file).with_context(|| format!("Cannot write {}", file.display()))
 }
 

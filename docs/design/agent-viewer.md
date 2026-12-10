@@ -33,11 +33,13 @@ the state record (`views/<key>.address.json`, mode `0600` in a `0700` directory,
 read only if it is a regular file owned by the current user and unreadable by
 others) — never inside the repository — with the time the token was made. On
 startup, the viewer reuses the saved port (falling back to any free port if the
-old one is busy, and saving that new port), and reuses the saved token only if
-it was made less than a day ago (`TOKEN_REUSE`); otherwise it makes a new one at
-the same port. A viewer that replaces a running one (`--trust`) always keeps
-that one's token, since its pages are open, without restarting the day. A
-running viewer keeps its token while it runs. Passing `--port N` to
+old one is busy, and saving that new port), and reuses the saved token only at
+the saved port and only if it was made less than a day ago (`TOKEN_REUSE`);
+otherwise it makes a new one. A token is never served at another port: the pages
+still asking at the old one would hand it to whoever took that port, another
+user on the machine included. A viewer that replaces a running one (`--trust`)
+at its port keeps that one's token, since its pages are open, without restarting
+the day. A running viewer keeps its token while it runs. Passing `--port N` to
 `projections view` or `projections view show` pins that port: it either binds
 there or fails loudly if the port is occupied, never silently picking another.
 If a viewer is already running, requesting a different `--port` is refused until
@@ -67,7 +69,18 @@ projection from the title) but can't drive it. A web page on another origin
 can't send the header at all without a CORS preflight, which the viewer never
 grants. Without the key, `control/state` answers only `{pid}`, so an earlier
 version's CLI, which probes it to tell a running viewer from a stale record,
-doesn't remove the record (and with it the key) of one that still runs.
+doesn't remove the record (and with it the key) of one that still runs. The
+page's own `POST`s (`view/report`, `view/choose`, extraction jobs) must say they
+are JSON (`Content-Type: application/json`), as the page's requests do: a web
+page elsewhere can send `text/plain` or a form to loopback without a preflight,
+but not JSON. `current_view` heads what the page reported as data from the page,
+not instructions, since anything holding the link can report as a page does.
+
+`projections view show --open` doesn't put the link on any process's command
+line, where other users can read it (`/proc` on Linux, `ps` elsewhere): it
+writes an owner-only page in the per-user cache (`views/<digest>.open.html`)
+that sends the browser on to the link without a referrer, and opens that file
+instead.
 
 **The bare port explains itself and leaks nothing.** Any request whose path
 doesn't start with the token (the bare port, a typo, or a pre-rotation link)
@@ -96,18 +109,22 @@ of their own (a browser tab, the Copilot app's canvas, a desktop host's web
 view) don't frame it and need nothing more. An app that frames it in a document
 of its own on another origin or scheme names that in
 `PROJECTIONS_VIEW_FRAME_ANCESTORS` (CSP sources separated by spaces, such as
-`vscode-webview:` or `https://preview.example`, or `*` for any) in the
-environment of the processes that start the viewer; a value that isn't a list of
-sources is refused at start. So a web page elsewhere that learned the link can't
-show the viewer inside its own, to dress it up or steer the person's clicks.
+`vscode-webview:` or `https://preview.example`) in the environment of the
+processes that start the viewer; a value that isn't a list of sources is refused
+at start. As in any CSP, `*` admits every web page (`http:`, `https:` and the
+like) but no custom scheme, which must be named, and a bare scheme such as
+`https:` admits every page with that scheme. So a web page elsewhere that
+learned the link can't show the viewer inside its own, to dress it up or steer
+the person's clicks.
 
 A per-repository **state file** in the per-user cache
 (`views/<digest of the repository root>.json`, mode `0600`, never in the repo)
 tracks the active server's URL, token, control key, PID, and whether `--trust`
-is enabled so subcommands and `projections mcp` can find it. Because a stale
-record can survive a crash or reboot, we only trust it if the PID is alive and
-`control/state` at that URL confirms the same PID; otherwise it is cleaned up
-and replaced.
+is enabled (and is read only if it is a regular file owned by the current user
+and unreadable by others, like the address file) so subcommands and
+`projections mcp` can find it. Because a stale record can survive a crash or
+reboot, we only trust it if the PID is alive and `control/state` at that URL
+confirms the same PID; otherwise it is cleaned up and replaced.
 
 `projections view stop` shuts down the running viewer via `control/stop`, giving
 in-flight requests two seconds before closing them so open long-polls never hang
