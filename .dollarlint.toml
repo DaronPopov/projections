@@ -30,6 +30,9 @@ exclude = [
   "packages/extractors/python-dependencies/tests/fixtures/**/pyproject.toml",
   "packages/extractors/python-public-api/tests/fixtures/**/pyproject.toml",
   "packages/renderers/graph/fixtures/python-workspace/**/pyproject.toml",
+  # Composer packages as the php-public-api extractor tests read them. SchemaStore's catalog points composer.json at
+  # getcomposer.org's schema, outside the allowed domains below; the extractor's tests parse them.
+  "packages/extractors/php-public-api/tests/fixtures/**/composer.json",
   # Kubernetes manifests (Tetragon TracingPolicies, their CRDs, workloads, Helm values and kernel profiles) as the
   # tetragon-policies extractor and its docs examples read them. Kubernetes schemas are per kind and per cluster
   # version, and none is published for a mixed manifest; the extractor validates the policies against the CRDs.
