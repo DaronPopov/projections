@@ -127,13 +127,26 @@ export function Row<T>({
         // emphasis draws them, so a value that wraps keeps the row's height whether or not it is marked.
         if (!diff) {
           const other = (side === 'before' ? row.after : row.before) ?? item
+          // A version with no value reserves nothing: an empty label isn't trimmed to capitals it lacks, so it would
+          // stand taller than the text and make its row taller, off the whole pixels its pills are centred on.
+          const has = (version: T) => {
+            const value = read(version)
+            return shown(value) && value !== ''
+          }
           content = (
             <CellReserve
               shown={content}
-              other={toned(other, true)}
+              other={has(other) ? toned(other, true) : undefined}
               otherCode={codeCell(column, other)}
               label={textLabel}
-              pills={differs ? [pill(item, side, true), pill(other, side === 'before' ? 'after' : 'before', true)] : undefined}
+              pills={
+                differs
+                  ? [
+                      has(item) ? pill(item, side, true) : undefined,
+                      has(other) ? pill(other, side === 'before' ? 'after' : 'before', true) : undefined,
+                    ]
+                  : undefined
+              }
             />
           )
         }

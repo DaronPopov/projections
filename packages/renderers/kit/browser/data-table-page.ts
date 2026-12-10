@@ -94,6 +94,13 @@ const longRows: TableRow<Package>[] = [
     after: {name: 'Linter', version: '3.0.0', files: 9, summary: summary('the second release, with fixes')},
     status: 'modified',
   },
+  // A summary that appears: from no value to one, a lone added pill (pydantic trial F-303c31f9c3d6).
+  {
+    id: 'schema',
+    before: {name: 'Schema', version: '1.0.0', files: 1},
+    after: {name: 'Schema', version: '1.0.0', files: 1, summary: 'extra_fields_behavior'},
+    status: 'modified',
+  },
   // An added row whose summary wraps onto a second line, so its height comes from the text, not the cell's minimum.
   {
     id: 'formatter',

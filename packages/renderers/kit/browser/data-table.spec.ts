@@ -60,9 +60,12 @@ const modes: TableMode[] = [
   // Columns whose content wraps within them (`wrap`), a changed value's pills wrapping there: plain text and a list.
   {diff: true, progress: 1, emphasis: 1, listed: true},
   {diff: false, progress: 1, emphasis: 1, listed: true},
+  // A first column whose content wraps within it: its plain text, one line or more, is centred on its capitals.
+  {diff: true, progress: 1, emphasis: 1, headed: true},
+  {diff: false, progress: 1, emphasis: 0, headed: true},
 ]
 
-test('a DataTable in a Group, and Tags, centre their labels on their capitals, and edges are drawn over corners', async ({
+test('a DataTable in a Group, and Tags, centre their labels on their capitals, set them in from their regions, and edges are drawn over corners', async ({
   page: target,
 }) => {
   test.setTimeout(120_000)
@@ -91,6 +94,8 @@ test('a DataTable in a Group, and Tags, centre their labels on their capitals, a
         call,
       )
     expect(await probe('labels'), JSON.stringify(mode)).toEqual([])
+    // A changed value's pill in a column that wraps keeps room between its edge and its lines (region-insets).
+    expect(await probe('insets'), JSON.stringify(mode)).toEqual([])
     expect(await probe('frames'), JSON.stringify(mode)).toEqual([])
     expect(await probe('pixels'), JSON.stringify(mode)).toEqual([])
     // Each row's status (`pk-pixel-centred`) is a whole number of pixels from its cell's top, at most a pixel above
@@ -223,10 +228,16 @@ test('a column of value lists that wrap keeps the table to its frame, every colu
             )
             return [...items, ...(cell && box.right > cell.right + 0.5 ? [pill] : [])]
           }).length
-          // A plain value that wraps keeps its lines' own boxes, with none of a trimmed label's padding.
+          // A plain value that wraps is a label trimmed to its capitals (centred as any cell's text is), and its lines,
+          // with the room the label is given back, end inside its row.
           const padded = [
             ...frame.querySelectorAll('.pk-table-row:not(.pk-table-head) > .pk-table-cell[data-wrap] .pk-table-text.pk-label'),
-          ].filter(text => getComputedStyle(text).paddingTop !== '0px' || getComputedStyle(text).paddingBottom !== '0px').length
+          ].filter(text => {
+            const row = text.closest('.pk-table-row')
+            const trimmed = getComputedStyle(text).getPropertyValue('text-box-trim')
+            const below = row !== null && text.getBoundingClientRect().bottom > row.getBoundingClientRect().bottom + 0.5
+            return below || (CSS.supports('text-box: trim-both cap alphabetic') && (!trimmed || trimmed === 'none'))
+          }).length
           const crushed = [...frame.querySelectorAll('.pk-table-head > .pk-table-cell')].filter(
             cell => cell.scrollWidth > cell.clientWidth + 1,
           ).length

@@ -269,15 +269,17 @@
  * A column whose content wraps within it (`DataTableColumn.wrap`): its cells' content doesn't size the column (it is
  * contained inline), so the column takes its track's least width (`--pk-table-wrap-min`) and the width the table has to
  * spare, and wraps there rather than pushing the columns after it out of the frame; where the frame is too narrow even
- * so, the table scrolls sideways as any does, every column keeping its width. Its content keeps its lines' own boxes,
- * not a label's trimmed to its capitals (`pk-table-text`), with none of the padding a trimmed label is given back, so a
- * cell as tall as its lines makes its row that tall, whether its value is plain text or a pill.
+ * so, the table scrolls sideways as any does, every column keeping its width. Its plain text stays a label
+ * (`pk-table-text`, a `pk-label`), trimmed to its capitals and padded back to whole line heights however many lines it
+ * wraps onto, so a one-line value is centred on its capitals in its row as any cell's is (the label-centring check), and
+ * a cell as tall as its lines makes its row that tall. A column's rendered content (a `ValueList`, its `render`) is no
+ * label: it keeps its lines' own boxes, untrimmed.
  */
 .pk .pk-table-row > .pk-table-cell[data-wrap] {
   contain: inline-size;
   white-space: normal;
 }
-.pk .pk-table-cell[data-wrap] .pk-table-text {
+.pk .pk-table-cell[data-wrap] .pk-table-text:not(.pk-label) {
   text-box: none;
   padding-block: 0;
   line-height: inherit;
@@ -286,7 +288,8 @@
  * A changed value's pills there shrink to the cell and wrap inside it, so what they hold stays inside their edges. A
  * pill's text stays a label (`pk-label`), trimmed to its capitals and padded back to whole line heights however many
  * lines it wraps onto, so it is centred in its pill as a pill on one line is (the label-centring check). A pill holding
- * a list keeps its lines' own boxes: it is lines of items, each its own label, not one label trimmed to its capitals.
+ * a list keeps its lines' own boxes: it is lines of items, each its own label, not one label trimmed to its capitals,
+ * set in from the pill's edge by a sliver above and below, as a cell's lines are from its row (the region-insets check).
  */
 .pk .pk-table-cell[data-wrap] :is(.pk-change-pill, .pk-table-value-room) {
   flex: 0 1 auto;
@@ -295,9 +298,9 @@
 .pk .pk-table-cell[data-wrap] :is(.pk-change-pill, .pk-table-value-room) > .pk-label.pk-label {
   min-width: 0;
 }
-.pk .pk-table-cell[data-wrap] :is(.pk-change-pill, .pk-table-value-room) > .pk-label.pk-label:has(.pk-value-list) {
+.pk .pk-table-cell[data-wrap] :is(.pk-change-pill, .pk-table-value-room) > .pk-label.pk-label:is(.pk-value-list, :has(.pk-value-list)) {
   text-box: none;
-  padding-block: 0;
+  padding-block: calc(var(--projections-space-1) / 2);
 }
 .pk .pk-table-cell[data-align='end'] {
   justify-content: flex-end;
