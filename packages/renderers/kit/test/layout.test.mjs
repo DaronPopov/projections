@@ -2115,7 +2115,7 @@ test('a card of a fixed height keeps it in every layout, whatever its footer, gr
     const transition = await createGraphTransition(model, scheduleSteps(model), options)
     for (let index = 0; index <= 10; index++) {
       const group = transition(index / 10).nodes.find(node => node.id === 'group')
-      assert.equal(group.height, compactCardMetrics.height, `${JSON.stringify([...Object.keys(options)])} at ${index / 10}`)
+      assert.equal(group.height, compactCardMetrics.height, `${JSON.stringify(Object.keys(options))} at ${index / 10}`)
     }
     // Its relationship meets its border: the route ends on its top face.
     const frame = transition(1)
@@ -2156,7 +2156,7 @@ test('a compact card draws one line: its icon, its label and its expander, with 
       icon: () => 'package',
       compact: id => id === 'group',
       synthetic: id => id === 'group',
-      syntheticAction: entity => (entity.id === 'group' ? {label: `Show ${entity.label}`, expanded: false} : undefined),
+      syntheticAction: row => (row.id === 'group' ? {label: `Show ${row.label}`, expanded: false} : undefined),
     }),
   )
   const card = /<g data-graph-synthetic="group"[^>]*>(.*?)<\/g>(?=<g data-|<g class="graph-arrow|<\/svg)/su.exec(markup)
