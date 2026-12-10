@@ -202,12 +202,7 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
       {/* Opened on one item, the notice is drawn from the first paint, before the view is measured, so the band it takes
           never shrinks the stage the item was framed in. */}
       {onItem ? (
-        <OpenedNotice
-          shown={inView.nodes.length}
-          relationships={inView.edges.length}
-          total={cap.total}
-          label={itemLabel(props.model, item)}
-        />
+        <OpenedNotice shown={inView.nodes.length} total={cap.total} label={itemLabel(props.model, item)} />
       ) : (
         <Notice shown={cap.include.size} total={cap.total} noun="entities">
           {leftOut(cap)}
@@ -227,19 +222,22 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
 }
 
 /**
- * What a view opened on one item shows, in words: how many entities it draws of how many the graph presents, that they
- * are those nearest the item, and how many relationships it draws among them (only those whose two ends it draws).
- * Nothing when it draws every one.
+ * What a view opened on one item shows, in words: how many entities it draws of how many the graph presents, focused on
+ * the item and, when it draws any, its neighbors. Nothing when it draws every one.
  */
-function OpenedNotice({shown, relationships, total, label}: {shown: number; relationships: number; total: number; label: string}) {
+function OpenedNotice({shown, total, label}: {shown: number; total: number; label: string}) {
   if (total <= shown) return null
-  const count = (value: number, one: string, many: string) => `${value.toLocaleString()} ${value === 1 ? one : many}`
-  const among = relationships ? `, with the ${count(relationships, 'relationship', 'relationships')} among them` : ''
   return (
     <StatusNotice>
-      Showing {shown.toLocaleString()} of {count(total, 'entity', 'entities')}: {label} and those nearest it{among}.
+      Showing {shown.toLocaleString()} of {total.toLocaleString()} entities, focused on {focusedOn(shown, label)}.
     </StatusNotice>
   )
+}
+
+/** What a view opened on one item is focused on: the item alone when it draws nothing else, else it and its neighbors. */
+function focusedOn(shown: number, label: string): string {
+  if (shown <= 1) return label
+  return `${label} and its neighbors`
 }
 
 /** The name of the item a view opened on: its entity's label, else its ID. */

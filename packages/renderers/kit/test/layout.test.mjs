@@ -1219,6 +1219,29 @@ test('a graph opened on one item lays out the item and those nearest it, whateve
   assert.deepEqual([...cap.include].toSorted(), ['a08', 'a09', 'a10', 'a11', 'a12'])
   assert.equal(cap.around, 'a10')
   assert.equal(cap.leftOut, 27)
+  // Its notice says how many it shows and what it's focused on.
+  const notice = shown =>
+    renderToStaticMarkup(
+      createElement(LaidOutGraph, {
+        model,
+        transition: shown.transition,
+        comparing: true,
+        onSelect: () => undefined,
+        orientation: 'vertical',
+        cap: shown.cap,
+        focusRequest: {id: 'a10'},
+        textScale: 1,
+        progress: 1,
+        selectedId: null,
+        emphasis: () => 0,
+      }),
+    ).match(/class="graph-notice"[^>]*>([^<]*)</u)?.[1]
+  const opened = async limit => {
+    const shown = graphCap(model, limit, undefined, 'a10')
+    return {cap: shown, transition: await createGraphTransition(model, scheduleSteps(model), {include: shown.include})}
+  }
+  assert.equal(notice(await opened(5)), 'Showing 5 of 32 entities, focused on a10 and its neighbors.')
+  assert.equal(notice(await opened(1)), 'Showing 1 of 32 entities, focused on a10.')
   // Under the limit, everything it reaches, but not the island it doesn't.
   assert.deepEqual(graphCap(model, 500, undefined, 'a10').include.has('island'), false)
   assert.equal(graphCap(model, 500, undefined, 'a10').include.size, 31)
