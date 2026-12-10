@@ -175,7 +175,7 @@ steps:
       kind: restructure
       place: end
       summary: "counted(size(members), 'rename and move', 'renames and moves')"
-  rank: "annotation != null ? rank(annotation.category) : null"
+  rank: 'annotation != null ? rank(annotation.category) : null'
 
 metadata:
   variables:

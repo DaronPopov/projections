@@ -25,10 +25,13 @@ test('renaming parameters and locals keeps the body fingerprint; only the signat
   assert.equal(after.loose, before.loose)
   assert.equal(after.shape, before.shape)
   assert.notEqual(after.signature, before.signature)
-  assert.deepEqual([before.locals, after.locals], [
-    ['userId', 'row'],
-    ['accountId', 'found'],
-  ])
+  assert.deepEqual(
+    [before.locals, after.locals],
+    [
+      ['userId', 'row'],
+      ['accountId', 'found'],
+    ],
+  )
 })
 
 test('comments and formatting never change a fingerprint', () => {
@@ -49,10 +52,13 @@ test('a renamed reference changes the body but not the loose fingerprint, and it
   const after = only('function f(id: string) { return loadAccount(id).name }')
   assert.notEqual(after.body, before.body)
   assert.equal(after.loose, before.loose)
-  assert.deepEqual([before.names, after.names], [
-    ['loadUser', 'name'],
-    ['loadAccount', 'name'],
-  ])
+  assert.deepEqual(
+    [before.names, after.names],
+    [
+      ['loadUser', 'name'],
+      ['loadAccount', 'name'],
+    ],
+  )
 })
 
 test("a declaration's own name inside it is a placeholder, so recursion survives a rename", () => {
@@ -98,7 +104,16 @@ test('function-valued constants, accessors, namespaces and default exports are f
   )
   assert.deepEqual(
     found.map(declaration => `${declaration.kind} ${declaration.qualified}`),
-    ['arrow handler', 'function default', 'function over', 'function N.M.g', 'class K', 'method K.get value', 'method K.set value', 'method K.onClick'],
+    [
+      'arrow handler',
+      'function default',
+      'function over',
+      'function N.M.g',
+      'class K',
+      'method K.get value',
+      'method K.set value',
+      'method K.onClick',
+    ],
   )
 })
 
@@ -106,7 +121,10 @@ test('function-valued constants, accessors, namespaces and default exports are f
 function extract(side) {
   const request = {
     protocolVersion: 0,
-    projection: {id: 'change-anatomy', definition: {id: 'change-anatomy', extractor: {command: ['node', 'extract.mjs']}, renderer: 'change-anatomy'}},
+    projection: {
+      id: 'change-anatomy',
+      definition: {id: 'change-anatomy', extractor: {command: ['node', 'extract.mjs']}, renderer: 'change-anatomy'},
+    },
     repository: {
       root: path.join(here, 'fixtures', side),
       checkout,

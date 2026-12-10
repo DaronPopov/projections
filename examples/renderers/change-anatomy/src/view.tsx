@@ -2,13 +2,23 @@
 // skims, folded into one line per rename or per pair of files. The host's summary bar counts the batches (`facts`).
 import {useMemo, useState, type CSSProperties, type ReactNode} from 'react'
 import {entityAliasesAttribute} from '@githubnext/projections-sdk/renderer'
-import {Code, ContentView, EmptyDomain, Group, Inline, Stack, Text, ValueChange} from '@githubnext/projections-sdk/kit/react'
+import {
+  Code,
+  ContentView,
+  EmptyDomain,
+  Group,
+  Inline,
+  Stack,
+  Text,
+  ValueChange,
+  type RendererProps,
+  type ViewOptions,
+} from '@githubnext/projections-sdk/kit/react'
 import type {SummaryFactItem} from '@githubnext/projections-sdk/kit'
-import type {RendererProps, ViewOptions} from '@githubnext/projections-sdk/kit/react'
 import type {Entity} from '@githubnext/projections-sdk/schemas'
 import {batchesOf, batchWords, classificationsOf, unchangedOf, type Batch, type Category, type Cluster, type Site} from './batches.js'
-import {OPEN_CLUSTER_SITES} from './constants.js'
-import {hunks, lineDiff} from './diff.js'
+import {BATCH_GAP, OPEN_CLUSTER_SITES, RENAMES_GAP} from './constants.js'
+import {hunks, lineDiff, type DiffPart} from './diff.js'
 import './styles.css'
 
 const metadataOf = (props: Pick<RendererProps, 'init'>) => (props.init.mode === 'comparison' ? props.init.comparison.metadata : undefined)
@@ -26,7 +36,7 @@ function batchFacts({init, model}: Parameters<NonNullable<ViewOptions['facts']>>
     ids: batch.sites.map(site => site.id),
   }))
   const unchanged = unchangedOf(metadata)
-  if (unchanged) {
+  if (unchanged !== undefined && unchanged > 0) {
     facts.push({
       type: 'fact',
       id: 'unchanged',
@@ -55,131 +65,10 @@ function whereOf(entity: Entity | undefined): {file: string; line: number | unde
 }
 
 const signatureOf = (entity: Entity | undefined) => (typeof entity?.data?.signature === 'string' ? entity.data.signature : '')
-
-/** A button that opens a declaration's file at its line, in the host. */
-function SiteLink({entity, onOpen}: {entity: Entity | undefined; onOpen: RendererProps['onOpen']}) {
-  const {file, line} = whereOf(entity)
-  if (!file) return null
-  return (
-    <button type="button" className="anatomy-link" onClick={() => onOpen(file, line)} title={`Open ${file}`}>
-      <Code>{line === undefined ? file : `${file}:${line}`}</Code>
-    </button>
-  )
-}
-
-interface SiteProps {
-  site: Site
-  props: RendererProps
-}
-
-/** One declaration: its status, its name (old and new, when renamed), where it is, and what changed in it. */
-function SiteRow({site, props}: SiteProps) {
-  const {before, after, classification} = site
-  const shown = after ?? before
-  const renamed = before && after && before.label !== after.label
-  const moved = before && after && fileOf(before) !== fileOf(after)
-  const signatureChanged = before && after && signatureOf(before) !== signatureOf(after)
-  const renames = classification.category === 'renamed' ? classification.renames : []
-  // A row holding its diff's own change colors stays neutral itself, as the kit's regions do.
-  const holdsDiff = classification.category === 'body' && Boolean(before && after)
-  return (
-    <li
-      className={`anatomy-site pk-region${props.selectedId === site.id ? ' selected' : ''}`}
-      data-entity-id={site.id}
-      data-category={classification.category}
-      data-change={holdsDiff ? undefined : regionOf[classification.category]}
-      style={{'--emphasis': props.highlighting} as CSSProperties}
-    >
-      <Inline gap={2}>
-        <Text size="xs" weight="semibold">
-          {statusOf(site)}
-        </Text>
-        <button type="button" className="anatomy-name pk-label" onClick={() => props.onSelect(site.id)}>
-          {renamed ? (
-            <ValueChange layout="inline" font="code" variant="text" before={before.label} after={after.label} />
-          ) : (
-            <Code>{shown?.label ?? site.id}</Code>
-          )}
-        </button>
-        <Text tone="muted" size="xs">
-          {shown?.kind}
-        </Text>
-        <SiteLink entity={shown} onOpen={props.onOpen} />
-      </Inline>
-      {moved ? (
-        <ValueChange layout="inline" font="code" variant="text" limit={false} before={fileOf(before)} after={fileOf(after)} />
-      ) : null}
-      {!signatureChanged && (classification.category === 'added' || classification.category === 'removed') && signatureOf(shown) ? (
-        <Code>{signatureOf(shown)}</Code>
-      ) : null}
-      {signatureChanged ? (
-        <ValueChange layout="stacked" font="code" variant="text" limit={false} before={signatureOf(before)} after={signatureOf(after)} />
-      ) : null}
-      {renames.length ? (
-        <Inline gap={3}>
-          {renames.map(rename => {
-            const [from, to] = rename.split(' → ')
-            return <ValueChange key={rename} layout="inline" font="code" variant="text" before={from} after={to} />
-          })}
-        </Inline>
-      ) : null}
-      {holdsDiff && before && after ? <CodeDiff before={textOf(before)} after={textOf(after)} /> : null}
-    </li>
-  )
-}
-
 const fileOf = (entity: Entity | undefined) => (typeof entity?.data?.file === 'string' ? entity.data.file : '')
 const textOf = (entity: Entity) => (typeof entity.data?.text === 'string' ? entity.data.text : '')
 
-/** A real edit's code, its changed lines marked as deleted and inserted, with the unchanged runs between them folded. */
-function CodeDiff({before, after}: {before: string; after: string}) {
-  const lines = useMemo(() => lineDiff(before, after), [before, after])
-  if (!lines) {
-    return (
-      <Text tone="muted" size="xs">
-        Too large to diff here; open the file.
-      </Text>
-    )
-  }
-  return (
-    <pre className="anatomy-diff">
-      {hunks(lines).map((part, index) => {
-        if (part.kind === 'gap') {
-          return (
-            <span key={index} className="anatomy-diff-gap pk-label">
-              {`⋯ ${part.count} unchanged ${part.count === 1 ? 'line' : 'lines'}`}
-            </span>
-          )
-        }
-        if (part.kind === 'deleted')
-          return (
-            <del key={index} className="pk-label">
-              {part.text}
-            </del>
-          )
-        if (part.kind === 'inserted')
-          return (
-            <ins key={index} className="pk-label">
-              {part.text}
-            </ins>
-          )
-        return (
-          <span key={index} className="pk-label">
-            {part.text}
-          </span>
-        )
-      })}
-    </pre>
-  )
-}
-
-/** A site's status in words, which every changed row states, not only by its hue. */
-function statusOf(site: Site): string {
-  const {category, site: role} = site.classification
-  if (category === 'renamed' && role === 'references') return 'Renamed names'
-  return statusWords[category]
-}
-
+/** Each category's status in words, which every changed row states, not only by its hue. */
 const statusWords: Record<Category, string> = {
   body: 'Modified',
   signature: 'Modified signature',
@@ -205,18 +94,157 @@ const regionOf: Record<Category, 'added' | 'removed' | 'modified' | 'renamed'> =
   'renamed-moved': 'renamed',
 }
 
+/** A button that opens a declaration's file at its line, in the host. */
+function SiteLink({entity, onOpen}: {entity: Entity | undefined; onOpen: RendererProps['onOpen']}) {
+  const {file, line} = whereOf(entity)
+  if (!file) return null
+  return (
+    <button
+      type="button"
+      className="anatomy-link"
+      onClick={() => {
+        onOpen(file, line)
+      }}
+      title={`Open ${file}`}
+    >
+      <Code>{line === undefined ? file : `${file}:${line}`}</Code>
+    </button>
+  )
+}
+
+interface SiteProps {
+  site: Site
+  props: RendererProps
+}
+
+/** One declaration: its status, its name (old and new, when renamed), where it is, and what changed in it. */
+function SiteRow({site, props}: SiteProps) {
+  const {before, after, classification} = site
+  const shown = after ?? before
+  const renamed = before && after && before.label !== after.label
+  const moved = before && after && fileOf(before) !== fileOf(after)
+  const signatureChanged = before && after && signatureOf(before) !== signatureOf(after)
+  const renames = classification.category === 'renamed' ? classification.renames : []
+  // A row holding its diff's own change colors stays neutral itself, as the kit's regions do.
+  const holdsDiff = classification.category === 'body' && Boolean(before && after)
+  // A diff is one static frame: its marks take the host's highlighting, 0 when the host turns highlighting off.
+  const emphasisStyle: CSSProperties = Object.fromEntries([['--emphasis', props.highlighting]])
+  return (
+    <li
+      className={`anatomy-site pk-region${props.selectedId === site.id ? ' selected' : ''}`}
+      data-entity-id={site.id}
+      data-category={classification.category}
+      data-change={holdsDiff ? undefined : regionOf[classification.category]}
+      style={emphasisStyle}
+    >
+      <Inline gap={2}>
+        <Text size="xs" weight="semibold">
+          {statusOf(site)}
+        </Text>
+        <button
+          type="button"
+          className="anatomy-name pk-label"
+          onClick={() => {
+            props.onSelect(site.id)
+          }}
+        >
+          {renamed ? (
+            <ValueChange layout="inline" font="code" variant="text" before={before.label} after={after.label} />
+          ) : (
+            <Code>{shown?.label ?? site.id}</Code>
+          )}
+        </button>
+        <Text tone="muted" size="xs">
+          {shown?.kind}
+        </Text>
+        <SiteLink entity={shown} onOpen={props.onOpen} />
+      </Inline>
+      {moved ? (
+        <ValueChange layout="inline" font="code" variant="text" limit={false} before={fileOf(before)} after={fileOf(after)} />
+      ) : null}
+      {!signatureChanged && (classification.category === 'added' || classification.category === 'removed') && signatureOf(shown) ? (
+        <Code>{signatureOf(shown)}</Code>
+      ) : null}
+      {signatureChanged ? (
+        <ValueChange layout="stacked" font="code" variant="text" limit={false} before={signatureOf(before)} after={signatureOf(after)} />
+      ) : null}
+      {renames.length ? (
+        <Inline gap={RENAMES_GAP}>
+          {renames.map(rename => {
+            const [from, to] = rename.split(' → ')
+            return <ValueChange key={rename} layout="inline" font="code" variant="text" before={from} after={to} />
+          })}
+        </Inline>
+      ) : null}
+      {holdsDiff && before && after ? <CodeDiff before={textOf(before)} after={textOf(after)} /> : null}
+    </li>
+  )
+}
+
+/** A real edit's code, its changed lines marked as deleted and inserted, with the unchanged runs between them folded. */
+function CodeDiff({before, after}: {before: string; after: string}) {
+  const lines = useMemo(() => lineDiff(before, after), [before, after])
+  if (!lines) {
+    return (
+      <Text tone="muted" size="xs">
+        Too large to diff here; open the file.
+      </Text>
+    )
+  }
+  return (
+    <pre className="anatomy-diff">
+      {hunks(lines).map(part => (
+        <DiffPartLine key={part.at} part={part} />
+      ))}
+    </pre>
+  )
+}
+
+/** One line of a real edit's diff, or a fold of the unchanged lines between changes. */
+function DiffPartLine({part}: {part: DiffPart}) {
+  if (part.kind === 'gap') {
+    return <span className="anatomy-diff-gap pk-label">{`⋯ ${part.count} unchanged ${part.count === 1 ? 'line' : 'lines'}`}</span>
+  }
+  if (part.kind === 'deleted') {
+    return <del className="pk-label">{part.text}</del>
+  }
+  if (part.kind === 'inserted') {
+    return <ins className="pk-label">{part.text}</ins>
+  }
+  return <span className="pk-label">{part.text}</span>
+}
+
+/** A site's status in words, which every changed row states, not only by its hue. */
+function statusOf(site: Site): string {
+  const {category, site: role} = site.classification
+  if (category === 'renamed' && role === 'references') return 'Renamed names'
+  return statusWords[category]
+}
+
+/** What a cluster counts: the sites that follow a rename, or the declarations that moved between two files. */
+function clusterNoun(category: Category, count: number): string {
+  if (category === 'renamed') return count === 1 ? 'site' : 'sites'
+  return count === 1 ? 'declaration' : 'declarations'
+}
+
 /** A cluster: one line for a rename or a move many sites share, which opens to list them. */
 function ClusterRow({cluster, category, props}: {cluster: Cluster; category: Category; props: RendererProps}) {
   const [open, setOpen] = useState(cluster.sites.length <= OPEN_CLUSTER_SITES)
   const [first, ...rest] = cluster.sites
-  const noun =
-    category === 'renamed' ? (cluster.sites.length === 1 ? 'site' : 'sites') : cluster.sites.length === 1 ? 'declaration' : 'declarations'
+  const noun = clusterNoun(category, cluster.sites.length)
   return (
     <li
       className="anatomy-cluster"
       {...(open || !first ? {} : {'data-entity-id': first.id, [entityAliasesAttribute]: JSON.stringify(rest.map(site => site.id))})}
     >
-      <button type="button" className="anatomy-cluster-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button
+        type="button"
+        className="anatomy-cluster-toggle"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open)
+        }}
+      >
         <span className="anatomy-chevron" aria-hidden="true">
           {open ? '▾' : '▸'}
         </span>
@@ -243,7 +271,14 @@ function BatchGroup({batch, props}: {batch: Batch; props: RendererProps}) {
   const count = `${batch.sites.length} ${batch.sites.length === 1 ? words.singular : words.plural}`
   const [first, ...rest] = batch.sites
   const toggle = (
-    <button type="button" className="anatomy-batch-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <button
+      type="button"
+      className="anatomy-batch-toggle"
+      aria-expanded={open}
+      onClick={() => {
+        setOpen(!open)
+      }}
+    >
       {open ? 'Fold' : 'Open'}
     </button>
   )
@@ -292,7 +327,13 @@ function ExtractionView(props: RendererProps) {
             {entities.map(entity => (
               <li key={entity.id} className={`anatomy-site${props.selectedId === entity.id ? ' selected' : ''}`} data-entity-id={entity.id}>
                 <Inline gap={2}>
-                  <button type="button" className="anatomy-name pk-label" onClick={() => props.onSelect(entity.id)}>
+                  <button
+                    type="button"
+                    className="anatomy-name pk-label"
+                    onClick={() => {
+                      props.onSelect(entity.id)
+                    }}
+                  >
                     <Code>{entity.label}</Code>
                   </button>
                   <Text tone="muted" size="xs">
@@ -320,7 +361,7 @@ export function View(props: RendererProps) {
   if (!batches.length) return <EmptyDomain title="No changes">No function, method or class changed.</EmptyDomain>
   return (
     <ContentView>
-      <Stack gap={4}>
+      <Stack gap={BATCH_GAP}>
         {batches.map(batch => (
           <BatchGroup key={batch.category} batch={batch} props={props} />
         ))}

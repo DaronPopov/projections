@@ -6,3 +6,9 @@ export const DIFF_CONTEXT_LINES = 2
 
 /** The most line pairs a real edit's diff weighs (lines before × lines after); a larger one says it is too large. */
 export const DIFF_MAX_CELLS = 250_000
+
+/** The space between batches, a step of the spacing scale. */
+export const BATCH_GAP = 4
+
+/** The space between the renames a site follows, a step of the spacing scale. */
+export const RENAMES_GAP = 3

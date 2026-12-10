@@ -31,8 +31,16 @@ try {
     try {
       const request = {
         protocolVersion: 0,
-        projection: {id: 'change-anatomy', definition: {id: 'change-anatomy', extractor: {command: ['node', 'extract.mjs']}, renderer: 'change-anatomy'}},
-        repository: {root: tree, project: subdirectory, checkout: here, revision: {kind: 'commit', ref: revision, commit: revision, dirty: false}},
+        projection: {
+          id: 'change-anatomy',
+          definition: {id: 'change-anatomy', extractor: {command: ['node', 'extract.mjs']}, renderer: 'change-anatomy'},
+        },
+        repository: {
+          root: tree,
+          project: subdirectory,
+          checkout: here,
+          revision: {kind: 'commit', ref: revision, commit: revision, dirty: false},
+        },
         capabilities: {trusted: true, network: false},
       }
       if (!subdirectory) delete request.repository.project

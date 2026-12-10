@@ -4,7 +4,7 @@
   "description": "Every function, method and class, batched by what happened to it: renamed, moved, signature changed or really edited",
   "extractor": {
     "command": ["node", "extract.mjs"],
-    "sources": ["extract.mjs", "anatomy.mjs", "../typescript-common"]
+    "sources": ["extract.mjs", "anatomy.mjs", "fingerprint.mjs", "scope.mjs", "../typescript-common"]
   },
   "comparator": "../../comparators/change-anatomy/change-anatomy.comparator.yaml",
   "renderer": {"bundle": "../../renderers/change-anatomy/dist"}

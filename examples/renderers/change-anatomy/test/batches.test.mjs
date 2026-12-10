@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {batchesOf, classificationsOf, unchangedOf, type Row} from '../src/batches.ts'
+import {batchesOf, classificationsOf, unchangedOf} from '../src/batches.ts'
 
-const entity = (id: string, label: string, file: string) => ({id, kind: 'function', label, data: {file}})
+const entity = (id, label, file) => ({id, kind: 'function', label, data: {file}})
 
 const metadata = {
   changeAnatomy: {
@@ -20,7 +20,7 @@ const metadata = {
   },
 }
 
-const rows: Row[] = [
+const rows = [
   {id: 'a.ts#greet', before: entity('a.ts#greet', 'greet', 'a.ts'), after: entity('a.ts#greet', 'greet', 'a.ts')},
   {id: 'a.ts#loadAccount', before: entity('a.ts#loadUser', 'loadUser', 'a.ts'), after: entity('a.ts#loadAccount', 'loadAccount', 'a.ts')},
   {id: 'a.ts#touch', before: entity('a.ts#touch', 'touch', 'a.ts'), after: entity('a.ts#touch', 'touch', 'a.ts')},

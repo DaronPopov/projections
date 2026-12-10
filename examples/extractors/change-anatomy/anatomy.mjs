@@ -1,174 +1,7 @@
-// Change anatomy's declarations and their fingerprints, from one source file's syntax tree. Pure: no file system, no
+// Change anatomy's declarations and their entity data, from one source file's syntax tree. Pure: no file system, no
 // program and no type checker, so the same text gives the same entities with any TypeScript 5 or 6.
-import {createHash} from 'node:crypto'
-
-/** Hex digits kept of a fingerprint's SHA-256: 64 bits, plenty to tell a project's declarations apart. */
-const FINGERPRINT_LENGTH = 16
-
-/** What a free identifier (a reference to something declared elsewhere) becomes in the loose fingerprint. */
-const FREE = '#'
-
-/** What a property or member name becomes in the loose fingerprint. */
-const MEMBER = '.'
-
-/** What a declaration's own name becomes inside it, so recursion survives a rename. */
-const SELF = '$self'
-
-const digest = text => createHash('sha256').update(text).digest('hex').slice(0, FINGERPRINT_LENGTH)
-
-/**
- * Whether an identifier names a member rather than referring to a binding: the name after a `.`, a property, method
- * or accessor's name, an object literal key, a destructured property, a JSX attribute or a qualified type name's right
- * side. Renaming a local never renames these.
- */
-function isMemberName(ts, node) {
-  const parent = node.parent
-  if (!parent) return false
-  if (ts.isPropertyAccessExpression(parent)) return parent.name === node
-  if (ts.isQualifiedName(parent)) return parent.right === node
-  if (ts.isBindingElement(parent)) return parent.propertyName === node
-  const named =
-    ts.isJsxAttribute(parent) ||
-    ts.isPropertyAssignment(parent) ||
-    ts.isPropertyDeclaration(parent) ||
-    ts.isPropertySignature(parent) ||
-    ts.isMethodDeclaration(parent) ||
-    ts.isMethodSignature(parent) ||
-    ts.isGetAccessorDeclaration(parent) ||
-    ts.isSetAccessorDeclaration(parent) ||
-    ts.isEnumMember(parent)
-  return named && parent.name === node
-}
-
-/** The names a binding pattern or identifier declares, in source order. */
-function bindingNames(ts, name, out = []) {
-  if (!name) return out
-  if (ts.isIdentifier(name)) out.push(name.text)
-  else if (ts.isObjectBindingPattern(name) || ts.isArrayBindingPattern(name)) {
-    for (const element of name.elements) if (!ts.isOmittedExpression(element)) bindingNames(ts, element.name, out)
-  }
-  return out
-}
-
-/**
- * Every name bound inside a callable, by first binding position: its type parameters and parameters first, then each
- * local (variables, nested functions and classes, catch bindings, nested parameters and type parameters) in source
- * order. Fingerprints replace these by position, so renaming a parameter or local never changes them. Shadowing is not
- * modeled: an inner binding that reuses an outer name shares its position.
- */
-function boundNames(ts, callable) {
-  const scope = new Map()
-  const bind = name => {
-    if (!scope.has(name)) scope.set(name, scope.size)
-  }
-  for (const parameter of callable.typeParameters ?? []) bind(parameter.name.text)
-  for (const parameter of callable.parameters ?? []) for (const name of bindingNames(ts, parameter.name)) bind(name)
-  const visit = node => {
-    if (ts.isVariableDeclaration(node) || ts.isParameter(node) || ts.isBindingElement(node)) {
-      for (const name of bindingNames(ts, node.name)) bind(name)
-    } else if (
-      (ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node) || ts.isFunctionExpression(node) || ts.isClassExpression(node)) &&
-      node.name
-    ) {
-      bind(node.name.text)
-    } else if (ts.isTypeParameterDeclaration(node)) bind(node.name.text)
-    else if (ts.isCatchClause(node) && node.variableDeclaration) {
-      for (const name of bindingNames(ts, node.variableDeclaration.name)) bind(name)
-    }
-    ts.forEachChild(node, visit)
-  }
-  if (callable.body) visit(callable.body)
-  return scope
-}
-
-/** What a node means beyond its children: an operator, or whether a declaration list is `let` or `const`. */
-function extras(ts, node) {
-  if (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node) || ts.isTypeOperatorNode(node)) return `:${node.operator}`
-  if (ts.isVariableDeclarationList(node)) return `:${node.flags & (ts.NodeFlags.Let | ts.NodeFlags.Const | (ts.NodeFlags.Using ?? 0))}`
-  if (ts.isMetaProperty(node)) return `:${node.keywordToken}`
-  if (ts.isHeritageClause(node)) return `:${node.token}`
-  return ''
-}
-
-/** A literal's text, kept as written: changing a string or a number is a real change. */
-function literalText(ts, node) {
-  if (
-    ts.isStringLiteral(node) ||
-    ts.isNumericLiteral(node) ||
-    ts.isBigIntLiteral(node) ||
-    ts.isNoSubstitutionTemplateLiteral(node) ||
-    ts.isRegularExpressionLiteral(node) ||
-    ts.isTemplateHead(node) ||
-    ts.isTemplateMiddle(node) ||
-    ts.isTemplateTail(node)
-  ) {
-    return JSON.stringify(node.text)
-  }
-  if (ts.isJsxText(node)) return JSON.stringify(node.text.trim())
-  return null
-}
-
-/**
- * Serializes nodes into a token stream, without formatting or comments, with bound names replaced by their position.
- * `mode` is `strict` (free identifiers and member names keep their text), `loose` (they become placeholders, recorded
- * in `names` in order) or `shape` (strict, with parameter names left out). `self`, the declaration's own name, becomes
- * a placeholder in every mode.
- */
-function serialize(ts, nodes, {scope, mode, self, names = []}) {
-  const out = []
-  const identifier = node => {
-    const text = node.text
-    if (isMemberName(ts, node) || ts.isPrivateIdentifier(node)) {
-      if (mode !== 'loose') return `.${text}`
-      names.push(text)
-      return MEMBER
-    }
-    if (self !== undefined && text === self) return SELF
-    if (scope.has(text)) return `$${scope.get(text)}`
-    if (mode !== 'loose') return text
-    names.push(text)
-    return FREE
-  }
-  const visit = node => {
-    if (ts.isIdentifier(node) || ts.isPrivateIdentifier(node)) {
-      out.push(identifier(node))
-      return
-    }
-    if (mode === 'shape' && ts.isParameter(node)) {
-      out.push(`(${node.kind}`, node.dotDotDotToken ? '...' : '', node.questionToken || node.initializer ? '?' : '')
-      if (node.type) visit(node.type)
-      out.push(')')
-      return
-    }
-    // A shorthand property `{name}` is a key and a reference at once: renaming the local renames the key with it.
-    if (ts.isShorthandPropertyAssignment(node)) {
-      const key = node.name.text
-      if (mode === 'loose') names.push(key)
-      out.push(`(${node.kind}`, mode === 'loose' ? MEMBER : `.${key}`, identifier(node.name), ')')
-      return
-    }
-    const literal = literalText(ts, node)
-    out.push(`(${node.kind}${extras(ts, node)}`)
-    if (literal !== null) out.push(literal)
-    ts.forEachChild(node, visit, list => {
-      for (const child of list) visit(child)
-    })
-    out.push(')')
-  }
-  for (const node of nodes) if (node) visit(node)
-  return out.join(' ')
-}
-
-/** Syntax nodes counted, so trivially small bodies (`{}`, `return x`) can be kept out of fuzzy matching. */
-function sizeOf(ts, node) {
-  let size = 0
-  const visit = child => {
-    size += 1
-    ts.forEachChild(child, visit)
-  }
-  if (node) visit(node)
-  return size
-}
+import {digest, serialize, sizeOf} from './fingerprint.mjs'
+import {boundNames} from './scope.mjs'
 
 let cachedPrinter
 const printed = (ts, node, source) => {
@@ -266,7 +99,12 @@ function functionOf(ts, expression) {
 
 /** Whether a class member is a callable with a body, and so an entity of its own rather than part of its class. */
 function isCallableMember(ts, member) {
-  if (ts.isMethodDeclaration(member) || ts.isConstructorDeclaration(member) || ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member)) {
+  if (
+    ts.isMethodDeclaration(member) ||
+    ts.isConstructorDeclaration(member) ||
+    ts.isGetAccessorDeclaration(member) ||
+    ts.isSetAccessorDeclaration(member)
+  ) {
     return Boolean(member.body)
   }
   return ts.isPropertyDeclaration(member) && Boolean(member.initializer && functionOf(ts, member.initializer))

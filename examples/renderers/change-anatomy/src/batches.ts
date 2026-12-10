@@ -56,7 +56,8 @@ export const batchWords: Record<Category, {title: string; singular: string; plur
   'renamed-moved': {title: 'Renamed and moved', singular: 'rename and move', plural: 'renames and moves'},
 }
 
-const categories = new Set<string>(batchOrder)
+const categories: ReadonlySet<string> = new Set(batchOrder)
+const isCategory = (value: unknown): value is Category => typeof value === 'string' && categories.has(value)
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** The comparator's classifications by change ID, or undefined when the comparison wasn't made by it. */
@@ -65,9 +66,9 @@ export function classificationsOf(metadata: unknown): Map<string, Classification
   if (!isRecord(anatomy) || !isRecord(anatomy.changes)) return undefined
   const found = new Map<string, Classification>()
   for (const [id, value] of Object.entries(anatomy.changes)) {
-    if (!isRecord(value) || typeof value.category !== 'string' || !categories.has(value.category)) continue
+    if (!isRecord(value) || !isCategory(value.category)) continue
     const renames = Array.isArray(value.renames) ? value.renames.filter((item): item is string => typeof item === 'string') : []
-    found.set(id, {category: value.category as Category, renames, site: value.site === 'declaration' ? 'declaration' : 'references'})
+    found.set(id, {category: value.category, renames, site: value.site === 'declaration' ? 'declaration' : 'references'})
   }
   return found
 }
@@ -79,7 +80,12 @@ export function unchangedOf(metadata: unknown): number | undefined {
 }
 
 const fileOf = (entity: Entity | undefined) => (typeof entity?.data?.file === 'string' ? entity.data.file : '')
-const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+/** Orders strings by UTF-16 code units, as IDs are ordered everywhere in the protocol. */
+function compare(a: string, b: string): number {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
 
 /** The rename separator the comparator writes between a name and its new name. */
 const ARROW = ' → '

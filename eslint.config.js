@@ -79,6 +79,7 @@ export default defineConfig(
           // Configuration beside a workspace's tsconfig.json, which compiles only src.
           allowDefaultProject: [
             'examples/renderers/minimal/playwright.config.ts',
+            'examples/renderers/change-anatomy/playwright.config.ts',
             'packages/cli/playwright.config.ts',
             'packages/host/core/playwright.config.ts',
             'packages/host/inspector/playwright.config.ts',

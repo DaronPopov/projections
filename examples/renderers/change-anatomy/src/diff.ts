@@ -7,8 +7,11 @@ export interface DiffLine {
   text: string
 }
 
-/** A diff's lines with long runs of kept lines between changes dropped, each drop marked by a `gap` of how many. */
-export type DiffPart = DiffLine | {kind: 'gap'; count: number}
+/**
+ * A diff's lines with long runs of kept lines between changes dropped, each drop marked by a `gap` of how many. `at` is
+ * the part's first line in the whole diff, a stable key.
+ */
+export type DiffPart = (DiffLine | {kind: 'gap'; count: number}) & {at: number}
 
 /**
  * The lines that turn `before` into `after`, by longest common subsequence. Too large a pair (more than
@@ -18,27 +21,31 @@ export function lineDiff(before: string, after: string): DiffLine[] | undefined 
   const a = before ? before.split('\n') : []
   const b = after ? after.split('\n') : []
   if (a.length * b.length > DIFF_MAX_CELLS) return undefined
-  // common[i][j]: the longest common subsequence of a[i..] and b[j..].
-  const common = Array.from({length: a.length + 1}, () => new Array<number>(b.length + 1).fill(0))
+  // common[i * width + j]: the longest common subsequence of a[i..] and b[j..].
+  const width = b.length + 1
+  const common = new Uint32Array((a.length + 1) * width)
+  const at = (i: number, j: number) => common[i * width + j] ?? 0
   for (let i = a.length - 1; i >= 0; i -= 1) {
     for (let j = b.length - 1; j >= 0; j -= 1) {
-      common[i]![j] = a[i] === b[j] ? common[i + 1]![j + 1]! + 1 : Math.max(common[i + 1]![j]!, common[i]![j + 1]!)
+      common[i * width + j] = a[i] === b[j] ? at(i + 1, j + 1) + 1 : Math.max(at(i + 1, j), at(i, j + 1))
     }
   }
   const lines: DiffLine[] = []
   let i = 0
   let j = 0
   while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] === b[j]) {
-      lines.push({kind: 'kept', text: a[i]!})
+    const left = a[i]
+    const right = b[j]
+    if (left !== undefined && right !== undefined && left === right) {
+      lines.push({kind: 'kept', text: left})
       i += 1
       j += 1
-    } else if (i < a.length && (j === b.length || common[i + 1]![j]! >= common[i]![j + 1]!)) {
+    } else if (left !== undefined && (right === undefined || at(i + 1, j) >= at(i, j + 1))) {
       // Deletions before insertions, as a reader expects a replaced line.
-      lines.push({kind: 'deleted', text: a[i]!})
+      lines.push({kind: 'deleted', text: left})
       i += 1
     } else {
-      lines.push({kind: 'inserted', text: b[j]!})
+      lines.push({kind: 'inserted', text: right ?? ''})
       j += 1
     }
   }
@@ -59,10 +66,10 @@ export function hunks(lines: readonly DiffLine[]): DiffPart[] {
       skipped += 1
       return
     }
-    if (skipped) parts.push({kind: 'gap', count: skipped})
+    if (skipped) parts.push({kind: 'gap', count: skipped, at: index - skipped})
     skipped = 0
-    parts.push(line)
+    parts.push({...line, at: index})
   })
-  if (skipped) parts.push({kind: 'gap', count: skipped})
+  if (skipped) parts.push({kind: 'gap', count: skipped, at: lines.length - skipped})
   return parts
 }

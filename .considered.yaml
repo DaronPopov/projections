@@ -48,6 +48,8 @@ exclude:
     - 'docs/maintainers/ci-plan.md'
     - 'packages/host/vscode-ui/THIRD_PARTY_NOTICES.md'
     - 'packages/renderers/sdk/vendor/**'
+    # A custom renderer's built bundle, committed so its projection can use it; its sources are measured.
+    - 'examples/renderers/*/dist/**'
     # Pristine shadcn/ui registry items, the base of the three-way merge in packages/host/core/scripts/shadcn/update.mjs.
     - 'packages/host/core/src/ui/components/upstream/**'
     # A comparator is one file by design (one file is one comparator and its digest; the format has no include), so

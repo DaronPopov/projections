@@ -26,7 +26,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p browser/tsconfig.json",
-    "test": "node --test test/*.test.ts",
+    "test": "node --test test/*.test.mjs",
     "test:browser": "playwright test"
   }
 }

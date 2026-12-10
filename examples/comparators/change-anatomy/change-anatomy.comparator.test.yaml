@@ -71,16 +71,36 @@ cases:
         protocolVersion: 0
         schema: architecture/v0
         entities:
-          - {id: a.ts#one, kind: function, label: one, data: {file: a.ts, name: one, container: '', signature: (), shape: s, body: b, loose: l, names: [], locals: [], size: 20}}
-          - {id: a.ts#two, kind: function, label: two, data: {file: a.ts, name: two, container: '', signature: (), shape: s, body: b, loose: l, names: [], locals: [], size: 20}}
+          - {
+              id: a.ts#one,
+              kind: function,
+              label: one,
+              data: {file: a.ts, name: one, container: '', signature: (), shape: s, body: b, loose: l, names: [], locals: [], size: 20},
+            }
+          - {
+              id: a.ts#two,
+              kind: function,
+              label: two,
+              data: {file: a.ts, name: two, container: '', signature: (), shape: s, body: b, loose: l, names: [], locals: [], size: 20},
+            }
         relationships: []
     after:
       extraction:
         protocolVersion: 0
         schema: architecture/v0
         entities:
-          - {id: a.ts#three, kind: function, label: three, data: {file: a.ts, name: three, container: '', signature: (), shape: s, body: b, loose: l, names: [], locals: [], size: 20}}
-          - {id: a.ts#four, kind: function, label: four, data: {file: a.ts, name: four, container: '', signature: (), shape: s, body: b, loose: l, names: [], locals: [], size: 20}}
+          - {
+              id: a.ts#three,
+              kind: function,
+              label: three,
+              data: {file: a.ts, name: three, container: '', signature: (), shape: s, body: b, loose: l, names: [], locals: [], size: 20},
+            }
+          - {
+              id: a.ts#four,
+              kind: function,
+              label: four,
+              data: {file: a.ts, name: four, container: '', signature: (), shape: s, body: b, loose: l, names: [], locals: [], size: 20},
+            }
         relationships: []
     expect:
       count: {changes: 4}
@@ -94,14 +114,37 @@ cases:
         protocolVersion: 0
         schema: architecture/v0
         entities:
-          - {id: a.ts#isOpen, kind: function, label: isOpen, data: {file: a.ts, name: isOpen, container: '', signature: (), shape: s, body: b1, loose: l, names: [open], locals: [], size: 4}}
+          - {
+              id: a.ts#isOpen,
+              kind: function,
+              label: isOpen,
+              data:
+                {file: a.ts, name: isOpen, container: '', signature: (), shape: s, body: b1, loose: l, names: [open], locals: [], size: 4},
+            }
         relationships: []
     after:
       extraction:
         protocolVersion: 0
         schema: architecture/v0
         entities:
-          - {id: a.ts#isClosed, kind: function, label: isClosed, data: {file: a.ts, name: isClosed, container: '', signature: (), shape: s, body: b2, loose: l, names: [closed], locals: [], size: 4}}
+          - {
+              id: a.ts#isClosed,
+              kind: function,
+              label: isClosed,
+              data:
+                {
+                  file: a.ts,
+                  name: isClosed,
+                  container: '',
+                  signature: (),
+                  shape: s,
+                  body: b2,
+                  loose: l,
+                  names: [closed],
+                  locals: [],
+                  size: 4,
+                },
+            }
         relationships: []
     expect:
       metadata:
