@@ -1,0 +1,116 @@
+# yaml-language-server: $schema=../../../packages/schemas/schemas/comparator-tests/v0.json
+#
+# What change-anatomy.comparator.yaml makes of a change with one of everything. The fixtures are the change-anatomy
+# extractor's output for examples/extractors/change-anatomy/test/fixtures/{before,after}; its tests keep them current.
+format: projections.comparator-tests
+version: 0
+
+cases:
+  - name: every declaration is batched by what happened to it, real edits first
+    before: fixtures/before.json
+    after: fixtures/after.json
+    expect:
+      changes:
+        - {id: src/users.ts#greet, status: modified, correspondence: exact, summary: '`greet` changed.'}
+        - id: src/users.ts#save
+          correspondence: exact
+          summary: >-
+            `save`: signature changed from `export (user: User): void` to
+            `export (user: User, options?: SaveOptions): void`; the body is the same.
+        - {id: src/users.ts#created, status: added}
+        - {item: src/users.ts#purge, status: removed}
+        # A rename in place, found by its body rather than its ID.
+        - id: src/users.ts#loadAccount
+          correspondence: declared
+          before: [src/users.ts#loadUser]
+          summary: '`loadAccount`: only names changed (`loadUser → loadAccount`).'
+        # A caller that only follows the rename, and a parameter renamed through its body.
+        - {id: src/session.ts#current, correspondence: exact, summary: '`current`: only names changed (`loadUser → loadAccount`).'}
+        - {id: src/session.ts#touch, correspondence: exact, summary: '`touch`: only names changed (`userId → accountId`).'}
+        - id: src/audit.ts#audit
+          correspondence: declared
+          before: [src/users.ts#audit]
+          summary: '`audit` moved from `src/users.ts` to `src/audit.ts`, unchanged.'
+        - id: src/format.ts#formatAccount
+          correspondence: declared
+          before: [src/users.ts#formatUser]
+      # A comment removed from Session.describe changes nothing.
+      count: {changes: 9, steps: 7}
+      steps:
+        - {kind: restructure, changes: [src/users.ts#greet]}
+        - {kind: restructure, summary: 1 signature change, changes: [src/users.ts#save]}
+        - {kind: add, changes: [src/users.ts#created]}
+        - {kind: remove, changes: [src/users.ts#purge]}
+        - kind: restructure
+          summary: 3 renames
+          changes: [src/session.ts#current, src/session.ts#touch, src/users.ts#loadAccount]
+        - {kind: restructure, summary: 1 move, changes: [src/audit.ts#audit]}
+        - {kind: restructure, summary: 1 rename and move, changes: [src/format.ts#formatAccount]}
+      metadata:
+        changeAnatomy:
+          counts: {body: 1, signature: 1, added: 1, removed: 1, renamed: 3, moved: 1, renamed-moved: 1}
+          unchanged: 4
+          changes:
+            src/users.ts#loadAccount: {category: renamed, renames: [loadUser → loadAccount], site: declaration}
+            src/session.ts#current: {category: renamed, renames: [loadUser → loadAccount], site: references}
+            src/session.ts#touch: {category: renamed, renames: [userId → accountId], site: references}
+
+  - name: the reverse change undoes each rename and move
+    before: fixtures/after.json
+    after: fixtures/before.json
+    expect:
+      metadata:
+        changeAnatomy:
+          counts: {body: 1, signature: 1, added: 1, removed: 1, renamed: 3, moved: 1, renamed-moved: 1}
+          changes:
+            src/users.ts#loadUser: {category: renamed, renames: [loadAccount → loadUser]}
+
+  - name: duplicate bodies are ambiguous, so they stay an addition and a removal
+    before:
+      extraction:
+        protocolVersion: 0
+        schema: architecture/v0
+        entities:
+          - {id: a.ts#one, kind: function, label: one, data: {file: a.ts, name: one, container: '', signature: (), shape: s, body: b, loose: l, names: [], params: [], size: 20}}
+          - {id: a.ts#two, kind: function, label: two, data: {file: a.ts, name: two, container: '', signature: (), shape: s, body: b, loose: l, names: [], params: [], size: 20}}
+        relationships: []
+    after:
+      extraction:
+        protocolVersion: 0
+        schema: architecture/v0
+        entities:
+          - {id: a.ts#three, kind: function, label: three, data: {file: a.ts, name: three, container: '', signature: (), shape: s, body: b, loose: l, names: [], params: [], size: 20}}
+          - {id: a.ts#four, kind: function, label: four, data: {file: a.ts, name: four, container: '', signature: (), shape: s, body: b, loose: l, names: [], params: [], size: 20}}
+        relationships: []
+    expect:
+      count: {changes: 4}
+      metadata:
+        changeAnatomy:
+          counts: {added: 2, removed: 2, renamed: 0}
+
+  - name: small bodies are never paired by structure alone
+    before:
+      extraction:
+        protocolVersion: 0
+        schema: architecture/v0
+        entities:
+          - {id: a.ts#isOpen, kind: function, label: isOpen, data: {file: a.ts, name: isOpen, container: '', signature: (), shape: s, body: b1, loose: l, names: [open], params: [], size: 4}}
+        relationships: []
+    after:
+      extraction:
+        protocolVersion: 0
+        schema: architecture/v0
+        entities:
+          - {id: a.ts#isClosed, kind: function, label: isClosed, data: {file: a.ts, name: isClosed, container: '', signature: (), shape: s, body: b2, loose: l, names: [closed], params: [], size: 4}}
+        relationships: []
+    expect:
+      metadata:
+        changeAnatomy:
+          counts: {added: 1, removed: 1, renamed: 0}
+
+  - name: unknown options are rejected
+    options: {minimumSize: 3}
+    before: fixtures/before.json
+    after: fixtures/after.json
+    expect:
+      error: unknown field `minimumSize`

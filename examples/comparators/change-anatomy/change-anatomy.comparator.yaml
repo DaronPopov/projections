@@ -1,0 +1,185 @@
+# yaml-language-server: $schema=../../../packages/schemas/schemas/comparator/v0.json
+format: projections.comparator
+version: 0
+description: >-
+  Change anatomy (prototype): pairs the functions, methods, classes and function-valued constants the change-anatomy
+  extractor fingerprints across a rename or a move, by fingerprint rather than ID, and classifies every change as a
+  rename, a move, both, a signature change, a real edit, an addition or a removal. Real edits come first; renames
+  and moves, which a reviewer can skim, come last. The classification is in metadata.changeAnatomy.
+
+defaults:
+  # The smallest body (in syntax nodes) the loose pass may pair: below it, unrelated one-liners look alike.
+  minimumLooseSize: 12
+
+checks:
+  - assert: maps.keys(options).all(key, key in ['minimumLooseSize'])
+    message: >-
+      'invalid options: unknown field `%s`; this comparator takes only minimumLooseSize'.format([maps.keys(options).filter(key, key != 'minimumLooseSize')[0]])
+
+identity:
+  # Each pass pairs what is still unmatched when its key is unique on both sides, so the most specific go first.
+  - name: sameName
+    description: The same name with the same signature and body, in another file or container (a move).
+    collections: [entities]
+    key: '[family(item.kind), item.data.name, item.data.body, item.data.shape]'
+  - name: sameFile
+    description: The same signature and body under another name in the same file (a rename).
+    collections: [entities]
+    key: '[family(item.kind), item.data.file, item.data.body, item.data.shape]'
+  - name: sameBody
+    description: The same signature and body under another name in another file (renamed and moved).
+    collections: [entities]
+    key: '[family(item.kind), item.data.body, item.data.shape]'
+  - name: sameStructure
+    description: >-
+      The same structure once every name a declaration uses is set aside: a rename whose body also follows other
+      renames. Small bodies are left out, since unrelated one-liners share a structure.
+    collections: [entities]
+    key: 'item.data.size >= options.minimumLooseSize ? [family(item.kind), item.data.loose] : null'
+
+functions:
+  family:
+    description: Kinds that can turn into each other in a refactor (a function into a method), apart from classes.
+    params: [{name: kind, type: string}]
+    returns: string
+    body: "kind == 'class' ? 'class' : 'callable'"
+
+  pair:
+    description: One rename, as the renderer reads it.
+    params: [{name: from, type: string}, {name: to, type: string}]
+    returns: string
+    body: "from + ' → ' + to"
+
+  substitutions:
+    description: >-
+      The names that changed between two declarations whose loose fingerprints are equal, so their names line up one
+      for one: the parameters, then every name the signature and body use. Each pair once, in UTF-16 order.
+    params: [{name: before, type: Item}, {name: after, type: Item}]
+    returns: list<string>
+    variables:
+      - name: changed
+        expression: |-
+          (lists.zip(before.data.params, after.data.params) + lists.zip(before.data.names, after.data.names))
+            .filter(names, names[0] != names[1])
+            .map(names, pair(names[0], names[1]))
+    body: maps.keys(maps.fromEntries(variables.changed.map(text, [text, true])))
+
+  ownRenames:
+    description: A declaration's own rename, its name or the class or namespace it is in (both may change).
+    params: [{name: before, type: Item}, {name: after, type: Item}]
+    returns: list<string>
+    body: |-
+      collect({
+        before.data.name != after.data.name: pair(before.data.name, after.data.name),
+        before.data.container != after.data.container && before.data.container != '' && after.data.container != '':
+          pair(before.data.container, after.data.container)
+      })
+
+  category:
+    description: >-
+      What a change is. A pair matched by fingerprint is renamed, moved or both. A declaration kept in place whose
+      names alone changed (its parameters, or the names it uses) is a rename site; one whose body is the same is a
+      signature change; anything else is a real edit.
+    params: [{name: change, type: Change}, {name: before, type: Item}, {name: after, type: Item}]
+    returns: string
+    variables:
+      - name: declared
+        expression: change.correspondence == 'declared'
+      - name: moved
+        expression: variables.declared && before.data.file != after.data.file
+      - name: renamed
+        expression: variables.declared && before.label != after.label
+    body: |-
+      cond({
+        change.status == 'added': 'added',
+        change.status == 'removed': 'removed',
+        variables.moved && variables.renamed: 'renamed-moved',
+        variables.moved: 'moved',
+        variables.declared: 'renamed',
+        before.data.loose == after.data.loose: 'renamed',
+        before.data.body == after.data.body: 'signature'
+      }, 'body')
+
+  counted:
+    description: A count and its noun, singular or plural.
+    params: [{name: count, type: int}, {name: singular, type: string}, {name: plural, type: string}]
+    returns: string
+    body: "'%d %s'.format([count, count == 1 ? singular : plural])"
+
+  rank:
+    description: The order batches are told in, real edits first and renames and moves, which a reviewer skims, last.
+    params: [{name: category, type: string}]
+    returns: int
+    body: "{'body': 0, 'signature': 1, 'added': 2, 'removed': 3, 'renamed': 4, 'moved': 5, 'renamed-moved': 6}[category]"
+
+classify:
+  where: change.collection == 'entities'
+  variables:
+    - name: category
+      expression: category(change, beforeItem, afterItem)
+    - name: name
+      expression: prose.code(item.label)
+    - name: renames
+      expression: |-
+        variables.category in ['renamed', 'renamed-moved']
+          ? maps.keys(maps.fromEntries((ownRenames(beforeItem, afterItem)
+              + (beforeItem.data.loose == afterItem.data.loose ? substitutions(beforeItem, afterItem) : [])).map(text, [text, true])))
+          : []
+  summary: |-
+    match(variables.category, {
+      'added': template('{name} is added.', {'name': variables.name}),
+      'removed': template('{name} is removed.', {'name': variables.name}),
+      'moved': template('{name} moved from {from} to {to}, unchanged.', {
+        'name': variables.name, 'from': prose.code(beforeItem.data.file), 'to': prose.code(afterItem.data.file)
+      }),
+      'renamed-moved': template('{old} in {from} is renamed {new} and moved to {to}.', {
+        'old': prose.code(beforeItem.label), 'from': prose.code(beforeItem.data.file),
+        'new': prose.code(afterItem.label), 'to': prose.code(afterItem.data.file)
+      }),
+      'renamed': template('{name}: only names changed ({renames}).', {
+        'name': variables.name, 'renames': variables.renames.map(text, prose.code(text)).join(', ')
+      }),
+      'signature': template('{name}: signature changed from {old} to {new}; the body is the same.', {
+        'name': variables.name, 'old': prose.code(beforeItem.data.signature), 'new': prose.code(afterItem.data.signature)
+      })
+    }, template('{name} changed.', {'name': variables.name}))
+  annotation: |-
+    {
+      'category': variables.category,
+      'renames': variables.renames,
+      'site': change.correspondence == 'declared' ? 'declaration' : 'references'
+    }
+
+steps:
+  add:
+    - changes: "annotation != null && annotation.category == 'signature'"
+      kind: restructure
+      place: start
+      summary: "counted(size(members), 'signature change', 'signature changes')"
+    - changes: "annotation != null && annotation.category == 'renamed'"
+      kind: restructure
+      place: end
+      summary: "counted(size(members), 'rename', 'renames')"
+    - changes: "annotation != null && annotation.category == 'moved'"
+      kind: restructure
+      place: end
+      summary: "counted(size(members), 'move', 'moves')"
+    - changes: "annotation != null && annotation.category == 'renamed-moved'"
+      kind: restructure
+      place: end
+      summary: "counted(size(members), 'rename and move', 'renames and moves')"
+  rank: "annotation != null ? rank(annotation.category) : null"
+
+metadata:
+  variables:
+    - name: categories
+      expression: maps.keys(annotations).map(id, annotations[id].category)
+  values:
+    changeAnatomy: |-
+      {
+        'version': 0,
+        'changes': annotations,
+        'counts': maps.fromEntries(['body', 'signature', 'added', 'removed', 'renamed', 'moved', 'renamed-moved']
+          .map(category, [category, size(variables.categories.filter(found, found == category))])),
+        'unchanged': size(after.entities) - size(changes.filter(change, change.collection == 'entities' && size(change.after) > 0))
+      }

@@ -1,0 +1,441 @@
+{
+  "protocolVersion": 0,
+  "schema": "architecture/v0",
+  "entities": [
+    {
+      "id": "src/session.ts#Session",
+      "kind": "class",
+      "label": "Session",
+      "data": {
+        "file": "src/session.ts",
+        "name": "Session",
+        "container": "",
+        "signature": "export",
+        "shape": "6dace6430cef4863",
+        "body": "1433757f075d778b",
+        "loose": "81cf23354d92ce72",
+        "names": [
+          "started"
+        ],
+        "params": [],
+        "size": 4
+      },
+      "confidence": "derived",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "source": "src/session.ts",
+          "location": {
+            "line": 15,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "src/session.ts#Session.constructor",
+      "kind": "method",
+      "label": "Session.constructor",
+      "data": {
+        "file": "src/session.ts",
+        "name": "constructor",
+        "container": "Session",
+        "signature": "(readonly userId: string)",
+        "shape": "8e33e80885b82012",
+        "body": "22aaf87714816640",
+        "loose": "1a690c991d534ae0",
+        "names": [],
+        "params": [
+          "userId"
+        ],
+        "size": 1
+      },
+      "confidence": "derived",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "source": "src/session.ts",
+          "location": {
+            "line": 18,
+            "column": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "src/session.ts#Session.describe",
+      "kind": "method",
+      "label": "Session.describe",
+      "data": {
+        "file": "src/session.ts",
+        "name": "describe",
+        "container": "Session",
+        "signature": "(): string",
+        "shape": "d93a6a2bc8c73929",
+        "body": "466a5937e27610e4",
+        "loose": "8290f82ebb99069d",
+        "names": [
+          "userId"
+        ],
+        "params": [],
+        "size": 9
+      },
+      "confidence": "derived",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "source": "src/session.ts",
+          "location": {
+            "line": 20,
+            "column": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "src/session.ts#current",
+      "kind": "function",
+      "label": "current",
+      "data": {
+        "file": "src/session.ts",
+        "name": "current",
+        "container": "",
+        "signature": "export (session: { userId: string; })",
+        "shape": "abaf06dcb7ef2471",
+        "body": "8266d0138691fa2f",
+        "loose": "bc9ca1950695de79",
+        "names": [
+          "userId",
+          "loadUser",
+          "userId",
+          "user",
+          "since",
+          "userId",
+          "length"
+        ],
+        "params": [
+          "session"
+        ],
+        "size": 21
+      },
+      "confidence": "derived",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "source": "src/session.ts",
+          "location": {
+            "line": 4,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "src/session.ts#touch",
+      "kind": "function",
+      "label": "touch",
+      "data": {
+        "file": "src/session.ts",
+        "name": "touch",
+        "container": "",
+        "signature": "export (userId: string): string",
+        "shape": "2243e2c18bb7a3ef",
+        "body": "95cd66b093437b2b",
+        "loose": "832afdf2cbe7ea75",
+        "names": [
+          "cache",
+          "delete",
+          "cache",
+          "set",
+          "Date",
+          "now"
+        ],
+        "params": [
+          "userId"
+        ],
+        "size": 19
+      },
+      "confidence": "derived",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "source": "src/session.ts",
+          "location": {
+            "line": 9,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "src/users.ts#audit",
+      "kind": "function",
+      "label": "audit",
+      "data": {
+        "file": "src/users.ts",
+        "name": "audit",
+        "container": "",
+        "signature": "export (user: User): void",
+        "shape": "ae4b51ed19fbec41",
+        "body": "2bc7e3f7dd7b3aa7",
+        "loose": "36e8b0108423785c",
+        "names": [
+          "User",
+          "log",
+          "info",
+          "id",
+          "name",
+          "db",
+          "audit",
+          "push",
+          "user",
+          "id",
+          "at",
+          "Date",
+          "now"
+        ],
+        "params": [
+          "user"
+        ],
+        "size": 32
+      },
+      "confidence": "derived",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "source": "src/users.ts",
+          "location": {
+            "line": 24,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "src/users.ts#formatUser",
+      "kind": "arrow",
+      "label": "formatUser",
+      "data": {
+        "file": "src/users.ts",
+        "name": "formatUser",
+        "container": "",
+        "signature": "export (user: User): string",
+        "shape": "8635a736c8d3539a",
+        "body": "33c7a0f9ff75acd9",
+        "loose": "f343474417c6d2b3",
+        "names": [
+          "User",
+          "name",
+          "id",
+          "trim"
+        ],
+        "params": [
+          "user"
+        ],
+        "size": 22
+      },
+      "confidence": "derived",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "source": "src/users.ts",
+          "location": {
+            "line": 29,
+            "column": 14
+          }
+        }
+      ]
+    },
+    {
+      "id": "src/users.ts#greet",
+      "kind": "function",
+      "label": "greet",
+      "data": {
+        "file": "src/users.ts",
+        "name": "greet",
+        "container": "",
+        "signature": "export (user: User): string",
+        "shape": "8635a736c8d3539a",
+        "body": "4c33e1da0ada0b4d",
+        "loose": "6c7ba4c56881965f",
+        "names": [
+          "User",
+          "name"
+        ],
+        "params": [
+          "user"
+        ],
+        "size": 8
+      },
+      "confidence": "derived",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "source": "src/users.ts",
+          "location": {
+            "line": 15,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "src/users.ts#loadUser",
+      "kind": "function",
+      "label": "loadUser",
+      "data": {
+        "file": "src/users.ts",
+        "name": "loadUser",
+        "container": "",
+        "signature": "export (userId: string): User",
+        "shape": "d38a46d72225303c",
+        "body": "f88a49483dd5cd79",
+        "loose": "351278e68f41d670",
+        "names": [
+          "User",
+          "db",
+          "users",
+          "find",
+          "Error",
+          "toUser"
+        ],
+        "params": [
+          "userId"
+        ],
+        "size": 23
+      },
+      "confidence": "derived",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "source": "src/users.ts",
+          "location": {
+            "line": 5,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "src/users.ts#purge",
+      "kind": "function",
+      "label": "purge",
+      "data": {
+        "file": "src/users.ts",
+        "name": "purge",
+        "container": "",
+        "signature": "export (user: User): void",
+        "shape": "ae4b51ed19fbec41",
+        "body": "a843e0cb3af19f2a",
+        "loose": "d8ce24b7f4aeba85",
+        "names": [
+          "User",
+          "db",
+          "users",
+          "delete",
+          "id"
+        ],
+        "params": [
+          "user"
+        ],
+        "size": 11
+      },
+      "confidence": "derived",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "source": "src/users.ts",
+          "location": {
+            "line": 34,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "src/users.ts#save",
+      "kind": "function",
+      "label": "save",
+      "data": {
+        "file": "src/users.ts",
+        "name": "save",
+        "container": "",
+        "signature": "export (user: User): void",
+        "shape": "ae4b51ed19fbec41",
+        "body": "bb4c6f7d6a35ae67",
+        "loose": "7974009e1adb3151",
+        "names": [
+          "User",
+          "db",
+          "users",
+          "put",
+          "id",
+          "log",
+          "info",
+          "id"
+        ],
+        "params": [
+          "user"
+        ],
+        "size": 21
+      },
+      "confidence": "derived",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "source": "src/users.ts",
+          "location": {
+            "line": 19,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "src/users.ts#toUser",
+      "kind": "function",
+      "label": "toUser",
+      "data": {
+        "file": "src/users.ts",
+        "name": "toUser",
+        "container": "",
+        "signature": "export (row: Row): User",
+        "shape": "b6508c16321b5644",
+        "body": "114bd01f320d932b",
+        "loose": "4c8a3299ee4d0d57",
+        "names": [
+          "Row",
+          "User",
+          "id",
+          "id",
+          "name",
+          "name"
+        ],
+        "params": [
+          "row"
+        ],
+        "size": 13
+      },
+      "confidence": "derived",
+      "evidence": [
+        {
+          "kind": "declaration",
+          "source": "src/users.ts",
+          "location": {
+            "line": 11,
+            "column": 1
+          }
+        }
+      ]
+    }
+  ],
+  "relationships": [],
+  "metadata": {
+    "analysis": "TypeScript syntax trees, one file at a time; fingerprints of normalized declarations",
+    "limitations": [
+      "Syntax only: no type checking, so a rename is matched by shape, not by resolving references.",
+      "Locals are renamed by first binding position; shadowing is not modeled.",
+      "Functions nested in other functions, object-literal methods and functions passed to calls are part of their enclosing declaration."
+    ]
+  }
+}
