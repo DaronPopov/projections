@@ -965,8 +965,7 @@ impl Parser<'_> {
     fn expr(&mut self, minimum: u8) -> Parsed<Expr> {
         let start = self.start();
         let mut left = self.unary()?;
-        loop {
-            let Some(token) = self.peek().cloned() else { break };
+        while let Some(token) = self.peek().cloned() {
             if token.is("?") && minimum <= TERNARY {
                 self.at += 1;
                 let then = if self.eat(":") {

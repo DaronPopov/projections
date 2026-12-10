@@ -1807,6 +1807,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "projections-extractor-laravel-routes"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "projections-engine",
+ "projections-extractor-php-support",
+ "projections-extractor-sdk",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "projections-extractor-laravel-schema"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "projections-engine",
+ "projections-extractor-php-support",
+ "projections-extractor-sdk",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "projections-extractor-mix-dependencies"
 version = "0.4.0"
 dependencies = [
@@ -1873,6 +1897,7 @@ name = "projections-extractor-php-support"
 version = "0.4.0"
 dependencies = [
  "anyhow",
+ "projections-extractor-ruby-support",
  "serde_json",
 ]
 

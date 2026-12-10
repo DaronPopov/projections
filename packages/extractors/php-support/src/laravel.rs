@@ -74,9 +74,69 @@ pub fn applications(files: &[String], read: &dyn Fn(&str) -> Option<String>) -> 
         .collect()
 }
 
+/// English inflections, as Laravel's `Str::plural` and `Str::singular` apply them (Doctrine Inflector's rules, which
+/// agree with ActiveSupport's for the words tables and resources are named with).
+fn inflections() -> &'static projections_extractor_ruby_support::inflect::Inflections {
+    static INFLECTIONS: std::sync::OnceLock<projections_extractor_ruby_support::inflect::Inflections> = std::sync::OnceLock::new();
+    INFLECTIONS.get_or_init(Default::default)
+}
+
+/// `Str::plural($word)`: `user` is `users`, `category` `categories`.
+pub fn plural(word: &str) -> String {
+    inflections().pluralize(word)
+}
+
+/// `Str::singular($word)`: `photos` is `photo`.
+pub fn singular(word: &str) -> String {
+    inflections().singularize(word)
+}
+
+/// `Str::snake($value)`: `BlogPost` is `blog_post`; a capital after any character starts a word.
+pub fn snake(value: &str) -> String {
+    let chars: Vec<char> = value.chars().filter(|c| !c.is_whitespace()).collect();
+    let mut snake = String::new();
+    for (index, c) in chars.iter().enumerate() {
+        snake.extend(c.to_lowercase());
+        if chars.get(index + 1).is_some_and(|next| next.is_uppercase()) {
+            snake.push('_');
+        }
+    }
+    snake
+}
+
+/// The table an Eloquent model's class uses by default (`Model::getTable()`): its short name's last word pluralized,
+/// in snake case, so `App\Models\BlogPost` is `blog_posts`.
+pub fn model_table(class: &str) -> String {
+    let short = crate::last_segment(class);
+    let start = short
+        .char_indices()
+        .filter(|(_, c)| c.is_uppercase())
+        .map(|(index, _)| index)
+        .next_back()
+        .unwrap_or(0);
+    snake(&format!("{}{}", &short[..start], plural(&short[start..])))
+}
+
+/// The foreign key column an Eloquent model is referenced by (`Model::getForeignKey()`): `App\Models\BlogPost` is
+/// `blog_post_id`.
+pub fn model_foreign_key(class: &str) -> String {
+    format!("{}_id", snake(crate::last_segment(class)))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{applications, requires_framework};
+    use super::{applications, model_foreign_key, model_table, plural, requires_framework, singular, snake};
+
+    #[test]
+    fn inflects_as_laravel_s_str_helpers() {
+        assert_eq!(plural("category"), "categories");
+        assert_eq!(plural("person"), "people");
+        assert_eq!(singular("photos"), "photo");
+        assert_eq!(snake("BlogPost"), "blog_post");
+        assert_eq!(model_table("App\\Models\\BlogPost"), "blog_posts");
+        assert_eq!(model_table("User"), "users");
+        assert_eq!(model_foreign_key("App\\Models\\BlogPost"), "blog_post_id");
+    }
 
     #[test]
     fn finds_applications_that_require_the_framework() {
