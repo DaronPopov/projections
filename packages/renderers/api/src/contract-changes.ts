@@ -4,7 +4,7 @@
 // renderer's own terms, its values short code, never the contract's JSON.
 
 import type {DataChange} from './data-changes.js'
-import {objectMembers} from './object-members.js'
+import {objectMembers, pairObjects} from './object-members.js'
 import {
   isSignature,
   isTypeParameter,
@@ -50,7 +50,7 @@ function signatureText(signature: Signature): string {
 }
 
 /** Two object types' members that differ, each by its name: changed, added or removed. */
-function memberChanges(scope: string, before: Map<string, string>, after: Map<string, string>): DataChange[] {
+function memberChanges(scope: string, before: ReadonlyMap<string, string>, after: ReadonlyMap<string, string>): DataChange[] {
   const names = [...new Set([...after.keys(), ...before.keys()])]
   return names.flatMap(name => fact(within(scope, name), before.get(name), after.get(name)))
 }
@@ -70,18 +70,22 @@ function primitiveChanges(scope: string, before: TypeRef, after: TypeRef): DataC
 }
 
 /**
- * The union members only one revision has. An object type in each is the same member changed, told apart property by
- * property; a single member replaced by another reads as `old → new`; the rest as gained or lost.
+ * The union members only one revision has. An object type in each that shares members with the other is the same
+ * member changed, told apart property by property (`pairObjects`); a single member replaced by another reads as
+ * `old → new`; the rest as gained or lost.
  */
 function unionChanges(scope: string, removed: readonly string[], added: readonly string[]): DataChange[] {
-  const objects = (texts: readonly string[]) => texts.flatMap(text => objectMembers(text) ?? [])
-  const [was, now] = [objects(removed), objects(added)]
-  const paired = Math.min(was.length, now.length)
-  const changes = was.slice(0, paired).flatMap((members, index) => memberChanges(scope, members, now[index] ?? new Map<string, string>()))
-  const pairedText = (texts: readonly string[]) => new Set(texts.filter(text => objectMembers(text)).slice(0, paired))
-  const [pairedBefore, pairedAfter] = [pairedText(removed), pairedText(added)]
-  const lost = removed.filter(text => !pairedBefore.has(text)),
-    gained = added.filter(text => !pairedAfter.has(text))
+  const objects = (texts: readonly string[]) =>
+    texts.flatMap(text => {
+      const members = objectMembers(text)
+      return members ? [{text, members}] : []
+    })
+  const pairs = pairObjects(objects(removed), objects(added))
+  const changes = pairs.flatMap(([was, now]) => memberChanges(scope, was.members, now.members))
+  const paired = new Set(pairs.flat().map(object => object.text))
+  const unpaired = (texts: readonly string[]) => texts.filter(text => !paired.has(text))
+  const lost = unpaired(removed),
+    gained = unpaired(added)
   const member = within(scope, 'union member')
   if (lost.length === 1 && gained.length === 1) return [...changes, {path: member, before: lost[0], after: gained[0]}]
   return [

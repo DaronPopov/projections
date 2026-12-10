@@ -937,6 +937,31 @@ test("contract facts read as a parameter's optionality, passing, variadic flag a
   )
   const overloads = fn([...now.data.contract.signatures, {parameters: [], returns: type('void')}])
   assert.deepEqual(dataChanges(now, overloads), [{path: 'overload 2', before: undefined, after: '() → void'}])
+  // Extractors sort union members by text, so changed object members are matched by what they share, not position.
+  const union = (...members) =>
+    fn([{parameters: [{...parameter('event'), type: {text: 'Event', union: members.map(text => ({text}))}}], returns: type('void')}])
+  assert.deepEqual(
+    dataChanges(
+      union('{ id: number; kind: "x" }', '{ kind: "y"; name: string }'),
+      union('{ kind: "y"; name: number }', '{ kind: "x"; zid: number }'),
+    ).map(change => `${change.path}: ${change.before} → ${change.after}`),
+    [
+      'parameter event · zid: undefined → zid: number',
+      'parameter event · id: id: number → undefined',
+      'parameter event · name: name: string → name: number',
+    ],
+  )
+  // A contract only one revision has is compared fact by fact too, never drawn whole.
+  const bare = {...was, data: {signature: was.data.signature}}
+  const added = dataChanges(bare, was)
+  assert.ok(
+    added.every(change => typeof change.after !== 'object'),
+    JSON.stringify(added),
+  )
+  assert.deepEqual(
+    added.find(change => change.path === 'overload 1'),
+    {path: 'overload 1', before: undefined, after: '(a: T, b: T) → void'},
+  )
 })
 
 test("a changed field's value is code in monospace, but for the fields that hold words", async () => {

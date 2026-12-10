@@ -45,3 +45,31 @@ export function objectMembers(text: string): Map<string, string> | undefined {
   }
   return members
 }
+
+/** How many members two object types share exactly, by name and text: how alike they are. */
+function sharedMembers(a: ReadonlyMap<string, string>, b: ReadonlyMap<string, string>): number {
+  return [...a].filter(([name, text]) => b.get(name) === text).length
+}
+
+/**
+ * Object types one revision of a union lost matched to those the other gained, each the same member changed: the most
+ * alike pairs first (a discriminant such as `kind: "a"` that both keep anchors its pair), never by position, since
+ * extractors sort members by their text and a changed property can reorder them. A pair shares at least one member
+ * exactly; an object type that shares none with any other stays a member lost or gained whole.
+ */
+export function pairObjects<T extends {members: ReadonlyMap<string, string>}>(removed: readonly T[], added: readonly T[]): [T, T][] {
+  const candidates = removed
+    .flatMap((a, from) => added.map((b, to) => ({from, to, score: sharedMembers(a.members, b.members)})))
+    .filter(candidate => candidate.score > 0)
+    .toSorted((x, y) => y.score - x.score || x.from - y.from || x.to - y.to)
+  const [usedBefore, usedAfter] = [new Set<number>(), new Set<number>()]
+  const pairs: [T, T][] = []
+  for (const {from, to} of candidates) {
+    const [a, b] = [removed[from], added[to]]
+    if (usedBefore.has(from) || usedAfter.has(to) || !a || !b) continue
+    usedBefore.add(from)
+    usedAfter.add(to)
+    pairs.push([a, b])
+  }
+  return pairs
+}
