@@ -481,6 +481,103 @@ export class AppModule {}
   assert.match(missing.stderr, /Cannot find package '@acme\/missing'/u)
 })
 
+test(".tsx, .cts and .mts sources load, with JSX compiled as the tsconfig's jsx settings say", async t => {
+  // A JSX runtime installed in the checkout, whose elements say which of its functions made them.
+  const runtime = path.join(await checkout(), 'node_modules/tiny-jsx')
+  t.after(() => rm(runtime, {recursive: true, force: true}))
+  await mkdir(runtime, {recursive: true})
+  const element = (made: string) => `(type, props) => ({ made: '${made}', type, props })`
+  await writeFile(
+    path.join(runtime, 'package.json'),
+    JSON.stringify({
+      name: 'tiny-jsx',
+      exports: {'.': './index.js', './jsx-runtime': './jsx-runtime.js', './jsx-dev-runtime': './jsx-dev-runtime.js'},
+    }),
+  )
+  await writeFile(path.join(runtime, 'index.js'), `exports.h = ${element('h')};\nexports.Fragment = 'fragment';\n`)
+  await writeFile(path.join(runtime, 'jsx-runtime.js'), `exports.jsx = exports.jsxs = ${element('jsx')};\nexports.Fragment = 'fragment';\n`)
+  await writeFile(path.join(runtime, 'jsx-dev-runtime.js'), `exports.jsxDEV = ${element('jsxDEV')};\nexports.Fragment = 'fragment';\n`)
+
+  const application = (jsx: Record<string, string>, view: string) =>
+    revision(t, {
+      files: {
+        'tsconfig.json': JSON.stringify({
+          compilerOptions: {module: 'commonjs', target: 'ES2021', experimentalDecorators: true, emitDecoratorMetadata: true, ...jsx},
+        }),
+        // No JSX, only a type annotation, as in #860.
+        'src/greeting.tsx': `export function greeting(name: string): string {\n  return \`Hello, \${name}\`;\n}\n`,
+        'src/view.tsx': view,
+        'src/legacy.cts': `export const legacy: string = 'cts';\n`,
+        // An ES module the application requires, with decorators Node can't strip, importing a .tsx source and a class
+        // the CommonJS sources require too, which must be the same class for Nest to inject it.
+        'src/modern.mts': `import { Injectable } from '@nestjs/common';
+import { greeting } from './greeting.js';
+import { Clock } from './clock.js';
+@Injectable()
+export class ModernService {
+  readonly modern: string = greeting('mts');
+  constructor(readonly clock: Clock) {}
+}
+`,
+        'src/clock.ts': `import { Injectable } from '@nestjs/common';\n@Injectable()\nexport class Clock {}\n`,
+        'src/greeter.service.ts': `import { Injectable } from '@nestjs/common';
+import { greeting } from './greeting';
+import { made } from './view';
+import { legacy } from './legacy.cjs';
+import { ModernService } from './modern.mjs';
+@Injectable()
+export class GreeterService {
+  readonly loaded = [made, legacy].join(' ');
+  constructor(readonly modern: ModernService) {}
+  greet(name: string): string { return greeting(name); }
+}
+`,
+        'src/app.module.ts': `import { Module } from '@nestjs/common';
+import { GreeterService } from './greeter.service';
+import { ModernService } from './modern.mjs';
+import { Clock } from './clock';
+@Module({ providers: [Clock, GreeterService, ModernService] })
+export class AppModule {}
+`,
+      },
+    })
+  const greeter = 'implementation:AppModule:class:GreeterService'
+  const view = (imports = '') =>
+    `${imports}import { greeting } from './greeting';\nexport const made: string = (<><span>{greeting('JSX')}</span></>).made;\n`
+  const supported: [string, Record<string, string>, string][] = [
+    ['jsx', {jsx: 'react-jsx', jsxImportSource: 'tiny-jsx'}, ''],
+    ['jsxDEV', {jsx: 'react-jsxdev', jsxImportSource: 'tiny-jsx'}, ''],
+    ['h', {jsx: 'react', jsxFactory: 'h', jsxFragmentFactory: 'Fragment'}, `import { h, Fragment } from 'tiny-jsx';\n`],
+  ]
+  for (const [expected, jsx, imports] of supported) {
+    // The element is made by the runtime function the settings name, or loading stops.
+    const checked = `${view(imports)}if (made !== '${expected}') throw new Error(\`made by \${made}, not ${expected}\`);\n`
+    entity(await collect(await application(jsx, checked)), greeter)
+  }
+  // "preserve" leaves JSX for another tool, so a .tsx file without any loads, and one with JSX says what to change.
+  const preserved = await collect(await application({jsx: 'preserve'}, `export const made: string = 'none';\n`))
+  assert.deepEqual(
+    edges(preserved, 'dependsOn', greeter).map(edge => edge.to),
+    ['service:AppModule:class:ModernService'],
+  )
+  assert.deepEqual(
+    edges(preserved, 'dependsOn', 'implementation:AppModule:class:ModernService').map(edge => edge.to),
+    ['service:AppModule:class:Clock'],
+  )
+  assert.deepEqual(entity(preserved, 'implementation:AppModule:class:ModernService').evidence, [{kind: 'nestjs', source: 'src/modern.mts'}])
+  const jsxView = view()
+  for (const [jsx, setting] of [
+    [{jsx: 'preserve'}, `which tsconfig.json's "jsx": "preserve" leaves for another tool to compile`],
+    [{}, 'but tsconfig.json has no "jsx" setting to compile it with'],
+  ] as const) {
+    const failed = await runHelper('nestjs-di', request(await application(jsx, jsxView)), await checkout())
+    assert.equal(failed.status, 1)
+    assert.match(failed.stderr, /Cannot load the root module src\/app\.module\.ts/u)
+    assert.ok(failed.stderr.includes(`src/view.tsx contains JSX, ${setting}, so Node can't run it`), failed.stderr)
+    assert.match(failed.stderr, /set "jsx" to "react-jsx", "react-jsxdev" or "react"/u)
+  }
+})
+
 test("a package's own imports resolve as the revision's package.json maps them", async t => {
   const root = await revision(t, {
     files: {

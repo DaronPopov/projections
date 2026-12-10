@@ -55,7 +55,17 @@ pub fn relevance(inputs: &Value) -> Vec<String> {
         }
         (None, None) => ".".to_owned(),
     };
-    under(&directory, &["**/*.ts", "**/package.json", "**/tsconfig*.json"])
+    under(
+        &directory,
+        &[
+            "**/*.ts",
+            "**/*.tsx",
+            "**/*.mts",
+            "**/*.cts",
+            "**/package.json",
+            "**/tsconfig*.json",
+        ],
+    )
 }
 
 /// The programs this extractor runs with `inputs`, which `projections doctor` and `explore` check are installed.

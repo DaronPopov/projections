@@ -5,6 +5,7 @@ import path from 'node:path'
 import ts from 'typescript'
 import {withoutBom} from '../json/parse.js'
 import {describe, nearest, slash, sourceFile, within} from './model.js'
+import {transpile} from './transpile.js'
 
 /**
  * Compiler options for loading the application: the project's tsconfig, emitting
@@ -19,8 +20,9 @@ export function compilerOptions(root: string, configured: string | undefined, di
       throw new Error(`Cannot read ${slash(path.relative(root, file))}: ${ts.flattenDiagnosticMessageText(read.error.messageText, '\n')}`)
     }
     // A base config extended from an uninstalled package is not fatal: only module
-    // resolution and decorator emit matter here, and those are set below.
-    if (!read.error) options = ts.parseJsonConfigFileContent(read.config, ts.sys, path.dirname(file)).options
+    // resolution and decorator emit matter here, and those are set below. Naming the
+    // file records it as `configFilePath`, which a JSX problem names.
+    if (!read.error) options = ts.parseJsonConfigFileContent(read.config, ts.sys, path.dirname(file), undefined, file).options
   }
   return {
     ...options,
@@ -100,13 +102,19 @@ export function resolution(root: string, checkout: string, options: ts.CompilerO
 }
 
 /**
+ * The TypeScript sources the CommonJS loader compiles, by extension. An `.mts` file is an ES module that Node loads
+ * itself; registering `.tsx` also lets `require('./view')` find `view.tsx`, as TypeScript would.
+ */
+const COMMONJS_SOURCES = ['.ts', '.tsx', '.cts']
+
+/**
  * Loads repository TypeScript with the repository's own compiler, as CommonJS. Revisions are materialized without
  * `node_modules`, so packages resolve from the same relative location in the repository checkout, and never above it.
  * Without `compile`, only `require` resolution changes, and the ES module hooks compile each source as Node runs it.
  */
 export function installLoader(root: string, checkout: string, options: ts.CompilerOptions, compile = true): () => void {
   const original = Module._resolveFilename
-  const previous = Module._extensions['.ts']
+  const previous = new Map(COMMONJS_SOURCES.map(extension => [extension, Module._extensions[extension]]))
   const {bare, inCheckout, viaCompiler, aliases} = resolution(root, checkout, options)
   Module._resolveFilename = function (this: unknown, request, parent, isMain, resolveOptions) {
     const from = (parent as {filename?: string} | undefined)?.filename
@@ -150,16 +158,19 @@ export function installLoader(root: string, checkout: string, options: ts.Compil
     }
   }
   if (compile) {
-    Module._extensions['.ts'] = (module, file) => {
-      const output = ts.transpileModule(readFileSync(file, 'utf8'), {compilerOptions: options, fileName: file, reportDiagnostics: false})
-      module._compile(output.outputText, file)
+    for (const extension of COMMONJS_SOURCES) {
+      Module._extensions[extension] = (module, file) => {
+        module._compile(transpile(root, file, options), file)
+      }
     }
   }
   return () => {
     Module._resolveFilename = original
     if (!compile) return
-    if (previous) Module._extensions['.ts'] = previous
-    else delete Module._extensions['.ts']
+    for (const [extension, handler] of previous) {
+      if (handler) Module._extensions[extension] = handler
+      else Reflect.deleteProperty(Module._extensions, extension)
+    }
   }
 }
 

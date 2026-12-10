@@ -55,14 +55,16 @@ export async function collectNest(context: ExtractorContext): Promise<Extraction
   // An application that runs as native ES modules is imported as one, through module hooks only newer Node.js has; its
   // `require` calls (`createRequire(import.meta.url)`) still resolve packages as the CommonJS loader does.
   const format = moduleFormat(root, moduleFile)
-  const hooks = format.kind === 'module' ? installModuleHooks(root, context.toolchain.checkout, options) : undefined
+  // One that runs as CommonJS is required, and needs the hooks only for the `.mts` sources Node loads as ES modules.
+  const application = format.kind === 'module' ? 'module' : 'commonjs'
+  const hooks = installModuleHooks(root, context.toolchain.checkout, options, application)
   if (format.kind === 'module' && !hooks) {
     throw new Error(
       `nestjs-di loads ${slash(path.relative(root, moduleFile))} as a native ES module, as Node runs it (${format.reason}), ` +
         `which needs ${MODULE_HOOKS} (module.registerHooks); this is Node.js ${process.versions.node}.`,
     )
   }
-  const loader = installLoader(root, context.toolchain.checkout, options, !hooks)
+  const loader = installLoader(root, context.toolchain.checkout, options, application === 'commonjs')
   const restore = (): void => {
     loader()
     hooks?.restore()

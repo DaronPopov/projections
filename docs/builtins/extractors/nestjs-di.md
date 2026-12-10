@@ -63,12 +63,20 @@ In most repositories, it works out of the box with no extra configuration:
   revision a comparison reads installs its own packages from its lockfile, so
   `explore` and `doctor` also judge these by the versions the last commit's
   `package.json` files and lockfile install: an upgrade made only in the working
-  tree stays a need until it is committed. Source files are transpiled as they
-  load using the compiler options from `tsconfig` (defaulting to the nearest one
-  to the root module), and each loads as Node runs it: as CommonJS, or as a
-  native ES module in a package whose `package.json` sets `"type": "module"` (or
-  as an `.mts` file), keeping `import.meta` and top-level `await`. Loading an
-  application that runs as native ES modules needs Node.js 22.15 or newer.
+  tree stays a need until it is committed. Source files (`.ts`, `.tsx`, `.mts`
+  and `.cts`) are transpiled as they load using the compiler options from
+  `tsconfig` (defaulting to the nearest one to the root module), and each loads
+  as Node runs it: as CommonJS, or as a native ES module in a package whose
+  `package.json` sets `"type": "module"` (or as an `.mts` file), keeping
+  `import.meta` and top-level `await`. Loading an application that runs as
+  native ES modules, or an `.mts` source in one that runs as CommonJS, needs
+  Node.js 22.15 or newer.
+- **JSX in `.tsx` files** compiles as the tsconfig's `jsx`, `jsxImportSource`,
+  `jsxFactory` and `jsxFragmentFactory` say, so `jsx` must be `react-jsx`,
+  `react-jsxdev` or `react`, and the runtime they name must be installed.
+  `preserve` and `react-native` leave JSX for another tool, as does a tsconfig
+  without `jsx`: a `.tsx` file without JSX still loads, and one with JSX stops
+  the extraction with an error that names the file and the setting to change.
 - **The repository's own packages** the application imports load through their
   `package.json` entry points, as Node resolves them. When an entry point is
   build output that isn't committed (a `dist/` SDK, or a napi-rs package's
