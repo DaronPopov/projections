@@ -8,6 +8,7 @@
       "label": "audit",
       "data": {
         "file": "src/audit.ts",
+        "area": "",
         "name": "audit",
         "container": "",
         "signature": "export (user: User): void",
@@ -52,6 +53,7 @@
       "label": "formatAccount",
       "data": {
         "file": "src/format.ts",
+        "area": "",
         "name": "formatAccount",
         "container": "",
         "signature": "export (user: User): string",
@@ -87,6 +89,7 @@
       "label": "Session",
       "data": {
         "file": "src/session.ts",
+        "area": "",
         "name": "Session",
         "container": "",
         "signature": "export",
@@ -117,6 +120,7 @@
       "label": "Session.constructor",
       "data": {
         "file": "src/session.ts",
+        "area": "",
         "name": "constructor",
         "container": "Session",
         "signature": "(readonly userId: string)",
@@ -147,6 +151,7 @@
       "label": "Session.describe",
       "data": {
         "file": "src/session.ts",
+        "area": "",
         "name": "describe",
         "container": "Session",
         "signature": "(): string",
@@ -177,6 +182,7 @@
       "label": "current",
       "data": {
         "file": "src/session.ts",
+        "area": "",
         "name": "current",
         "container": "",
         "signature": "export (session: { userId: string; })",
@@ -215,6 +221,7 @@
       "label": "touch",
       "data": {
         "file": "src/session.ts",
+        "area": "",
         "name": "touch",
         "container": "",
         "signature": "export (accountId: string): string",
@@ -252,6 +259,7 @@
       "label": "created",
       "data": {
         "file": "src/users.ts",
+        "area": "",
         "name": "created",
         "container": "",
         "signature": "export (user: User): boolean",
@@ -288,6 +296,7 @@
       "label": "greet",
       "data": {
         "file": "src/users.ts",
+        "area": "",
         "name": "greet",
         "container": "",
         "signature": "export (user: User): string",
@@ -321,6 +330,7 @@
       "label": "loadAccount",
       "data": {
         "file": "src/users.ts",
+        "area": "",
         "name": "loadAccount",
         "container": "",
         "signature": "export (userId: string): User",
@@ -358,6 +368,7 @@
       "label": "save",
       "data": {
         "file": "src/users.ts",
+        "area": "",
         "name": "save",
         "container": "",
         "signature": "export (user: User, options?: SaveOptions): void",
@@ -399,6 +410,7 @@
       "label": "toUser",
       "data": {
         "file": "src/users.ts",
+        "area": "",
         "name": "toUser",
         "container": "",
         "signature": "export (row: Row): User",

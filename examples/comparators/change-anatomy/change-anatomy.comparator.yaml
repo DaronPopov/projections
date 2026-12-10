@@ -18,6 +18,12 @@ checks:
 
 identity:
   # Each pass pairs what is still unmatched when its key is unique on both sides, so the most specific go first.
+  - name: sameArea
+    description: >-
+      The same name, signature and body in the same area, the directory above its file's: a file renamed, or moved
+      with its directory. The area tells it apart from copies elsewhere, which would make the next pass ambiguous.
+    collections: [entities]
+    key: '[family(item.kind), item.label, item.data.body, item.data.shape, item.data.area]'
   - name: sameName
     description: The same name with the same signature and body, in another file or container (a move).
     collections: [entities]

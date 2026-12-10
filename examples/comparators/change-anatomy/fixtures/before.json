@@ -8,6 +8,7 @@
       "label": "Session",
       "data": {
         "file": "src/session.ts",
+        "area": "",
         "name": "Session",
         "container": "",
         "signature": "export",
@@ -38,6 +39,7 @@
       "label": "Session.constructor",
       "data": {
         "file": "src/session.ts",
+        "area": "",
         "name": "constructor",
         "container": "Session",
         "signature": "(readonly userId: string)",
@@ -68,6 +70,7 @@
       "label": "Session.describe",
       "data": {
         "file": "src/session.ts",
+        "area": "",
         "name": "describe",
         "container": "Session",
         "signature": "(): string",
@@ -98,6 +101,7 @@
       "label": "current",
       "data": {
         "file": "src/session.ts",
+        "area": "",
         "name": "current",
         "container": "",
         "signature": "export (session: { userId: string; })",
@@ -136,6 +140,7 @@
       "label": "touch",
       "data": {
         "file": "src/session.ts",
+        "area": "",
         "name": "touch",
         "container": "",
         "signature": "export (userId: string): string",
@@ -173,6 +178,7 @@
       "label": "audit",
       "data": {
         "file": "src/users.ts",
+        "area": "",
         "name": "audit",
         "container": "",
         "signature": "export (user: User): void",
@@ -217,6 +223,7 @@
       "label": "formatUser",
       "data": {
         "file": "src/users.ts",
+        "area": "",
         "name": "formatUser",
         "container": "",
         "signature": "export (user: User): string",
@@ -252,6 +259,7 @@
       "label": "greet",
       "data": {
         "file": "src/users.ts",
+        "area": "",
         "name": "greet",
         "container": "",
         "signature": "export (user: User): string",
@@ -285,6 +293,7 @@
       "label": "loadUser",
       "data": {
         "file": "src/users.ts",
+        "area": "",
         "name": "loadUser",
         "container": "",
         "signature": "export (userId: string): User",
@@ -322,6 +331,7 @@
       "label": "purge",
       "data": {
         "file": "src/users.ts",
+        "area": "",
         "name": "purge",
         "container": "",
         "signature": "export (user: User): void",
@@ -358,6 +368,7 @@
       "label": "save",
       "data": {
         "file": "src/users.ts",
+        "area": "",
         "name": "save",
         "container": "",
         "signature": "export (user: User): void",
@@ -397,6 +408,7 @@
       "label": "toUser",
       "data": {
         "file": "src/users.ts",
+        "area": "",
         "name": "toUser",
         "container": "",
         "signature": "export (row: Row): User",

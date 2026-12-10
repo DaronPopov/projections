@@ -46,6 +46,12 @@ function sourceFiles(root, options) {
   return found
 }
 
+/**
+ * The directory above a file's own: `src/helper` for `src/helper/accept/accept.ts`. A file moved or renamed along
+ * with its directory keeps its area, which tells it apart from a copy elsewhere (a `deno_dist` mirror, say).
+ */
+const areaOf = file => file.split('/').slice(0, -2).join('/')
+
 await main(async request => {
   const options = inputs(request) ?? {}
   const ts = loadTypeScript(request)
@@ -63,7 +69,7 @@ await main(async request => {
         id,
         kind: declaration.kind,
         label: declaration.qualified,
-        data: {file, name: declaration.name, container: declaration.container, ...declaration.data},
+        data: {file, area: areaOf(file), name: declaration.name, container: declaration.container, ...declaration.data},
         confidence: 'derived',
         evidence: [{kind: 'declaration', source: file, location: {line: declaration.line, column: declaration.column}}],
       })
