@@ -158,7 +158,7 @@ test("the Changes scope draws a shared package's edge from each dependent it dra
     from,
     to,
   })
-  const [database, validation, other, math] = ['database', 'validation', 'other', 'math'].map(pkg)
+  const [database, validation, other, math] = [pkg('database'), pkg('validation'), pkg('other'), pkg('math')]
   const project = {id: 'workspace:app', kind: 'workspace-package', label: 'app', data: {workspaceMember: true}}
   const graph = (constraint: string): Extraction => ({
     protocolVersion: 0,

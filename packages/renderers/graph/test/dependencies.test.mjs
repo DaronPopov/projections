@@ -990,7 +990,13 @@ test('the Changes scope draws the edge from each drawn dependent of a shared pac
   assert.equal(all.hiddenDependents.size, 0)
   // The edges it now draws route around the cards while the comparison plays, not only at its ends.
   const transition = await createGraphTransition(changes.model, changes.schedule, {orientation: 'horizontal'})
-  assert.deepEqual(crossings(transition, Array.from({length: 101}, (_, index) => index / 100)), [])
+  assert.deepEqual(
+    crossings(
+      transition,
+      Array.from({length: 101}, (_, index) => index / 100),
+    ),
+    [],
+  )
 })
 
 test("a shared package's unchanged second parent keeps its edge in the Changes scope, and All counts the dependents it folds", () => {
