@@ -394,12 +394,6 @@
     {
       "confidence": "authoritative",
       "data": {
-        "attributes": [
-          {
-            "name": "deprecated",
-            "value": "Use a new Entry with the note instead."
-          }
-        ],
         "contract": {
           "declaration": "method",
           "signatures": [
@@ -423,6 +417,7 @@
           "term": "method",
           "visibility": "public"
         },
+        "deprecated": "Use a new Entry with the note instead.",
         "signature": "public function withNote(string $note): self"
       },
       "evidence": [
@@ -1543,15 +1538,9 @@
     {
       "confidence": "authoritative",
       "data": {
-        "attributes": [
-          {
-            "name": "deprecated",
-            "value": "'Use open_ledger()', since: '2.0'"
-          }
-        ],
         "contract": {
           "attributes": [
-            "#[\\Deprecated('Use open_ledger()', since: '2.0')]"
+            "#[\\Deprecated('Open ledgers with the helper function instead', since: '2.0')]"
           ],
           "declaration": "method",
           "signatures": [
@@ -1585,6 +1574,7 @@
           "term": "method",
           "visibility": "public"
         },
+        "deprecated": "Open ledgers with the helper function instead",
         "signature": "public static function open(string $name, Kind ...$kinds): static"
       },
       "evidence": [

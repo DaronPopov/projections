@@ -11,21 +11,33 @@ pub(super) fn deprecation_attribute(attribute: &str) -> bool {
     name == "Deprecated"
 }
 
-/// What a deprecated declaration's `deprecated` attribute says: the doc comment's text, else the `#[Deprecated]`
-/// attribute's arguments, else that it is deprecated; `None` when it isn't.
+/// Why a declaration is deprecated, in words: its doc comment's `@deprecated` text, else the `#[\Deprecated]`
+/// attribute's message, else `yes`; `None` when it isn't deprecated.
 pub(super) fn deprecation(declared: &Declared) -> Option<String> {
     let attribute = declared.attributes.iter().find(|attribute| deprecation_attribute(attribute));
-    let arguments = attribute.and_then(|attribute| {
-        let inner = attribute.trim_start_matches("#[").trim_end_matches(']');
-        let (_, arguments) = inner.split_once('(')?;
-        Some(arguments.strip_suffix(')').unwrap_or(arguments).to_owned())
-    });
-    match (&declared.doc.deprecated, arguments) {
+    let message = attribute.and_then(|attribute| message(attribute));
+    match (&declared.doc.deprecated, message) {
         (Some(text), _) if !text.is_empty() => Some(text.clone()),
-        (_, Some(arguments)) if !arguments.is_empty() => Some(arguments),
+        (_, Some(message)) if !message.is_empty() => Some(message),
         (None, None) if attribute.is_none() => None,
         _ => Some("yes".to_owned()),
     }
+}
+
+/// A `#[\Deprecated]` attribute's message: its first argument, or its `message:` one, when it is a string literal
+/// (`#[\Deprecated('Use post()', since: '2.0')]` says `Use post()`), without its quotes.
+fn message(attribute: &str) -> Option<String> {
+    let inner = attribute.strip_prefix("#[")?.strip_suffix(']')?;
+    let (_, arguments) = inner.split_once('(')?;
+    let arguments = arguments.strip_suffix(')')?.trim();
+    let literal = match arguments.find("message:") {
+        Some(at) if !arguments.starts_with(['\'', '"']) => arguments[at + "message:".len()..].trim_start(),
+        _ => arguments,
+    };
+    let quote = literal.chars().next().filter(|quote| *quote == '\'' || *quote == '"')?;
+    let rest = &literal[1..];
+    let end = rest.find(quote)?;
+    Some(rest[..end].to_owned())
 }
 
 /// The `contract` every declaration starts from, with the facts its `declared` part gives.

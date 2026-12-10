@@ -71,11 +71,12 @@ impl Api {
         true
     }
 
-    /// The data of a declaration: its signature, its contract and, when it is deprecated, a `deprecated` attribute.
+    /// The data of a declaration: its signature, its contract and, when it is deprecated, why (`deprecated`), which the
+    /// api renderer draws as words.
     fn data(signature: String, contract: Map<String, Value>, declared: &Declared) -> Value {
         let mut data = json!({"signature": signature, "contract": contract});
         if let Some(reason) = deprecation(declared) {
-            data["attributes"] = json!([{"name": "deprecated", "value": reason}]);
+            data["deprecated"] = json!(reason);
         }
         data
     }

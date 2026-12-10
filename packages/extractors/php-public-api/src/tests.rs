@@ -199,19 +199,17 @@ fn contracts_record_the_facts_compatibility_rules_read() {
     assert_eq!(open["contract"]["static"], true);
     assert_eq!(
         open["contract"]["attributes"],
-        json!(["#[\\Deprecated('Use open_ledger()', since: '2.0')]"])
+        json!(["#[\\Deprecated('Open ledgers with the helper function instead', since: '2.0')]"])
     );
-    assert_eq!(
-        open["attributes"],
-        json!([{"name": "deprecated", "value": "'Use open_ledger()', since: '2.0'"}])
-    );
+    // Why it is deprecated, in words: the attribute's message, or the doc comment's `@deprecated` text.
+    assert_eq!(open["deprecated"], "Open ledgers with the helper function instead");
     let parameters = &open["contract"]["signatures"][0]["parameters"];
     assert_eq!(
         parameters[1],
         json!({"name": "kinds", "type": {"text": "Kind"}, "optional": true, "variadic": true, "passing": "value"})
     );
     let with_note = &entity(&v2, "php:Acme\\Ledger\\Entry::withNote()")["data"];
-    assert_eq!(with_note["attributes"][0]["value"], "Use a new Entry with the note instead.");
+    assert_eq!(with_note["deprecated"], "Use a new Entry with the note instead.");
     let totals = &entity(&v2, "php:Acme\\Ledger\\Ledger::totals()")["data"]["contract"]["signatures"][0]["parameters"][0];
     assert_eq!((&totals["passing"], &totals["default"]), (&json!("ref"), &json!("[]")));
     let entry = &entity(&v2, "php:Acme\\Ledger\\Entry")["data"]["contract"];

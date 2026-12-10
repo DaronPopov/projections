@@ -99,8 +99,8 @@ nothing:
   however long, so a change anywhere in it shows; `contract.value` records it.
 - **Attributes** (`#[\SensitiveParameter]`, `#[\Deprecated(…)]`) are recorded in
   `contract.attributes`, each as written. A declaration with a `@deprecated` tag
-  or a `#[\Deprecated]` attribute also shows a **deprecated** attribute beside
-  its signature, with the tag's text or the attribute's arguments.
+  or a `#[\Deprecated]` attribute also records why in `data.deprecated`: the
+  tag's text, else the attribute's message, else `yes`.
 
 Each declaration is labeled as PHP spells it, by its fully qualified name, with
 `()` after a function or method, `$` before a property and `::` between a class
@@ -132,9 +132,10 @@ many files it read.
 The [`api`](../renderers/api.md) renderer shows every namespace and declaration
 with its signature, either side by side or as a unified diff. Added, removed and
 modified declarations appear with inline signature diffs, and a member's name is
-qualified by its namespace and class. A newly deprecated declaration shows its
-`deprecated` attribute as added. The summary bar counts declarations and
-changes.
+qualified by its namespace and class. A declaration that becomes deprecated
+lists its new `deprecated` reason, in words, among its other changes, and its
+new attribute too when its signature is unchanged. The summary bar counts
+declarations and changes.
 
 The
 [`api-compatibility`](../../../packages/comparators/api-compatibility/README.md)

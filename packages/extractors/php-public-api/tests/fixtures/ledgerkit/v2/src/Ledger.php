@@ -39,7 +39,7 @@ class Ledger implements Countable, IteratorAggregate
     ) {
     }
 
-    #[\Deprecated('Use open_ledger()', since: '2.0')]
+    #[\Deprecated('Open ledgers with the helper function instead', since: '2.0')]
     public static function open(string $name, Kind ...$kinds): static
     {
         return new static($name);

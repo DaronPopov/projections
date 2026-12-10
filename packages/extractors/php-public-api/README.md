@@ -66,12 +66,13 @@ method), `sealed` (`final` classes, methods and constants, and enums),
 cases), a property's `access` (`private(set)` and readonly leave out `write`),
 `type`, `value`, an enum's `underlying` backing type, `supertypes` from
 `extends` and `implements`, and `attributes`, each PHP attribute as written
-(`#[\Deprecated('Use open_ledger()', since: '2.0')]`). PHP's own facts are in
+(`#[\Deprecated('Use post() instead', since: '2.0')]`). PHP's own facts are in
 `native`: `traits` (the traits a class uses), `readonly` (a readonly class),
 `promoted` (a property promoted from a constructor parameter) and `api` (a
 PHPDoc `@api` tag). A deprecated declaration (`@deprecated` or `#[\Deprecated]`)
-also has a `deprecated` item in `data.attributes`, which the api renderer draws
-beside its signature.
+also has `data.deprecated`, why in words (the tag's text, else the attribute's
+message, else `yes`), which the api renderer draws in its UI font rather than as
+code.
 
 ## Tests
 
