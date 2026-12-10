@@ -18,8 +18,9 @@
         "names": [
           "started"
         ],
-        "params": [],
-        "size": 4
+        "locals": [],
+        "size": 4,
+        "text": "private started = 0"
       },
       "confidence": "derived",
       "evidence": [
@@ -47,10 +48,11 @@
         "body": "22aaf87714816640",
         "loose": "1a690c991d534ae0",
         "names": [],
-        "params": [
+        "locals": [
           "userId"
         ],
-        "size": 1
+        "size": 1,
+        "text": "{\n}"
       },
       "confidence": "derived",
       "evidence": [
@@ -80,8 +82,9 @@
         "names": [
           "userId"
         ],
-        "params": [],
-        "size": 9
+        "locals": [],
+        "size": 9,
+        "text": "{\n  return `session for ${this.userId}`;\n}"
       },
       "confidence": "derived",
       "evidence": [
@@ -117,10 +120,12 @@
           "userId",
           "length"
         ],
-        "params": [
-          "session"
+        "locals": [
+          "session",
+          "user"
         ],
-        "size": 21
+        "size": 21,
+        "text": "{\n  const user = loadUser(session.userId);\n  return {\n    user, since: session.userId.length\n  };\n}"
       },
       "confidence": "derived",
       "evidence": [
@@ -155,10 +160,11 @@
           "Date",
           "now"
         ],
-        "params": [
+        "locals": [
           "userId"
         ],
-        "size": 19
+        "size": 19,
+        "text": "{\n  cache.delete(userId);\n  cache.set(userId, Date.now());\n  return userId;\n}"
       },
       "confidence": "derived",
       "evidence": [
@@ -200,10 +206,11 @@
           "Date",
           "now"
         ],
-        "params": [
+        "locals": [
           "user"
         ],
-        "size": 32
+        "size": 32,
+        "text": "{\n  log.info('audit', user.id, user.name);\n  db.audit.push({\n    user: user.id, at: Date.now()\n  });\n}"
       },
       "confidence": "derived",
       "evidence": [
@@ -236,10 +243,12 @@
           "id",
           "trim"
         ],
-        "params": [
-          "user"
+        "locals": [
+          "user",
+          "label"
         ],
-        "size": 22
+        "size": 22,
+        "text": "{\n  const label = `${user.name}\n  <${user.id}>`;\n  return label.trim();\n}"
       },
       "confidence": "derived",
       "evidence": [
@@ -270,10 +279,11 @@
           "User",
           "name"
         ],
-        "params": [
+        "locals": [
           "user"
         ],
-        "size": 8
+        "size": 8,
+        "text": "{\n  return 'Hello ' + user.name;\n}"
       },
       "confidence": "derived",
       "evidence": [
@@ -308,10 +318,12 @@
           "Error",
           "toUser"
         ],
-        "params": [
-          "userId"
+        "locals": [
+          "userId",
+          "row"
         ],
-        "size": 23
+        "size": 23,
+        "text": "{\n  const row = db.users.find(userId);\n  if (!row) throw new Error('missing user');\n  return toUser(row);\n}"
       },
       "confidence": "derived",
       "evidence": [
@@ -345,10 +357,11 @@
           "delete",
           "id"
         ],
-        "params": [
+        "locals": [
           "user"
         ],
-        "size": 11
+        "size": 11,
+        "text": "{\n  db.users.delete(user.id);\n}"
       },
       "confidence": "derived",
       "evidence": [
@@ -385,10 +398,11 @@
           "info",
           "id"
         ],
-        "params": [
+        "locals": [
           "user"
         ],
-        "size": 21
+        "size": 21,
+        "text": "{\n  db.users.put(user.id, user);\n  log.info('saved', user.id);\n}"
       },
       "confidence": "derived",
       "evidence": [
@@ -423,10 +437,11 @@
           "name",
           "name"
         ],
-        "params": [
+        "locals": [
           "row"
         ],
-        "size": 13
+        "size": 13,
+        "text": "{\n  return {\n    id: row.id, name: row.name\n  };\n}"
       },
       "confidence": "derived",
       "evidence": [

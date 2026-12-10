@@ -171,9 +171,35 @@ function sizeOf(ts, node) {
 }
 
 let cachedPrinter
-const print = (ts, node, source) => {
+const printed = (ts, node, source) => {
   cachedPrinter ??= ts.createPrinter({removeComments: true, omitTrailingSemicolon: true})
-  return cachedPrinter.printNode(ts.EmitHint.Unspecified, node, source).replaceAll(/\s+/gu, ' ')
+  return cachedPrinter.printNode(ts.EmitHint.Unspecified, node, source)
+}
+const print = (ts, node, source) => printed(ts, node, source).replaceAll(/\s+/gu, ' ')
+
+/** Spaces a line of `text` is indented by per level of braces. */
+const INDENT = '  '
+
+/**
+ * A declaration's code as people read it in a diff, the same whatever its formatting: printed without comments, its
+ * whitespace collapsed, then broken after each `{`, `;` and `}` and indented by depth, so one statement is one line.
+ * Line breaks inside string and template literals are collapsed too; the fingerprints, not this text, judge literals.
+ */
+function codeText(ts, nodes, source) {
+  const flat = nodes
+    .filter(Boolean)
+    .map(node => print(ts, node, source))
+    .join('\n')
+  const lines = []
+  let depth = 0
+  for (const piece of flat.split(/(?<=[{};])\s+|\s+(?=\})|\n/u)) {
+    const line = piece.trim()
+    if (!line) continue
+    if (line.startsWith('}')) depth = Math.max(0, depth - 1)
+    lines.push(`${INDENT.repeat(depth)}${line}`)
+    if (line.endsWith('{')) depth += 1
+  }
+  return lines.join('\n')
 }
 
 /** The decorators and modifiers callers see (`@Get()`, `export`, `static`, `async`, visibility), as written. */
@@ -182,12 +208,6 @@ function modifiersOf(ts, node, source) {
   const decorators = (ts.canHaveDecorators(node) ? (ts.getDecorators(node) ?? []) : []).map(decorator => print(ts, decorator, source))
   const modifiers = (ts.getModifiers(node) ?? []).map(modifier => ts.tokenToString(modifier.kind))
   return [...decorators, ...modifiers].join(' ')
-}
-
-/** A parameter's name as written: an identifier, or `{…}` / `[…]` for a destructuring pattern. */
-function parameterName(ts, parameter) {
-  if (ts.isIdentifier(parameter.name)) return parameter.name.text
-  return ts.isObjectBindingPattern(parameter.name) ? '{…}' : '[…]'
 }
 
 const typeParametersText = (ts, node, source) =>
@@ -204,8 +224,10 @@ const typeParametersText = (ts, node, source) =>
  *   placeholder too: equal when two declarations differ only in what they call things.
  * - `names`: those free identifiers and member names, in the order `loose` replaced them, so a comparator can zip two
  *   lists and read off which name became which.
- * - `params`: the parameter names, in order.
+ * - `locals`: the parameter and local names, in the order fingerprints number them, so a comparator can read off a
+ *   renamed parameter or local the same way.
  * - `size`: the body's syntax node count.
+ * - `text`: the body as people read it (`codeText`), for showing what a real edit changed.
  */
 function callableData(ts, source, {name, modifierNode, functionNode}) {
   const scope = boundNames(ts, functionNode)
@@ -221,8 +243,9 @@ function callableData(ts, source, {name, modifierNode, functionNode}) {
     body: digest(serialize(ts, [functionNode.body], {scope, mode: 'strict', self: name})),
     loose: digest(`${modifiers}|${loose}`),
     names,
-    params: functionNode.parameters.map(parameter => parameterName(ts, parameter)),
+    locals: [...scope.keys()],
     size: sizeOf(ts, functionNode.body),
+    text: codeText(ts, [functionNode.body], source),
   }
 }
 
@@ -268,8 +291,9 @@ function classData(ts, node, source, name) {
     body: digest(serialize(ts, shell, {scope, mode: 'strict', self: name})),
     loose: digest(`${modifiers}|${loose}`),
     names,
-    params: [],
+    locals: [...scope.keys()],
     size: shell.reduce((total, member) => total + sizeOf(ts, member), 0),
+    text: codeText(ts, shell, source),
   }
 }
 

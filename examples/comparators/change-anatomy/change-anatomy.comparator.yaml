@@ -23,7 +23,7 @@ identity:
       The same name, signature and body in the same area, the directory above its file's: a file renamed, or moved
       with its directory. The area tells it apart from copies elsewhere, which would make the next pass ambiguous.
     collections: [entities]
-    key: '[family(item.kind), item.label, item.data.body, item.data.shape, item.data.area]'
+    key: "[family(item.kind), item.label, item.data.body, item.data.shape, item.data.?area.orValue('')]"
   - name: sameName
     description: The same name with the same signature and body, in another file or container (a move).
     collections: [entities]
@@ -59,13 +59,14 @@ functions:
   substitutions:
     description: >-
       The names that changed between two declarations whose loose fingerprints are equal, so their names line up one
-      for one: the parameters, then every name the signature and body use. Each pair once, in UTF-16 order.
+      for one: the parameters and locals, then every other name the signature and body use. Each pair once, in UTF-16
+      order.
     params: [{name: before, type: Item}, {name: after, type: Item}]
     returns: list<string>
     variables:
       - name: changed
         expression: |-
-          (lists.zip(before.data.params, after.data.params) + lists.zip(before.data.names, after.data.names))
+          (lists.zip(before.data.locals, after.data.locals) + lists.zip(before.data.names, after.data.names))
             .filter(names, names[0] != names[1])
             .map(names, pair(names[0], names[1]))
     body: maps.keys(maps.fromEntries(variables.changed.map(text, [text, true])))
@@ -84,8 +85,8 @@ functions:
   category:
     description: >-
       What a change is. A pair matched by fingerprint is renamed, moved or both. A declaration kept in place whose
-      names alone changed (its parameters, or the names it uses) is a rename site; one whose body is the same is a
-      signature change; anything else is a real edit.
+      names alone changed (its parameters and locals, or the names it uses) is a rename site; one whose body is the
+      same is a signature change; anything else is a real edit.
     params: [{name: change, type: Change}, {name: before, type: Item}, {name: after, type: Item}]
     returns: string
     variables:
@@ -102,7 +103,7 @@ functions:
         variables.moved && variables.renamed: 'renamed-moved',
         variables.moved: 'moved',
         variables.declared: 'renamed',
-        before.data.loose == after.data.loose: 'renamed',
+        before.data.loose == after.data.loose && size(substitutions(before, after)) > 0: 'renamed',
         before.data.body == after.data.body: 'signature'
       }, 'body')
 

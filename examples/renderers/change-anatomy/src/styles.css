@@ -1,0 +1,94 @@
+/* Change anatomy: lists inside the kit's groups. Every length and color is a theme token. */
+.anatomy-batch {
+  padding: var(--projections-space-2) var(--projections-space-3);
+}
+.anatomy-clusters,
+.anatomy-sites {
+  display: flex;
+  flex-direction: column;
+  gap: var(--projections-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.anatomy-sites .anatomy-sites,
+.anatomy-cluster > .anatomy-sites {
+  margin-block: var(--projections-space-1) var(--projections-space-2);
+  padding-inline-start: var(--projections-space-5);
+}
+.anatomy-site {
+  display: flex;
+  flex-direction: column;
+  gap: var(--projections-space-1);
+  padding: var(--projections-space-1) var(--projections-space-2);
+  border-radius: var(--projections-radius-sm);
+}
+.anatomy-name,
+.anatomy-link,
+.anatomy-cluster-toggle,
+.anatomy-batch-toggle {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.anatomy-link {
+  color: var(--muted);
+  font-size: var(--projections-font-size-xs);
+}
+.anatomy-link:hover,
+.anatomy-name:hover {
+  text-decoration: underline;
+}
+.anatomy-cluster-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--projections-space-2);
+  width: 100%;
+  padding: var(--projections-space-1) var(--projections-space-2);
+  border-radius: var(--projections-radius-sm);
+}
+.anatomy-cluster-toggle:hover {
+  background: var(--hover);
+}
+.anatomy-chevron {
+  color: var(--muted);
+}
+.anatomy-batch-toggle {
+  color: var(--muted);
+  font-size: var(--projections-font-size-xs);
+}
+.anatomy-folded {
+  margin: 0;
+}
+.anatomy-diff {
+  margin: 0;
+  padding: var(--projections-space-2);
+  overflow-x: auto;
+  border-radius: var(--projections-radius-sm);
+  background: var(--inset);
+  font-family: var(--projections-font-family-mono);
+  font-size: var(--projections-font-size-xs);
+  white-space: pre;
+}
+.anatomy-diff > * {
+  display: block;
+  min-height: 1lh;
+}
+.anatomy-diff del,
+.anatomy-diff ins {
+  text-decoration: none;
+}
+.anatomy-diff del {
+  background: var(--red-soft);
+}
+.anatomy-diff ins {
+  background: var(--green-soft);
+}
+.anatomy-diff-gap {
+  color: var(--muted);
+}

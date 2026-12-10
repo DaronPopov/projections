@@ -7,5 +7,5 @@
     "sources": ["extract.mjs", "anatomy.mjs", "../typescript-common"]
   },
   "comparator": "../../comparators/change-anatomy/change-anatomy.comparator.yaml",
-  "renderer": "architecture"
+  "renderer": {"bundle": "../../renderers/change-anatomy/dist"}
 }

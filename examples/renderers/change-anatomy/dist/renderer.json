@@ -1,0 +1,10 @@
+{
+  "format": "projections.renderer",
+  "version": 0,
+  "name": "change-anatomy",
+  "title": "Change anatomy",
+  "handles": [],
+  "comparisonModes": [
+    "diff"
+  ]
+}

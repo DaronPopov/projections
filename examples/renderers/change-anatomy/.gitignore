@@ -1,0 +1,2 @@
+# dist/ is the bundle viewers load: commit it, as custom renderers do.
+!dist/

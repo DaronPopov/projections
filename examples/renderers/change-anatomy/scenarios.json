@@ -1,0 +1,21 @@
+{
+  "format": "projections.scenarios",
+  "version": 0,
+  "title": "Change anatomy",
+  "renderer": {"bundle": "dist"},
+  "scenarios": [
+    {
+      "id": "one-of-everything",
+      "title": "One of everything",
+      "description": "A real edit, an addition, a removal, a signature change, renames, a move and a rename with a move.",
+      "before": "../../comparators/change-anatomy/fixtures/before.json",
+      "after": "../../comparators/change-anatomy/fixtures/after.json",
+      "comparator": "../../comparators/change-anatomy/change-anatomy.comparator.yaml"
+    },
+    {
+      "id": "one-revision",
+      "title": "One revision",
+      "extraction": "../../comparators/change-anatomy/fixtures/after.json"
+    }
+  ]
+}
