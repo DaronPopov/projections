@@ -508,16 +508,26 @@ test(".tsx, .cts and .mts sources load, with JSX compiled as the tsconfig's jsx 
         'src/greeting.tsx': `export function greeting(name: string): string {\n  return \`Hello, \${name}\`;\n}\n`,
         'src/view.tsx': view,
         'src/legacy.cts': `export const legacy: string = 'cts';\n`,
-        // An ES module the application requires, with decorators Node can't strip, importing a .tsx source and a class
-        // the CommonJS sources require too, which must be the same class for Nest to inject it.
-        'src/modern.mts': `import { Injectable } from '@nestjs/common';
+        // An ES module the application requires, with decorators Node can't strip, importing a .tsx source, a class
+        // the CommonJS sources require too (which must stay one class for Nest to inject it), and the application's
+        // own JavaScript ES module, whose Nest module nothing else names.
+        'src/modern.mts': `import { Injectable, Module } from '@nestjs/common';
 import { greeting } from './greeting.js';
 import { Clock } from './clock.js';
+import { HelperModule, HelperService } from './helper.mjs';
 @Injectable()
 export class ModernService {
   readonly modern: string = greeting('mts');
-  constructor(readonly clock: Clock) {}
+  constructor(readonly clock: Clock, readonly helper: HelperService) {}
 }
+@Module({ imports: [HelperModule], providers: [Clock, ModernService], exports: [Clock, ModernService] })
+export class ModernModule {}
+`,
+        'src/helper.mjs': `import { Injectable, Module } from '@nestjs/common';
+export class HelperService {}
+Injectable()(HelperService);
+export class HelperModule {}
+Module({ providers: [HelperService], exports: [HelperService] })(HelperModule);
 `,
         'src/clock.ts': `import { Injectable } from '@nestjs/common';\n@Injectable()\nexport class Clock {}\n`,
         'src/greeter.service.ts': `import { Injectable } from '@nestjs/common';
@@ -525,18 +535,18 @@ import { greeting } from './greeting';
 import { made } from './view';
 import { legacy } from './legacy.cjs';
 import { ModernService } from './modern.mjs';
+import { Clock } from './clock';
 @Injectable()
 export class GreeterService {
   readonly loaded = [made, legacy].join(' ');
-  constructor(readonly modern: ModernService) {}
+  constructor(readonly modern: ModernService, readonly clock: Clock) {}
   greet(name: string): string { return greeting(name); }
 }
 `,
         'src/app.module.ts': `import { Module } from '@nestjs/common';
 import { GreeterService } from './greeter.service';
-import { ModernService } from './modern.mjs';
-import { Clock } from './clock';
-@Module({ providers: [Clock, GreeterService, ModernService] })
+import { ModernModule } from './modern.mjs';
+@Module({ imports: [ModernModule], providers: [GreeterService] })
 export class AppModule {}
 `,
       },
@@ -557,14 +567,17 @@ export class AppModule {}
   // "preserve" leaves JSX for another tool, so a .tsx file without any loads, and one with JSX says what to change.
   const preserved = await collect(await application({jsx: 'preserve'}, `export const made: string = 'none';\n`))
   assert.deepEqual(
-    edges(preserved, 'dependsOn', greeter).map(edge => edge.to),
-    ['service:AppModule:class:ModernService'],
+    edges(preserved, 'dependsOn', greeter)
+      .map(edge => edge.to)
+      .toSorted(),
+    ['service:ModernModule:class:Clock', 'service:ModernModule:class:ModernService'],
   )
-  assert.deepEqual(
-    edges(preserved, 'dependsOn', 'implementation:AppModule:class:ModernService').map(edge => edge.to),
-    ['service:AppModule:class:Clock'],
-  )
-  assert.deepEqual(entity(preserved, 'implementation:AppModule:class:ModernService').evidence, [{kind: 'nestjs', source: 'src/modern.mts'}])
+  assert.deepEqual(entity(preserved, 'implementation:ModernModule:class:ModernService').evidence, [
+    {kind: 'nestjs', source: 'src/modern.mts'},
+  ])
+  assert.deepEqual(entity(preserved, 'implementation:HelperModule:class:HelperService').evidence, [
+    {kind: 'nestjs', source: 'src/helper.mjs'},
+  ])
   const jsxView = view()
   for (const [jsx, setting] of [
     [{jsx: 'preserve'}, `which tsconfig.json's "jsx": "preserve" leaves for another tool to compile`],
