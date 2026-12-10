@@ -1,0 +1,17 @@
+apply plugin: "com.android.library"
+apply plugin: "kotlin-android"
+apply plugin: "com.facebook.react"
+
+android {
+  namespace "com.devicetoolkit"
+  compileSdkVersion 35
+
+  defaultConfig {
+    minSdkVersion 24
+    targetSdkVersion 35
+  }
+}
+
+dependencies {
+  implementation "com.facebook.react:react-android"
+}

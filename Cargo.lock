@@ -1937,6 +1937,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "projections-extractor-react-native-modules"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "projections-engine",
+ "projections-extractor-sdk",
+ "regex",
+ "serde_json",
+]
+
+[[package]]
 name = "projections-extractor-renderer-scenarios"
 version = "0.4.0"
 dependencies = [

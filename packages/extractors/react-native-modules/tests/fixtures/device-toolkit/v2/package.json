@@ -1,0 +1,44 @@
+{
+  "name": "react-native-device-toolkit",
+  "version": "2.0.0",
+  "description": "Clipboard, haptics, sharing and a progress ring for React Native",
+  "main": "lib/module/index.js",
+  "types": "lib/typescript/src/index.d.ts",
+  "source": "src/index.tsx",
+  "files": [
+    "src",
+    "lib",
+    "android",
+    "ios",
+    "cpp",
+    "*.podspec"
+  ],
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  },
+  "devDependencies": {
+    "react-native": "0.83.1",
+    "react-native-builder-bob": "^0.40.0"
+  },
+  "codegenConfig": {
+    "name": "RNDeviceToolkitSpec",
+    "type": "all",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "com.devicetoolkit"
+    },
+    "ios": {
+      "components": {
+        "ProgressRing": {
+          "className": "RNDTProgressRingView"
+        }
+      },
+      "modules": {
+        "TextMetrics": {
+          "className": "RNDTTextMetricsProvider"
+        }
+      }
+    }
+  }
+}
