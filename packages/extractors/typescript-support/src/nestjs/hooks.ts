@@ -18,8 +18,8 @@ export const MODULE_HOOKS = 'Node.js 22.15 or newer'
  * `undefined` when this Node.js has no `registerHooks`.
  *
  * For an application that runs as CommonJS (`application: 'commonjs'`), whose `require` calls the CommonJS loader
- * resolves and compiles ({@link installLoader}), they resolve only its sources' `import`s: those of its `.mts`
- * sources, which Node loads as ES modules itself, and of what they import. They compile whatever Node loads rather
+ * resolves and compiles ({@link installLoader}), they resolve only `import`s: those of its `.mts` sources, which Node
+ * loads as ES modules itself, and of whatever they import, packages included. They compile whatever Node loads rather
  * than requires, and list it in `loaded` as for an ES module application.
  */
 export function installModuleHooks(
@@ -38,9 +38,9 @@ export function installModuleHooks(
     resolve(specifier, context, nextResolve) {
       const from = file(context.parentURL)
       if (!from || isBuiltin(specifier)) return nextResolve(specifier, context)
-      // A CommonJS application's `require` calls are the CommonJS loader's; its sources' `import`s, of `.mts` sources
-      // and what they import, are these hooks'.
-      if (!everything && !(source(from) && context.conditions.includes('import'))) return nextResolve(specifier, context)
+      // A CommonJS application's `require` calls are the CommonJS loader's; every `import` (its `.mts` sources', and
+      // that of whatever they import) is these hooks'.
+      if (!everything && !context.conditions.includes('import')) return nextResolve(specifier, context)
       const found = (resolved: string) => ({url: pathToFileURL(resolved).href, shortCircuit: true})
       // Packages resolve inside the checkout, for the application and the packages installed there alike.
       const inside = (resolved: {url: string}): typeof resolved => {

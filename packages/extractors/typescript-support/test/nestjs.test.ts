@@ -589,6 +589,32 @@ export class AppModule {}
     assert.ok(failed.stderr.includes(`src/view.tsx contains JSX, ${setting}, so Node can't run it`), failed.stderr)
     assert.match(failed.stderr, /set "jsx" to "react-jsx", "react-jsxdev" or "react"/u)
   }
+
+  // A package an .mts source imports resolves its own imports inside the checkout, never from a directory above it.
+  const installed = path.join(await checkout(), 'node_modules/esm-bridge-dependency')
+  const above = path.join(scratch, 'node_modules/outside-bridge-only')
+  t.after(() =>
+    Promise.all([rm(installed, {recursive: true, force: true}), rm(path.join(scratch, 'node_modules'), {recursive: true, force: true})]),
+  )
+  for (const [directory, name, source] of [
+    [installed, 'esm-bridge-dependency', `export * from 'outside-bridge-only';\n`],
+    [above, 'outside-bridge-only', `export const outside = true;\n`],
+  ] as const) {
+    await mkdir(directory, {recursive: true})
+    await writeFile(path.join(directory, 'package.json'), JSON.stringify({name, type: 'module', exports: './index.js'}))
+    await writeFile(path.join(directory, 'index.js'), source)
+  }
+  const bridged = await application({jsx: 'react-jsx'}, `export const made: string = 'none';\n`)
+  await writeFile(
+    path.join(bridged, 'src/modern.mts'),
+    `import 'esm-bridge-dependency';\n${await readFile(path.join(bridged, 'src/modern.mts'), 'utf8')}`,
+  )
+  const escaped = await runHelper('nestjs-di', request(bridged), await checkout())
+  assert.equal(escaped.status, 1)
+  assert.match(
+    escaped.stderr,
+    /Cannot find package 'outside-bridge-only' imported from .*esm-bridge-dependency.*outside the repository checkout/u,
+  )
 })
 
 test("a package's own imports resolve as the revision's package.json maps them", async t => {
