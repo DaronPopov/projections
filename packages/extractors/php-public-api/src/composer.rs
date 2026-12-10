@@ -103,14 +103,19 @@ pub struct Source {
 pub fn sources(manifest: &Value, directory: &str, files: &[String]) -> Vec<Source> {
     let shipped = autoload(manifest, "autoload");
     let development = autoload(manifest, "autoload-dev");
+    // Each pattern names a file or a directory, with `*` and `**` wildcards: it excludes what it matches and
+    // everything inside it, never a sibling that only shares its prefix (`src/Fixtures` leaves `src/FixturesKit.php`).
     let excluded: Vec<_> = shipped
         .excluded
         .iter()
-        .filter_map(|pattern| {
+        .flat_map(|pattern| {
             let pattern = join(directory, &normalize(pattern));
-            let pattern = if pattern.contains('*') { pattern } else { format!("{pattern}**") };
-            projections_extractor_sdk::glob(&pattern).ok()
+            [
+                projections_extractor_sdk::glob(&pattern).ok(),
+                projections_extractor_sdk::glob(&format!("{pattern}/**")).ok(),
+            ]
         })
+        .flatten()
         .collect();
     let development: Vec<String> = development
         .directories
@@ -219,7 +224,7 @@ mod tests {
                 "psr-4": {"Acme\\": "src/", "Acme\\Extra\\": ["lib", "./more/"]},
                 "classmap": ["legacy/Old.php"],
                 "files": ["src/helpers.php", "missing.php"],
-                "exclude-from-classmap": ["src/Fixtures/"]
+                "exclude-from-classmap": ["src/Fixtures/", "src/*/Stubs", "legacy/Old.php"]
             },
             "autoload-dev": {"psr-4": {"Acme\\Tests\\": "src/Testing/Suite"}}
         });
@@ -228,6 +233,8 @@ mod tests {
             "pkg/src/helpers.php",
             "pkg/src/tests/LedgerTest.php",
             "pkg/src/Fixtures/Sample.php",
+            "pkg/src/FixturesKit.php",
+            "pkg/src/Testing/Stubs/Clock.php",
             "pkg/src/Testing/Suite/Case.php",
             "pkg/src/Testing/Fake.php",
             "pkg/src/README.md",
@@ -240,8 +247,8 @@ mod tests {
         assert_eq!(
             paths,
             [
-                "pkg/legacy/Old.php",
                 "pkg/lib/Extra.php",
+                "pkg/src/FixturesKit.php",
                 "pkg/src/Ledger.php",
                 "pkg/src/Testing/Fake.php",
                 "pkg/src/helpers.php",
