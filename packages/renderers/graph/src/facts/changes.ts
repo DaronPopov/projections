@@ -70,6 +70,17 @@ export function basisFields(model: Pick<ComparisonModel, 'before' | 'after'>, ro
   return [...new Set(paths)]
 }
 
+/** Whether a place's value holds a basis in `bases`: a whole method added or removed (`methods.add`) holds its basis. */
+const holdsBasis = (key: string, bases: readonly string[]) =>
+  bases.some(basis => basis.startsWith(`${key}.`) || basis.startsWith(`${key}[`))
+
+/** A named place's change in words: `methods.add added` when only After has it, `removed` when only Before does. */
+function placeWords(change: {key: string; before: unknown; after: unknown}): string {
+  if (change.before === undefined) return `${change.key} added`
+  if (change.after === undefined) return `${change.key} removed`
+  return `${change.key} changed`
+}
+
 /** The basis in `bases` a place lies in (`methods.add.basis` holds `methods.add.basis.input`), if any. */
 const basisOf = (key: string, bases: readonly string[]) =>
   bases.find(basis => key === basis || key.startsWith(`${basis}.`) || key.startsWith(`${basis}[`))
@@ -109,14 +120,21 @@ export function cardChanges(
     const [before, after] = [row.before?.data?.[line.key], row.after?.data?.[line.key]]
     const nested = (Array.isArray(before) && Array.isArray(after)) || (isRecord(before) && isRecord(after))
     const found = nested ? leafChanges(before, after, line.key) : []
-    // A basis inside the field is one place, only named; the other places show their values.
-    const own = found.filter(change => basisOf(change.key, bases) === undefined)
-    const named = [...new Set(found.flatMap(change => basisOf(change.key, bases) ?? []))]
+    // A basis inside the field is one place, only named, and so is a place that holds one (a whole method added or
+    // removed, its basis with it); the other places show their values.
+    const holding = found.filter(change => basisOf(change.key, bases) === undefined && holdsBasis(change.key, bases))
+    const own = found.filter(change => basisOf(change.key, bases) === undefined && !holdsBasis(change.key, bases))
+    const named = [
+      ...new Set([
+        ...found.flatMap(change => basisOf(change.key, bases) ?? []).map(basis => `${basis} changed`),
+        ...holding.map(placeWords),
+      ]),
+    ]
     // A place whose two values read the same (`"1"` and `1`) would hide its change, so the whole list shows instead.
     const legible = own.every(change => change.key !== line.key && formatValue(change.before) !== formatValue(change.after))
     const count = own.length + named.length
     if (count === 0 || count > namedBulky || !legible) return undefined
-    return [...own.map(change => fieldLine(change.key, change.before, change.after)), ...named.map(basis => summary(`${basis} changed`))]
+    return [...own.map(change => fieldLine(change.key, change.before, change.after)), ...named.map(words => summary(words))]
   }
   // An object changed in one or two places shows them, as a list does; one changed in more is only named.
   const placed = new Map(lines.map(line => [line, places(line)]))

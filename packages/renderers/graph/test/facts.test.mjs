@@ -316,6 +316,19 @@ test("a modified card names the data changes it doesn't mark itself in plain wor
     {key: 'methods.add.summary', before: 'a', after: 'b'},
     {key: 'methods.add.basis changed', before: '', after: '', summary: true},
   ])
+  // A method added or removed whole holds its basis: it is named, never its hashes.
+  const withMethods = declared => ({...nestedBefore, entities: [unit({methods: declared})]})
+  const single = {add: {summary: 'a', basis: basis('1')}}
+  const both = {...single, remove: {summary: 'r', basis: basis('9')}}
+  for (const [from, to, words] of [
+    [single, both, 'methods.remove added'],
+    [both, single, 'methods.remove removed'],
+  ]) {
+    const [b, a] = [withMethods(from), withMethods(to)]
+    const methodModel = comparisonModel(b, a, await engine.compare(b, a))
+    const lines = cardChanges(methodModel.entities[0], [], 'en', basisFields(methodModel, methodModel.entities[0]))
+    assert.deepEqual(lines, [{key: words, before: '', after: '', summary: true}])
+  }
   assert.equal(fieldWords('provedFunctions'), 'proved functions')
   assert.equal(fieldWords('max_retry-count'), 'max retry count')
   assert.equal(fieldWords('HTTPStatus'), 'http status')
