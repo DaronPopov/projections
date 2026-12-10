@@ -93,7 +93,10 @@ pub fn collect(cx: &Context) -> Result<Value> {
                     .and_then(|rest| rest.split(':').next())
                     .and_then(|line| line.parse::<u64>().ok());
                 let reason = message.split_once(": ").map_or(message.as_str(), |(_, reason)| reason).to_owned();
-                cx.warn(Diagnostic::new(format!("{} can't be read, so its declarations are left out: {reason}", source.path)).at(&source.path, line));
+                cx.warn(
+                    Diagnostic::new(format!("{} can't be read, so its declarations are left out: {reason}", source.path))
+                        .at(&source.path, line),
+                );
                 unresolved.push(json!({"source": source.path, "line": line, "reason": reason}));
             }
         }

@@ -63,7 +63,6 @@ pub fn autoload(manifest: &Value, section: &str) -> Autoload {
 /// A path as Composer writes it (`./src/`, `src`, `""`), as this extractor compares them: without `./` or a trailing
 /// slash, empty for the package's own directory.
 fn normalize(path: &str) -> String {
-    let path = path.replace('\\', "/");
     let path = path.trim_start_matches("./").trim_end_matches('/');
     if path == "." { String::new() } else { path.to_owned() }
 }
@@ -126,19 +125,23 @@ pub fn sources(manifest: &Value, directory: &str, files: &[String]) -> Vec<Sourc
         let root = join(directory, root);
         for file in files.iter().filter(|file| file.ends_with(PHP_EXTENSION) && inside(file, &root)) {
             let below = file.strip_prefix(&root).unwrap_or(file).trim_start_matches('/');
-            if ignored(below)
-                || development.iter().any(|path| inside(file, path))
-                || excluded.iter().any(|pattern| pattern.is_match(file))
+            if ignored(below) || development.iter().any(|path| inside(file, path)) || excluded.iter().any(|pattern| pattern.is_match(file))
             {
                 continue;
             }
-            found.push(Source { path: file.clone(), autoloaded_by: "autoload" });
+            found.push(Source {
+                path: file.clone(),
+                autoloaded_by: "autoload",
+            });
         }
     }
     for file in &shipped.files {
         let path = join(directory, file);
         if files.binary_search(&path).is_ok() {
-            found.push(Source { path, autoloaded_by: "autoload.files" });
+            found.push(Source {
+                path,
+                autoloaded_by: "autoload.files",
+            });
         }
     }
     found.sort_by(|a, b| a.path.cmp(&b.path));

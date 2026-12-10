@@ -70,7 +70,13 @@ final readonly class Ledger extends Base implements Countable, \IteratorAggregat
     let ledger = class(&found[0]);
     assert_eq!(ledger.declared.attributes, ["#[Attribute(Attribute::TARGET_CLASS)]", "#[Other]"]);
     assert!(ledger.modifiers.final_ && ledger.modifiers.readonly);
-    assert_eq!((ledger.extends.as_slice(), ledger.implements.as_slice()), (&["Base".to_owned()][..], &["Countable".to_owned(), "\\IteratorAggregate".to_owned()][..]));
+    assert_eq!(
+        (ledger.extends.as_slice(), ledger.implements.as_slice()),
+        (
+            &["Base".to_owned()][..],
+            &["Countable".to_owned(), "\\IteratorAggregate".to_owned()][..]
+        )
+    );
     assert_eq!(ledger.traits, ["Macroable", "Tappable"]);
     let summary: Vec<String> = ledger
         .members
@@ -81,7 +87,12 @@ final readonly class Ledger extends Base implements Countable, \IteratorAggregat
                 "property {:?} {:?} {} {:?} {:?}",
                 property.modifiers.visibility, property.written_type, property.declared.name, property.default, property.hooks
             ),
-            Member::Method(method) => format!("method {} {} {:?}", method.declared.name, method.callable.parameters.len(), method.callable.returns),
+            Member::Method(method) => format!(
+                "method {} {} {:?}",
+                method.declared.name,
+                method.callable.parameters.len(),
+                method.callable.returns
+            ),
             Member::Case(case) => format!("case {}", case.declared.name),
         })
         .collect();
@@ -101,9 +112,13 @@ final readonly class Ledger extends Base implements Countable, \IteratorAggregat
             "method list 0 Some(\"array\")",
         ]
     );
-    let Member::Property(count) = &ledger.members[5] else { unreachable!() };
+    let Member::Property(count) = &ledger.members[5] else {
+        unreachable!()
+    };
     assert_eq!(count.modifiers.set, Some(Visibility::Private));
-    let Member::Method(constructor) = &ledger.members[8] else { unreachable!() };
+    let Member::Method(constructor) = &ledger.members[8] else {
+        unreachable!()
+    };
     let parameters = &constructor.callable.parameters;
     assert_eq!(parameters[0].attributes, ["#[\\SensitiveParameter]"]);
     assert!(parameters[0].promotion.is_some_and(|promotion| promotion.readonly));

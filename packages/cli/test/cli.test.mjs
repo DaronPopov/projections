@@ -147,6 +147,7 @@ test('extractor list/init work without execution; invalid flags, duplicate outpu
       'go-public-api',
       'swift-public-api',
       'python-public-api',
+      'php-public-api',
       'cargo-dependencies',
       'swift-package-dependencies',
       'xcode-modules',

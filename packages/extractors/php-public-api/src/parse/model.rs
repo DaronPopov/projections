@@ -45,9 +45,13 @@ pub enum Visibility {
 impl Visibility {
     pub fn named(token: Option<&Token>) -> Option<Visibility> {
         let token = token?;
-        [("public", Visibility::Public), ("protected", Visibility::Protected), ("private", Visibility::Private)]
-            .into_iter()
-            .find_map(|(keyword, visibility)| token.is(keyword).then_some(visibility))
+        [
+            ("public", Visibility::Public),
+            ("protected", Visibility::Protected),
+            ("private", Visibility::Private),
+        ]
+        .into_iter()
+        .find_map(|(keyword, visibility)| token.is(keyword).then_some(visibility))
     }
 
     pub fn keyword(self) -> &'static str {

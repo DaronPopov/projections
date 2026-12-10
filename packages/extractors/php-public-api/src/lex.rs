@@ -40,9 +40,8 @@ impl Token {
 
 /// The operators made of several characters, longest first so the longest that matches wins.
 const SYMBOLS: [&str; 41] = [
-    "<=>", "===", "!==", "**=", "...", "<<=", ">>=", "??=", "?->", "#[", "::", "->", "=>", "==", "!=", "<>", "<=", ">=",
-    "&&", "||", "??", "?:", "<<", ">>", "**", "++", "--", "+=", "-=", "*=", "/=", ".=", "%=", "&=", "|=", "^=", "(", ")",
-    "[", "]", "?",
+    "<=>", "===", "!==", "**=", "...", "<<=", ">>=", "??=", "?->", "#[", "::", "->", "=>", "==", "!=", "<>", "<=", ">=", "&&", "||", "??",
+    "?:", "<<", ">>", "**", "++", "--", "+=", "-=", "*=", "/=", ".=", "%=", "&=", "|=", "^=", "(", ")", "[", "]", "?",
 ];
 
 fn name_start(c: char) -> bool {
@@ -306,7 +305,13 @@ impl Lexer {
 
 /// The tokens of PHP `source`; an error, naming the line, for a comment, string or heredoc that never closes.
 pub fn tokens(source: &str) -> Result<Vec<Token>> {
-    let mut lexer = Lexer { chars: source.chars().collect(), i: 0, line: 1, doc: None, tokens: Vec::new() };
+    let mut lexer = Lexer {
+        chars: source.chars().collect(),
+        i: 0,
+        line: 1,
+        doc: None,
+        tokens: Vec::new(),
+    };
     lexer.run()?;
     Ok(lexer.tokens)
 }
@@ -324,8 +329,20 @@ mod tests {
         assert_eq!(
             texts("<html><?php\nnamespace Acme\\Ledger; // note\n$x = \\Acme\\make('a\\'b', \"{$y[\"k\"]}\") ?-> z ?>tail"),
             [
-                "namespace", "Acme\\Ledger", ";", "x", "=", "\\Acme\\make", "(", "'a\\'b'", ",", "\"{$y[\"k\"]}\"", ")",
-                "?->", "z", ";"
+                "namespace",
+                "Acme\\Ledger",
+                ";",
+                "x",
+                "=",
+                "\\Acme\\make",
+                "(",
+                "'a\\'b'",
+                ",",
+                "\"{$y[\"k\"]}\"",
+                ")",
+                "?->",
+                "z",
+                ";"
             ]
         );
     }
@@ -348,6 +365,9 @@ mod tests {
 
     #[test]
     fn an_unclosed_string_is_an_error_naming_its_line() {
-        assert_eq!(tokens("<?php\n\n$a = 'open").unwrap_err().to_string(), "line 3: a string is never closed");
+        assert_eq!(
+            tokens("<?php\n\n$a = 'open").unwrap_err().to_string(),
+            "line 3: a string is never closed"
+        );
     }
 }

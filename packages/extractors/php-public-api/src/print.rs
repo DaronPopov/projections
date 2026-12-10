@@ -31,9 +31,7 @@ fn unary(previous: Option<&Token>, token: &Token) -> bool {
 
 /// Whether a `:` after `index` names an argument (`message: 'x'`): it follows a name that follows `(` or `,`.
 fn named_argument(tokens: &[Token], index: usize) -> bool {
-    index >= 1
-        && tokens[index - 1].kind == Kind::Name
-        && (index == 1 || matches!(tokens[index - 2].text.as_str(), "(" | ","))
+    index >= 1 && tokens[index - 1].kind == Kind::Name && (index == 1 || matches!(tokens[index - 2].text.as_str(), "(" | ","))
 }
 
 /// An expression as normalized text.
@@ -45,14 +43,17 @@ pub fn expression(tokens: &[Token]) -> String {
         let is_unary = unary(previous, token);
         let space = match previous {
             None => false,
-            Some(previous) => !(unary_before
-                || (previous.kind == Kind::Symbol && (OPENING.contains(&previous.text.as_str()) || TIGHT.contains(&previous.text.as_str())))
-                || (token.kind == Kind::Symbol && (CLOSING.contains(&token.text.as_str()) || TIGHT.contains(&token.text.as_str())))
-                || (token.is("(") && matches!(previous.kind, Kind::Name | Kind::Variable) && !keyword_before_parenthesis(previous))
-                || (token.is("(") && previous.kind == Kind::Symbol && matches!(previous.text.as_str(), ")" | "]"))
-                || (token.is("[") && previous.kind != Kind::Symbol)
-                || (token.is("[") && matches!(previous.text.as_str(), ")" | "]"))
-                || (token.is(":") && named_argument(tokens, index))),
+            Some(previous) => {
+                !(unary_before
+                    || (previous.kind == Kind::Symbol
+                        && (OPENING.contains(&previous.text.as_str()) || TIGHT.contains(&previous.text.as_str())))
+                    || (token.kind == Kind::Symbol && (CLOSING.contains(&token.text.as_str()) || TIGHT.contains(&token.text.as_str())))
+                    || (token.is("(") && matches!(previous.kind, Kind::Name | Kind::Variable) && !keyword_before_parenthesis(previous))
+                    || (token.is("(") && previous.kind == Kind::Symbol && matches!(previous.text.as_str(), ")" | "]"))
+                    || (token.is("[") && previous.kind != Kind::Symbol)
+                    || (token.is("[") && matches!(previous.text.as_str(), ")" | "]"))
+                    || (token.is(":") && named_argument(tokens, index)))
+            }
         };
         if space {
             written.push(' ');
@@ -88,7 +89,10 @@ mod tests {
     fn expressions_are_spaced_the_same_however_written() {
         assert_eq!(written("[ 'a'=>1,'b' =>[ -2 , self :: B ] ]"), "['a' => 1, 'b' => [-2, self::B]]");
         assert_eq!(written("new  \\Acme\\Clock( 'utc' )"), "new \\Acme\\Clock('utc')");
-        assert_eq!(written("Deprecated( message:'Use post()', since : '2.0')"), "Deprecated(message: 'Use post()', since: '2.0')");
+        assert_eq!(
+            written("Deprecated( message:'Use post()', since : '2.0')"),
+            "Deprecated(message: 'Use post()', since: '2.0')"
+        );
         assert_eq!(written("PHP_INT_MAX-1<<2"), "PHP_INT_MAX - 1 << 2");
         assert_eq!(written("$a ?!$b:(int)$c"), "$a ? !$b : (int) $c");
     }

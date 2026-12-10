@@ -48,6 +48,13 @@
       "after": "fixtures/python-after.json"
     },
     {
+      "id": "php-ledgerkit-release",
+      "title": "Ledger kit 2.0 (PHP)",
+      "description": "The php-public-api extraction of a Composer library, read without running PHP: Ledger's post gains a required strict flag, find's return becomes nullable, merge is removed and reverse arrives; open is deprecated with #[\\Deprecated], a private(set) version property and a typed constant appear, and balance gains a DNF-typed parameter; MAX_ENTRIES doubles and the long CURRENCIES list gains a currency; the Store interface gains delete, Kind gains a case, Entry gains a promoted memo and deprecates withNote, open_ledger gains an optional kind, and the Formats namespace gains a final JsonWriter.",
+      "before": "fixtures/php-before.json",
+      "after": "fixtures/php-after.json"
+    },
+    {
       "id": "typescript-payments-compatibility",
       "title": "Payments gateway (TypeScript)",
       "group": "Compatibility",

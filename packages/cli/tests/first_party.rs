@@ -107,6 +107,7 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
             &root.join("composer").join(file),
         );
     }
+    copy(&fixtures("php-public-api").join("ledgerkit/v2"), &root.join("php-api"));
     copy(
         &fixtures("terraform-infrastructure").join("aws/base.plan.json"),
         &root.join("terraform/plan.json"),
@@ -180,6 +181,7 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
         ("go-dependencies", json!({"module": "go"})),
         ("mix-dependencies", json!({"root": "mix"})),
         ("composer-dependencies", json!({"root": "composer"})),
+        ("php-public-api", json!({"root": "php-api"})),
         ("terraform-infrastructure", json!({"planJsonPath": "terraform/plan.json"})),
         ("terraform-modules", json!({"include": ["terraform-modules/**/*.tf"]})),
         (

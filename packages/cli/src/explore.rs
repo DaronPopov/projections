@@ -33,6 +33,7 @@ mod nestjs;
 pub mod not_proposed;
 mod nuget;
 mod openapi;
+mod php_api;
 mod prisma;
 mod python;
 mod python_api;
@@ -251,6 +252,7 @@ pub fn explored(runner: &Runner, root: &Path, ids: &[String]) -> Result<Explored
             .or_else(|| spring::candidates(descriptor, root, &files, &matched, &authored))
             .or_else(|| python::candidates(descriptor, &matched, &authored))
             .or_else(|| python_api::candidates(root, descriptor, &matched, &files, &authored))
+            .or_else(|| php_api::candidates(root, descriptor, &matched, &files, &authored))
         {
             specific.extend(found);
             continue;

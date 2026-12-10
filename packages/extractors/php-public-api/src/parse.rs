@@ -59,7 +59,9 @@ impl<'a> Parser<'a> {
         if self.eat(text) {
             return Ok(());
         }
-        let found = self.peek(0).map_or_else(|| "the end of the file".to_owned(), |token| format!("`{}`", token.text));
+        let found = self
+            .peek(0)
+            .map_or_else(|| "the end of the file".to_owned(), |token| format!("`{}`", token.text));
         Err(self.error(&format!("expected `{text}`, found {found}")))
     }
 
@@ -80,7 +82,10 @@ impl<'a> Parser<'a> {
         let mut depth = 0usize;
         loop {
             let Some(token) = self.peek(0) else {
-                return Err(anyhow!("line {}: a declaration or statement is never ended", self.tokens[start.min(self.tokens.len() - 1)].line));
+                return Err(anyhow!(
+                    "line {}: a declaration or statement is never ended",
+                    self.tokens[start.min(self.tokens.len() - 1)].line
+                ));
             };
             if depth == 0 && stops.iter().any(|stop| token.is(stop)) {
                 return Ok(&self.tokens[start..self.i]);
@@ -123,7 +128,12 @@ impl<'a> Parser<'a> {
         let mut found = Vec::new();
         while self.at("#[") {
             let inner = self.group()?;
-            found.extend(split(inner).into_iter().filter(|part| !part.is_empty()).map(|part| format!("#[{}]", expression(part))));
+            found.extend(
+                split(inner)
+                    .into_iter()
+                    .filter(|part| !part.is_empty())
+                    .map(|part| format!("#[{}]", expression(part))),
+            );
         }
         Ok(found)
     }
@@ -176,9 +186,8 @@ impl<'a> Parser<'a> {
     fn class_modifier(&mut self, modifiers: &mut Modifiers) -> bool {
         // `readonly` only modifies a class it comes before; `readonly function` is a call to a function so named.
         let applies = |offset: usize| {
-            self.peek(offset).is_some_and(|token| {
-                ["class", "abstract", "final", "readonly"].iter().any(|keyword| token.is(keyword))
-            })
+            self.peek(offset)
+                .is_some_and(|token| ["class", "abstract", "final", "readonly"].iter().any(|keyword| token.is(keyword)))
         };
         if self.at("abstract") && applies(1) {
             modifiers.abstract_ = true;
@@ -258,7 +267,10 @@ impl<'a> Parser<'a> {
     }
 
     fn push(&mut self, item: Item) {
-        self.found.push(Declaration { namespace: self.namespace.clone(), item });
+        self.found.push(Declaration {
+            namespace: self.namespace.clone(),
+            item,
+        });
     }
 
     fn class_like(&mut self, start: usize, attributes: Vec<String>, modifiers: Modifiers) -> Result<()> {
@@ -266,7 +278,12 @@ impl<'a> Parser<'a> {
         let kind = ClassKind::named(&keyword.text.to_ascii_lowercase()).ok_or_else(|| self.error("expected a class"))?;
         let name = self.name()?;
         let declared = self.declared(start, name, attributes);
-        let mut class = ClassLike { declared, kind, modifiers, ..ClassLike::default() };
+        let mut class = ClassLike {
+            declared,
+            kind,
+            modifiers,
+            ..ClassLike::default()
+        };
         if kind == ClassKind::Enum && self.eat(":") {
             class.backing = Some(type_text(self.until(&["implements", "{"])?));
         }
@@ -305,7 +322,11 @@ impl<'a> Parser<'a> {
                 self.i += 1;
                 let name = self.name()?;
                 let declared = self.declared(start, name, attributes);
-                let value = if self.eat("=") { Some(expression(self.until(&[";"])?)) } else { None };
+                let value = if self.eat("=") {
+                    Some(expression(self.until(&[";"])?))
+                } else {
+                    None
+                };
                 self.expect(";")?;
                 class.members.push(Member::Case(Case { declared, value }));
                 continue;
@@ -316,8 +337,13 @@ impl<'a> Parser<'a> {
                 // A type before the first name types every constant declared with it (`const string A = 'a', B = 'b'`).
                 let mut shared_type = None;
                 for part in split(self.until(&[";"])?) {
-                    let at = part.iter().position(|token| token.is("=")).ok_or_else(|| anyhow!("line {line}: a constant has no value"))?;
-                    let (name, written_type) = part[..at].split_last().ok_or_else(|| anyhow!("line {line}: a constant has no name"))?;
+                    let at = part
+                        .iter()
+                        .position(|token| token.is("="))
+                        .ok_or_else(|| anyhow!("line {line}: a constant has no value"))?;
+                    let (name, written_type) = part[..at]
+                        .split_last()
+                        .ok_or_else(|| anyhow!("line {line}: a constant has no name"))?;
                     if !written_type.is_empty() {
                         shared_type = Some(type_text(written_type));
                     }
@@ -343,7 +369,12 @@ impl<'a> Parser<'a> {
                 } else {
                     self.expect(";")?;
                 }
-                class.members.push(Member::Method(Method { declared, modifiers, callable, body }));
+                class.members.push(Member::Method(Method {
+                    declared,
+                    modifiers,
+                    callable,
+                    body,
+                }));
                 continue;
             }
             self.properties(start, attributes, modifiers, class)?;
@@ -353,7 +384,10 @@ impl<'a> Parser<'a> {
     /// One or more properties declared together (`public int $a = 1, $b;`), or one with hooks.
     fn properties(&mut self, start: usize, attributes: Vec<String>, modifiers: Modifiers, class: &mut ClassLike) -> Result<()> {
         let type_start = self.i;
-        while self.peek(0).is_some_and(|token| token.kind != Kind::Variable && !token.is(";") && !token.is("}")) {
+        while self
+            .peek(0)
+            .is_some_and(|token| token.kind != Kind::Variable && !token.is(";") && !token.is("}"))
+        {
             self.i += 1;
         }
         let written_type = &self.tokens[type_start..self.i];
@@ -363,7 +397,11 @@ impl<'a> Parser<'a> {
             };
             self.i += 1;
             let declared = self.declared(start, variable, attributes.clone());
-            let default = if self.eat("=") { Some(expression(self.until(&[",", ";", "{"])?)) } else { None };
+            let default = if self.eat("=") {
+                Some(expression(self.until(&[",", ";", "{"])?))
+            } else {
+                None
+            };
             let hooks = if self.at("{") { Some(self.hooks()?) } else { None };
             class.members.push(Member::Property(Property {
                 declared,
@@ -453,8 +491,16 @@ impl<'a> Parser<'a> {
                 parameters.push(parameter(part)?);
             }
         }
-        let returns = if self.eat(":") { Some(type_text(self.until(&["{", ";", "=>"])?)) } else { None };
-        Ok(Callable { by_reference, parameters, returns })
+        let returns = if self.eat(":") {
+            Some(type_text(self.until(&["{", ";", "=>"])?))
+        } else {
+            None
+        };
+        Ok(Callable {
+            by_reference,
+            parameters,
+            returns,
+        })
     }
 
     fn function(&mut self, start: usize, attributes: Vec<String>) -> Result<()> {
@@ -476,10 +522,19 @@ impl<'a> Parser<'a> {
         self.i += 1;
         let line = self.line();
         for part in split(self.until(&[";"])?) {
-            let at = part.iter().position(|token| token.is("=")).ok_or_else(|| anyhow!("line {line}: a constant has no value"))?;
-            let name = part.first().filter(|_| at == 1).ok_or_else(|| anyhow!("line {line}: a constant has no name"))?;
+            let at = part
+                .iter()
+                .position(|token| token.is("="))
+                .ok_or_else(|| anyhow!("line {line}: a constant has no value"))?;
+            let name = part
+                .first()
+                .filter(|_| at == 1)
+                .ok_or_else(|| anyhow!("line {line}: a constant has no name"))?;
             let declared = self.declared(start, name, attributes.clone());
-            self.push(Item::Constant(NamespaceConstant { declared, value: expression(&part[at + 1..]) }));
+            self.push(Item::Constant(NamespaceConstant {
+                declared,
+                value: expression(&part[at + 1..]),
+            }));
         }
         self.expect(";")
     }
@@ -517,7 +572,12 @@ fn names(tokens: &[Token]) -> Vec<String> {
 
 /// One parameter's tokens: attributes, promotion modifiers, type, `&`, `...`, the variable and its default.
 fn parameter(tokens: &[Token]) -> Result<Parameter> {
-    let mut parser = Parser { tokens, i: 0, namespace: String::new(), found: Vec::new() };
+    let mut parser = Parser {
+        tokens,
+        i: 0,
+        namespace: String::new(),
+        found: Vec::new(),
+    };
     let attributes = parser.attributes()?;
     let modifiers = parser.member_modifiers();
     let promotion = (modifiers.visibility.is_some() || modifiers.readonly || modifiers.set.is_some()).then_some(modifiers);
@@ -537,7 +597,11 @@ fn parameter(tokens: &[Token]) -> Result<Parameter> {
         _ => bail!("line {}: a parameter has no name", tokens[0].line),
     };
     parser.i += 1;
-    let default = if parser.eat("=") { Some(expression(&tokens[parser.i..])) } else { None };
+    let default = if parser.eat("=") {
+        Some(expression(&tokens[parser.i..]))
+    } else {
+        None
+    };
     Ok(Parameter {
         name: variable.text.clone(),
         line: variable.line,
@@ -553,7 +617,12 @@ fn parameter(tokens: &[Token]) -> Result<Parameter> {
 
 /// The declarations of a file's `tokens`, in order; an error, naming the line, for a file this parser can't read.
 pub fn declarations(tokens: &[Token]) -> Result<Vec<Declaration>> {
-    let mut parser = Parser { tokens, i: 0, namespace: String::new(), found: Vec::new() };
+    let mut parser = Parser {
+        tokens,
+        i: 0,
+        namespace: String::new(),
+        found: Vec::new(),
+    };
     parser.statements(false)?;
     Ok(parser.found)
 }

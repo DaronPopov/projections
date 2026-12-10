@@ -18,7 +18,11 @@ pub struct Api {
 
 /// A declaration's fully qualified name: its namespace and its name.
 fn qualified(namespace: &str, name: &str) -> String {
-    if namespace.is_empty() { name.to_owned() } else { format!("{namespace}\\{name}") }
+    if namespace.is_empty() {
+        name.to_owned()
+    } else {
+        format!("{namespace}\\{name}")
+    }
 }
 
 /// Whether a namespace is one of `selected` (or inside one); every namespace is when none is selected.
@@ -307,7 +311,12 @@ impl Api {
             .extends
             .iter()
             .map(|base| json!({"relation": "extends", "type": base}))
-            .chain(class.implements.iter().map(|interface| json!({"relation": "implements", "type": interface})))
+            .chain(
+                class
+                    .implements
+                    .iter()
+                    .map(|interface| json!({"relation": "implements", "type": interface})),
+            )
             .collect();
         if !supertypes.is_empty() {
             contract.insert("supertypes".into(), json!(supertypes));
@@ -320,7 +329,14 @@ impl Api {
         }
         let id = format!("{ID_PREFIX}{name}");
         let data = Self::data(signature, contract, declared);
-        if !self.add(id.clone(), kind, &declared.name, data, Place { path, line: declared.line }, container) {
+        if !self.add(
+            id.clone(),
+            kind,
+            &declared.name,
+            data,
+            Place { path, line: declared.line },
+            container,
+        ) {
             return;
         }
         for member in &class.members {
@@ -370,7 +386,14 @@ impl Api {
                 contract.insert("signatures".into(), json!([signature_fact(callable, constructor)]));
                 let data = Self::data(signature, contract, declared);
                 let place = Place { path, line: declared.line };
-                self.add(format!("{class_id}::{}()", declared.name), "method", &declared.name, data, place, class_id);
+                self.add(
+                    format!("{class_id}::{}()", declared.name),
+                    "method",
+                    &declared.name,
+                    data,
+                    place,
+                    class_id,
+                );
                 if constructor {
                     for parameter in &callable.parameters {
                         self.promoted(class, parameter, class_id, path, sealed);
@@ -383,7 +406,11 @@ impl Api {
                 if !Self::reachable(constant.modifiers.visibility(), declared, sealed) {
                     return;
                 }
-                let written_type = constant.written_type.as_deref().map(|written| format!("{written} ")).unwrap_or_default();
+                let written_type = constant
+                    .written_type
+                    .as_deref()
+                    .map(|written| format!("{written} "))
+                    .unwrap_or_default();
                 let signature = format!(
                     "{} const {written_type}{} = {}",
                     modifier_text(&constant.modifiers, interface),
@@ -401,7 +428,14 @@ impl Api {
                 contract.insert("value".into(), json!(constant.value));
                 let data = Self::data(signature, contract, declared);
                 let place = Place { path, line: declared.line };
-                self.add(format!("{class_id}::{}", declared.name), "constant", &declared.name, data, place, class_id);
+                self.add(
+                    format!("{class_id}::{}", declared.name),
+                    "constant",
+                    &declared.name,
+                    data,
+                    place,
+                    class_id,
+                );
             }
             Member::Case(case) => {
                 let declared = &case.declared;
@@ -419,7 +453,14 @@ impl Api {
                 }
                 let data = Self::data(signature, contract, declared);
                 let place = Place { path, line: declared.line };
-                self.add(format!("{class_id}::{}", declared.name), "member", &declared.name, data, place, class_id);
+                self.add(
+                    format!("{class_id}::{}", declared.name),
+                    "member",
+                    &declared.name,
+                    data,
+                    place,
+                    class_id,
+                );
             }
         }
     }
@@ -484,13 +525,23 @@ impl Api {
         if modifiers.final_ {
             contract.insert("sealed".into(), json!(true));
         }
-        contract.insert("access".into(), access(visibility, modifiers.set, readonly, property.hooks.as_deref()));
+        contract.insert(
+            "access".into(),
+            access(visibility, modifiers.set, readonly, property.hooks.as_deref()),
+        );
         if property.promoted {
             native(&mut contract, "promoted", json!(true));
         }
         let data = Self::data(signature, contract, declared);
         let place = Place { path, line: declared.line };
-        self.add(format!("{class_id}::${}", declared.name), "property", &declared.name, data, place, class_id);
+        self.add(
+            format!("{class_id}::${}", declared.name),
+            "property",
+            &declared.name,
+            data,
+            place,
+            class_id,
+        );
     }
 
     /// The entities and relationships, each in ID order.

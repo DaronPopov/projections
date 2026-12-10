@@ -10,6 +10,9 @@ pub use projections_extractor_sdk::{Program, Trust};
 /// that propose definitions without running it (`projections explore`). They are the extractor's own rules, exposed by
 /// its crate, so a caller calls them rather than restating them and can't drift from the extractor.
 pub mod candidacy {
+    /// How `php-public-api` reads a Composer package's sources from `composer.json`, and tells a library from an
+    /// application.
+    pub use projections_extractor_php_public_api::composer as php_public_api;
     /// Which interpreter `python-public-api` runs, never one inside the repository, so a caller asks the same one.
     pub use projections_extractor_python_public_api::interpreter as python_interpreter;
     /// How `python-public-api` finds the packages a project publishes from its `pyproject.toml`.
@@ -105,6 +108,7 @@ registry!(
     projections_extractor_go_public_api => GO_PUBLIC_API_TIMEOUT_MS,
     projections_extractor_swift_public_api => 300_000,
     projections_extractor_python_public_api => STATIC_TIMEOUT_MS,
+    projections_extractor_php_public_api => STATIC_TIMEOUT_MS,
     projections_extractor_cargo_dependencies => 180_000,
     projections_extractor_swift_package_dependencies => 180_000,
     projections_extractor_xcode_modules => STATIC_TIMEOUT_MS,

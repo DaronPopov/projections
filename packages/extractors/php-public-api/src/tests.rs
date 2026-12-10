@@ -92,9 +92,10 @@ fn the_autoloaded_public_declarations_are_read_and_internal_private_and_test_one
         entity(&extraction, "php:Acme\\Ledger\\Ledger")["evidence"][0],
         json!({"kind": "source", "source": "src/Ledger.php", "location": {"line": 17}})
     );
-    let contains = extraction["relationships"].as_array().unwrap().iter().any(|relationship| {
-        relationship["from"] == "php:Acme\\Ledger\\Ledger" && relationship["to"] == "php:Acme\\Ledger\\Ledger::post()"
-    });
+    let contains =
+        extraction["relationships"].as_array().unwrap().iter().any(|relationship| {
+            relationship["from"] == "php:Acme\\Ledger\\Ledger" && relationship["to"] == "php:Acme\\Ledger\\Ledger::post()"
+        });
     assert!(contains);
 }
 
@@ -103,19 +104,43 @@ fn signatures_write_every_kind_of_declaration() {
     let v1 = ledgerkit("v1");
     let v2 = ledgerkit("v2");
     let cases = [
-        (&v1, "php:Acme\\Ledger\\Ledger", "class Ledger implements Countable, IteratorAggregate\n    use HasMemo;"),
+        (
+            &v1,
+            "php:Acme\\Ledger\\Ledger",
+            "class Ledger implements Countable, IteratorAggregate\n    use HasMemo;",
+        ),
         (&v1, "php:Acme\\Ledger\\Entry", "final readonly class Entry"),
         (&v1, "php:Acme\\Ledger\\Kind", "enum Kind: string implements HasLabel"),
         (&v1, "php:Acme\\Ledger\\Kind::Credit", "case Credit = 'credit'"),
         (&v1, "php:Acme\\Ledger\\Kind::DEFAULT", "public const DEFAULT = self::Credit"),
         (&v1, "php:Acme\\Ledger\\Store", "interface Store extends \\Countable"),
-        (&v1, "php:Acme\\Ledger\\Store::load()", "public function load(string $name): ?Ledger"),
+        (
+            &v1,
+            "php:Acme\\Ledger\\Store::load()",
+            "public function load(string $name): ?Ledger",
+        ),
         (&v1, "php:Acme\\Ledger\\Concerns\\HasMemo", "trait HasMemo"),
-        (&v1, "php:Acme\\Ledger\\Concerns\\HasMemo::count()", "abstract public function count(): int"),
+        (
+            &v1,
+            "php:Acme\\Ledger\\Concerns\\HasMemo::count()",
+            "abstract public function count(): int",
+        ),
         (&v1, "php:Acme\\Ledger\\Formats\\Writer", "abstract class Writer"),
-        (&v1, "php:Acme\\Ledger\\Formats\\Writer::write()", "abstract public function write(Ledger $ledger, $stream): int"),
-        (&v1, "php:Acme\\Ledger\\Ledger::open()", "public static function open(string $name, Kind ...$kinds): static"),
-        (&v1, "php:Acme\\Ledger\\Ledger::totals()", "public function &totals(array &$into = []): array"),
+        (
+            &v1,
+            "php:Acme\\Ledger\\Formats\\Writer::write()",
+            "abstract public function write(Ledger $ledger, $stream): int",
+        ),
+        (
+            &v1,
+            "php:Acme\\Ledger\\Ledger::open()",
+            "public static function open(string $name, Kind ...$kinds): static",
+        ),
+        (
+            &v1,
+            "php:Acme\\Ledger\\Ledger::totals()",
+            "public function &totals(array &$into = []): array",
+        ),
         (&v1, "php:Acme\\Ledger\\Ledger::$default", "public static ?self $default = null"),
         (&v1, "php:Acme\\Ledger\\Ledger::$name", "public readonly string $name"),
         (&v1, "php:Acme\\Ledger\\Ledger::$kind", "protected Kind $kind"),
@@ -125,8 +150,16 @@ fn signatures_write_every_kind_of_declaration() {
             "public function __construct(public readonly string $name, protected Kind $kind = Kind::Credit)",
         ),
         (&v1, "php:Acme\\Ledger\\Entry::$amount", "public int $amount"),
-        (&v1, "php:Acme\\Ledger\\Ledger::ROUNDING", "final protected const ROUNDING = PHP_ROUND_HALF_UP"),
-        (&v2, "php:Acme\\Ledger\\Ledger::ROUNDING", "final protected const int ROUNDING = PHP_ROUND_HALF_UP"),
+        (
+            &v1,
+            "php:Acme\\Ledger\\Ledger::ROUNDING",
+            "final protected const ROUNDING = PHP_ROUND_HALF_UP",
+        ),
+        (
+            &v2,
+            "php:Acme\\Ledger\\Ledger::ROUNDING",
+            "final protected const int ROUNDING = PHP_ROUND_HALF_UP",
+        ),
         (&v2, "php:Acme\\Ledger\\Ledger::$version", "public private(set) int $version = 1"),
         (
             &v2,
@@ -152,8 +185,14 @@ fn contracts_record_the_facts_compatibility_rules_read() {
     let v2 = ledgerkit("v2");
     let open = &entity(&v2, "php:Acme\\Ledger\\Ledger::open()")["data"];
     assert_eq!(open["contract"]["static"], true);
-    assert_eq!(open["contract"]["attributes"], json!(["#[\\Deprecated('Use open_ledger()', since: '2.0')]"]));
-    assert_eq!(open["attributes"], json!([{"name": "deprecated", "value": "'Use open_ledger()', since: '2.0'"}]));
+    assert_eq!(
+        open["contract"]["attributes"],
+        json!(["#[\\Deprecated('Use open_ledger()', since: '2.0')]"])
+    );
+    assert_eq!(
+        open["attributes"],
+        json!([{"name": "deprecated", "value": "'Use open_ledger()', since: '2.0'"}])
+    );
     let parameters = &open["contract"]["signatures"][0]["parameters"];
     assert_eq!(
         parameters[1],
@@ -202,9 +241,18 @@ fn long_values_are_written_whole() {
 fn a_release_shows_its_breaking_and_compatible_changes() {
     let (v1, v2) = (ledgerkit("v1"), ledgerkit("v2"));
     // Breaking: a required parameter, a nullable return, a removed method and an interface method implementers lack.
-    assert_eq!(signature(&v1, "php:Acme\\Ledger\\Ledger::post()"), "public function post(Entry $entry): void");
-    assert_eq!(signature(&v2, "php:Acme\\Ledger\\Ledger::post()"), "public function post(Entry $entry, bool $strict): void");
-    assert_eq!(signature(&v2, "php:Acme\\Ledger\\Ledger::find()"), "public function find(int|string $id): ?Entry");
+    assert_eq!(
+        signature(&v1, "php:Acme\\Ledger\\Ledger::post()"),
+        "public function post(Entry $entry): void"
+    );
+    assert_eq!(
+        signature(&v2, "php:Acme\\Ledger\\Ledger::post()"),
+        "public function post(Entry $entry, bool $strict): void"
+    );
+    assert_eq!(
+        signature(&v2, "php:Acme\\Ledger\\Ledger::find()"),
+        "public function find(int|string $id): ?Entry"
+    );
     assert!(ids(&v1).contains(&"php:Acme\\Ledger\\Ledger::merge()"));
     assert!(!ids(&v2).contains(&"php:Acme\\Ledger\\Ledger::merge()"));
     assert!(!ids(&v1).contains(&"php:Acme\\Ledger\\Store::delete()"));

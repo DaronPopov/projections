@@ -20,6 +20,7 @@ fn cases() -> Vec<(&'static str, Value, &'static str)> {
         ("go-public-api", json!({"module": "services/ledger"}), "absent"),
         ("swift-public-api", json!({"symbolGraphPath": "graphs"}), "absent"),
         ("python-public-api", json!({}), "absent"),
+        ("php-public-api", json!({}), "absent"),
         ("cargo-dependencies", json!({}), "absent"),
         ("swift-package-dependencies", json!({}), "absent"),
         ("xcode-modules", json!({}), "absent"),

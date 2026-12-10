@@ -748,6 +748,8 @@ fn every_built_in_extracts_a_missing_declared_input_as_empty_and_names_it() {
         ("workspace-dependencies", json!({"root":"web"}), false, vec!["web/package.json"]),
         ("composer-dependencies", json!({}), false, vec!["**/composer.json"]),
         ("composer-dependencies", json!({"root":"web"}), false, vec!["web/**/composer.json"]),
+        ("php-public-api", json!({}), false, vec!["composer.json"]),
+        ("php-public-api", json!({"root":"lib"}), false, vec!["lib/composer.json"]),
         (
             "cargo-dependencies",
             json!({"metadataPath":"cargo-metadata.json"}),
