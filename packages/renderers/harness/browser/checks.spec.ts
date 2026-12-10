@@ -41,6 +41,11 @@ const knownIssues: Record<string, Partial<Record<CheckId, string>>> = {
       'Every stage shares one card width, from the ranks of all of them: the arriving Refund table adds a rank, so at Before the cards are narrower than Before alone draws them and User.currentLicenseId wraps.',
     'extraction-status': databaseStatusRoom,
   },
+  'database/laravel-helpdesk': {
+    'neutral-endpoints':
+      'Every stage shares one card width, from the ranks of all of them: the arriving categories and ticket_events tables add a rank, so at Before the cards are narrower than Before alone draws them and a column typed unsignedBigInteger wraps.',
+    'extraction-status': databaseStatusRoom,
+  },
 }
 
 /**
