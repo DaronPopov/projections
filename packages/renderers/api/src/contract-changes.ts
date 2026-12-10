@@ -4,12 +4,14 @@
 // renderer's own terms, its values short code, never the contract's JSON.
 
 import type {DataChange} from './data-changes.js'
+import {itemTexts} from './item-text.js'
 import {objectMembers, pairObjects} from './object-members.js'
 import {
   isSignature,
   isTypeParameter,
   isTypeRef,
   listOf,
+  readableValue,
   supertypesOf,
   type Parameter,
   type Signature,
@@ -177,11 +179,11 @@ function signatureChanges(before: readonly Signature[], after: readonly Signatur
   return changes
 }
 
-/** Supertypes only one revision has, each gained or lost. */
-function supertypeChanges(before: readonly string[], after: readonly string[]): DataChange[] {
+/** The items only one of two lists has, each lost or gained, under `path`. */
+function itemChanges(path: string, before: readonly string[], after: readonly string[]): DataChange[] {
   return [
-    ...before.filter(text => !after.includes(text)).map(text => ({path: 'supertype', before: text, after: undefined})),
-    ...after.filter(text => !before.includes(text)).map(text => ({path: 'supertype', before: undefined, after: text})),
+    ...before.filter(text => !after.includes(text)).map(text => ({path, before: text, after: undefined})),
+    ...after.filter(text => !before.includes(text)).map(text => ({path, before: undefined, after: text})),
   ]
 }
 
@@ -216,7 +218,7 @@ const fieldChanges: Record<string, (before: unknown, after: unknown) => DataChan
   },
   supertypes: (before, after) => {
     const both = lists(before, after, supertypesOf)
-    return both && supertypeChanges(...both)
+    return both && itemChanges('supertype', ...both)
   },
 }
 
@@ -224,11 +226,22 @@ const fieldChanges: Record<string, (before: unknown, after: unknown) => DataChan
  * What changed in one of a declaration's api/v0 contract fields whose value is structured, as field changes in the
  * renderer's own terms: `signatures` (`parameter runtime · union member`: `"ant"` added; overload by overload when
  * there are several), a property's `type` (`union member`), `typeParameters` (`type parameter T · constraints`) and
- * `supertypes` (`extends Base` added). Each change is listed once. Nothing when the field is another one, when either
+ * `supertypes` (`extends Base` added), and any other list whose items each read as one line, by the items it gained and
+ * lost (`contract.native.merged`: `{ kind: "namespace", source: "server.ts" }` added). Each change is listed once. Nothing when the field is another one, when either
  * value isn't what api/v0 says it holds, or when no change can be told this way: the caller then names the field
  * instead.
  */
 export function contractChanges(field: string, before: unknown, after: unknown): DataChange[] {
-  const changes = Object.hasOwn(fieldChanges, field) ? fieldChanges[field]?.(before, after) : undefined
+  const changes = Object.hasOwn(fieldChanges, field) ? fieldChanges[field]?.(before, after) : listChanges(field, before, after)
   return distinctChanges(changes ?? [])
+}
+
+/**
+ * Any other contract list of items that aren't all strings (a list of strings is shown whole, as a value), each item
+ * reading as a line (`itemText`): the items it gained and lost, under its path (`contract.native.merged`).
+ */
+function listChanges(field: string, before: unknown, after: unknown): DataChange[] | undefined {
+  if (readableValue(before) && readableValue(after)) return undefined
+  const both = lists(before, after, itemTexts)
+  return both && itemChanges(`contract.${field}`, ...both)
 }

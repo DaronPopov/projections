@@ -21,7 +21,7 @@ import {parameterBreaks, partsAt} from '../node_modules/.cache/test/parts.js'
 import {Plain, Segments} from '../node_modules/.cache/test/runs.js'
 import {signatureLayout, signatureSegments, signatureTokens} from '../node_modules/.cache/test/signature.js'
 import {tokenize} from '../node_modules/.cache/test/tokenize.js'
-import {fieldIsCode} from '../node_modules/.cache/test/signature-view.js'
+import {fieldIsCode} from '../node_modules/.cache/test/data-changes-view.js'
 import {ApiView} from '../node_modules/.cache/test/view.js'
 import {declarationSections, rowSection} from '../node_modules/.cache/test/sections.js'
 import {Attributes} from '../node_modules/.cache/test/attributes-view.js'
@@ -894,18 +894,32 @@ test("a contract change under an unchanged signature lists what changed in the r
     {path: 'parameter options · hash', before: 'hash?: Function', after: 'hash?: HashFunction'},
     {path: 'parameter options · realm', before: undefined, after: 'realm?: string'},
   ])
-  // A property's type, and a contract value with no readable form, named rather than drawn.
+  // A property's type, and a list of objects by the items it gained, each as an object literal.
   assert.deepEqual(changesOf('ts-api%3A%2540acme%252Fedge%3A.%3AServer:instance:port'), [
     {path: 'union member', before: undefined, after: '8080'},
   ])
-  assert.deepEqual(changesOf(id('Server')), [{path: 'contract', before: undefined, after: undefined, details: ['native.merged']}])
+  assert.deepEqual(changesOf(id('Server')), [
+    {path: 'contract.native.merged', before: undefined, after: '{ kind: "namespace", source: "server-node.ts" }'},
+  ])
+  // A contract value nested deeper than a line is named, never drawn.
+  const nested = (merged, signature = 'interface Server') => ({
+    ...pair(id('Server'))[0],
+    data: {signature, contract: {declaration: 'interface', term: 'interface', visibility: 'public', native: {merged}}},
+  })
+  assert.deepEqual(dataChanges(nested([{at: {line: 1}}]), nested([{at: {line: 2}}])), [
+    {path: 'contract', before: undefined, after: undefined, details: ['native.merged']},
+  ])
+  const named = rowsOf(render(props(await comparison(api([nested([{at: {line: 1}}])]), api([nested([{at: {line: 2}}])])), {diff: true})))
+  assert.match(plain(named[id('Server')]), /contract\s*details changed: native\.merged/u)
+  const code = /<code[^>]*>(.*?)<\/code>/u.exec(named[id('Server')].slice(named[id('Server')].indexOf('details changed')))?.[1]
+  assert.equal(plain(code ?? ''), 'native.merged', 'the path is code')
   const rows = rowsOf(render(props(await comparison(a, b), {diff: true})))
   for (const name of ['env', 'platform', 'guard', 'Server']) {
     const text = plain(rows[id(name)])
     assert.doesNotMatch(text, /\[\{|\{"/u, `${name} draws no JSON: ${text}`)
   }
   assert.match(plain(rows[id('guard')]), /parameter options · hash.*hash\?: Function.*hash\?: HashFunction/u)
-  assert.match(plain(rows[id('Server')]), /contract.*details changed: native\.merged/u)
+  assert.match(plain(rows[id('Server')]), /contract\.native\.merged.*kind: &quot;namespace&quot;, source: &quot;server-node\.ts&quot;/u)
 })
 
 test("contract facts read as a parameter's optionality, passing, variadic flag and default, and as overloads", () => {

@@ -76,8 +76,10 @@ pop rows in and out.
     `required → optional`), a union member gained or lost
     (`parameter platform · union member` `"workerd"`), an object type's changed
     property (`parameter options · hash` `hash?: Function` →
-    `hash?: HashFunction`), a generic parameter, a supertype or an overload. A
-    contract value with no readable form is named instead
+    `hash?: HashFunction`), a generic parameter, a supertype or an overload. Any
+    other list shows the items it gained and lost, an object of scalars as an
+    object literal (`{ kind: "namespace", source: "server.ts" }`). A contract
+    value nested deeper is named instead
     (`contract details changed: native.merged`), never drawn as JSON.
 
   Unchanged declarations are drawn exactly as in an unchanged comparison, with
