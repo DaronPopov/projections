@@ -9,8 +9,10 @@ import {createBandDiff, createBandTransition} from '../node_modules/.cache/test/
 import {diLayoutOf, isCaptive, layoutControl} from '../node_modules/.cache/test/lifetime-bands.js'
 import {DependencyInjectionRenderer} from '../node_modules/.cache/test/renderer.js'
 import {diMetrics} from '../node_modules/.cache/test/geometry.js'
+import {captiveBeat, captiveBeatSlots} from '../node_modules/.cache/test/constants.js'
+import {diStepSlots} from '../node_modules/.cache/test/step-slots.js'
 import {dependencyInjectionFacts} from '../node_modules/.cache/test/summary.js'
-import {compared, extractionModel, scheduleSteps} from './engine.mjs'
+import {compared, extractionModel, scheduleSteps, stepEnds} from './engine.mjs'
 import {loadPair} from './fixtures.mjs'
 import {checkTransitionFrame} from './invariants.mjs'
 
@@ -143,6 +145,72 @@ test('the captive dependency is the one red arrow: it turns captive as PricingSe
   // A request-scoped proxy (Spring's) is resolved per call, so its singleton holder isn't captive.
   const spring = loadPair('spring-orders')
   assert.equal(createBandTransition((await compared(spring.before, spring.after)).model).captive, false)
+})
+
+/** The model's order with the bands' step slots (`diStepSlots`), as the shell schedules it. */
+function slotted(model, controls = bands) {
+  const apply = (steps, travel) => {
+    const slots = diStepSlots(steps, {model, controls, travel})
+    return steps.map((step, index) => (slots[index] === undefined ? step : {...step, slots: slots[index]}))
+  }
+  return {
+    steps: apply(model.steps, 1),
+    reverse: model.reverse,
+    ...(model.reverseSteps ? {reverseSteps: apply(model.reverseSteps, -1)} : {}),
+  }
+}
+
+test('in the bands a step they draw nothing for takes no time, and one whose move makes a dependency captive is a longer beat', async () => {
+  const model = await pair('shop', 'shop-captive')
+  // SmtpEmailSender's removal is a step of its own, but its card swaps to SendGrid in the last step: nothing to draw.
+  assert.deepEqual(diStepSlots(model.steps, {model, controls: bands, travel: 1}), [0, captiveBeatSlots, undefined, undefined])
+  assert.ok(model.steps[1].entities.includes(`${service('IPricingService')}:registration:0`))
+  // The composition keeps one slot per step, as it always has.
+  for (const controls of [{}, {layout: 'composition'}]) assert.deepEqual(diStepSlots(model.steps, {model, controls, travel: 1}), [])
+  // Releasing it is a beat too.
+  const fixed = await pair('shop-captive', 'shop')
+  assert.equal(diStepSlots(fixed.steps, {model: fixed, controls: bands, travel: 1}).filter(slots => slots === captiveBeatSlots).length, 1)
+  // The empty step has no step end or slot, so playback never stops or spends time on it.
+  for (const direction of [1, -1]) {
+    const schedule = scheduleSteps(slotted(model), direction)
+    assert.equal(stepEnds(schedule, direction).length, 3)
+    assert.deepEqual([schedule[0].radius, schedule[0].hold], [0, 0])
+  }
+})
+
+test('a captive beat: PricingService travels to the singleton band and lands, then its arrow to the DbContext turns captive', async () => {
+  const model = await pair('shop', 'shop-captive')
+  const pricing = service('IPricingService')
+  for (const direction of [1, -1]) {
+    const schedule = scheduleSteps(slotted(model), direction)
+    const transition = createBandTransition(model, schedule)
+    const beat = schedule.find(step => step.slots === captiveBeatSlots)
+    const at = local => beat.time - beat.radius + local * 2 * beat.radius
+    const state = progress => {
+      const frame = transition(progress)
+      const key = frame.links.find(link => link.fromId === pricing && link.toId === service('ShopDbContext')).key
+      return {y: frame.units.find(unit => unit.id === pricing).y, captive: frame.captive.get(key) ?? 0}
+    }
+    const [start, end] = [state(0), state(1)]
+    assert.ok(end.y < start.y, 'it moves up a band')
+    assert.deepEqual([start.captive, end.captive], [0, 1])
+    let previous = start
+    for (let step = 0; step <= 100; step++) {
+      const local = step / 100
+      const now = state(at(local))
+      if (local <= captiveBeat.move) assert.equal(now.captive, 0, `not captive while it travels, at ${local}`)
+      if (local >= captiveBeat.move) assert.equal(now.y, end.y, `landed at ${local}`)
+      if (local <= captiveBeat.arrow[0]) assert.equal(now.captive, 0, `a moment landed before the arrow turns, at ${local}`)
+      if (local >= captiveBeat.arrow[1]) assert.equal(now.captive, 1, `settled before the hold, at ${local}`)
+      assert.ok(now.y <= previous.y + 1e-9 && now.captive >= previous.captive - 1e-9, `one way only, at ${local}`)
+      previous = now
+    }
+    const turning = state(at((captiveBeat.arrow[0] + captiveBeat.arrow[1]) / 2)).captive
+    assert.ok(turning > 0 && turning < 1, 'the arrow turns over its own part of the beat')
+    // A longer step: the move alone takes about as long as a whole one-slot step's motion.
+    const plain = schedule.find(step => step.slots === 1)
+    assert.ok(2 * beat.radius * captiveBeat.move >= 2 * plain.radius * 0.9)
+  }
 })
 
 test('a moving card carries its arrows: through its move, each starts at its right side and every frame is coherent, both ways', async () => {

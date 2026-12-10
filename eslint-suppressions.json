@@ -3392,6 +3392,11 @@
       "count": 7
     }
   },
+  "packages/renderers/dependency-injection/src/step-slots.ts": {
+    "@typescript-eslint/no-unsafe-type-assertion": {
+      "count": 1
+    }
+  },
   "packages/renderers/dependency-injection/src/summary.ts": {
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
@@ -3413,7 +3418,7 @@
   },
   "packages/renderers/dependency-injection/src/transition.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 11
+      "count": 8
     },
     "no-nested-ternary": {
       "count": 2

@@ -75,6 +75,44 @@ export interface DiTransition {
   height: number
   /** How far a unit's own step has gone at `progress`, 0 to 1, eased: what moves it, wherever its step is. */
   stepLocal: (id: string, progress: number) => number
+  /** How far a unit's step's motion has gone at `progress`, 0 to 1, before easing and before `motion` maps it. */
+  stepMotion: (id: string, progress: number) => number
+}
+
+/**
+ * The row whose step each unit follows (`unitPart`: the part whose step brings, takes or changes it, whose emphasis it
+ * follows too) and each drawn link part follows (`linkRow`), given when each scheduled row's step comes (`when`: its
+ * time, or its place in the order; a row it leaves out is unscheduled). A unit arrives in the earliest step that changes
+ * one of its parts, and leaves or changes in the latest. A link part that a revision alone draws (a removed or added
+ * relationship, or a rewired one's old or new route) goes with the step that takes it away or brings it: the first of
+ * its own and its leaving cards' steps, or the last of its own and its arriving cards'. So it fades, and is emphasized,
+ * with them.
+ */
+export function stepFollowers(
+  composition: Pick<DiUnion, 'ids' | 'before' | 'after' | 'links'>,
+  when: ReadonlyMap<string, number>,
+): {unitPart: Map<string, string>; linkRow: Map<string, string>} {
+  const {before, after, ids, links} = composition
+  const byWhen = (a: string, b: string) => (when.get(a) ?? 0) - (when.get(b) ?? 0)
+  const unitPart = new Map(
+    ids.map(id => {
+      const parts = [...new Set([id, ...(before.get(id)?.parts ?? []), ...(after.get(id)?.parts ?? [])])]
+        .filter(part => when.has(part))
+        .toSorted(byWhen)
+      return [id, (before.has(id) ? parts.at(-1) : parts[0]) ?? id] as const
+    }),
+  )
+  const linkRow = new Map(
+    links.map(item => {
+      if (item.side === 'both') return [item.key, item.link.id] as const
+      const ends = [item.link.from, item.link.to]
+        .filter(id => (item.side === 'before' ? !after.has(id) : !before.has(id)))
+        .map(id => unitPart.get(id) ?? id)
+      const rows = [item.link.id, ...ends].filter(id => when.has(id)).toSorted(byWhen)
+      return [item.key, (item.side === 'before' ? rows[0] : rows.at(-1)) ?? item.link.id] as const
+    }),
+  )
+  return {unitPart, linkRow}
 }
 
 /**
@@ -97,40 +135,24 @@ export function createDiTransition(
   height: number = diMetrics.height,
   /** The composition, when the caller has it already (`diUnion` for these cards). */
   composition: DiUnion = diUnion(model, height),
+  /**
+   * How far a unit has moved, given the row whose step it follows and how far that step's motion has gone, before
+   * easing: all of the way by default. The lifetime bands move a captive beat's cards over the first part of it.
+   */
+  motion: (row: string, local: number) => number = (_row, local) => local,
 ): DiTransition {
   const {before: beforeUnits, after: afterUnits, ids, total, changesLeftOut, positions, statuses, links: union} = composition
   const stepOf = new Map<string, ScheduledStep>()
   for (const step of schedule) for (const id of [...step.entities, ...step.relationships]) stepOf.set(id, step)
-  // The part whose step brings, takes or changes each unit (its emphasis follows the same step).
-  const unitPart = new Map(
-    ids.map(id => {
-      const parts = [...new Set([id, ...(beforeUnits.get(id)?.parts ?? []), ...(afterUnits.get(id)?.parts ?? [])])]
-        .filter(part => stepOf.has(part))
-        .toSorted((a, b) => stepOf.get(a)!.time - stepOf.get(b)!.time)
-      return [id, (beforeUnits.has(id) ? parts.at(-1) : parts[0]) ?? id] as const
-    }),
-  )
+  const {unitPart, linkRow} = stepFollowers(composition, new Map([...stepOf].map(([id, step]) => [id, step.time])))
   const unitWindow = new Map(ids.map(id => [id, stepOf.get(unitPart.get(id)!) ?? unscheduledWindow] as const))
-  // A link part that a revision alone draws (a removed or added relationship, or a rewired one's old or new route)
-  // goes with the step that takes it away or brings it: the first of its own and its leaving cards' steps, or the
-  // last of its own and its arriving cards'. So it fades, and is emphasized, with them.
-  const linkRow = new Map(
-    union.map(item => {
-      if (item.side === 'both') return [item.key, item.link.id] as const
-      const ends = [item.link.from, item.link.to]
-        .filter(id => (item.side === 'before' ? !afterUnits.has(id) : !beforeUnits.has(id)))
-        .map(id => unitPart.get(id) ?? id)
-      const rows = [item.link.id, ...ends].filter(id => stepOf.has(id)).toSorted((a, b) => stepOf.get(a)!.time - stepOf.get(b)!.time)
-      return [item.key, (item.side === 'before' ? rows[0] : rows.at(-1)) ?? item.link.id] as const
-    }),
-  )
   const drawn = union.map(item => ({...item, window: stepOf.get(linkRow.get(item.key)!) ?? unscheduledWindow}))
   const frame = (progress: number): DiFrame => {
     const units = ids
       .map((id): DiUnitFrame => {
         const a = beforeUnits.get(id)
         const b = afterUnits.get(id)
-        const local = smoothstep(stepProgress(unitWindow.get(id)!, progress))
+        const local = smoothstep(motion(unitPart.get(id)!, stepProgress(unitWindow.get(id)!, progress)))
         const unit = crossfaded({before: a, after: b}, local)!
         const position = positions.get(id)!
         const {status, renamed} = statuses.get(id)!
@@ -183,7 +205,9 @@ export function createDiTransition(
   const endpointLinks = new Map([...start.links, ...end.links].map(link => [link.key, link]))
   return Object.assign(frame, {
     stepRow: (id: string) => unitPart.get(id) ?? id,
-    stepLocal: (id: string, progress: number) => smoothstep(stepProgress(unitWindow.get(id) ?? unscheduledWindow, progress)),
+    stepLocal: (id: string, progress: number) =>
+      smoothstep(motion(unitPart.get(id) ?? id, stepProgress(unitWindow.get(id) ?? unscheduledWindow, progress))),
+    stepMotion: (id: string, progress: number) => stepProgress(unitWindow.get(id) ?? unscheduledWindow, progress),
     linkStepRow: (key: string) => linkRow.get(key) ?? key,
     height,
     endpoints: {units: [...start.units, ...end.units], links: [...endpointLinks.values()]},

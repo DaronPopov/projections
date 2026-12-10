@@ -6,6 +6,7 @@ import {mountRenderer} from '@githubnext/projections-renderer-kit/react'
 import {DependencyInjectionRenderer, layoutControl} from './renderer.js'
 import {dependencyInjectionFacts, dependencyInjectionNouns} from './summary.js'
 import {accepts} from './accepts.js'
+import {diStepSlots} from './step-slots.js'
 
 mountRenderer(DependencyInjectionRenderer, {
   name: 'dependency-injection',
@@ -18,4 +19,6 @@ mountRenderer(DependencyInjectionRenderer, {
   facts: dependencyInjectionFacts,
   // Zoom in the host's toolbar, and the Layout setting: the composition, or lifetime bands.
   controls: [...zoomControls, layoutControl],
+  // In the lifetime bands, a step they draw nothing for takes no time, and a captive beat takes longer.
+  stepSlots: diStepSlots,
 })

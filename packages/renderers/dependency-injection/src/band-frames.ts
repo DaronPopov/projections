@@ -2,10 +2,11 @@
 // and diff mode's both revisions at once (`createBandDiff`), each with its links' routes, how captive each link is,
 // and the dashed outlines a card leaves in the band it moved from.
 import type {DependencyInjectionExtraction} from '@githubnext/projections-schemas'
-import {cardBorderOutset, routeBoxEdge, type ComparisonModel, type ScheduledStep} from '@githubnext/projections-renderer-kit'
+import {cardBorderOutset, routeBoxEdge, smoothstep, type ComparisonModel, type ScheduledStep} from '@githubnext/projections-renderer-kit'
 import {bandRoute, type BandRoute} from './band-path.js'
 import {bandScene, type BandScene, type BandSceneLink} from './band-scene.js'
 import type {LinkRoute} from './card.js'
+import {captiveBeat, captiveBeatSlots} from './constants.js'
 import {createDiDiff, type DiDiff} from './diff-model.js'
 import {diMetrics} from './geometry.js'
 import {isCaptive, type BandBox} from './lifetime-bands.js'
@@ -49,7 +50,7 @@ const unitIn = (union: Pick<DiUnion, 'before' | 'after'>, side: 'before' | 'afte
   side === 'before' ? (union.before.get(id) ?? union.after.get(id)) : (union.after.get(id) ?? union.before.get(id))
 
 /** Whether a link is captive in a revision (`isCaptive`, of its ends as that revision has them). */
-const captiveIn = (union: Pick<DiUnion, 'before' | 'after'>, side: 'before' | 'after', from: string, to: string) =>
+export const captiveIn = (union: Pick<DiUnion, 'before' | 'after'>, side: 'before' | 'after', from: string, to: string) =>
   isCaptive(unitIn(union, side, from), unitIn(union, side, to)) ? 1 : 0
 
 /** The outline a moved card leaves in its Before band, `local` of the way through its move (none for a card that stays). */
@@ -99,7 +100,11 @@ export function createBandTransition(
   outset = cardBorderOutset(),
 ): BandTransition {
   const union = diUnion(model, height)
-  const base = createDiTransition(model, schedule, height, union)
+  // A step of `captiveBeatSlots` is a captive beat (`diStepSlots`): its cards move first, then its captive arrows turn.
+  const beats = new Set(schedule.flatMap(step => ((step.slots ?? 1) >= captiveBeatSlots ? [...step.entities, ...step.relationships] : [])))
+  const base = createDiTransition(model, schedule, height, union, (row, local) =>
+    beats.has(row) ? Math.min(1, local / captiveBeat.move) : local,
+  )
   const scene = bandScene({
     ids: union.ids,
     before: union.before,
@@ -111,6 +116,13 @@ export function createBandTransition(
     states: 'transition',
     outset,
   })
+  const [arrowFrom, arrowTo] = captiveBeat.arrow
+  /** How captive a moved card has made its links: as it arrives, or once it has landed, in a captive beat. */
+  const turnOf = (id: string, travelled: number, progress: number) => {
+    if (!scene.moved.has(id)) return 0
+    if (!beats.has(base.stepRow(id))) return travelled
+    return smoothstep(Math.max(0, Math.min(1, (base.stepMotion(id, progress) - arrowFrom) / (arrowTo - arrowFrom))))
+  }
   const captiveEnds = new Map(
     union.links.map(item => [
       item.key,
@@ -154,8 +166,8 @@ export function createBandTransition(
             }),
       )
       const {was, now} = captiveEnds.get(link.key) ?? {was: 0, now: 0}
-      // A link turns captive as the card whose lifetime makes it so arrives in its band.
-      const turn = Math.max(scene.moved.has(link.fromId) ? from : 0, scene.moved.has(link.toId) ? to : 0)
+      // A link turns captive as the card whose lifetime makes it so arrives in its band, or once it has, in a captive beat.
+      const turn = Math.max(turnOf(link.fromId, from, progress), turnOf(link.toId, to, progress))
       captive.set(link.key, lerp(was, now, was === now ? 0 : turn))
     }
     const ghosts = at.units.flatMap(unit => (travel(unit.id) > 0 ? ghostOf(union, scene, unit.id, travel(unit.id)) : []))

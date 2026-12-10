@@ -82,6 +82,18 @@ export const faint = 0.01
 /** How much faster than its card moves the outline it leaves fades in: whole by a quarter of the way. */
 export const ghostReveal = 4
 
+/**
+ * The step slots of a step whose card moves make a dependency captive or release one (`diStepSlots`), so its cards
+ * travel between bands at about the pace a step of one slot moves, and its captive arrows turn after they land.
+ */
+export const captiveBeatSlots = 2.2
+
+/**
+ * A captive beat's motion (a step of `captiveBeatSlots`): its cards move over the first `move` of it, then, after a
+ * moment landed, its captive arrows and their marks draw in over `arrow`, and it settles before the step's hold.
+ */
+export const captiveBeat = {move: 0.6, arrow: [0.7, 0.92]} as const
+
 /** A captive dependency's mark: its circle's radius, in card units. */
 export const captiveMarkRadius = 7.5
 

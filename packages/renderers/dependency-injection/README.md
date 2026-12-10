@@ -159,10 +159,18 @@ layered composition as its default and offers `lifetimes`, lifetime bands
   endpoints keep one layout. Over its step it moves straight between them when
   no card lies between (`BandScene.travels`), its arrows carried with it
   (`bandRoute` interpolates each run between the two states' routes, by the card
-  at each end), or else fades out of one band and into the other. A captive
-  arrow turns red as the card that makes it captive arrives, and the card leaves
-  a dotted outline of its Before self, drawn with its change emphasis, so
+  at each end), or else fades out of one band and into the other. The card
+  leaves a dotted outline of its Before self, drawn with its change emphasis, so
   neither endpoint shows it.
+- The bands pace their steps (`diStepSlots`, the kit's
+  `MountOptions.stepSlots`). A step whose rows no card or arrow follows, such as
+  a removed implementation that its card swaps in a later step, takes no time. A
+  step whose card moves make a dependency captive, or release one, is a captive
+  beat of `captiveBeatSlots`: its cards travel and land over the first part
+  (`captiveBeat.move`), then its captive arrows and their marks turn over their
+  own part (`captiveBeat.arrow`), before the step's hold. Other arrows turn red
+  as the card that makes them captive arrives. The composition keeps one slot
+  per step.
 - Diff mode draws each card in its After band (a removed one in its Before
   band), the outline where a moved card was, and the links Before alone has from
   where their cards were.
