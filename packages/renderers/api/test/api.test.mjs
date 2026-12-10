@@ -354,12 +354,12 @@ test('the diff renders every change with its status footer and signature diff, a
   assert.equal(statusOf(rows.added), 'Added')
   assert.match(
     rows.added,
-    /class="api-signature pk-label added" data-change-hue="added" data-projections-changed-value="" data-projections-identifier=""><span class="api-line-mark pk-label" aria-hidden="true">\+<\/span><span class="pk-breakable">added<span class="pk-wbr"><\/span>\(\): <span class="pk-wbr"><\/span>void<\/span>/u,
+    /class="api-signature pk-label added" data-change-hue="added" data-projections-changed-value="" data-projections-identifier=""><span class="api-line-mark pk-label" aria-hidden="true">\+<\/span><span class="pk-breakable"><span class="pk-token">added<span class="pk-wbr"><\/span>\(\):<\/span> <span class="pk-wbr"><\/span>void<\/span>/u,
   )
   assert.equal(statusOf(rows.legacy), 'Removed')
   assert.match(
     rows.legacy,
-    /class="api-signature pk-label removed" data-change-hue="removed" data-projections-changed-value="" data-projections-identifier=""><span class="api-line-mark pk-label" aria-hidden="true">−<\/span><span class="pk-breakable">legacy<span class="pk-wbr"><\/span>\(\): <span class="pk-wbr"><\/span>void<\/span>/u,
+    /class="api-signature pk-label removed" data-change-hue="removed" data-projections-changed-value="" data-projections-identifier=""><span class="api-line-mark pk-label" aria-hidden="true">−<\/span><span class="pk-breakable"><span class="pk-token">legacy<span class="pk-wbr"><\/span>\(\):<\/span> <span class="pk-wbr"><\/span>void<\/span>/u,
   )
   assert.equal(statusOf(rows.greet), 'Modified')
   assert.match(
@@ -368,16 +368,17 @@ test('the diff renders every change with its status footer and signature diff, a
   )
   assert.match(rows.greet, /Signature changed from “greet\(\): string” to “greet\(name: string\): string”/u)
   // A rewritten signature splits into a removed line above an added one.
-  assert.match(
-    rows.parse,
-    /class="api-signature pk-label removed" data-change-hue="removed" data-projections-changed-value="" data-projections-identifier="">.*>parse<span class="pk-wbr"><\/span>\(text: <span class="pk-wbr"><\/span>string\): <span class="pk-wbr"><\/span>Node<\/span><\/pre><pre class="api-signature pk-label added" data-change-hue="added" data-projections-changed-value="" data-projections-identifier="">.*>tokenize<span class="pk-wbr"><\/span>\(input: <span class="pk-wbr"><\/span>Buffer\): <span class="pk-wbr"><\/span>Token<span class="pk-wbr"><\/span>\[\]<\/span><\/pre>/u,
+  const lines = [...rows.parse.matchAll(/<pre class="api-signature pk-label (removed|added)"[^>]*>(.*?)<\/pre>/gu)]
+  assert.deepEqual(
+    lines.map(([, hue, line]) => `${hue} ${plain(line)}`),
+    ['removed −parse(text: string): Node', 'added +tokenize(input: Buffer): Token[]'],
   )
   assert.ok(!rows.stable.includes('pk-status') && !rows.stable.includes('<del') && !rows.stable.includes('<ins'))
   // The unchanged row still reserves its footer, so every row has the same rhythm.
   assert.ok(rows.stable.endsWith(footer))
   assert.match(
     rows.stable,
-    /<pre class="api-signature pk-label" data-projections-identifier=""><span class="pk-breakable">stable<span class="pk-wbr"><\/span>\(\): <span class="pk-wbr"><\/span>void<\/span><\/pre>/u,
+    /<pre class="api-signature pk-label" data-projections-identifier=""><span class="pk-breakable"><span class="pk-token">stable<span class="pk-wbr"><\/span>\(\):<\/span> <span class="pk-wbr"><\/span>void<\/span><\/pre>/u,
   )
 })
 
@@ -730,9 +731,9 @@ test('declarations are drawn in sections by the kind of their outermost containe
   const sections = markup =>
     [
       ...markup.matchAll(
-        /<section class="pk-group[^"]*api-section"[^>]*>.*?data-icon="([a-z]+)".*?<span class="pk-group-label[^"]*"[^>]*>([^<]+)<\/span><span class="pk-group-meta pk-label">([^<]+)<\/span>/gu,
+        /<section class="pk-group[^"]*api-section"[^>]*>.*?data-icon="([a-z]+)".*?<span class="pk-group-label[^"]*"[^>]*><span class="pk-breakable">(.*?)<\/span><\/span><span class="pk-group-meta pk-label">([^<]+)<\/span>/gu,
       ),
-    ].map(([, icon, title, meta]) => `${icon} ${title} ${meta}`)
+    ].map(([, icon, title, meta]) => `${icon} ${plain(title)} ${meta}`)
   const markup = render(props(model, {diff: true}))
   // Routes first, then the other declarations (an OpenAPI document's components), then its security schemes.
   assert.deepEqual(sections(markup), ['route Routes 4', 'symbol Components 3', 'credential Security schemes 1'])
@@ -790,14 +791,14 @@ test('a section is titled by everything it holds, not only what Breaking only le
   const model = await comparison(settable, readOnly)
   const markup = render({...props(model, {diff: true}), controls: {breakingOnly: true}, init: {mode: 'comparison', comparison: {metadata}}})
   assert.deepEqual(Object.keys(rowsOf(markup)), ['property:Card.Number'])
-  assert.match(markup, /<span class="pk-group-label[^"]*"[^>]*>Declarations<\/span>/u)
+  assert.match(markup, /<span class="pk-group-label[^"]*" title="Declarations">/u)
   assert.doesNotMatch(markup, />Components</u)
 })
 
 test("a pane's section is titled by its own revision's declarations", async () => {
   const pet = declaration('schema:Pet', 'object', 'schema')
   const model = await comparison(api([pet]), api([pet, declaration('class:Pets', 'class Pets', 'class')]))
-  const title = markup => /<span class="pk-group-label[^"]*"[^>]*>([^<]+)<\/span>/u.exec(markup)?.[1]
+  const title = markup => /<span class="pk-group-label[^"]*" title="([^"]+)">/u.exec(markup)?.[1]
   assert.equal(title(render(props(model, {progress: 0}))), 'Components')
   assert.equal(title(render(props(model, {progress: 1}))), 'Declarations')
   assert.equal(title(render(props(model, {diff: true}))), 'Declarations')
@@ -953,7 +954,7 @@ test('attributes follow the signature; a changed one marks its change in place, 
   assert.doesNotMatch(signature, /<(ins|del|mark)/u)
   assert.match(
     row,
-    /<span class="api-attribute-name">security<\/span> <code class="api-attribute-value">.*<ins data-change-hue="added"><span class="pk-breakable">, <span class="pk-wbr"><\/span>items:<span class="pk-wbr"><\/span>write<\/span><\/ins>/u,
+    /<span class="api-attribute-name">security<\/span> <code class="api-attribute-value">.*<ins data-change-hue="added"><span class="pk-breakable">, <span class="pk-wbr"><\/span><span class="pk-token">items:<span class="pk-wbr"><\/span>write<\/span><\/span><\/ins>/u,
   )
   assert.match(row, /<ins class="api-attribute-change" data-change-hue="added">.*x-lifecycle/u)
   assert.match(row, /<del class="api-attribute-change" data-change-hue="removed">.*x-acme-permission/u)

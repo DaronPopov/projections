@@ -97,6 +97,13 @@
   > :where(code, kbd, samp, [data-projections-identifier]):not(.pk-truncate) {
   line-height: var(--projections-line-height);
 }
+/* So does a token kept whole (`pk-token`) in code on a label's lines: an inline block, whose lines are its own. */
+.pk
+  :is(.pk-label, .pk-fold-label, .graph-notice, .pk-matrix-content:not(:has(.pk-label)))
+  :where(code, kbd, samp, [data-projections-identifier])
+  .pk-token {
+  line-height: var(--projections-line-height);
+}
 /*
  * A label holding a value change (`ValueChange`) holds its pills, each a label centring its own text: it keeps its
  * lines' own boxes rather than trimming them, so pills on lines of their own, stacked or wrapped, are inside it and

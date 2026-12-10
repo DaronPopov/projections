@@ -78,3 +78,23 @@ test('a digest is never broken inside: whole on its own line where one holds it,
   const [first = 0, second = 0] = widths
   expect(Math.abs(first - second)).toBeLessThan(0.5)
 })
+
+test('the token rule: a parameter type moves to the next line whole, not broken at its hump', async ({page: target}) => {
+  await target.setContent(await textCutPage())
+  // Room for `function: WithInfoValidator` but not the whole parameter: the type moves down whole.
+  for (const width of [240, 280]) {
+    await target.evaluate(shown => globalThis.showSignature(shown), width)
+    expect(await target.evaluate(() => globalThis.signatureLines()), `${width}px`).toEqual(['function:', 'WithInfoValidatorFunction'])
+  }
+  // Too narrow for the type alone, it breaks inside, at its humps.
+  await target.evaluate(() => globalThis.showSignature(120))
+  expect((await target.evaluate(() => globalThis.signatureLines())).slice(0, 2)).toEqual(['function:', 'WithInfo'])
+})
+
+test("a change's old and new values may break between them: no line breaks inside a word", async ({page: target}) => {
+  await target.setContent(await textCutPage())
+  for (const width of [200, 320]) {
+    await target.evaluate(shown => globalThis.showChange(shown), width)
+    expect(await target.evaluate(() => globalThis.changeBreaks()), `${width}px`).toEqual([])
+  }
+})

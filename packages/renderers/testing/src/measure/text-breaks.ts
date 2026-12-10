@@ -109,9 +109,13 @@ function characterBox(range: Range, node: Text, offset: number): DOMRect | undef
   return box.width || box.height ? box : undefined
 }
 
-/** HTML text whose lines break only between words: identifiers, and the items of the kit's `ValueList`. */
-const wrapped = `[${identifierAttribute}], .pk-value-item`
-const valueItem = '.pk-value-item'
+/** HTML text whose lines break only between words: identifiers, the items of the kit's `ValueList` and a change's sides. */
+const wrapped = `[${identifierAttribute}], .pk-value-item, .pk-change-pill`
+/**
+ * A value read on its own: an item of the kit's `ValueList`, or one side of a change (`ValueChange`'s pills, old and
+ * new), which a line may break between, as between two items (paperless-ngx trial F-ada7b9547114).
+ */
+const valueItem = '.pk-value-item, .pk-change-pill'
 
 /**
  * Whether an element is read as one value: a `ValueList` item not inside another, or an identifier holding no list

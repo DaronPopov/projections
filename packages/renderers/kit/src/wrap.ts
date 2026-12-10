@@ -1,4 +1,6 @@
-import {hashMinLength, hashShownLength} from './constants.js'
+import {cutToken} from './hash.js'
+
+export {isOpaqueHash} from './hash.js'
 
 /**
  * Balanced wrapping for rows of items (pills, chips, tags): as few lines as
@@ -121,19 +123,6 @@ function breakSets(widths: readonly number[], gap: number, count: number, limit:
   return heavy ?? any
 }
 
-/** A run of hexadecimal digits as long as a hash, with any separators after it (`…f5d24b,`). */
-const hashRun = new RegExp(`^[0-9a-f]{${hashMinLength},}[_./\\-,:\\s]*$`, 'iu')
-
-/**
- * The hash rule: whether a segment of text (`textSegments`) is an opaque hash (a SHA-256 digest, a Git commit), at
- * least `hashMinLength` hexadecimal digits. A hash is one token: it never breaks inside, and takes a line of its own
- * when it doesn't fit after what comes before it; only one too long even for a line of its own is cut, at a stable
- * length (`hashShownLength` digits, its start, which identifies it), not wherever the line ends.
- */
-export function isOpaqueHash(segment: string): boolean {
-  return hashRun.test(segment.trim())
-}
-
 /** Characters a line may break after: separators inside identifiers and values, and spaces. */
 const separators = /[_./\-,:\s]/u
 const digit = /\p{N}/u
@@ -229,18 +218,11 @@ export function wrapText(text: string, limit: number): string[] {
   // The next break to look at: each line resumes where the last stopped, so every break is visited about once.
   let next = 0
   while (text.slice(start).trimEnd().length > room) {
-    // The last break whose line, less the spaces it ends in, fits.
-    let cut = -1
-    for (let at = breaks[next]; at !== undefined; at = breaks[next]) {
-      if (at > start && text.slice(start, at).trimEnd().length > room) break
-      if (at > start) cut = at
-      next++
-    }
+    const end = lineEnd(text, breaks, start, room, next)
+    const cut = end.cut
+    next = end.next
     if (cut < 0) {
-      // A hash too long for a whole line keeps a stable start (the hash rule, `isOpaqueHash`).
-      const segment = text.slice(start, nextBreak(breaks, start) ?? text.length)
-      const shown = isOpaqueHash(segment) ? Math.min(hashShownLength, room - 1) : room - 1
-      lines.push(`${text.slice(start, start + Math.max(1, shown))}…`)
+      lines.push(cutToken(text, breaks, start, room))
       return lines
     }
     lines.push(text.slice(start, cut))
@@ -250,9 +232,32 @@ export function wrapText(text: string, limit: number): string[] {
   return lines
 }
 
-/** The first break opportunity after `start`, if any. */
-function nextBreak(breaks: readonly number[], start: number): number | undefined {
-  return breaks.find(at => at > start)
+/**
+ * Where a line from `start` ends: the last break whose line, less the spaces it ends in, fits `room`, and the last
+ * between tokens where one does (the token rule, `betweenTokens`); -1 where none fits. `next` is the first break not yet
+ * looked at, returned past the one chosen, so each line resumes where the last stopped.
+ */
+function lineEnd(text: string, breaks: readonly number[], start: number, room: number, from: number): {cut: number; next: number} {
+  let cut = -1,
+    token = -1,
+    next = from
+  for (let at = breaks[next]; at !== undefined; at = breaks[next]) {
+    if (at > start && text.slice(start, at).trimEnd().length > room) break
+    if (at > start) cut = at
+    if (at > start && betweenTokens(text, at)) token = at
+    next++
+  }
+  return token > 0 ? {cut: token, next: breaks.indexOf(token) + 1} : {cut, next}
+}
+
+/**
+ * The token rule: whether a break at `index` falls between tokens (after a space or line break), not inside one (after
+ * a separator, before a camelCase capital or an opening bracket). A line breaks between tokens where one fits, so
+ * `function: WithInfoValidatorFunction` moves its type to the next line whole; it breaks inside a token only where the
+ * token alone is longer than the rest of the line can hold, as `BreakableText` breaks HTML text (`pk-token`).
+ */
+export function betweenTokens(text: string, index: number): boolean {
+  return whitespace.test(text.charAt(index - 1))
 }
 
 /** Whether `wrapText` cut `text` short to make `lines`: joining them no longer gives the text back. */

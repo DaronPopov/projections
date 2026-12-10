@@ -294,7 +294,7 @@ test('each section is a titled panel: a heading in the UI font, then one table, 
   // Each title follows its subject's icon, decorative since the title names it.
   const titles = [
     ...markup.matchAll(
-      /<h2 class="pk-group-title pk-type-heading" id="[^"]+"><span class="pk-group-icon"><span class="pk-icon" data-icon="([a-z]+)" aria-hidden="true"><\/span><\/span><span class="pk-group-label pk-label pk-truncate" title="([^"]+)">/gu,
+      /<h2 class="pk-group-title pk-type-heading" id="[^"]+"><span class="pk-group-icon"><span class="pk-icon" data-icon="([a-z]+)" aria-hidden="true"><\/span><\/span><span class="pk-group-label pk-label" title="([^"]+)">/gu,
     ),
   ]
   assert.deepEqual(

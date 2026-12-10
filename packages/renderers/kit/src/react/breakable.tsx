@@ -109,22 +109,75 @@ export function BreakableText({text, next, suffix}: {text: string; next?: string
       </span>
     )
   }
+  const draw = (segment: string, index: number) =>
+    whole(segment, index) ? (
+      <Unbreakable segment={segment} title={text} {...(inside && index === segments.length - 1 ? {suffix} : {})} />
+    ) : (
+      <Segment segment={segment} />
+    )
+  const breakBefore = (index: number) => index > 0 && !endsInLineBreak(segments[index - 1] ?? '') && <Break />
   return (
     <span className="pk-breakable">
-      {keyed(segments, segment => segment).map(([key, segment], index) => (
-        <Fragment key={key}>
-          {index > 0 && !endsInLineBreak(segments[index - 1] ?? '') && <Break />}
-          {whole(segment, index) ? (
-            <Unbreakable segment={segment} title={text} {...(inside && index === segments.length - 1 ? {suffix} : {})} />
-          ) : (
-            <Segment segment={segment} />
-          )}
-        </Fragment>
-      ))}
+      {keyed(tokensOf(segments), token => token.segments.join('')).map(([key, {first, segments: parts, after}]) =>
+        parts.length > 1 ? (
+          // A token of several segments in text of several tokens moves to the next line whole (`pk-token`), breaking
+          // inside only where it alone is longer than a line: the token rule (`betweenTokens`).
+          <Fragment key={key}>
+            {breakBefore(first)}
+            <span className="pk-token">
+              {keyed(parts, segment => segment).map(([part, segment], offset) => (
+                <Fragment key={part}>
+                  {offset > 0 && breakBefore(first + offset)}
+                  {draw(segment, first + offset)}
+                </Fragment>
+              ))}
+            </span>
+            {after}
+          </Fragment>
+        ) : (
+          <Fragment key={key}>
+            {breakBefore(first)}
+            {draw(`${parts[0] ?? ''}${after}`, first)}
+          </Fragment>
+        ),
+      )}
       {!inside && suffix}
       {trailing}
     </span>
   )
+}
+
+/** A token of data text: its segments, the index of its first, and the white space after it. */
+interface Token {
+  first: number
+  segments: string[]
+  after: string
+}
+
+/**
+ * Segments (`textSegments`) as the tokens of text that has several: each token's segments, the index of its first,
+ * and the white space after it, held outside it. Text of one token is one token of one segment each, drawn as before.
+ */
+function tokensOf(segments: readonly string[]): Token[] {
+  const tokens: Token[] = []
+  let current: Token | undefined
+  segments.forEach((segment, index) => {
+    current ??= {first: index, segments: [], after: ''}
+    const kept = segment.trimEnd()
+    current.segments.push(kept)
+    // White space ends a token: held outside it, where the line may break.
+    if (kept !== segment) {
+      current.after = segment.slice(kept.length)
+      tokens.push(current)
+      current = undefined
+    }
+  })
+  if (current) tokens.push(current)
+  // One token, or a token that is only white space: nothing kept whole apart from anything else.
+  if (tokens.length <= 1 || tokens.some(token => token.segments.join('') === '')) {
+    return segments.map((segment, index) => ({first: index, segments: [segment], after: ''}))
+  }
+  return tokens
 }
 
 /** A value as data text: a string wraps only between its words (`BreakableText`); anything else is drawn as it is. */

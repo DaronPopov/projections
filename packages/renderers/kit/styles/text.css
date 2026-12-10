@@ -102,6 +102,18 @@
   --pk-hash-shown: 13ch;
   width: max(var(--pk-hash-shown), min(var(--pk-hash-length), var(--pk-hash-length) + (100% - var(--pk-hash-length)) * 999));
 }
+/*
+ * A token of several segments in text of several tokens (the token rule, `betweenTokens`): an inline block, so a line
+ * breaks between tokens where one fits, and inside one (at its break opportunities) only where it alone is longer than
+ * a line. Its own line starts at its start, and it draws the strike or underline the text around it has, which doesn't
+ * reach into an inline block.
+ */
+.pk .pk-token {
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
+  text-decoration: var(--pk-text-decoration, none);
+}
 .pk .pk-unbreakable-text {
   display: block;
   min-width: 0;

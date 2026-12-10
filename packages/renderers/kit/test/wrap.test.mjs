@@ -157,3 +157,12 @@ test('the hash rule: a digest is one token, cut only past a whole line, at a sta
   assert.equal(wrapText(pinned, 40).at(-1), `${digest.slice(0, 12)}…`)
   assert.equal(wrapText(pinned, 30).at(-1), `${digest.slice(0, 12)}…`)
 })
+
+test('the token rule: a line breaks between tokens where one fits, inside a token only where it alone is too long', () => {
+  // pydantic trial F-9c5358ce04be.
+  assert.deepEqual(wrapText('function: WithInfoValidatorFunction', 30), ['function: ', 'WithInfoValidatorFunction'])
+  // Too long for a line alone, the token starts its own line and breaks at its hump there.
+  assert.deepEqual(wrapText('-> AfterValidatorFunctionSchema', 26), ['-> ', 'AfterValidatorFunction', 'Schema'])
+  // A token longer than a whole line still breaks inside, at its separators.
+  assert.deepEqual(wrapText('data aws_iam_policy_document.assume', 24), ['data ', 'aws_iam_policy_document.', 'assume'])
+})

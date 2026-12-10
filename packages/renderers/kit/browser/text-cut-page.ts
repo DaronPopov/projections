@@ -4,10 +4,12 @@ import {createElement as h} from 'react'
 import {flushSync} from 'react-dom'
 import {createRoot} from 'react-dom/client'
 import {textCuts} from '../../testing/src/measure/text-cuts.js'
-import {ContentView, Group} from '../src/react/layout-components.js'
+import {CardGrid, ContentView, EntityCard, Group} from '../src/react/layout-components.js'
+import {Fact, Facts} from '../src/react/facts.js'
+import {ValueChange} from '../src/react/diff-components.js'
 import {densityCut} from '../src/cut.js'
 import {Identifier} from '../src/react/components.js'
-import {wordBreaks} from '../../testing/src/measure/text-breaks.js'
+import {textNodes, wordBreaks} from '../../testing/src/measure/text-breaks.js'
 import '../react.css'
 
 declare global {
@@ -15,6 +17,10 @@ declare global {
   var cuts: () => ReturnType<typeof textCuts>
   var titleLines: () => number
   var showDigest: (width: number) => void
+  var showSignature: (width: number) => void
+  var signatureLines: () => string[]
+  var showChange: (width: number) => void
+  var changeBreaks: () => ReturnType<typeof wordBreaks>
   var digestBox: () => {width: number; whole: number; shown: string; breaks: number}
 }
 
@@ -85,3 +91,48 @@ globalThis.digestBox = () => {
   if (!(box instanceof HTMLElement) || !(text instanceof HTMLElement)) return {width: 0, whole: 0, shown: '', breaks: -1}
   return {width: box.getBoundingClientRect().width, whole: text.scrollWidth, shown: text.textContent, breaks: wordBreaks().length}
 }
+
+/** A Python signature's parameter, as pydantic's core schema names one (trial F-9c5358ce04be). */
+export const parameter = 'function: WithInfoValidatorFunction'
+
+globalThis.showSignature = width => {
+  flushSync(() => {
+    root.render(h('div', {className: 'pk', style: {width}}, h('p', {className: 'signature'}, h(Identifier, null, parameter))))
+  })
+}
+
+/** The signature's text on each line it is drawn on, from where its characters are drawn. */
+globalThis.signatureLines = () => {
+  const lines = new Map<number, string>()
+  const range = document.createRange()
+  for (const node of textNodes(document.querySelector('.signature') ?? document.body)) {
+    for (let offset = 0; offset < node.data.length; offset++) {
+      range.setStart(node, offset)
+      range.setEnd(node, offset + 1)
+      const box = range.getBoundingClientRect()
+      if (!box.width) continue
+      const top = Math.round(box.top)
+      lines.set(top, `${lines.get(top) ?? ''}${node.data.charAt(offset)}`)
+    }
+  }
+  return [...lines.entries()].toSorted(([a], [b]) => a - b).map(([, text]) => text.trim())
+}
+
+/** A Helm value's change in a narrow card, as a Kubernetes chart's card draws one (paperless-ngx trial F-ada7b9547114). */
+globalThis.showChange = width => {
+  const change = h(ValueChange, {code: true, before: '.Values.serviceMonitor.enabled', after: '.Values.metrics.serviceMonitor.enabled'})
+  const card = h(EntityCard, {
+    id: 'webhook',
+    label: 'MutatingWebhookConfiguration',
+    titleFont: 'code',
+    kind: 'Resource',
+    selected: false,
+    onSelect: () => undefined,
+    children: h(Facts, {children: h(Fact, {label: 'condition', font: 'code', children: change})}),
+  })
+  flushSync(() => {
+    root.render(h('div', {className: 'pk', style: {width}}, h(ContentView, {children: h(CardGrid, {children: card})})))
+  })
+}
+
+globalThis.changeBreaks = () => wordBreaks()

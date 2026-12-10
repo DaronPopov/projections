@@ -454,7 +454,7 @@ test('a field change shown as excerpts lists both whole values for the tooltip',
   assert.deepEqual(card.cut, [before, after])
 })
 
-test('a long changed expression wraps whole, so a condition added at its end shows (terraform-aws-vpc #1306)', () => {
+test('a long changed expression shows the part that differs whole, so a condition added at its end shows (terraform-aws-vpc #1306)', () => {
   const row = {
     before: {id: 'r', kind: 'aws_route', label: 'database_dns64_nat_gateway'},
     after: {id: 'r', kind: 'aws_route', label: 'database_dns64_nat_gateway'},
@@ -467,8 +467,9 @@ test('a long changed expression wraps whole, so a condition added at its end sho
     .filter(line => line.className === 'node-field-value')
     .flatMap(line => line.spans.filter(span => span.tone === 'now').map(span => span.text))
     .join('')
-  assert.ok(shown.includes('|| var.private_subnet_ipv6_native)'), shown)
-  assert.ok(!shown.includes('…'), shown)
+  // Whole or from where it differs (what both sides share at their start left out), never cut short of its end.
+  assert.ok(shown.includes('(length(var.private_subnet_ipv6_prefixes) > 0 || var.private_subnet_ipv6_native)'), shown)
+  assert.ok(!shown.endsWith('…'), shown)
 })
 
 test('text breaks after separators and before camelCase capitals, never inside a word', () => {

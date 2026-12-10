@@ -258,6 +258,14 @@ del.api-attribute-change .api-attribute-value,
    */
   vertical-align: top;
 }
+/*
+ * A token the kit keeps whole (`pk-token`, an inline block) hangs from its line's top, as a part does and for the same
+ * reason: aligned by its baseline, WebKit adds a fraction of a pixel every few lines, and a long signature's height
+ * would not be whole pixels (`label-lines`). A signature is one font and line height, so its top is where its text is.
+ */
+.api-signature .pk-token {
+  vertical-align: top;
+}
 .api-part:not(:has(~ .api-part)) {
   vertical-align: baseline;
   baseline-source: last;
