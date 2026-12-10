@@ -135,9 +135,11 @@ export function Group({
   const code = titleFont === 'code' ? identifierAttributes : {}
   const marks = mark !== undefined ? changeMark(mark) : {}
   useDrawnGroup({id, change, mark, holdsChanges})
-  // A text title shows whole as the tooltip of a title that truncates.
+  // The wrap-before-truncating rule: a text title wraps between its words (`BreakableText`), the band growing to hold
+  // its lines, and only a word longer than the band is cut, whole in the title's tooltip.
   const text = typeof title === 'string' ? title : undefined
-  const label = join('pk-group-label', 'pk-label', 'pk-truncate', marks['data-change'] !== undefined && 'pk-diff-text')
+  const shown = breakable(title)
+  const label = join('pk-group-label', 'pk-label', marks['data-change'] !== undefined && 'pk-diff-text')
   const selectable = useSelectable()
   return (
     <section
@@ -158,11 +160,11 @@ export function Group({
           )}
           {id !== undefined && onSelect && selectable ? (
             <button type="button" className={label} {...code} title={text} aria-pressed={selected} onClick={() => onSelect(id)}>
-              {title}
+              {shown}
             </button>
           ) : (
             <span className={label} {...code} title={text}>
-              {title}
+              {shown}
             </span>
           )}
           {meta !== undefined && <span className="pk-group-meta pk-label">{meta}</span>}

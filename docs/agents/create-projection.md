@@ -1016,6 +1016,13 @@ tokens, but they can't tell whether it reads well:
   word like "Job" or "Service") above it and at most one muted line below.
   Everything else in the card is quieter. A count or note belongs beside a
   label, never alone on a line.
+- **Wrap before you cut.** A title or value that doesn't fit its line wraps
+  between its words and its box grows (up to three lines for a title); cut it
+  with an ellipsis only past that, keeping the part that tells it apart (the
+  kit's `BreakableText`, `cardLabelLines` and `cutKeepingEnd`; see
+  [wrap before truncating](../guides/renderer-kit-type.md#wrap-before-truncating)).
+  Never cut text on one line with CSS (`text-overflow: ellipsis`) where its row
+  could take another line; `wrap-before-cut` fails it.
 - **An icon says what kind of thing, and only that.** A projection is mostly
   text, so a small icon lets the eye land on what kind of thing changed before
   reading. Use the SDK's subjects (`subjectIconNames`: `route`, `command`,

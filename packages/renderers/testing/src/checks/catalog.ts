@@ -116,6 +116,7 @@ export const checkTitles: Record<CheckId, string> = {
   'kind-lines': 'Kind labels cut at their end, after their note',
   'subject-icons': 'Subject icons beside their words, never in rows',
   'label-lines': "Names on their value's first line",
+  'wrap-before-cut': 'Text wraps before it is cut',
   'link-routes': 'Links routed around cards',
   'link-craft': 'Links clear of boundaries, with room for their arrowheads',
   touching: 'Nothing touches',
@@ -219,6 +220,18 @@ export const checkDescriptions: Record<CheckId, string> = {
     "A card's kind label (marked data-projections-kind, as the kit's cards mark theirs) is the more important of it and its note (data-projections-kind-note): when the two don't fit, the note gives way first (to the tooltip), and a kind still too long is cut at its end, never its start (`…dency`). Checked where `text-breaks` is.",
   'subject-icons':
     "A subject icon (a name in the SDK's `subjectIconNames`, such as `package`, `job` or `route`, drawn as an HTML or SVG `data-icon` or a graph card's `data-card-icon`) says what kind of thing a section holds or a card is, so the eye lands on it before reading: it leads a section's title or a card's kind word, hidden from assistive technology (`aria-hidden=\"true\"`), with its word on the same line, and is never drawn in a table row or cell, a fact's value, a relationship row, a list of values, a chip or a change status. Checked where `text-breaks` is.",
+  'wrap-before-cut':
+    "Titles and values wrap before they are cut (the wrap-before-truncating rule): text that doesn't fit its line " +
+    'wraps between its words onto more lines, its box growing to hold them, up to a limit (3 lines for a graph ' +
+    "card's label, the kit's `titleLines`), and only text that needs more, or a word longer than a whole line, ends " +
+    "in an ellipsis, keeping the part that tells it apart (a card's label keeps its end, `cutKeepingEnd`). Fails an " +
+    'HTML box that cuts its text on one line (`text-overflow: ellipsis`) where a break opportunity would put its ' +
+    "first line in the box, and SVG text (a graph card's label) cut on fewer than 3 lines though it could break " +
+    'before its ellipsis. Text held to one line by design is passed by: change status in its reserved band or cell, ' +
+    "a graph card's kind line, its note and the detail beside them, and a graph's footer caption; so is a cut that " +
+    'keeps a dense row one line, marked `data-projections-cut="density"` with its whole text in its title (the ' +
+    "kit's `densityCut`). Text cut in script (a literal ellipsis) counts as text cut with CSS. Checked where " +
+    '`text-breaks` is.',
   'label-lines':
     "A name in a description list (a `dt`, as the kit's `Field` and `Fact` draw theirs) drawn beside its value (the `dd` after it) is on the value's first line: where the value wraps, its name lines up with where it starts, never with a later line, which would read as the value of the row above. Compared by the middle of their first characters, within half a character's height; a value drawn under its name is passed by. Checked where `text-breaks` is.",
   'link-routes':

@@ -24,6 +24,7 @@ import {
   kindText,
   labelRoom,
   scheduleSteps,
+  titleLines,
   wrappedLabelRoom,
 } from '../dist/index.js'
 import {compare, entity, extraction, relationship} from './engine.mjs'
@@ -73,23 +74,27 @@ test('a label wraps after its dots onto as many lines as it may, on a card no wi
   const name = 'Microsoft.Extensions.DependencyInjection.Abstractions'
   const widest = labelRoom(cardWidthRange.max, false)
   assert.equal(widest, 24)
-  // One line by default: cut short, as before.
-  assert.deepEqual(cardLabelLines(name, widest), ['Microsoft.Extensions.De…'])
-  // Wrapped, whole, after its dots.
-  assert.deepEqual(cardLabelLines(name, widest, 3), ['Microsoft.Extensions.', 'DependencyInjection.', 'Abstractions'])
-  // Too few lines: the last ends in an ellipsis.
-  assert.deepEqual(cardLabelLines(name, widest, 2), ['Microsoft.Extensions.', 'DependencyInjection.Abs…'])
+  // Wrapped, whole, after its dots: onto up to `titleLines` (3) by default, the wrap-before-truncating rule.
+  assert.equal(titleLines, 3)
+  assert.deepEqual(cardLabelLines(name, widest), ['Microsoft.Extensions.', 'DependencyInjection.', 'Abstractions'])
+  // Too few lines: the last is cut, keeping its end, where names that share a start differ.
+  assert.deepEqual(cardLabelLines(name, widest, 2), ['Microsoft.Extensions.', 'Dependency…Abstractions'])
+  // On one line (a file's path), cut the same way.
+  assert.deepEqual(cardLabelLines(name, widest, 1), ['Microsoft.…Abstractions'])
+  // A sentence-long task name wraps between its words on the widest card, whole.
+  const task = 'Refresh upcoming and missing episodes'
+  assert.deepEqual(cardLabelLines(task, labelRoom(cardWidthRange.max, true)), ['Refresh upcoming and ', 'missing episodes'])
   // A label that fits stays on one line.
   assert.deepEqual(cardLabelLines('Polly.Core', widest, 3), ['Polly.Core'])
   // The narrowest line that wraps it onto no more lines than the widest card does.
   assert.equal(wrappedLabelRoom(name, widest, 3), 21)
   assert.equal(wrappedLabelRoom('Azure.Messaging.ServiceBus', widest, 3), 16)
   assert.equal(wrappedLabelRoom('Polly.Core', widest, 3), 10)
-  assert.equal(wrappedLabelRoom(name, widest), widest)
+  assert.equal(wrappedLabelRoom(name, widest, 1), widest)
   // So a card of long dotted names is narrower than the widest card, and one that may not wrap is the widest.
   const row = {after: {id: 'p', kind: 'package', label: name}}
-  assert.equal(graphCardWidth(row, {labelLines: 3}), Math.ceil((32 + 21 * 7.5) / 4) * 4)
-  assert.equal(graphCardWidth(row), cardWidthRange.max)
+  assert.equal(graphCardWidth(row), Math.ceil((32 + 21 * 7.5) / 4) * 4)
+  assert.equal(graphCardWidth(row, {labelLines: 1}), cardWidthRange.max)
   // A file's path stays on one line.
   const file = {after: {id: 'f', kind: 'file', label: `src/${'nested/'.repeat(6)}gateway.ts`}}
   assert.equal(graphCardWidth(file, {labelLines: 3}), graphCardWidth(file))
@@ -101,7 +106,7 @@ test("the card label width rule: a long label's wrapped block, else its whole le
   // Wrapping onto three lines, it needs only its widest line: 21 characters of code.
   assert.equal(cardLabelWidth(name, 'mono', room, 3), 21 * cardTextMetrics.monoAdvance)
   // On one line, or with a word longer than a line, it needs its whole length (and is cut short at the widest card).
-  assert.equal(cardLabelWidth(name, 'mono', room), cardTextWidth(name, 'mono'))
+  assert.equal(cardLabelWidth(name, 'mono', room, 1), cardTextWidth(name, 'mono'))
   assert.equal(cardLabelWidth('x'.repeat(60), 'mono', room, 3), cardTextWidth('x'.repeat(60), 'mono'))
   // A label that fits needs its own length, in its own style and type size.
   assert.equal(cardLabelWidth('Polly.Core', 'label', room, 3, 11 / 12), cardTextWidth('Polly.Core', 'label', 11 / 12))
@@ -115,8 +120,8 @@ test('the card label wrap rule: a label that may wrap breaks at its own block, w
   assert.equal(cardLabelWrapRoom(label, room, 18, 3), 15)
   // A card narrower than the block still keeps its text within it.
   assert.equal(cardLabelWrapRoom(label, room, 12, 3), 12)
-  // On one line, the card's own room, as before.
-  assert.equal(cardLabelWrapRoom(label, room, 18), 18)
+  // On one line, the card's own room.
+  assert.equal(cardLabelWrapRoom(label, room, 18, 1), 18)
   // A word longer than a line has no narrower block: it takes all a wider card holds, rather than being cut at `room`.
   assert.equal(cardLabelWrapRoom('x'.repeat(25), room, 26, 3), 26)
 })

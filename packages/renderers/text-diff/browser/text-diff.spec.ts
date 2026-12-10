@@ -226,7 +226,7 @@ test('invalid output data is reported as an error', async ({page}) => {
   await expect.poll(async () => (await renderer.state()).errors.join('\n')).toContain('must contain string data.text')
 })
 
-test("command labels are drawn in the code font; status stays whole at the end of a long command's header, which ends in an ellipsis", async ({
+test("command labels are drawn in the code font; status stays whole at the end of a long command's header, which wraps whole", async ({
   page,
 }) => {
   const command = 'parcel report shipments.json --late-only --format csv --carrier regional --since 2026-01-01'
@@ -255,6 +255,8 @@ test("command labels are drawn in the code font; status stays whole at the end o
         identifier: button.hasAttribute('data-projections-identifier'),
         title: button.title,
         ellipsis: button.scrollWidth > button.clientWidth + 0.5,
+        // The wrap-before-truncating rule: a title longer than its band wraps onto more lines, whole.
+        wraps: button.getBoundingClientRect().height > 2 * Number.parseFloat(getComputedStyle(button).lineHeight),
         status: [...section.querySelectorAll<HTMLElement>('header .pk-group-status')].map(cell => {
           const rect = cell.getBoundingClientRect(),
             text = cell.querySelector<HTMLElement>('.pk-status-text')!
@@ -270,8 +272,8 @@ test("command labels are drawn in the code font; status stays whole at the end o
     }),
   )
   expect(headers).toEqual([
-    {id: 'long', identifier: true, title: command, ellipsis: true, status: [true]},
-    {id: 'notes', identifier: false, title: 'Release notes', ellipsis: false, status: [true]},
+    {id: 'long', identifier: true, title: command, ellipsis: false, wraps: true, status: [true]},
+    {id: 'notes', identifier: false, title: 'Release notes', ellipsis: false, wraps: false, status: [true]},
   ])
 })
 

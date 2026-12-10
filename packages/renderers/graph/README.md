@@ -113,22 +113,24 @@ relationship (such as a toolset's tools that all require one scope) wrap into a
 block instead of one wide row: a captioned tray of cards in lines that ELK
 places as a single node, with one route from each source and one to each target
 (the kit's `GraphLayout.blocks`). A graph's cards share the width its longest
-card text needs, from 112 to 216 units (longer text ends in an ellipsis and the
-card's tooltip has it whole), and one revision's cards leave out the status
-footer a comparison reserves, so typical graphs open fitted with their text at
-full size. Comparisons animate in the comparison's own step order with the
-[renderer kit](../kit/README.md)'s staged graph canvas: Before and After keep
-the layers and order of the union of both revisions, the first step makes room
-for every arrival, the steps between hold still while entities fade in and out
-where they belong, and the last step closes the gaps. Every step keeps the
-union's boundaries, so a module emptied by removals stays a boundary, and when a
-revision's own layout would move a card or boundary through another, that end
-keeps the union's places instead. Removals fade before their gap closes,
-additions get room before they fade in, relationships fade with the endpoint
-that brings or takes them and crossfade when rewired between survivors, and
-routes morph with their cards. Framing covers every layout and never changes
-while scrubbing. Change emphasis follows the host's `highlighting` and is absent
-at both endpoints. Step boundaries are reported with `client.steps`.
+card text needs, from 112 to 216 units (a longer label wraps between its words
+onto up to three lines, the card growing to hold them, and only a label longer
+still is cut, keeping its end, with the card's tooltip holding it whole), and
+one revision's cards leave out the status footer a comparison reserves, so
+typical graphs open fitted with their text at full size. Comparisons animate in
+the comparison's own step order with the [renderer kit](../kit/README.md)'s
+staged graph canvas: Before and After keep the layers and order of the union of
+both revisions, the first step makes room for every arrival, the steps between
+hold still while entities fade in and out where they belong, and the last step
+closes the gaps. Every step keeps the union's boundaries, so a module emptied by
+removals stays a boundary, and when a revision's own layout would move a card or
+boundary through another, that end keeps the union's places instead. Removals
+fade before their gap closes, additions get room before they fade in,
+relationships fade with the endpoint that brings or takes them and crossfade
+when rewired between survivors, and routes morph with their cards. Framing
+covers every layout and never changes while scrubbing. Change emphasis follows
+the host's `highlighting` and is absent at both endpoints. Step boundaries are
+reported with `client.steps`.
 
 Every presentation also has a **Diff** mode: one static union of both revisions,
 laid out once (the union layout the animation passes through, so it stays close

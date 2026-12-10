@@ -70,8 +70,9 @@
 }
 /*
  * A group (`Group`) is a titled frame: raised, edged with the divider, with its title in a header band inside its edge.
- * The band holds one line: the title, which truncates with an ellipsis, muted meta, then actions and the status cell at
- * its end (`--pk-status-width`, reserved on every group in a comparison).
+ * The band holds the title, which wraps between its words onto more lines where the band is too narrow for it (the
+ * wrap-before-truncating rule), muted meta beside it, cut at the band's end, then actions and the status cell at its
+ * end (`--pk-status-width`, reserved on every group in a comparison).
  */
 .pk .pk-group {
   display: flow-root;
@@ -147,6 +148,16 @@
   flex: none;
   margin-inline-start: var(--projections-space-1);
   color: var(--muted);
+}
+/*
+ * A title that wraps (the wrap-before-truncating rule) keeps its icon on its first line: the icon's box is as tall as
+ * the title's one line and its padding, at the title's top, so it centres on the first line's capitals as it centres on
+ * a title of one line.
+ */
+.pk .pk-group-icon {
+  align-self: flex-start;
+  align-items: center;
+  height: calc(round(up, 1lh, 1px) + 2 * var(--projections-space-1));
 }
 .pk .pk-group-label {
   flex: 0 1 auto;

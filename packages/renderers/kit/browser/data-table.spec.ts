@@ -57,6 +57,9 @@ const modes: TableMode[] = [
   // Rows in groups, under the Changes scope: each group's heading once, and its own fold.
   {diff: true, progress: 1, emphasis: 1, folded: true, grouped: true},
   {diff: false, progress: 0.25, emphasis: 0.5, grouped: true},
+  // Columns whose content wraps within them (`wrap`), a changed value's pills wrapping there: plain text and a list.
+  {diff: true, progress: 1, emphasis: 1, listed: true},
+  {diff: false, progress: 1, emphasis: 1, listed: true},
 ]
 
 test('a DataTable in a Group, and Tags, centre their labels on their capitals, and edges are drawn over corners', async ({

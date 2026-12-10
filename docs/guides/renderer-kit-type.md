@@ -31,6 +31,46 @@ element without React. Kit components apply these roles themselves: an
 band uses `heading`. Unmuted roles inherit the surrounding text color, so
 removed items stay muted.
 
+## Wrap before truncating
+
+Titles and values wrap before they are cut. Text that doesn't fit its line
+breaks between its words onto more lines, and the box that holds it grows to
+fit: a card's label, a group's title, a fact, a field, a list item. Cut text
+short with an ellipsis only as a last resort, and keep the part that tells the
+item apart.
+
+- **Break between words.** Lines break after a space or one of `, . _ / - :`,
+  before a capital inside a camelCase name, or before a `(`, `[` or `<` that
+  opens an argument list (`wrapText` and `cardLabelLines` in SVG,
+  `BreakableText` in HTML, which kit components use for their text already).
+- **Grow, then wrap.** A graph's cards first grow wider, up to the widest card
+  (`cardWidthRange.max`, 216 units), and a label that still doesn't fit wraps
+  there onto a balanced block, the card growing a line
+  (`cardTextMetrics.labelLine`) for each. The layout places every card at its
+  height, so nothing overlaps.
+- **Up to a limit.** A title takes at most `titleLines` (3) lines; a card's
+  subtitle takes `subtitleMetrics.lines` (3). HTML text in a fact, field or list
+  item wraps as far as it needs.
+- **Cut last, keeping what differs.** Only text that needs more lines, or a word
+  longer than a whole line, is cut, with the whole text in a tooltip or the
+  details. A name cut past its lines keeps its end (`cutKeepingEnd`:
+  `Microsoft.…Abstractions`, `Refresh…missing episodes`), where names sharing a
+  namespace or verb differ; a changed value starts where its two sides differ
+  (`cutChange`).
+- **One line by design.** A few pieces are held to one line because their band
+  never changes height: change status in its footer band or status cell, a
+  card's kind line, its note and the detail beside them, and a graph's footer
+  caption. The one exception a renderer may take is a dense row: a compact list
+  of many one-line rows may cut a name on its line rather than grow the row,
+  marked with `densityCut(whole)` (its whole text in the title). Anywhere else,
+  a `NameLine` name or `<Identifier truncate>` cut where its row could take
+  another line breaks the rule.
+
+The `wrap-before-cut` check reports text cut with an ellipsis where it could
+have wrapped: HTML text cut on one line, with CSS or in script, and SVG text cut
+on fewer than three lines, unless it is a density cut with its title
+([renderer checks](../../packages/renderers/testing/README.md#check-every-scenario)).
+
 ## Subject icons
 
 A projection is mostly text, so a little iconography lets the eye land on what

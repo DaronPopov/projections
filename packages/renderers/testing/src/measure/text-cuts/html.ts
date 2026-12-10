@@ -1,0 +1,80 @@
+// HTML text cut short where it had room to wrap (`textCuts`): with CSS, or by a renderer's script.
+import type {TextCut} from '../../types.js'
+import {describe, visible} from '../paint.js'
+import {textNodes} from '../text-breaks.js'
+import {overflowSlack, titleLines} from '../../constants.js'
+import {breakOpportunities, cutMark, cutPart, densityCut, oneLine} from './shared.js'
+
+/** The width the first `length` characters of `element`'s text take on its line, in CSS px. */
+function prefixWidth(element: Element, length: number, range: Range): number {
+  let left = length
+  const nodes = textNodes(element)
+  const first = nodes[0]
+  if (!first) return 0
+  range.setStart(first, 0)
+  for (const node of nodes) {
+    if (left <= node.data.length) {
+      range.setEnd(node, left)
+      return range.getBoundingClientRect().width
+    }
+    left -= node.data.length
+  }
+  const last = nodes.at(-1) ?? first
+  range.setEnd(last, last.data.length)
+  return range.getBoundingClientRect().width
+}
+
+/**
+ * HTML boxes that cut their text with a CSS ellipsis (`text-overflow: ellipsis` on one line) and overflow, whose text
+ * has a break opportunity whose first line fits the box: wrapped, it would show whole on more lines instead.
+ */
+export function htmlCuts(root: Element): TextCut[] {
+  const found: TextCut[] = []
+  const range = document.createRange()
+  for (const element of root.querySelectorAll<HTMLElement>('*')) {
+    if (element.closest('svg')) continue
+    const style = getComputedStyle(element)
+    if (style.textOverflow !== 'ellipsis' || !['nowrap', 'pre'].includes(style.whiteSpace)) continue
+    if (element.scrollWidth <= element.clientWidth + overflowSlack) continue
+    if (element.closest(oneLine) || !visible(element)) continue
+    const text = textNodes(element)
+      .map(node => node.data)
+      .join('')
+    const room = element.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight)
+    const first = breakOpportunities(text)[0]
+    if (first === undefined || prefixWidth(element, first, range) > room + overflowSlack || densityCut(element, '')) continue
+    found.push({element: describe(element.closest('[data-entity-id]') ?? element), text: text.trim(), lines: 1})
+  }
+  return found
+}
+
+/** How many lines `element`'s text takes as drawn. */
+function htmlLines(element: Element, range: Range): number {
+  range.selectNodeContents(element)
+  return new Set([...range.getClientRects()].filter(box => box.width > 0).map(box => Math.round(box.top))).size
+}
+
+/**
+ * HTML text a renderer cut itself (a literal ellipsis against its text, as `cutAtBreak` or a start cut leaves it) on
+ * fewer than `titleLines` lines, whose shown part could break onto another: the element holding the cut text, read
+ * once each, a cut inside a box that cuts with CSS left to `htmlCuts`.
+ */
+export function scriptCuts(root: Element): TextCut[] {
+  const found: TextCut[] = []
+  const seen = new Set<Element>()
+  const range = document.createRange()
+  for (const node of textNodes(root)) {
+    const element = node.parentElement
+    if (!element || seen.has(element) || element.closest('svg') || !cutMark.test(node.data)) continue
+    seen.add(element)
+    if (element.closest(oneLine) || !visible(element)) continue
+    const shown = textNodes(element)
+      .map(text => text.data)
+      .join('')
+    if (breakOpportunities(cutPart(shown)).length === 0 || densityCut(element, shown)) continue
+    const lines = htmlLines(element, range)
+    if (lines >= titleLines) continue
+    found.push({element: describe(element.closest('[data-entity-id]') ?? element), text: shown.trim(), lines})
+  }
+  return found
+}

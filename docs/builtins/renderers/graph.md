@@ -64,8 +64,10 @@ Each entity renders as a card with its kind in a small header line (`component`
 reads as Component) and its label in monospace underneath. Each relationship
 renders as a directed arrow from source to target. Cards are arranged in layers
 (top to bottom or left to right) so most arrows flow in one direction, and every
-card shares a uniform width sized to its longest text. Text that still overflows
-truncates with an ellipsis, with the full value available in a tooltip.
+card shares a uniform width sized to its longest text, up to the widest card. A
+label longer than that wraps between its words onto up to three lines and the
+card grows to hold them; only a label longer still is cut, keeping its end, with
+the full value in a tooltip.
 
 By default, the graph opens fitted to the viewport unless doing so would push
 the smallest text below 8 px. When that happens, it opens at 8 px on the top row
@@ -451,8 +453,9 @@ inside the `invoicing` module along with its new dependencies.
 - Layout is automatic—you can't pin cards or assign custom layers, and grouping
   is limited to containment-only `module`s in `architecture` and the boundary
   kinds in `infrastructure`.
-- Outside Diff mode, long labels truncate with an ellipsis; check the tooltip or
-  the host's details panel for the full text.
+- Outside Diff mode, a label longer than three lines on the widest card is cut
+  in its middle, keeping its end; check the tooltip or the host's details panel
+  for the full text.
 - In Diff mode, only `infrastructure` lists attribute-level changes on modified
   cards; other presentations mark the card modified with its label or version
   change, while the host's details panel shows individual fields.

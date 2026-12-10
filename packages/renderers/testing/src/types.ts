@@ -200,6 +200,7 @@ export type ProbeCall =
   | 'subjectIcons'
   | 'changedValues'
   | 'labelLines'
+  | 'textCuts'
   | 'viewport'
 
 /** An entity element as painted: its box, effective opacity, paint and visible text. */
@@ -511,6 +512,16 @@ export interface WordBreak {
   apart?: number
 }
 
+/** Text cut short with an ellipsis where it had room to wrap (probe call `textCuts`). */
+export interface TextCut {
+  /** The entity (or element) holding the text, described. */
+  element: string
+  /** The text as drawn, its ellipsis included. */
+  text: string
+  /** How many lines the text takes: 1 for a box cut on one line, else its wrapped lines. */
+  lines: number
+}
+
 /** A name drawn beside its value but off the value's first line (probe call `labelLines`). */
 export interface LabelLine {
   /** The entity (or element) holding the name, described. */
@@ -736,6 +747,7 @@ export type CheckId =
   | 'subject-icons'
   | 'changes-shown'
   | 'label-lines'
+  | 'wrap-before-cut'
   | 'drawn-reported'
 
 /**

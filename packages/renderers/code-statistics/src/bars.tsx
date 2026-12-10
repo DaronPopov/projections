@@ -1,4 +1,4 @@
-import {ChangeStatus, useSelectControl} from '@githubnext/projections-renderer-kit/react'
+import {BreakableText, ChangeStatus, useSelectControl} from '@githubnext/projections-renderer-kit/react'
 import {DiffValue, StatNote} from './diff.js'
 import {Bar, Delta} from './marks.js'
 import type {RowPresentation} from './presentation.js'
@@ -15,7 +15,7 @@ function BarRow({item, scale, p}: {item: Series; scale: number; p: RowPresentati
       <span className="stat-label-cell">
         <span className="stat-label pk-diff-text" title={labelText(item)}>
           {item.previousLabel && <del className="stat-was-label">{item.previousLabel}</del>}
-          {item.label}
+          <BreakableText text={item.label} />
         </span>
         <StatNote text={p.note(item)} changes={p.noteChanges(item)} />
       </span>

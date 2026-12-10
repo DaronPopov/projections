@@ -263,7 +263,10 @@ function writeMembers(card: CardLines, {added, removed}: NonNullable<FieldLine['
   }
 }
 
-/** A field's change on one line where it fits, wrapped otherwise, and only the part that differs when even that is too long. */
+/**
+ * A field's change on one line where it fits, wrapped otherwise (the wrap-before-truncating rule), onto up to
+ * `changedValueLines` lines; past them, the part that differs whole, and only when even that is too long is it cut.
+ */
 function writeFieldValue(card: CardLines, field: FieldLine, index: number): void {
   if (field.members) {
     writeMembers(card, field.members, index)
@@ -281,7 +284,7 @@ function writeFieldValue(card: CardLines, field: FieldLine, index: number): void
     parts.forEach(part => value([{text: part, tone}], wrapKey(`field-${index}-${tone}`, parts.length)))
     return
   }
-  const limit = diffCardMetrics.valueLineLimit
+  const limit = diffCardMetrics.changedValueLines
   let {before, after} = values
   if (fieldValueLength({before, after}) <= card.room) {
     value(inlineChange(before, after))
@@ -289,9 +292,11 @@ function writeFieldValue(card: CardLines, field: FieldLine, index: number): void
   }
   const cut = card.cut.length
   let lines = changeLines(card, before, after, card.room)
-  // Each side gets half the lines, less the arrow before the new value; text that wraps early at its separators gets a
-  // smaller excerpt until it fits.
-  for (let budget = card.room * Math.floor(limit / 2) - 2; lines.length > limit && budget > 4; budget = Math.floor(budget * 0.75)) {
+  // Too long whole: first the part that differs, whole, leaving out only what both sides share (an unbounded budget),
+  // then, each side getting half the lines less the arrow before the new value, smaller excerpts until it fits (text
+  // that wraps early at its separators needs them).
+  const most = card.room * Math.floor(limit / 2) - 2
+  for (let budget = Number.POSITIVE_INFINITY; lines.length > limit && budget > 4; budget = Math.min(most, Math.floor(budget * 0.75))) {
     ;[before, after] = changedExcerpt(values.before, values.after, budget)
     card.cut.length = cut
     lines = changeLines(card, before, after, card.room)

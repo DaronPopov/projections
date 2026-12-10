@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
-import {cutAtBreak, cutChange, diffCardText, relationshipFieldLines, relationshipLines} from '../dist/index.js'
+import {cutAtBreak, cutChange, cutKeepingEnd, diffCardText, relationshipFieldLines, relationshipLines} from '../dist/index.js'
 import {Chip, SvgValueChange, ValueChange, ValueMark} from '../dist/react.js'
 import {plain} from './markup.mjs'
 
@@ -14,6 +14,17 @@ test('a long value is cut at a word or identifier boundary, never inside a word'
   assert.equal(cutAtBreak('orders.fulfillment.coordinator', 22), 'orders.fulfillment.…')
   assert.equal(cutAtBreak('OrderFulfillmentCoordinatorService', 20), 'OrderFulfillment…')
   assert.equal(cutAtBreak('supercalifragilistic', 8), 'superca…', 'a first word longer than the room is cut inside itself')
+})
+
+test('a name cut past its lines keeps its end, where names that share a start differ', () => {
+  assert.equal(cutKeepingEnd('short', 10), 'short')
+  // Both the start and the end are whole words, and the end takes up to two thirds of the room.
+  assert.equal(cutKeepingEnd('Refresh upcoming and missing episodes', 26), 'Refresh…missing episodes')
+  assert.equal(cutKeepingEnd('Refresh upcoming and missing series', 26), 'Refresh…missing series')
+  assert.equal(cutKeepingEnd('Microsoft.Extensions.DependencyInjection.Abstractions', 24), 'Microsoft.…Abstractions')
+  // An end longer than its share of the room: one long word is cut at its end, as `wrapText` cuts one.
+  assert.equal(cutKeepingEnd('x'.repeat(30), 10), `${'x'.repeat(9)}…`)
+  assert.ok(cutKeepingEnd('Refresh upcoming and missing episodes', 26).length <= 26)
 })
 
 test("a change's two long values start where they first differ when what they share would hide it", () => {

@@ -28,7 +28,7 @@ test('connectInspector builds page URLs on the workbench origin', () => {
 })
 
 test('check failures are flattened with their titles; samples round trip', () => {
-  assert.equal(allChecks.length, 51)
+  assert.equal(allChecks.length, 52)
   const failures = checkFailures([
     {id: 'legend', title: checkTitles.legend, status: 'fail', details: ['two legends'], durationMs: 1},
     {id: 'selection', title: checkTitles.selection, status: 'pass', details: [], durationMs: 1},
@@ -1016,6 +1016,34 @@ test('text-breaks, kind-lines and label-lines read every view, counting like fin
   )
   assert.equal(labels.status, 'fail')
   assert.match(labels.details[0], /draws the name "handled by" 39px below the first line of its value "OrderCancelled DomainEventHandler"/u)
+})
+
+test('wrap-before-cut reads every view and says how to wrap a cut title', async () => {
+  const cutDriver = cuts => ({
+    async load() {
+      return {status: 'ready', steps: [], capabilities: {changeHighlighting: 'supported', comparisonModes: ['diff', 'animated']}}
+    },
+    async measure(call) {
+      return call === 'textCuts' ? cuts : undefined
+    },
+    sleep: () => Promise.resolve(),
+  })
+  const [clean] = await runChecks(cutDriver([]), subject, {checks: ['wrap-before-cut']})
+  assert.equal(clean.status, 'pass', clean.details.join('\n'))
+  const [cut] = await runChecks(
+    cutDriver([
+      {element: 'g.graph-node[data-entity-id="refresh"]', text: 'Refresh upcoming and miss…', lines: 1},
+      {element: 'g.graph-node[data-entity-id="db"]', text: 'Optimize the…', lines: 2},
+    ]),
+    subject,
+    {checks: ['wrap-before-cut']},
+  )
+  assert.equal(cut.status, 'fail')
+  assert.match(
+    cut.details[0],
+    /^In the diff: g\.graph-node\[data-entity-id="refresh"\] cuts "Refresh upcoming and miss…" on one line, though it could wrap between its words/u,
+  )
+  assert.match(cut.details[1], /cuts "Optimize the…" on its 2 lines, though it could wrap onto 3/u)
 })
 
 test("subject-icons reads every view, and the probe's subjects are the SDK's", async () => {

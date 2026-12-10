@@ -153,11 +153,11 @@ names, paths, routes, event names, resource addresses, and IDs—in the theme's
 monospace font while keeping human labels in sans. Wrap symbols in `Identifier`
 (or spread the SDK's `identifier` onto any HTML or SVG element) so kit CSS
 renders them in `--projections-font-family-mono` (1 px smaller in HTML). When a
-name sits beside change badges, wrap both in `NameLine` so the name truncates
-with an ellipsis (`<Identifier truncate>` puts the full text in its title) while
-the badges stay on the same line without wrapping or clipping. For mixed labels
-such as `GET /api/cart` or `Inter.woff2 (preloaded)`, `IdentifierText` renders
-only the detected code spans (`identifierParts`) in monospace.
+name sits beside change badges, wrap both in `NameLine`: the name wraps
+([wrap before truncating](renderer-kit-type.md#wrap-before-truncating)) while
+the badges keep their width. For mixed labels such as `GET /api/cart` or
+`Inter.woff2 (preloaded)`, `IdentifierText` renders only the detected code spans
+(`identifierParts`) in monospace.
 
 **Labels centred on their capitals.** A line box sets text a little high or low
 of its capitals, differently in each engine. Put a chip, bar or button's text in

@@ -1,5 +1,6 @@
 // Long values cut short at a word or identifier boundary, with an ellipsis.
 import {textBreaks} from './wrap.js'
+import {keptEndShare} from './constants.js'
 
 /**
  * `text` in at most `limit` characters, the ellipsis included: whole when it fits, else cut at its last break
@@ -14,6 +15,31 @@ export function cutAtBreak(text: string, limit: number): string {
   const at = textBreaks(text).findLast(index => text.slice(0, index).trimEnd().length <= room - 1)
   const kept = at === undefined ? text.slice(0, Math.max(1, room - 1)) : text.slice(0, at).trimEnd()
   return `${kept}…`
+}
+
+/**
+ * The end-kept cut rule, the wrap-before-truncating rule's last resort for a name (a card's label past its
+ * `titleLines`): `text` in at most `limit` characters, the ellipsis included, whole when it fits, else its start, an
+ * ellipsis and its end. Names that share a start (a namespace, a verb) tell themselves apart at their ends:
+ * `Microsoft.Extensions.DependencyInjection.Abstractions` keeps `…Abstractions`, and `Refresh upcoming and missing
+ * episodes` keeps `…episodes`, where a cut at the end would leave two names reading the same. The end starts at a break
+ * opportunity (`textBreaks`) and takes at most `keptEndShare` of the room, and the start ends at one too
+ * (`orders.…Abstractions`, not `orders.Fulf…Abstractions`) unless no word of it fits; where no end that short starts at
+ * a break (one long word), the text is cut at its end inside the word, as `wrapText` cuts one. Show the whole text
+ * where the reader can find it: a tooltip, the details.
+ */
+export function cutKeepingEnd(text: string, limit: number): string {
+  const room = Math.max(1, Math.floor(limit))
+  if (text.length <= room) return text
+  const breaks = textBreaks(text)
+  const most = Math.floor((room - 1) * keptEndShare)
+  const from = breaks.find(index => text.length - index <= most)
+  if (from === undefined) return `${text.slice(0, Math.max(1, room - 1))}…`
+  const end = text.slice(from)
+  const startRoom = room - 1 - end.length
+  const at = breaks.findLast(index => index < from && text.slice(0, index).trimEnd().length <= startRoom)
+  const start = at === undefined ? text.slice(0, startRoom) : text.slice(0, at)
+  return `${start.trimEnd()}…${end}`
 }
 
 /**
@@ -44,4 +70,17 @@ export function cutChange(before: string, after: string, limit: number): [string
     return `${at > 0 ? '…' : ''}${text.slice(at, at + room - 2)}${at + room - 2 < text.length ? '…' : ''}`
   }
   return [excerpt(before), excerpt(after)]
+}
+
+/** The attribute a density cut carries (`densityCut`), which the `wrap-before-cut` check reads. */
+export const densityCutAttribute = 'data-projections-cut'
+
+/**
+ * Marks text cut on one line on purpose, to keep a dense row one line tall (a compact list of many rows, beside a
+ * one-line signature), the one exception the wrap-before-truncating rule allows: spread it on the element whose text is
+ * cut, or the row around it. `whole` is the uncut text, its tooltip, which the `wrap-before-cut` check requires. Use it
+ * only where wrapping would grow a row that is otherwise one line; everywhere else, wrap.
+ */
+export function densityCut(whole: string): {[densityCutAttribute]: 'density'; title: string} {
+  return {[densityCutAttribute]: 'density', title: whole}
 }

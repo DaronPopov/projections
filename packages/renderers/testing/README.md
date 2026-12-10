@@ -232,15 +232,15 @@ Build the bundle before the tests. The checks:
   pixel) and the SDK's even icons. Measured on painted HTML boxes centred within
   a pixel in their nearest painted ancestor up to 48 px across, with up to 16 px
   either side; a collapsed table rule counts half to each cell.
-- `text-breaks`: A line breaks only between words: after a space or one of
-  `, . _ / - :`, before a `(`, `[` or `<` that opens an argument list, index or
-  generic, or before a capital that starts a word inside a camelCase name
-  (`order|Service`). A word longer than its line is cut with an ellipsis
-  instead. Read on each pair of lines of a value an SVG drawing wraps itself
-  (marked `data-projections-wrap`, the SDK's `wrapAttribute`), and on HTML
-  identifiers as the browser wraps them (the kit's `BreakableText` puts a break
-  opportunity where a line may break). Checked in the extraction or diff at full
-  and phone width, and at both ends of a progress mode.
+- `text-breaks`: A line breaks only between words (after a space or one of
+  `, . _ / - :`, before an opening `(`, `[` or `<` or a camelCase capital); a
+  longer word, or a hash, is cut with an ellipsis. Read on SVG lines marked
+  `data-projections-wrap` and HTML identifiers, in the extraction or diff at
+  full and phone width, and at both ends of a progress mode.
+- `wrap-before-cut`: Text wraps between its words before it is cut: fails HTML
+  text cut on one line and SVG text cut on fewer than 3 lines (the kit's
+  `titleLines`) though it could break. Status bands, a card's kind line and a
+  `densityCut` with its title pass. Checked where `text-breaks` is.
 - `kind-lines`: A card's kind label (`data-projections-kind`) outranks its note
   (`data-projections-kind-note`): the note gives way first, and a kind still too
   long is cut at its end, never at its start. Checked where `text-breaks` is.

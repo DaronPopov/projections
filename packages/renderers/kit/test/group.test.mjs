@@ -16,7 +16,7 @@ test('a group is a titled panel: a heading inside its header band labels the sec
   assert.match(
     markup,
     new RegExp(
-      `<header class="pk-group-header" data-projections-surface="band"><h2 class="pk-group-title pk-type-heading" id="${labelled}"><span class="pk-group-label pk-label pk-truncate" title="Policies">Policies</span></h2></header><table class="body"></table></section>$`,
+      `<header class="pk-group-header" data-projections-surface="band"><h2 class="pk-group-title pk-type-heading" id="${labelled}"><span class="pk-group-label pk-label" title="Policies"><span class="pk-breakable">Policies</span></span></h2></header><table class="body"></table></section>$`,
     ),
   )
   // No status, actions, meta or entity without their props.
@@ -27,7 +27,7 @@ test('a group is a titled panel: a heading inside its header band labels the sec
 test('a code title is an identifier in the monospace font; a title in words keeps the UI font', () => {
   assert.match(
     html({title: 'parcel report', titleFont: 'code'}),
-    /<span class="pk-group-label pk-label pk-truncate" data-projections-identifier="" title="parcel report">/u,
+    /<span class="pk-group-label pk-label" data-projections-identifier="" title="parcel report">/u,
   )
   assert.doesNotMatch(html({title: 'Files'}), /data-projections-identifier/u)
 })
@@ -35,7 +35,7 @@ test('a code title is an identifier in the monospace font; a title in words keep
 test("the subject's icon leads the title, decorative, and only with the prop", () => {
   assert.match(
     html({title: 'Workloads', icon: 'workload'}),
-    /<h2 class="pk-group-title pk-type-heading" id="[^"]+"><span class="pk-group-icon"><span class="pk-icon" data-icon="workload" aria-hidden="true"><\/span><\/span><span class="pk-group-label pk-label pk-truncate" title="Workloads">Workloads<\/span><\/h2>/u,
+    /<h2 class="pk-group-title pk-type-heading" id="[^"]+"><span class="pk-group-icon"><span class="pk-icon" data-icon="workload" aria-hidden="true"><\/span><\/span><span class="pk-group-label pk-label" title="Workloads"><span class="pk-breakable">Workloads<\/span><\/span><\/h2>/u,
   )
   assert.doesNotMatch(html({title: 'Workloads'}), /data-icon/u)
 })
@@ -58,7 +58,7 @@ test('in a comparison the status states the change in proportion to emphasis, an
   const shown = html({title: 'legacy', change: removed, emphasis: 1, mark: removed})
   assert.match(shown, /^<section class="pk-group" aria-labelledby="[^"]+" data-projections-surface="group" data-change="removed">/u)
   // The title is diff text, which the kit strikes through in a removed group.
-  assert.match(shown, /class="pk-group-label pk-label pk-truncate pk-diff-text"/u)
+  assert.match(shown, /class="pk-group-label pk-label pk-diff-text"/u)
   assert.equal(plain(shown.match(/<span class="pk-change-status pk-group-status".*?<\/header>/u)[0]), 'Removed')
   // At zero emphasis the cell stays reserved and empty, and nothing else changes.
   const quiet = html({title: 'legacy', change: removed, emphasis: 0, mark: removed})
@@ -81,7 +81,7 @@ test('a group that presents an item is its unit, and its title is the button tha
   assert.match(markup, /^<section class="pk-group" aria-labelledby="[^"]+" data-entity-id="version" data-projections-surface="group">/u)
   assert.match(
     markup,
-    /<button type="button" class="pk-group-label pk-label pk-truncate" data-projections-identifier="" title="parcel --version" aria-pressed="true">parcel --version<\/button>/u,
+    /<button type="button" class="pk-group-label pk-label" data-projections-identifier="" title="parcel --version" aria-pressed="true"><span class="pk-breakable">.*?<\/span><\/button>/u,
   )
   // Without onSelect the title is not a button.
   assert.doesNotMatch(html({title: 'Policies', id: 'policies'}), /<button/u)

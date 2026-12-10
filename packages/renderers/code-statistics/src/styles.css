@@ -38,8 +38,9 @@
 /* A row occupies a fractional track, so a language that leaves shrinks its own
    slot to nothing and the rows below slide up instead of snapping into place.
    Clipping only while collapsing keeps focus rings intact at rest. Its column is
-   the list's width, never its content's, so on a phone a row's note gives way
-   (an ellipsis) rather than push the row past the list. */
+   the list's width, never its content's, so on a phone a row's label and note
+   wrap between their words (the kit's wrap-before-truncating rule) rather than
+   push the row past the list. */
 .stat-slot {
   display: grid;
   grid-template-rows: 1fr;
@@ -80,15 +81,14 @@ button.stat-hit {
   background: var(--hover);
 }
 /* Hover, focus and selection rings are the SDK's, over the row's hit area and inside each slice's own edge. */
+/* Never narrower than its longest word, so a label wraps between its words, never past its edge. */
 .stat-label-cell {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  min-width: min-content;
 }
 .stat-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
   font-size: var(--projections-font-size-xs);
 }
 /* What changed in a modified row whose count didn't (`+2 comment lines`): quiet, under a bar's label or after a row's. */
@@ -98,9 +98,6 @@ button.stat-hit {
 }
 .statistics-share .stat-note {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 /* The bar is a little thinner than a full spacing step, so rows read as separate. */
 .stat-track {

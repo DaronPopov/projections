@@ -108,6 +108,21 @@ export const cardWidthRange = {min: 112, max: 216} as const
 export const subtitleMetrics = {line: 16, gap: 17, lines: 3} as const
 /** Most characters of a kind line a boundary's heading shows; longer ones end in an ellipsis. */
 export const kindLineLength = 25
+/**
+ * The wrap-before-truncating rule's line limit for a title (a graph card's label, a group's title): a title longer
+ * than its line wraps between words onto up to this many lines, its box growing to hold them, and is cut only past
+ * them (`cutKeepingEnd`). Three lines hold a sentence-long task name or a long dotted package ID
+ * (`Microsoft.Extensions.DependencyInjection.Abstractions`) whole on the widest card, which stays wider than tall.
+ */
+export const titleLines = 3
+
+// cut.ts
+
+/**
+ * The most of a cut line the end `cutKeepingEnd` keeps may take, the ellipsis aside: the rest is the text's start, so
+ * a cut line still reads from where the text starts and ends where it ends.
+ */
+export const keptEndShare = 2 / 3
 
 // content-start.ts
 
@@ -321,6 +336,30 @@ export const absentNamed = 3
 
 /** Segments at least this long are set whole, cut with an ellipsis where a line is narrower (see `BreakableText`). */
 export const longSegment = 12
+
+// diff-card/metrics.ts and diff-card/lines.ts
+
+/**
+ * The most lines a diff card's changed field value takes, its old and new sides together, by the wrap-before-truncating
+ * rule: a change wraps whole onto up to this many, the card growing to hold them, then onto the part that differs whole
+ * (what both sides share at their start and end left out), and only past that is the part that differs cut. Twice a
+ * value's `valueLineLimit` (6), so a long expression with a condition added at its end (a Terraform `count` gate) shows
+ * the condition.
+ */
+export const changedValueLines = 12
+
+// wrap.ts
+
+/**
+ * The fewest hexadecimal digits a segment is that `isOpaqueHash` reads as a hash (a digest, a commit, a checksum): an
+ * MD5 is 32, a Git commit 40 and a SHA-256 digest 64. Shorter runs (a short commit, a color) are ordinary words.
+ */
+export const hashMinLength = 32
+/**
+ * How many of a hash's digits show when it doesn't fit whole even on a line of its own, before its ellipsis: its start
+ * identifies it, and a stable length reads the same at every width (`wrapText`, and `BreakableText`'s `pk-hash`).
+ */
+export const hashShownLength = 12
 
 // react/diff-components.tsx
 

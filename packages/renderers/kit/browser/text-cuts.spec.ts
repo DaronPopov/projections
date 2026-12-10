@@ -1,0 +1,60 @@
+import {expect, test} from '@playwright/test'
+import {build} from 'vite'
+import {fileURLToPath} from 'node:url'
+import {defaultThemeTokens} from '@githubnext/projections-renderer-sdk/protocol'
+
+/**
+ * The wrap-before-truncating rule in HTML: a group's title longer than its band wraps between its words, the band
+ * growing to hold it, rather than being cut on one line, and the `wrap-before-cut` measure (`textCuts`) reports a box
+ * that cuts words on one line, with CSS or in script, but not one long word, status held to one line in its reserved
+ * band, or a density cut (`densityCut`) that keeps its whole text in its title.
+ */
+const kit = fileURLToPath(new URL('../', import.meta.url))
+
+let page: Promise<string> | undefined
+function textCutPage() {
+  page ??= (async () => {
+    const built = await build({
+      root: kit,
+      configFile: false,
+      logLevel: 'warn',
+      define: {'process.env.NODE_ENV': '"production"'},
+      build: {
+        write: false,
+        minify: true,
+        cssCodeSplit: false,
+        lib: {entry: 'browser/text-cut-page.ts', formats: ['iife'], name: 'textCutPage', fileName: () => 'text-cuts.js'},
+      },
+    })
+    const chunks = (Array.isArray(built) ? built : [built]).flatMap(result => ('output' in result ? result.output : []))
+    const script = chunks.flatMap(chunk => (chunk.type === 'chunk' ? [chunk.code] : [])).join('\n')
+    const css = chunks
+      .flatMap(chunk => (chunk.type === 'asset' && chunk.fileName.endsWith('.css') ? [String(chunk.source)] : []))
+      .join('\n')
+    const variables = Object.entries(defaultThemeTokens('light'))
+      .map(([name, value]) => `--projections-${name}: ${value};`)
+      .join('\n')
+    return `<!doctype html><html><head><style>:root{${variables}} ${css}</style></head><body><div id="root"></div><script>${script.replaceAll('</script', '<\\/script')}</script></body></html>`
+  })()
+  return page
+}
+
+test("a group's long title wraps in its band, and only words cut on one line are reported", async ({page: target}) => {
+  await target.setContent(await textCutPage())
+  await target.evaluate(() => globalThis.showCuts(320))
+  // The title wraps onto more lines, whole, with no ellipsis.
+  expect(await target.evaluate(() => globalThis.titleLines())).toBeGreaterThan(1)
+  const title = await target.locator('.pk-group-label').evaluate(element => ({
+    clipped: element.scrollWidth > element.clientWidth + 0.5,
+    text: element.textContent,
+  }))
+  expect(title.clipped).toBe(false)
+  const cuts = await target.evaluate(() => globalThis.cuts())
+  // Words cut with CSS, a density cut without its whole text in a title, and words cut in script are reported; one
+  // long word, status in its band, a density cut with its title and a placeholder (`{…}`) are not.
+  expect(cuts.map(found => found.text)).toEqual([
+    'Optimize the media library database',
+    'Refresh upcoming and missing series',
+    'Clean the transcode…',
+  ])
+})

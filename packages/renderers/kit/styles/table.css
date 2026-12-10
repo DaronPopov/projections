@@ -283,8 +283,10 @@
   line-height: inherit;
 }
 /*
- * A changed value's pills there shrink to the cell and wrap inside it, each keeping its lines' own boxes (a list in a
- * pill is lines of items, not a label trimmed to its capitals), so what they hold stays inside their edges.
+ * A changed value's pills there shrink to the cell and wrap inside it, so what they hold stays inside their edges. A
+ * pill's text stays a label (`pk-label`), trimmed to its capitals and padded back to whole line heights however many
+ * lines it wraps onto, so it is centred in its pill as a pill on one line is (the label-centring check). A pill holding
+ * a list keeps its lines' own boxes: it is lines of items, each its own label, not one label trimmed to its capitals.
  */
 .pk .pk-table-cell[data-wrap] :is(.pk-change-pill, .pk-table-value-room) {
   flex: 0 1 auto;
@@ -292,6 +294,8 @@
 }
 .pk .pk-table-cell[data-wrap] :is(.pk-change-pill, .pk-table-value-room) > .pk-label.pk-label {
   min-width: 0;
+}
+.pk .pk-table-cell[data-wrap] :is(.pk-change-pill, .pk-table-value-room) > .pk-label.pk-label:has(.pk-value-list) {
   text-box: none;
   padding-block: 0;
 }

@@ -296,15 +296,20 @@ enough for the longest card text in either revision (`graphCardsWidth`, computed
 from each row's `graphCardWidth` across the kind line, its note, the right-side
 detail, the label, and any comparison status footer), clamped to
 `cardWidthRange` (112–216 units, plus room for an expander when present). Short
-names produce compact cards while every layer stays aligned. `cardTextMetrics`
-holds the insets, baselines, and character advances used to measure text
-(monospace at 0.6 em and the sans average, rounded up at the theme's extra-small
-size; `GraphCanvas` scales these by the theme size divided by 12 so VS Code's 11
-px type yields slightly narrower cards). Text that still exceeds the maximum
-width truncates with an ellipsis (`cutText`, or `kindText` to preserve the end
-of a kind line), with the full string in the tooltip. Because width is fixed
-across all progress values, cards never resize during playback. Single-revision
-views have no change status, so they omit the footer and are 18 units shorter.
+names produce compact cards while every layer stays aligned. A label longer than
+the widest card holds wraps between its words onto up to `titleLines` (3) lines
+(`labelLines`, `cardLabelLines`), the card growing a line for each, and the
+shared width holds only its balanced block's widest line (the
+[wrap-before-truncating rule](renderer-kit-type.md#wrap-before-truncating)).
+`cardTextMetrics` holds the insets, baselines, and character advances used to
+measure text (monospace at 0.6 em and the sans average, rounded up at the
+theme's extra-small size; `GraphCanvas` scales these by the theme size divided
+by 12 so VS Code's 11 px type yields slightly narrower cards). A label past its
+three lines is cut keeping its end (`cutKeepingEnd`), and a kind line or detail
+longer than its one line is cut at its end (`kindText`, `cutText`), each with
+the full string in the tooltip. Because width is fixed across all progress
+values, cards never resize during playback. Single-revision views have no change
+status, so they omit the footer and are 18 units shorter.
 
 **Centered comparison footers.** In a comparison, the footer band centers its
 status icon and wording together at every scale and opacity so text never

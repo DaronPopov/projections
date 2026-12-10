@@ -1,7 +1,8 @@
-// The checks that text wraps between words, never inside one, that a card's kind label outranks its note, that a
-// subject icon leads its word, never a row, and that a name sits on its value's first line (probe calls `textBreaks`,
-// `kindLines`, `subjectIcons` and `labelLines`).
-import type {KindLineCut, LabelLine, StageSubject, SubjectIconPlacement, WordBreak} from '../types.js'
+// The checks that text wraps between words, never inside one, that text wraps before it is cut, that a card's kind
+// label outranks its note, that a subject icon leads its word, never a row, and that a name sits on its value's first
+// line (probe calls `textBreaks`, `textCuts`, `kindLines`, `subjectIcons` and `labelLines`).
+import type {KindLineCut, LabelLine, StageSubject, SubjectIconPlacement, TextCut, WordBreak} from '../types.js'
+import {titleLines} from '../constants.js'
 import type {CheckDriver} from './catalog.js'
 import {limit, progressModes, type Checks, type Settings} from './support.js'
 
@@ -56,7 +57,7 @@ async function collect<T>(
   return lines.length > limit ? [...lines.slice(0, limit), `… and ${lines.length - limit} more.`] : lines
 }
 
-export const textChecks: Pick<Checks, 'text-breaks' | 'kind-lines' | 'subject-icons' | 'label-lines'> = {
+export const textChecks: Pick<Checks, 'text-breaks' | 'wrap-before-cut' | 'kind-lines' | 'subject-icons' | 'label-lines'> = {
   'text-breaks': (driver, subject, settings) =>
     collect(
       driver,
@@ -67,6 +68,17 @@ export const textChecks: Pick<Checks, 'text-breaks' | 'kind-lines' | 'subject-ic
         apart !== undefined
           ? `${where}: ${element} sets its separator ${apart}px from its value, at "${text}": draw a list's separator straight after its value's last character, in the box that wraps the value (the kit's \`ValueList\`), not after a box as wide as the line`
           : `${where}: ${element} breaks a line inside a word, at "${text}": break only after a space or one of , . _ / - :, before a capital inside a camelCase name, or before a ( [ or < that opens an argument list, index or generic (the kit's \`wrapText\`, or \`BreakableText\` in HTML), and cut a word longer than the line with an ellipsis`,
+    ),
+  'wrap-before-cut': (driver, subject, settings) =>
+    collect(
+      driver,
+      subject,
+      settings,
+      () => driver.measure<TextCut[]>('textCuts'),
+      (where, {element, text, lines}) =>
+        lines > 1
+          ? `${where}: ${element} cuts "${text}" on its ${lines} lines, though it could wrap onto ${titleLines}: wrap a title or value between its words onto up to ${titleLines} lines, growing its box, before cutting it (the kit's \`cardLabelLines\`, \`titleLines\`)`
+          : `${where}: ${element} cuts "${text}" on one line, though it could wrap between its words: let a title or value wrap, growing its box (the kit's \`BreakableText\` in HTML, \`cardLabelLines\` on a graph card), and cut only past ${titleLines} lines, keeping the part that tells it apart (\`cutKeepingEnd\`)`,
     ),
   'kind-lines': (driver, subject, settings) =>
     collect(
