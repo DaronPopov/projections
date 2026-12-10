@@ -105,3 +105,25 @@ test('the 62-service shop is drawn whole: every card of both revisions, none cap
   // Seven modules of eight and six shared services, and the eight of the module that arrives.
   assert.deepEqual([transition.drawn, transition.total, transition.changesLeftOut], [70, 70, 0])
 })
+
+test('a dependency cycle is broken where the composition reaches it: what it reaches keeps a row below what resolves it', async () => {
+  const {layerDepths} = await import('../node_modules/.cache/test/layout.js')
+  const model = buildDiModel(load('shop-cycle'))
+  const depth = layerDepths(
+    model.units.map(unit => unit.id),
+    model.links,
+  )
+  // OrdersController → OrderService ⇄ InventoryService: the edge back to OrderService is the one counted the other way.
+  assert.deepEqual(
+    ['OrdersController', 'IOrderService', 'IInventoryService', 'IOrderRepository', 'ShopDbContext'].map(name => depth.get(service(name))),
+    [0, 1, 2, 2, 3],
+  )
+  assert.deepEqual(
+    model.units.filter(unit => depth.get(unit.id) === 0).map(unit => unit.id),
+    [service('OrdersController')],
+    'only the entry point is a root',
+  )
+  // The walk depends on the graph alone, not on the order the cards and links are listed.
+  const reversed = layerDepths(model.units.map(unit => unit.id).toReversed(), model.links.toReversed())
+  assert.deepEqual(new Map([...reversed].toSorted()), new Map([...depth].toSorted()))
+})

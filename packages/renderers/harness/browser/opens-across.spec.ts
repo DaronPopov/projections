@@ -32,7 +32,7 @@ const opensAcrossFrom: Record<string, StageWidth | 'pans'> = {
   'code-statistics/long-cell': 1280,
   'dependency-injection/captive-fixed': 1280,
   'dependency-injection/captive-introduced': 1280,
-  'dependency-injection/cycle': 'pans',
+  'dependency-injection/cycle': 1280,
   'dependency-injection/keyed-generic': 1280,
   'dependency-injection/large-shop': 'pans',
   'dependency-injection/long-names': 1280,

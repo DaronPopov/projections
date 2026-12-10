@@ -1,31 +1,10 @@
 import {compareIds, wrapAcross, wrapRows} from '@githubnext/projections-renderer-kit'
+import {layerDepths} from './depths.js'
 import {diMetrics} from './geometry.js'
 import type {DiModel} from './model.js'
 import {arrowCourses, rowGapGrowth, wrappedGap, type DiArrow} from './wrap-gaps.js'
 
-/** Longest-path layer of every node from the roots, ignoring cycles. */
-export function layerDepths(nodes: string[], edges: {from: string; to: string}[]): Map<string, number> {
-  const incoming = new Map(nodes.map(id => [id, 0]))
-  const outgoing = new Map(nodes.map(id => [id, new Set<string>()]))
-  for (const edge of edges) {
-    if (edge.from === edge.to || !outgoing.has(edge.from) || !incoming.has(edge.to) || outgoing.get(edge.from)!.has(edge.to)) continue
-    outgoing.get(edge.from)!.add(edge.to)
-    incoming.set(edge.to, incoming.get(edge.to)! + 1)
-  }
-  const depth = new Map<string, number>()
-  const queue = nodes.filter(id => incoming.get(id) === 0)
-  for (const id of queue) depth.set(id, 0)
-  // The queue grows as it is read: an array's iterator reaches the items pushed during the loop.
-  for (const id of queue) {
-    for (const child of outgoing.get(id) ?? []) {
-      depth.set(child, Math.max(depth.get(child) ?? 0, (depth.get(id) ?? 0) + 1))
-      incoming.set(child, incoming.get(child)! - 1)
-      if (incoming.get(child) === 0) queue.push(child)
-    }
-  }
-  for (const id of nodes) if (!depth.has(id)) depth.set(id, 0)
-  return depth
-}
+export {layerDepths} from './depths.js'
 
 export interface DiPosition {
   x: number
