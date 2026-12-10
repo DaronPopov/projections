@@ -204,7 +204,7 @@ function Part({
  * strong edge, its status in a band across its bottom. The fill is drawn in slices, one per part: a part that changed
  * tints its own (so it says which entity changed), and the card tints the rest.
  */
-function DiffCard({
+export function DiffCard({
   unit: card,
   diff,
   emphasis,

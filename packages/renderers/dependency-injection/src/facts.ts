@@ -1,6 +1,8 @@
 import type {DependencyInjectionExtraction} from '@githubnext/projections-schemas'
 import {compareIds, type ComparisonModel, type IconName, type SummaryFactItem} from '@githubnext/projections-renderer-kit'
+import {rendererLimits} from '@githubnext/projections-renderer-sdk/protocol'
 import {facetNouns, unitFacets, type DiFacet} from './facets.js'
+import {isCaptive} from './lifetime-bands.js'
 import type {DiUnit} from './model.js'
 import {diComposition} from './union.js'
 
@@ -60,4 +62,34 @@ export function diFacts(model: ComparisonModel<DependencyInjectionExtraction>): 
     )
   }
   return facts
+}
+
+/**
+ * The lifetime bands' fact (`layoutControl`): the dependencies After draws (or the extraction does) where a singleton
+ * holds a scoped service (`isCaptive`), each filtering to the dependency and the two cards' parts, with those a
+ * comparison made captive (a new dependency, or a lifetime change) as added.
+ */
+export function captiveFacts(model: ComparisonModel<DependencyInjectionExtraction>): SummaryFactItem[] {
+  const {before, after, links} = diComposition(model)
+  const captive = (units: ReadonlyMap<string, DiUnit>, from: string, to: string) => isCaptive(units.get(from), units.get(to))
+  const now = links.filter(item => item.side !== 'before' && captive(after, item.link.from, item.link.to))
+  if (!now.length) return []
+  const added = now.filter(item => !(item.side === 'both' && captive(before, item.link.from, item.link.to))).length
+  const ids = new Set<string>()
+  for (const item of now) {
+    ids.add(item.link.id)
+    for (const part of [...(after.get(item.link.from)?.parts ?? []), ...(after.get(item.link.to)?.parts ?? [])]) ids.add(part)
+  }
+  return [
+    {
+      type: 'fact',
+      id: 'captive',
+      icon: 'error',
+      count: now.length,
+      noun: {singular: 'captive dependency', plural: 'captive dependencies'},
+      ids: [...ids].slice(0, rendererLimits.summaryFactIds),
+      ...(model.mode === 'comparison' && added ? {added} : {}),
+      description: 'A singleton that holds a scoped service keeps one instance of it past the scope that owns it.',
+    },
+  ]
 }

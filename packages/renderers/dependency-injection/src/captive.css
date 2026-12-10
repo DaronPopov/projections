@@ -1,0 +1,13 @@
+/* The lifetime bands' captive dependency, in the one hue they name themselves (src/captive.ts says why). */
+.di-captive-mark {
+  pointer-events: none;
+}
+.di-captive-mark circle {
+  fill: var(--red);
+}
+.di-captive-mark path {
+  stroke: var(--graph-bg);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  fill: none;
+}

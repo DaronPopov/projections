@@ -1,6 +1,7 @@
 import type {SummaryFactContext, SummaryFactItem, SummaryNouns, ComparisonModel} from '@githubnext/projections-renderer-kit'
 import type {DependencyInjectionExtraction} from '@githubnext/projections-schemas'
-import {diFacts} from './facts.js'
+import {captiveFacts, diFacts} from './facts.js'
+import {diLayoutOf} from './lifetime-bands.js'
 
 const noun = (singular: string, plural: string) => ({singular, plural})
 
@@ -24,7 +25,12 @@ export const dependencyInjectionNouns: SummaryNouns = {
   imports: false,
 }
 
-/** The summary bar's facts: units whose lifetime, service type, implementation or registration count changed, and renames. */
-export function dependencyInjectionFacts({model}: SummaryFactContext): SummaryFactItem[] {
-  return diFacts(model as ComparisonModel<DependencyInjectionExtraction>)
+/**
+ * The summary bar's facts: units whose lifetime, service type, implementation or registration count changed, and
+ * renames; in lifetime bands, the captive dependencies too.
+ */
+export function dependencyInjectionFacts({model, controls}: SummaryFactContext): SummaryFactItem[] {
+  const composition = model as ComparisonModel<DependencyInjectionExtraction>
+  const facts = diFacts(composition)
+  return diLayoutOf(controls) === 'lifetimes' ? [...facts, ...captiveFacts(composition)] : facts
 }

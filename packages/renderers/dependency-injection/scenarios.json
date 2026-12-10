@@ -125,6 +125,53 @@
       "title": "An application that registers nothing",
       "description": "Extracted by dotnet-di from a composition with no registrations: the renderer says so rather than drawing an empty canvas.",
       "extraction": "test/fixtures/empty.json"
+    },
+    {
+      "id": "captive-introduced-bands",
+      "title": "Shop in lifetime bands: a singleton captures the DbContext",
+      "description": "The captive DbContext in the Layout setting's lifetime bands: PricingService and the email sender move up into the singleton band, and PricingService's arrow to the scoped ShopDbContext, which now leaves the singleton band downward, turns red: a captive dependency, counted in the summary.",
+      "before": "test/fixtures/shop.json",
+      "after": "test/fixtures/shop-captive.json",
+      "presentation": {
+        "rendererOptions": {
+          "layout": "lifetimes"
+        }
+      }
+    },
+    {
+      "id": "captive-bands-single",
+      "title": "Shop in lifetime bands: one revision with a captive dependency",
+      "description": "One revision in lifetime bands: the captive dependency is marked, and counted, without a comparison.",
+      "extraction": "test/fixtures/shop-captive.json",
+      "presentation": {
+        "rendererOptions": {
+          "layout": "lifetimes"
+        }
+      }
+    },
+    {
+      "id": "cycle-bands",
+      "title": "Shop in lifetime bands: orders and inventory depend on each other",
+      "description": "A dependency cycle in lifetime bands: the arrow that closes the cycle runs back to an earlier column, around the cards.",
+      "before": "test/fixtures/shop.json",
+      "after": "test/fixtures/shop-cycle.json",
+      "presentation": {
+        "rendererOptions": {
+          "layout": "lifetimes"
+        }
+      }
+    },
+    {
+      "id": "large-shop-bands",
+      "title": "62 services in lifetime bands",
+      "description": "The seven-module shop in lifetime bands: crowded columns wrap, BillingService moves up into the singleton band and becomes captive to its scoped repository and tenant context, CatalogCache moves down to scoped and ShippingValidator up to scoped.",
+      "before": "test/fixtures/large.json",
+      "after": "test/fixtures/large-changed.json",
+      "presentation": {
+        "rendererOptions": {
+          "layout": "lifetimes"
+        }
+      }
     }
   ]
 }

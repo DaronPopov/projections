@@ -138,7 +138,8 @@ test('the composition opens fitted to the frame (or at the 8 px text floor), nev
   page,
 }, testInfo) => {
   const renderer = await openRenderer(page, {renderer: 'dependency-injection', before, after, progress: 0.5, colorMode: 'dark'})
-  expect((await renderer.state()).controls.map(control => control.id)).toEqual(['zoom-out', 'zoom-fit', 'zoom-in'])
+  // The host's zoom, and the Layout setting (the composition, or lifetime bands).
+  expect((await renderer.state()).controls.map(control => control.id)).toEqual(['zoom-out', 'zoom-fit', 'zoom-in', 'layout'])
   const measure = () =>
     renderer.frame.locator('body').evaluate(() => {
       const scroll = document.querySelector('.di-scroll')!

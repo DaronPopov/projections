@@ -130,6 +130,43 @@ Every change is in each part's accessible label too ("lifetime changed, was
 Scoped, now Singleton"). Colors follow the host's highlighting, so turning it
 off draws the marks plain; struck text and dashed removed links remain.
 
+## Lifetime bands
+
+The host-drawn **Layout** setting (`layoutControl`, control `layout`) keeps the
+layered composition as its default and offers `lifetimes`, lifetime bands
+(`src/lifetime-bands.ts`, `band-scene.ts`, `band-routes.ts`, `band-path.ts`,
+`band-frames.ts` and `bands-view.tsx`):
+
+- A row per lifetime either revision uses (`bandOrder`: singleton, scoped,
+  transient, then unregistered), and a column per depth of the layered layout
+  (`layerDepths`), its cards stacked in that layout's order across the layer. A
+  depth whose fullest cell holds more than `bandStack` cards (six, or the square
+  root of the cards drawn) wraps into more columns.
+- Arrows leave a card's right side on a trunk per style (their change, and
+  whether captive), run down a lane of their own in the gap to the next column,
+  and arrive on the target's left side at a port per style. An arrow that skips
+  columns crosses them in a corridor in its source band's padding; the bands'
+  paddings and the gaps grow for their lanes, so no arrow runs through a card. A
+  cycle's arrow back to an earlier column takes the kit's router.
+- `isCaptive`: a singleton that injects a scoped service, unless the scoped
+  registration is a proxy (`data.proxied`). The arrow is drawn in the removed
+  hue at the strong width with a mark (`src/captive.ts`, `captive.css`, the
+  files `.change-hues.yaml` excuses), whether or not it changed, as it is a
+  fault of the revision that draws it; the legend names it and the summary's
+  `captive` fact counts After's (added where the change made them).
+- A card whose lifetime changed holds a slot in both revisions' bands, in its
+  depth's first column at the end of its cell nearer the other band, so both
+  endpoints keep one layout. Over its step it moves straight between them when
+  no card lies between (`BandScene.travels`), its arrows carried with it
+  (`bandRoute` interpolates each run between the two states' routes, by the card
+  at each end), or else fades out of one band and into the other. A captive
+  arrow turns red as the card that makes it captive arrives, and the card leaves
+  a dotted outline of its Before self, drawn with its change emphasis, so
+  neither endpoint shows it.
+- Diff mode draws each card in its After band (a removed one in its Before
+  band), the outline where a moved card was, and the links Before alone has from
+  where their cards were.
+
 ## Development
 
 ```sh

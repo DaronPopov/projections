@@ -27,6 +27,14 @@ const diImplementationSwap =
 const diPartUnderChange =
   "A diff card tints a part that arrived (a registration, an implementation) in the added hue and draws the lifetime or implementation it changed inside it, struck through and new: the card holds changes, but the arriving part's tint isn't drained."
 
+/**
+ * Why the lifetime bands fail `pane-marks`: they draw a captive dependency (a singleton holding a scoped service) in
+ * the removed hue in every pane, as a fault of the revision that has it rather than a change (src/captive.ts in the
+ * dependency-injection renderer), so the After pane's check reads it as marked removed.
+ */
+const diCaptiveHue =
+  "The lifetime bands draw a captive dependency in the removed hue in every pane, a fault of its revision rather than a change: the After pane's check reads that arrow as marked removed."
+
 /** Every database scenario: each presents an extraction with that room (`databaseStatusRoom`). */
 const databaseScenarios = everyScenario.filter(({directory}) => directory === 'database').map(({key}) => key)
 
@@ -60,6 +68,16 @@ const knownIssues: Record<string, Partial<Record<CheckId, string>>> = {
       "In the After pane a stacked card that gained registrations bands its status modified but keeps its edge neutral, as its registrations' changes are drawn as the card's parts.",
   },
   'dependency-injection/large-shop': {'diff-changes': diImplementationSwap, 'nested-accents': diPartUnderChange},
+  'dependency-injection/captive-introduced-bands': {
+    'diff-changes': diImplementationSwap,
+    'nested-accents': diPartUnderChange,
+    'pane-marks': diCaptiveHue,
+  },
+  'dependency-injection/large-shop-bands': {
+    'diff-changes': diImplementationSwap,
+    'nested-accents': diPartUnderChange,
+    'pane-marks': diCaptiveHue,
+  },
   'dependency-injection/empty': {
     'opens-fitted':
       'With no registrations the view draws its empty-state message, not a canvas, and at phone width opens that message zoomed past the text floor.',

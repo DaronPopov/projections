@@ -72,6 +72,8 @@ export interface DiUnion {
   oneSided: UnionLink[]
   relationshipStatus: Map<string, ChangeStatus>
   entityRows: Map<string, EntityChange<Entity>>
+  /** Both revisions' links as composed, for the layout's layers. */
+  composed: DiLink[]
 }
 
 /** Both revisions' units and links, every one of them, with each unit's status (see `DiComposition`). */
@@ -209,5 +211,6 @@ export function diUnion(model: ComparisonModel<DependencyInjectionExtraction>, h
     oneSided,
     relationshipStatus,
     entityRows,
+    composed: composition.composed,
   }
 }

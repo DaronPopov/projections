@@ -76,9 +76,33 @@ connected of the rest, and only those cards are laid out.
 
 ## Options
 
-This renderer has no options. The host provides **Zoom in**, **Zoom out**, and
-**Fit to view** (`zoom-in`, `zoom-out`, `zoom-fit`) as interactive actions, and
-Ctrl/⌘-wheel and pinch gestures work too.
+| Control | `presentation.rendererOptions` | Values                               |
+| ------- | ------------------------------ | ------------------------------------ |
+| Layout  | `layout`                       | `composition` (default), `lifetimes` |
+
+**Layout** chooses how the cards are arranged. `composition`, the default, is
+the layered layout described above. `lifetimes` lays them out in **lifetime
+bands**: a row per lifetime, Singleton on top, then Scoped, then Transient (and
+unregistered implementations last), each card in its lifetime's row and in a
+column by how deep the composition resolves it. A dependency that stays in its
+row or climbs to a longer-lived one is one the container can satisfy; one that
+leaves the Singleton row for the Scoped one is a **captive dependency** (a
+singleton that keeps one scoped instance, such as a `DbContext`, for the life of
+the application), drawn as the only red arrow with a mark on it, named in the
+legend and its arrow's accessible label, and counted in the summary bar. A
+scoped service behind a scoped proxy (Spring's `proxied` registrations) isn't
+captive, and a transient takes the lifetime of whatever holds it. In a
+comparison, a service whose lifetime changed moves between bands (or fades
+across, when it would pass another band's cards) and leaves a dotted outline
+where it was. Set it in a definition to open in bands:
+
+```json
+{"presentation": {"rendererOptions": {"layout": "lifetimes"}}}
+```
+
+The host also provides **Zoom in**, **Zoom out**, and **Fit to view**
+(`zoom-in`, `zoom-out`, `zoom-fit`) as interactive actions, and Ctrl/⌘-wheel and
+pinch gestures work too.
 
 All four comparison modes are supported—Diff (the default), Side by side,
 Animated, and Swipe. Set `presentation.mode` to open in a different mode.

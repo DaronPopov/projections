@@ -35,6 +35,11 @@ export interface DiUnit {
   scope?: string | undefined
   /** The lifetime the registration asked for, when the container changed it (a singleton that injects a scoped service). */
   declaredLifetime?: Lifetime | undefined
+  /**
+   * Whether consumers receive a proxy that resolves the current scope's instance on each call (Spring's scoped proxy,
+   * `data.proxied`), so a singleton may hold it. Present only when it is.
+   */
+  proxied?: true | undefined
   /** The contract of the service an alias registration forwards to (`useExisting`). */
   aliasOf?: string | undefined
   key?: string | undefined
@@ -127,6 +132,8 @@ export function buildDiModel(state: Pick<DependencyInjectionExtraction, 'entitie
       lifetime,
       scope: scopeOf(registration?.data.scope, lifetime),
       declaredLifetime: declaredLifetime !== lifetime ? declaredLifetime : undefined,
+      // Not a vocabulary field: the Spring extractor's scoped proxy, read only to tell a safe singleton holder apart.
+      ...((registration?.data as Record<string, unknown> | undefined)?.proxied === true ? {proxied: true as const} : {}),
       aliasOf,
       key: service.data.key !== 'unkeyed' ? service.data.key : undefined,
       // A container name (a Spring bean name) only when it is not the one derived from the type.

@@ -182,3 +182,57 @@
   fill: var(--muted);
   text-decoration: line-through;
 }
+
+/*
+ * Lifetime bands (src/bands-view.tsx, the Layout setting's lifetime bands): a row round the cards for each lifetime,
+ * outlined (the stage shows through, as a view opened zoomed reaches its edges) and named at its left with its mark,
+ * in the text colors only, so the change hues and the captive red stay the only hues.
+ */
+.di-band-surface {
+  fill: none;
+  stroke: var(--divider);
+  stroke-width: var(--stroke);
+  stroke-opacity: 0.6;
+}
+.di-band-name {
+  fill: var(--text);
+  font-family: var(--projections-font-family);
+  font-size: var(--projections-font-size-sm);
+  font-weight: var(--projections-font-weight-semibold);
+}
+.di-band-note {
+  fill: var(--muted);
+  font-family: var(--projections-font-family);
+  font-size: var(--projections-font-size-xs);
+}
+.di-band-scope {
+  fill: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--projections-font-size-xs);
+}
+/* The outline a card leaves in the band it moved from: dotted (dashes mean removed) and muted, its text quiet. */
+.di-ghost {
+  pointer-events: none;
+}
+.di-ghost-edge {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: var(--stroke);
+  stroke-dasharray: 0.5 3.5;
+  stroke-linecap: round;
+  stroke-width: var(--stroke-strong);
+}
+.di-ghost .node-kind,
+.di-ghost .node-detail,
+.di-ghost .di-ghost-name {
+  fill: var(--muted);
+}
+.di-ghost .di-lifetime {
+  fill: var(--muted);
+}
+.di-ghost-status {
+  fill: var(--muted);
+  font-family: var(--projections-font-family);
+  font-size: var(--projections-font-size-xs);
+  font-weight: var(--projections-font-weight-semibold);
+}

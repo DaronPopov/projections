@@ -1,4 +1,12 @@
 # Change hues that renderers built on the kit name themselves, intended (tools/scripts/check-change-hues.mjs, run by
 # npm run check:change-hues). A change is colored through the kit's change marks; an entry is for a hue that is
 # categorical rather than a change. Each entry excuses its file and says why. An entry that no longer matches fails.
-allow: []
+allow:
+  - path: packages/renderers/dependency-injection/src/captive.ts
+    reason: >-
+      The lifetime bands draw a captive dependency (a singleton that holds a scoped service) in the removed hue
+      whether or not it changed: it is a fault of the revision that has it, drawn alike in an unchanged comparison,
+      not a change mark. Its paint and legend line are here alone.
+  - path: packages/renderers/dependency-injection/src/captive.css
+    reason: >-
+      The captive dependency's mark on its arrow, in the same hue as its paint (captive.ts), for the same reason.
