@@ -27,7 +27,8 @@ import {rowPaths, unionSnapshot} from './snapshots.js'
 import type {Circle} from './transition.js'
 import type {Packing} from './pack/packing.js'
 import type {Drawn, DrawnFlag} from './circles.js'
-import {type Decoration, nameOf} from './labels.js'
+import {changeText, type ChangeWordings} from './changes.js'
+import {type ChangesOf, type Decoration, nameOf} from './labels.js'
 
 /** What the renderer reads from the whole document once: paths, the root, whether it is a repository, and its depth. */
 export function packingDocument(model: ComparisonModel) {
@@ -165,6 +166,15 @@ export function sizeWords(
   }
 }
 
+/**
+ * A circle's change in words, for its tooltip and accessible name: a file's size change (`+340 B (was 2.1 KB)`); a
+ * weighted hierarchy's item's every change (`hidden → pre-release, + Secret`), as its weight is rarely what changed.
+ */
+export function changeWords(sizes: SizeWords, changes: ChangeWordings, mode: CategoryMode): string | undefined {
+  if (mode === 'kind' && changes.full.length) return changes.full.map(changeText).join(', ')
+  return sizes.change
+}
+
 /** Everything one circle is drawn with that doesn't depend on hover or focus. */
 export interface DrawContext {
   doc: PackingDocument
@@ -173,11 +183,16 @@ export interface DrawContext {
   palette: Palette
   onSelect: (id: string | null) => void
   describeSize: (circle: Circle) => SizeWords
+  /** What changed in a modified item, as its status line names it. */
+  changesOf: ChangesOf
   diff: boolean
 }
 
 /** One circle's drawing: its paint, emphasis, accessible name and placed name and status. */
-export function drawCircle(circle: Circle, {doc, decorations, emphasisOf, palette, onSelect, describeSize, diff}: DrawContext): Drawn {
+export function drawCircle(
+  circle: Circle,
+  {doc, decorations, emphasisOf, palette, onSelect, describeSize, changesOf, diff}: DrawContext,
+): Drawn {
   const {id, row, r} = circle
   const entity: Entity = (circle.local >= 0.5 ? (row.after ?? row.before) : (row.before ?? row.after))!
   const path = doc.paths.get(id)
@@ -191,14 +206,15 @@ export function drawCircle(circle: Circle, {doc, decorations, emphasisOf, palett
   const sizes = describeSize(circle)
   const emphasized = emphasis > 0.01 && changed
   const statusText = emphasized ? `, ${describeChange(row)}` : ''
-  const changeText = emphasized && sizes.change ? `, ${sizes.change}` : ''
-  const {text, labelY, status, statusY, arc = 'top'} = decorations.get(id) ?? {labelY: 0, statusY: 0}
+  const words = changeWords(sizes, changesOf(row), doc.mode)
+  const changeSuffix = emphasized && words ? `, ${words}` : ''
+  const {text, labelY, status, wording = 'full', statusY, arc = 'top'} = decorations.get(id) ?? {labelY: 0, statusY: 0}
   const removedGhost = diff && !row.after && emphasis > 0.01
   const flags: DrawnFlag[] = folder
     ? []
     : flagsOf(entity).map(key => ({key, label: palette.entry(key)?.category.label ?? key, paint: palette.paintOf(key)}))
   const flagText = flags.length ? `, flagged ${listWords(flags.map(flag => flag.label))}` : ''
-  const label = `${folder || collapsedFolder ? 'Folder' : 'File'} ${(path ?? '') || name}, ${sizes.now}${flagText}${statusText}${changeText}`
+  const label = `${folder || collapsedFolder ? 'Folder' : 'File'} ${(path ?? '') || name}, ${sizes.now}${flagText}${statusText}${changeSuffix}`
   const ground = circle.parent === undefined ? 'stage' : 'folder'
   return {
     circle,
@@ -220,6 +236,7 @@ export function drawCircle(circle: Circle, {doc, decorations, emphasisOf, palett
     removedGhost,
     ground,
     holdsChanges: false,
+    changes: changesOf(row)[wording],
   }
 }
 

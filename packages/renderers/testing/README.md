@@ -304,7 +304,9 @@ Build the bundle before the tests. The checks:
   part drawn outside the item, such as a line on a card about a relationship
   into it, names the items it shows with `changedValueOf(ids)`. Items the diff
   doesn't draw, bare marks with no text of their own and aggregates such as a
-  fold are passed by.
+  fold are passed by; a bare mark whose status is drawn apart from it, marked
+  with the SDK's `statusOf(ids)` (a circle's `~ Modified` in a label layer), is
+  held to the rule like any other item.
 
 ### Craft notes
 

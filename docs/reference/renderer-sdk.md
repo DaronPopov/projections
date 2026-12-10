@@ -1467,6 +1467,25 @@ statisticsRows(frame: PresentationFrame, options: CodeStatisticsOptions): Array<
 
 Aggregates collected counts for presentation, each language at its own step (`local`) and in `options.scope`; never invents entity correspondence or change status.
 
+### `statusOf`
+
+```ts
+statusOf(ids: Array<string>): { "data-projections-status-of": string }
+```
+
+Marks status words drawn apart from the items `ids` names (see `statusOfAttribute`).
+
+### `statusOfAttribute`
+
+```ts
+statusOfAttribute: "data-projections-status-of"
+```
+
+Marks a change's status words (`~ Modified`) drawn apart from the elements of the items they state it for, such as a
+circle's status line in a label layer above every circle: a JSON array of their IDs. The built-in `changes-shown`
+check counts an item whose own element has no text (a bare mark) as drawn once a status naming it is visible, and so
+holds it to showing what changed: a renderer with room to say an item changed has room to say what.
+
 ### `stepEnds`
 
 ```ts

@@ -124,6 +124,12 @@ test('the diff keeps removed files where they were and marks every change', asyn
   await expect(removed.locator('.fp-emphasis.removed')).toHaveCount(1)
   await expect(renderer.frame.locator('[data-entity-id="file:src/search/rank.ts"] .fp-emphasis.added')).toHaveCount(1)
   await expect(renderer.frame.locator('.fp-labels .pk-status-part.modified').first()).toBeVisible()
+  // A modified file's status line names how its size changed, in place of `Modified`: old → new where that fits, else
+  // the difference alone.
+  const status = (id: string) => renderer.frame.locator(`.fp-labels [data-label-for="${id}"] .fp-status`)
+  await expect(status('file:src/api/client.ts')).toHaveText(/2\.4 KB → 4\.8 KB/u)
+  await expect(status('file:README.md')).toHaveText(/\+340 B/u)
+  await expect(renderer.frame.locator('.fp-labels .fp-status', {hasText: 'Modified'})).toHaveCount(0)
 })
 
 // The skill's frame review, as a regression: 2% steps through this repository's own tree there and back, every

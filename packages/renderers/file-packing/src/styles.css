@@ -129,3 +129,19 @@
 .fp-tooltip-change {
   color: var(--muted);
 }
+/*
+ * What changed in a modified item, on its status line: unpainted, as the kit's `ValueText paint={false}` is, since the
+ * circle's change ring is drawn around it and change colors never nest. The old value is struck through; what a value
+ * is (`weight`), its unit (`lines`), the arrow and a flag's sign are muted.
+ */
+.fp-change-was,
+.fp-change-now {
+  fill: var(--text);
+}
+.fp-change-was {
+  text-decoration: line-through;
+}
+.fp-change-key,
+.fp-change-sign {
+  fill: var(--muted);
+}

@@ -58,6 +58,16 @@ export const changedValue = {[changedValueAttribute]: ''} as const
 export const changedValueOf = (ids: readonly string[]) => ({[changedValueAttribute]: JSON.stringify(ids)}) as const
 
 /**
+ * Marks a change's status words (`~ Modified`) drawn apart from the elements of the items they state it for, such as a
+ * circle's status line in a label layer above every circle: a JSON array of their IDs. The built-in `changes-shown`
+ * check counts an item whose own element has no text (a bare mark) as drawn once a status naming it is visible, and so
+ * holds it to showing what changed: a renderer with room to say an item changed has room to say what.
+ */
+export const statusOfAttribute = 'data-projections-status-of'
+/** Marks status words drawn apart from the items `ids` names (see `statusOfAttribute`). */
+export const statusOf = (ids: readonly string[]) => ({[statusOfAttribute]: JSON.stringify(ids)}) as const
+
+/**
  * Marks a card's kind label (the small line above its name: `Service`, `aws_db_instance`) and the note after it
  * (`kindNoteAttribute`, in the same parent element). The built-in `kind-lines` check fails a kind cut at its start
  * (`…dency`) or cut while its note still shows: the kind is the more important label, so a note gives way first and a

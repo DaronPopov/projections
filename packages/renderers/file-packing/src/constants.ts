@@ -6,6 +6,8 @@
 export const flagLimit = 4
 /** Room a dot keeps from its circle's edge, clear of the change ring drawn just inside it. */
 export const ringClearance = 1.5
+/** Space between the parts of a status line (two statuses, or the changes a modified item names), CSS px. */
+export const statusPartGap = 8
 
 // controls.ts
 
@@ -16,6 +18,11 @@ export const folderControlLimit = 24
 
 /** Fewest characters an abbreviated folder name keeps, ellipsis included; its tooltip has the whole path. */
 export const shortestFolderName = 4
+/**
+ * Smallest radius of a named file with room for a status line below its name, CSS px: its name is lifted to make that
+ * room, and a status that doesn't fit the line takes its glyph there instead.
+ */
+export const statusLineRadius = 30
 
 // pack/arrange.ts
 

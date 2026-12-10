@@ -3475,7 +3475,7 @@
       "count": 4
     },
     "constants/no-bare-numbers": {
-      "count": 12
+      "count": 11
     }
   },
   "packages/renderers/file-packing/src/controls.ts": {
@@ -3507,7 +3507,7 @@
       "count": 3
     },
     "constants/no-bare-numbers": {
-      "count": 42
+      "count": 41
     }
   },
   "packages/renderers/file-packing/src/pack/arrange.ts": {

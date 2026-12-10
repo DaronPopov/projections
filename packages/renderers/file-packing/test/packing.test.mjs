@@ -13,13 +13,14 @@ import {
 import {languageColor, languageNamed} from '@githubnext/projections-renderer-sdk/languages'
 import {defaultThemeTokens} from '@githubnext/projections-renderer-sdk/protocol'
 import {categoryOf, excluded, flagsOf, formatDelta, formatSize, legendTitle, weightOf} from '../node_modules/.cache/test/files.js'
-import {listWords, packingDocument, packingPalette, withHolders} from '../node_modules/.cache/test/document.js'
+import {changeWords, listWords, packingDocument, packingPalette, withHolders} from '../node_modules/.cache/test/document.js'
 import {flagDots} from '../node_modules/.cache/test/circles.js'
 import {packSnapshot} from '../node_modules/.cache/test/pack/packing.js'
 import {createPackingTransition, diffPacking} from '../node_modules/.cache/test/transition.js'
 import {sideSnapshot} from '../node_modules/.cache/test/snapshots.js'
 import {depthControl, folderControls} from '../node_modules/.cache/test/controls.js'
-import {placeLabels} from '../node_modules/.cache/test/labels.js'
+import {placeLabels, statusWords} from '../node_modules/.cache/test/labels.js'
+import {changeText, circleChanges} from '../node_modules/.cache/test/changes.js'
 
 const engine = createNativeEngine()
 const fixture = name => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'))
@@ -272,6 +273,73 @@ const settingsMap = async () => {
     after = fixture('settings-after')
   return comparisonModel(before, after, await engine.compare(before, after))
 }
+
+/**
+ * A modified circle's status line names what changed in it (`circleChanges`), in place of `Modified`: its size in what
+ * circles are sized by, else in the other metric; bytes exactly when they'd read the same; a kind and flags by name.
+ * Where that doesn't fit, its size's difference alone (`compact`).
+ */
+test("a modified file's status line names how its size changed, and a settings key its kind and flags", async () => {
+  const {model} = await sample()
+  const row = id => model.entities.find(candidate => candidate.id === id)
+  const wordings = (id, measure, mode = 'files', rows = row) => {
+    const {full, compact} = circleChanges(rows(id), {measure, mode, locale: 'en-US', name: key => key})
+    return {full: full.map(changeText), compact: compact.map(changeText)}
+  }
+  assert.deepEqual(wordings('file:README.md', 'lines'), {full: ['61 → 70 lines'], compact: ['+9 lines']})
+  assert.deepEqual(wordings('file:README.md', 'bytes'), {full: ['2.1 KB → 2.4 KB'], compact: ['+340 B']})
+  const readme = circleChanges(row('file:README.md'), {measure: 'lines', mode: 'files', locale: 'en-US', name: key => key})
+  assert.deepEqual(statusWords(row('file:README.md'), readme.full), ['61 → 70 lines'])
+  assert.deepEqual(statusWords(row('file:README.md'), []), ['Modified'], 'a status alone where no wording fits')
+  assert.deepEqual(wordings('file:src/vendor/moment.js', 'bytes'), {full: [], compact: []}, 'a removed file has its status alone')
+  const before = fixture('opensource-before'),
+    after = fixture('opensource-after')
+  const tree = comparisonModel(before, after, await engine.compare(before, after))
+  const inTree = id => tree.entities.find(candidate => candidate.id === id)
+  // 32,387 and 32,397 bytes both read 31.6 KB; its line count didn't change, so sized by lines it still says its bytes.
+  const exact = {full: ['32,387 → 32,397 B'], compact: ['+10 B']}
+  assert.deepEqual(wordings('file:host/browser/host.spec.ts', 'bytes', 'files', inTree), exact)
+  assert.deepEqual(wordings('file:host/browser/host.spec.ts', 'lines', 'files', inTree), exact)
+  const map = await settingsMap()
+  const inSettings = id => map.entities.find(candidate => candidate.id === id)
+  // hidden and pre-release before, pre-release after: the kind change says it, and pre-release isn't a flag it lost.
+  assert.deepEqual(wordings('setting:client.timeout', 'bytes', 'kind', inSettings), {full: ['hidden → pre-release'], compact: []})
+  // Too small for a status line, its tooltip and accessible name say it; a file's say its size change, as before.
+  const timeout = circleChanges(inSettings('setting:client.timeout'), {measure: 'bytes', mode: 'kind', locale: 'en-US', name: key => key})
+  assert.equal(changeWords({now: '1', change: undefined}, timeout, 'kind'), 'hidden → pre-release')
+  assert.equal(changeWords({now: '2.4 KB', change: '+340 B (was 2.1 KB)'}, readme, 'files'), '+340 B (was 2.1 KB)')
+  const flagged = {
+    status: 'modified',
+    before: {id: 'k', kind: 'setting', label: 'k', data: {value: 1, flags: ['hidden']}},
+    after: {id: 'k', kind: 'setting', label: 'k', data: {value: 2, flags: ['secret']}},
+  }
+  assert.deepEqual(
+    wordings('k', 'bytes', 'kind', () => flagged),
+    {
+      full: ['weight 1 → 2', '− hidden', '+ secret'],
+      compact: ['weight +1'],
+    },
+  )
+})
+
+/**
+ * A modified file names its change as fully as its circle fits: old → new on a large one, its size's difference on a
+ * smaller one, and its glyph, below its name, where neither fits; never `Modified` alone.
+ */
+test('a modified file takes the most complete wording that fits, else its glyph below its name', () => {
+  const row = {id: 'f', status: 'modified', before: {id: 'f', kind: 'file', label: 'f'}, after: {id: 'f', kind: 'file', label: 'f'}}
+  const circle = r => ({id: 'f', row, x: 0, y: 0, r, value: 1, depth: 1, filled: true, local: 1, opacity: 1})
+  const changes = () => ({
+    full: [{type: 'value', before: '2.1 KB', after: '2.4 KB'}],
+    compact: [{type: 'delta', delta: '+340 B', values: {type: 'value', before: '2.1 KB', after: '2.4 KB'}}],
+  })
+  const placed = r => placeLabels([circle(r)], new Map([['f', 'README.md']]), 7.44, 12, changes).get('f')
+  assert.deepEqual([placed(90).status, placed(90).wording], ['line', 'full'])
+  assert.deepEqual([placed(42).status, placed(42).wording], ['line', 'compact'])
+  const tight = placed(31)
+  assert.equal(tight.status, 'glyph')
+  assert.ok(tight.statusY > tight.labelY, `the glyph sits below the lifted name (${tight.statusY}, ${tight.labelY})`)
+})
 
 test("kinds take the definition's colors as theme tokens, and the rest the most distinct free slots", async () => {
   const model = await settingsMap()
