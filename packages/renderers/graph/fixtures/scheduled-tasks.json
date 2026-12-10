@@ -1,0 +1,56 @@
+{
+  "protocolVersion": 0,
+  "schema": "graph/v0",
+  "entities": [
+    {
+      "id": "trigger:daily-at-300",
+      "kind": "trigger",
+      "label": "Daily at 3:00"
+    },
+    {
+      "id": "trigger:every-24-hours",
+      "kind": "trigger",
+      "label": "Every 24 hours"
+    },
+    {
+      "id": "trigger:every-6-hours",
+      "kind": "trigger",
+      "label": "Every 6 hours"
+    },
+    {
+      "id": "task:refresh-episodes",
+      "kind": "task",
+      "label": "Refresh upcoming and missing episodes"
+    },
+    {
+      "id": "task:optimize-db",
+      "kind": "task",
+      "label": "Optimize the media library database"
+    },
+    {
+      "id": "task:download-subtitles",
+      "kind": "task",
+      "label": "Download missing subtitles for movies and episodes from every configured subtitle provider"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "trigger:daily-at-300->task:refresh-episodes",
+      "kind": "starts",
+      "from": "trigger:daily-at-300",
+      "to": "task:refresh-episodes"
+    },
+    {
+      "id": "trigger:every-24-hours->task:optimize-db",
+      "kind": "starts",
+      "from": "trigger:every-24-hours",
+      "to": "task:optimize-db"
+    },
+    {
+      "id": "trigger:every-6-hours->task:download-subtitles",
+      "kind": "starts",
+      "from": "trigger:every-6-hours",
+      "to": "task:download-subtitles"
+    }
+  ]
+}

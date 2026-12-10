@@ -530,6 +530,13 @@
       }
     },
     {
+      "id": "scheduled-tasks",
+      "title": "Scheduled tasks",
+      "description": "A media server's scheduled tasks under the triggers that start them, named in sentences: a name longer than the widest card wraps between its words onto up to three lines, and the card grows to hold it; one longer still is cut in its middle, keeping its end.",
+      "renderer": "graph",
+      "extraction": "fixtures/scheduled-tasks.json"
+    },
+    {
       "id": "feature-flags",
       "title": "Feature flags",
       "description": "Identity arrives with passkeys, which payments co-owns: each team sits over the flag it owns, and passkeys takes its two owners at separate ports.",
