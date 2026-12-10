@@ -246,22 +246,23 @@ test("a Cargo workspace's summary counts its crates as packages while the Change
     .toEqual({singular: 'package', plural: 'packages'})
 })
 
-test('a shared package keeps the edge that pulls it in and counts no dependent drawn as a card; selecting it brings them forward', async ({
+test('a shared package keeps the edge that pulls it in and counts its other dependents; selecting it brings them forward', async ({
   page,
 }) => {
   const renderer = await openRenderer(page, {renderer: 'dependencies', before, after, comparisonMode: 'diff'})
   const frame = renderer.frame
   const edgesInto = (id: string) => frame.locator(`.graph-link[data-to="${id}"]`).count()
   // Express 5's packages fold into its card; with every package shown,
-  // debug is pulled in by express first, and also used by body-parser, send and finalhandler: one edge. Each of them is
-  // a card, so debug counts none of them.
+  // debug is pulled in by express first, and also used by body-parser, send and finalhandler: one edge, and a count of
+  // the dependents whose edges it leaves out.
   await renderer.setOptions({transitive: true})
   const debug = frame.locator('[data-entity-id="package:debug"]')
-  await expect(debug).toBeVisible()
-  await expect(debug.locator('[data-projections-context]')).toHaveCount(0)
+  // The count describes the view around the card (the SDK's `contextAttribute`): beside its kind, or on a line of its own.
+  await expect(debug.locator('[data-projections-context]').first()).toContainText(/\+\d+ dependents?/u)
   const primary = await edgesInto('package:debug')
-  // Every dependency draws them all again.
+  // Every dependency draws them all again, and with every edge drawn there is nothing to count.
   await renderer.setOptions({transitive: true, paths: true})
+  await expect(debug.locator('[data-projections-context]')).toHaveCount(0)
   await expect.poll(() => edgesInto('package:debug')).toBeGreaterThan(primary)
   await renderer.setOptions({transitive: true, paths: false})
   await expect.poll(() => edgesInto('package:debug')).toBe(primary)
