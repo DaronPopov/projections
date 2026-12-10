@@ -402,6 +402,51 @@ The S a downward `boxEdge` arrow turns on (its band and middle, see
 (`routeTracks`) before routing them. Undefined unless the arrow leaves a
 card's bottom for another's top.
 
+### `briefFitting`
+
+```ts
+briefFitting(shift: number, room: number): BriefShape | undefined
+```
+
+The brief S shifting `shift` that fits in `room` along the route: bends of `routeRadius` where it fits, else the
+largest radius that does; undefined when even bends of half the shift (two quarter turns meeting) don't fit, or the
+shift isn't brief.
+
+### `briefShape`
+
+```ts
+briefShape(shift: number, radius?: number): BriefShape
+```
+
+The brief S shifting `shift` with bends of `radius` (at least half the shift): its slant covers
+`briefSlantShare` of the shift less the shift's share of two full turns, and its bends the rest. As the shift nears
+two full turns the slant shortens to nothing and the bends become quarter turns: the S two quarter turns draw.
+
+### `BriefShape`
+
+```ts
+interface BriefShape
+```
+
+A brief S's shape: its two bends' radius and turn, the slant between them, and how far it reaches along and across.
+
+| Member | Signature | Description |
+|---|---|---|
+| `angle` | `angle: number` | How far each bend turns, in radians: less than a quarter (π/2). |
+| `extent` | `extent: number` | How far it reaches along the route, from its first bend's start to its second's end. |
+| `radius` | `radius: number` | Both bends' radius: `routeRadius`, or less where the room along the route is short (`briefFitting`). |
+| `shift` | `shift: number` | How far it shifts sideways, across the route's direction (unsigned). |
+| `slant` | `slant: number` | The straight slant's length between the bends (0 when they meet). |
+
+### `briefSpline`
+
+```ts
+briefSpline(from: Point, axis: Point, side: Point, shape: BriefShape): Spline
+```
+
+The brief S `shape` as cubics from `from`, leaving and arriving along `axis` (a unit vector) and shifting toward
+`side` (a unit vector square to it): a bend, the slant, and a bend back, each bend a circular arc.
+
 ### `busiestWindow`
 
 ```ts
@@ -2590,6 +2635,14 @@ isAnnounced(emphasis: number): boolean
 Whether a change's status is said to assistive technology at this emphasis: from `emphasisThresholds.announced`.
 Below it a mark may still be faintly drawn, but a status that is barely visible isn't read out.
 
+### `isBriefShift`
+
+```ts
+isBriefShift(shift: number): boolean
+```
+
+Whether a sideways shift is too small for two full turns, so it is drawn as a brief S.
+
 ### `isCardIconName`
 
 ```ts
@@ -3334,12 +3387,14 @@ doesn't run; failing both, along its longer side first.
 ### `orthogonalSpline`
 
 ```ts
-orthogonalSpline(polyline: Array<Point>, { lead }?: { lead?: number }): Spline
+orthogonalSpline(polyline: Array<Point>, { lead, briefRoom }?: { briefRoom?: number; lead?: number }): Spline
 ```
 
 An orthogonal route through `polyline` as one chain of cubics: straight runs and quarter-circle turns of
 `turnRadii`, its last leg running straight for at least `lead` into its end (the arrowhead's lead-in). Legs that
-aren't horizontal or vertical are first made so (`orthogonalize`).
+aren't horizontal or vertical are first made so (`orthogonalize`). A jog that shifts the route sideways by less than
+two full turns need is a brief S (`briefSpline`), at most `briefRoom` long along the route, rather than two tiny
+quarter turns.
 
 ### `otherToken`
 
@@ -4007,8 +4062,9 @@ sBend(start: Point, end: Point, axis: Point, options?: RouteOptions): Spline | u
 
 The S from `start` to `end`, leaving and arriving along `axis` (a unit
 vector: down for a top-to-bottom graph, right for left to right): a stub,
-two quarter turns with the run across between them (see `sTurn`), and a
-stub into the lead-in, drawn as every route is (`orthogonalSpline`).
+two quarter turns with the run across between them, or a brief S for a
+small offset (see `sTurn`), and a stub into the lead-in, drawn as every
+route is (`orthogonalSpline`).
 Straight when `end` is on the axis line ahead of `start`, however close;
 undefined when it is off that line and the band can't hold the turns.
 
@@ -4618,8 +4674,9 @@ sTurn(start: Point, end: Point, axis: Point, options?: RouteOptions): Turn | nul
 
 The geometry `sBend` draws, without drawing it: null for a straight route, which is any `end` on the axis line ahead
 of `start`, however close (it needs no turn, so no room for one); undefined when `end` is off the line and the band
-can't hold the S's two quarter turns. Each turn takes `routeRadius`, or half the offset across when that is less
-than two radii, so the turns meet with no run between them; the S's middle keeps both turns inside the band. A band's
+can't hold the S's two quarter turns. Each turn takes `routeRadius`; an offset across under two radii is a brief S
+(`brief`) centred on the middle inside the band, or, where the band is too short for one, two quarter turns of half
+the offset that meet with no run between them; the S's middle keeps both turns inside the band. A band's
 tail (any start within `routeTail`, unless the S is `joined`) and its room before the lead-in (a band that ends there,
 with a `lead`) give way where the turns or a track need them: the turn there takes the room it has, meeting the
 route's start or its lead-in, never less than `smallestTurn`. A band too short for two full turns holds the S only
@@ -5148,10 +5205,11 @@ How an S turns: its middle along the axis (from `start`), its turns' radii, and 
 | Member | Signature | Description |
 |---|---|---|
 | `across` | `across: number` | Signed distance across the axis from start to finish. |
-| `angle` | `angle: number` | How far each turn bends, in radians: always a quarter (π/2), however small the offset. |
+| `angle` | `angle: number` | How far each turn bends, in radians: a quarter (π/2), or less for a brief S. |
 | `band` | `band: readonly [number, number]` | Where the turns are confined, as distances from `start`. |
+| `brief` | `brief?: BriefShape` | The brief S drawn for an offset across under two radii (see `briefShape`), centred on `middle` inside `band`; its bends' radius is `radius`. Absent for two quarter turns. |
 | `middle` | `middle: number` | Where the S's middle (its crossing run) is, as a distance along the axis from `start`, inside `band`. |
-| `radii` | `radii: readonly [number, number]` | Its two turns' radii, in order: `routeRadius`, or half the offset across when that is less than two radii (the turns meet), or, only where the band is the whole span, as much as the span holds (a turn meets the route's start or its lead-in). |
+| `radii` | `radii: readonly [number, number]` | Its two turns' radii, in order: `routeRadius`; for an offset across under two radii, its brief S's bend radius (`brief`), or, where the band can't hold that S, half the offset (two quarter turns meeting); or, only where the band is the whole span, as much as the span holds (a turn meets the route's start or its lead-in). |
 | `radius` | `radius: number` | The smaller of its two turns' radii (see `radii`). |
 
 ### `turnRadii`
