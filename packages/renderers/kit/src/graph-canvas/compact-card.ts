@@ -7,8 +7,11 @@ export {compactCardMetrics} from '../constants.js'
 
 /** What a compact card shows: its label, whether it has an icon before it, and whether it opens (an expander). */
 export interface CompactCardText {
+  /** Its text, such as `2 unchanged packages`. */
   label: string
+  /** Whether an icon goes before the label. */
   icon: boolean
+  /** Whether it opens or folds what it stands for, with an expander at its right. */
   expander: boolean
   /** The theme's card text size over the default (see `GraphCardText.textScale`). */
   textScale?: number | undefined
@@ -21,8 +24,11 @@ export interface CompactCardText {
 
 /** A compact card's size, in card units, and its label as drawn: whole, or cut short to fit (see `compactCard`). */
 export interface CompactCard {
+  /** Its width, in card units: an even number. */
   width: number
+  /** Its height, in card units: `compactCardMetrics.height`. */
   height: number
+  /** Its label as drawn: whole, or cut short with an ellipsis. */
   label: string
 }
 

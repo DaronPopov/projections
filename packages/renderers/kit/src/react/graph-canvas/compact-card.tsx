@@ -62,8 +62,9 @@ export function CompactCardFace({label, icon, expanded, textScale, max}: Compact
 
 /** A compact card as its own control, for a renderer that draws its own SVG cards. */
 export interface CompactCardProps extends CompactCardFaceProps {
-  /** The card's centre. */
+  /** The card's centre, across. */
   x: number
+  /** The card's centre, down. */
   y: number
   /** Its accessible name, such as `Show 2 unchanged packages`; its label by default. */
   action?: string | undefined

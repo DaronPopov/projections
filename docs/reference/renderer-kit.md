@@ -881,9 +881,9 @@ A compact card's size, in card units, and its label as drawn: whole, or cut shor
 
 | Member | Signature | Description |
 |---|---|---|
-| `height` | `height: number` |  |
-| `label` | `label: string` |  |
-| `width` | `width: number` |  |
+| `height` | `height: number` | Its height, in card units: `compactCardMetrics.height`. |
+| `label` | `label: string` | Its label as drawn: whole, or cut short with an ellipsis. |
+| `width` | `width: number` | Its width, in card units: an even number. |
 
 ### `compactCardMetrics`
 
@@ -904,9 +904,9 @@ What a compact card shows: its label, whether it has an icon before it, and whet
 
 | Member | Signature | Description |
 |---|---|---|
-| `expander` | `expander: boolean` |  |
-| `icon` | `icon: boolean` |  |
-| `label` | `label: string` |  |
+| `expander` | `expander: boolean` | Whether it opens or folds what it stands for, with an expander at its right. |
+| `icon` | `icon: boolean` | Whether an icon goes before the label. |
+| `label` | `label: string` | Its text, such as `2 unchanged packages`. |
 | `max` | `max?: number \| undefined` | The widest the card may be, such as a renderer's own card width: by default the widest graph card, with an icon's room on a card with an icon (`cardWidthRange.max`, `cardIconRoom`). |
 | `textScale` | `textScale?: number \| undefined` | The theme's card text size over the default (see `GraphCardText.textScale`). |
 
@@ -5754,8 +5754,8 @@ A compact card as its own control, for a renderer that draws its own SVG cards.
 | `max` | `max?: number \| undefined` | The widest it may be (see `CompactCardText.max`). |
 | `onActivate` | `onActivate: () => void` | Activating it (a click, Enter or Space), such as to open or fold what it stands for. |
 | `textScale` | `textScale?: number \| undefined` | The theme's card text size over the default (see `GraphCardText.textScale`). |
-| `x` | `x: number` | The card's centre. |
-| `y` | `y: number` |  |
+| `x` | `x: number` | The card's centre, across. |
+| `y` | `y: number` | The card's centre, down. |
 
 ### `Comparing`
 
