@@ -21,7 +21,10 @@ export function neighbourSets<L extends GroupedLine>(
 ): {alone: L[]; sets: Map<string, L[]>} {
   const bucket = (line: L) => JSON.stringify([anchor, line.direction, line.kind])
   const ways = new Map<string, Set<string>>()
-  for (const line of lines) ways.set(line.otherCard, new Set([...(ways.get(line.otherCard) ?? []), bucket(line)]))
+  for (const line of lines) {
+    const own = ways.get(line.otherCard) ?? new Set<string>()
+    ways.set(line.otherCard, own.add(bucket(line)))
+  }
   const alone: L[] = []
   const sets = new Map<string, L[]>()
   for (const line of lines) {
@@ -29,7 +32,10 @@ export function neighbourSets<L extends GroupedLine>(
       alone.push(line)
       continue
     }
-    sets.set(bucket(line), [...(sets.get(bucket(line)) ?? []), line])
+    const key = bucket(line)
+    const set = sets.get(key)
+    if (set) set.push(line)
+    else sets.set(key, [line])
   }
   return {alone, sets}
 }
