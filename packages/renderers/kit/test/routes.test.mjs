@@ -16,6 +16,7 @@ import {
   interpolateSpline,
   layoutGraph,
   lineSpline,
+  orthogonalSpline,
   roundedSpline,
   routesCross,
   polylineCrossings,
@@ -37,7 +38,6 @@ import {
   inflections,
   largestDeviation,
   largestKink,
-  largestTurn,
   minimumRadius,
   portIssues,
   sharedCourse,
@@ -259,15 +259,18 @@ test('every route is drafted: perpendicular stubs, quarter-circle turns as wide 
         }
         assert.ok(last && Math.abs(last.direction.x * axis.x + last.direction.y * axis.y) > 0.9999, `${label}: lead not perpendicular`)
         const turn = turnOf(route, layout.ports.get(edge.id), axis)
+        // Straight runs and quarter turns of the standard radius, smaller only where a turn uses up a short leg.
+        assert.deepEqual(draftingIssues(route, routeRadius), [], label)
         if (turn) {
-          // Both turns have the S's radius: the largest the gap allows, up to the kit's.
-          const limit = Math.min(routeRadius, turn.middle - turn.band[0], turn.band[1] - turn.middle)
-          assert.ok(minimumRadius(route) >= limit - 0.5, `${label}: radius ${minimumRadius(route).toFixed(1)} < ${limit.toFixed(1)}`)
-          // Quarter circles, unless the offset is under two radii (then two shallower arcs meet, with no run between).
-          if (Math.abs(turn.across) >= 2 * turn.radius + 0.5) {
-            assert.ok(Math.abs(largestTurn(route) - 90) < 1, `${label}: turns ${largestTurn(route).toFixed(1)}°, not 90°`)
+          // An S's two turns: the standard radius, or half an offset too small for two.
+          const expected = Math.min(routeRadius, Math.abs(turn.across) / 2)
+          if (turn.band[1] - turn.band[0] >= 2 * expected) {
+            assert.ok(
+              minimumRadius(route) >= expected - 0.5,
+              `${label}: radius ${minimumRadius(route).toFixed(1)} < ${expected.toFixed(1)}`,
+            )
           }
-        } else if (route.length > 4) assert.ok(minimumRadius(route) >= 4, `${label}: radius ${minimumRadius(route).toFixed(1)}`)
+        }
         if (inflections(route) <= 1) continue
         // More than one inflection only where a single S between the same ports would cross a card.
         const single = sBend(route[0], route.at(-1), axis)
@@ -868,9 +871,28 @@ test('routes from different cards of one boundary run a track apart, beside a bo
 })
 
 test('an S whose last turn stops within half a unit of its lead-in keeps its radius: the lead-in runs on from the turn', () => {
-  // Turns of radius 20.5 in a 49-unit band, shallow enough that the last stops half a unit short of the lead-in.
-  const route = sBend({x: 367, y: 86}, {x: 301, y: 54}, {x: -1, y: 0}, {radius: 28})
-  assert.ok(minimumRadius(route) >= 20.5 - 0.5, `radius ${minimumRadius(route).toFixed(1)}`)
-  assert.deepEqual(diagonalStraights(route), [])
+  // A 49-unit span whose S's middle sits 28.5 along it, so its last turn of 20 stops half a unit short of the lead-in.
+  const route = sBend({x: 367, y: 86}, {x: 301, y: 26}, {x: -1, y: 0})
+  assert.ok(minimumRadius(route) >= routeRadius - 0.5, `radius ${minimumRadius(route).toFixed(1)}`)
+  assert.deepEqual(draftingIssues(route, routeRadius), [])
   assert.ok(largestKink(route) < 0.5)
+})
+
+test('every route is straight runs and quarter turns: a short offset turns twice at half of it, never a diagonal swoop', () => {
+  // A tall S with a small offset across: its two turns meet, each half the offset, and no stretch is diagonal.
+  const small = sBend({x: 0, y: 0}, {x: 6, y: 120}, {x: 0, y: 1})
+  assert.deepEqual(draftingIssues(small, routeRadius), [])
+  assert.ok(Math.abs(minimumRadius(small) - 3) < 0.5, `radius ${minimumRadius(small).toFixed(1)}`)
+  // A wide offset in a short gap the whole span: each turn takes the room it has, meeting the start and the lead-in.
+  const short = sBend({x: 0, y: 0}, {x: 120, y: 40}, {x: 0, y: 1})
+  assert.deepEqual(draftingIssues(short, routeRadius), [])
+  // A diagonal leg in a course is drawn as two legs, one turn between them.
+  const course = orthogonalSpline([
+    {x: 0, y: 0},
+    {x: 0, y: 40},
+    {x: 100, y: 140},
+    {x: 100, y: 200},
+  ])
+  assert.deepEqual(draftingIssues(course, routeRadius), [])
+  assert.deepEqual(diagonalStraights(course), [])
 })

@@ -22,7 +22,7 @@ function unpainted(style: CSSStyleDeclaration): boolean {
 const definitions = 'defs, marker, symbol, clipPath, mask, pattern'
 
 /** The visible stroke a routed link draws: itself, or the longest stroked path, line or polyline inside it. */
-function strokeOf(element: Element, cache: OpacityCache): SVGGeometryElement | undefined {
+export function strokeOf(element: Element, cache: OpacityCache): SVGGeometryElement | undefined {
   // A path, line or polyline: any shape that draws a stroke along its length.
   const shapes = 'path, line, polyline'
   const paths =

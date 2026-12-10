@@ -1,7 +1,8 @@
 // The checks that routed links go around the cards (or report the ones that can't), and keep clear of the boundaries
 // round cards with room for their arrowheads.
-import type {RouteCraft, RouteMeasurement, StageSubject} from '../../types.js'
+import type {RouteCraft, RouteMeasurement, RouteShape, StageSubject} from '../../types.js'
 import {routeCraftLimits} from '../../measure/route-craft.js'
+import {routeShapeLimits} from '../../measure/route-craft/constants.js'
 import type {CheckDriver} from '../catalog.js'
 import {Skip, limit, primaryMode, type Checks, type Settings} from '../support.js'
 
@@ -67,7 +68,33 @@ function craftLines(where: string, link: RouteCraft): string[] {
   return lines
 }
 
-export const routeChecks: Pick<Checks, 'link-routes' | 'link-craft'> = {
+/** How a link's shape breaks the kit's, one line each. */
+function shapeLines(where: string, link: RouteShape): string[] {
+  const {standardRadius} = routeShapeLimits
+  const lines: string[] = []
+  const list = (values: readonly number[]) => values.map(value => `${value}px`).join(', ')
+  if (link.diagonal !== undefined && link.diagonal.length > 0) {
+    lines.push(
+      `${where}, ${link.id} runs diagonally (${list(link.diagonal)}): draw every run horizontal or vertical, as the kit's routes are (\`orthogonalSpline\`)`,
+    )
+  }
+  for (const {degrees, radius} of link.curves ?? []) {
+    lines.push(
+      `${where}, ${link.id} curves ${degrees}° at a radius of ${radius}px, not a quarter turn square to the page: join its runs with quarter turns (\`orthogonalSpline\`)`,
+    )
+  }
+  if (link.radii !== undefined && link.radii.length > 0) {
+    lines.push(
+      `${where}, ${link.id} turns at a radius of ${list(link.radii)}: turn at ${standardRadius}px (the kit's \`routeRadius\`), smaller only where a turn meets the next, the route's start or its arrowhead's lead-in`,
+    )
+  }
+  if (link.kinks !== undefined && link.kinks > 0) {
+    lines.push(`${where}, ${link.id} has ${link.kinks} corner(s) drawn without a turn: round each with a quarter turn`)
+  }
+  return lines
+}
+
+export const routeChecks: Pick<Checks, 'link-routes' | 'link-craft' | 'link-shape'> = {
   async 'link-routes'(driver, subject, settings) {
     const failures: string[] = []
     for (const {where, routes} of await measured(driver, subject, settings)) {
@@ -85,6 +112,14 @@ export const routeChecks: Pick<Checks, 'link-routes' | 'link-craft'> = {
     for (const {where, routes} of await measured(driver, subject, settings)) {
       if (!routes.craft) throw new Skip("The probe doesn't measure how links meet boundaries (the 'routes' call's craft).")
       for (const link of routes.craft) failures.push(...craftLines(where, link))
+    }
+    return failures.length > limit ? [...failures.slice(0, limit), `… and ${failures.length - limit} more.`] : failures
+  },
+  async 'link-shape'(driver, subject, settings) {
+    const failures: string[] = []
+    for (const {where, routes} of await measured(driver, subject, settings)) {
+      if (!routes.shape) throw new Skip("The probe doesn't measure the shape of links (the 'routes' call's shape).")
+      for (const link of routes.shape) failures.push(...shapeLines(where, link))
     }
     return failures.length > limit ? [...failures.slice(0, limit), `… and ${failures.length - limit} more.`] : failures
   },

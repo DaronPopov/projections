@@ -1,60 +1,56 @@
-// An orthogonal course drawn with rounded corners, and a curve finished straight into its arrowhead.
+// An orthogonal course drawn as every route is, ending at its arrowhead's base.
 import {arrowHeadLength as edgeArrowHeadLength, arrowHeadReach} from '../arrowhead.js'
 import type {Point} from '../edge-arrows.js'
-import {lineSpline, type Spline} from '../splines.js'
-import {minimumHandle} from './constants.js'
+import {orthogonalSpline} from '../routes/orthogonal.js'
+import {routeRadius} from '../routes/s-bend.js'
+import {splinePath, type Spline} from '../splines.js'
 
-export function roundedRoute(course: Point[], end: Point, maxRadius = 36): string {
-  const distinct = course.filter((point, index) => !index || point.x !== course[index - 1]!.x || point.y !== course[index - 1]!.y)
-  const points = distinct.filter((point, index) => {
-    if (!index || index === distinct.length - 1) return true
-    const before = distinct[index - 1]!,
-      after = distinct[index + 1]!
-    return (point.x - before.x) * (after.y - point.y) !== (point.y - before.y) * (after.x - point.x)
-  })
-  const path = [`M${points[0]!.x},${points[0]!.y}`]
-  for (let index = 1; index < points.length - 1; index++) {
-    const before = points[index - 1]!,
-      corner = points[index]!,
-      after = points[index + 1]!
-    const inLength = Math.hypot(corner.x - before.x, corner.y - before.y)
-    const outLength = Math.hypot(after.x - corner.x, after.y - corner.y)
-    if (!inLength || !outLength) continue
-    if ((corner.x - before.x) * (after.y - corner.y) === (corner.y - before.y) * (after.x - corner.x)) continue
-    const radius = Math.min(maxRadius, inLength / 2, outLength / 2)
-    const incoming = {x: (corner.x - before.x) / inLength, y: (corner.y - before.y) / inLength}
-    const outgoing = {x: (after.x - corner.x) / outLength, y: (after.y - corner.y) / outLength}
-    const entry = {x: corner.x - incoming.x * radius, y: corner.y - incoming.y * radius}
-    const exit = {x: corner.x + outgoing.x * radius, y: corner.y + outgoing.y * radius}
-    const handle = radius * 0.55228475
-    path.push(`L${entry.x},${entry.y}`)
-    path.push(
-      `C${entry.x + incoming.x * handle},${entry.y + incoming.y * handle} ${exit.x - outgoing.x * handle},${exit.y - outgoing.y * handle} ${exit.x},${exit.y}`,
-    )
-  }
-  path.push(`L${end.x},${end.y}`)
-  return path.join(' ')
+/** The straight run of the arrowhead's lead-in that is left before its base, where the drawn shaft ends. */
+const leadToBase = arrowHeadReach - edgeArrowHeadLength
+
+/**
+ * An orthogonal course (its last point the arrowhead's tip) drawn as every route is (`orthogonalSpline`), ending at
+ * `end`, the head's base on its last leg: the path `d`.
+ */
+export function roundedRoute(course: readonly Point[], end: Point): string {
+  return splinePath(orthogonalSpline([...course.slice(0, -1), end], {lead: leadToBase}))
 }
 
 /**
- * A curve from `start` that runs straight into the arrowhead's base for its lead-in, along the curve's arriving
- * direction: its path `d`, endpoints, and the route drawn (`spline`), the curve and the straight lead-in.
+ * An arrow along an orthogonal course whose last point is the arrowhead's tip: its path `d` (from the start to the
+ * head's base, along the last leg), endpoints, and the route drawn (`spline`).
  */
-export function finishArrow(start: Point, control1: Point, control2: Point, end: Point) {
-  const dx = end.x - control2.x
-  const dy = end.y - control2.y
-  const length = Math.hypot(dx, dy)
-  const direction = {x: dx / length, y: dy / length}
+export function courseArrow(course: readonly Point[]): {d: string; start: Point; base: Point; end: Point; spline: Spline} {
+  const start = course[0]!,
+    end = course.at(-1)!
+  const before = course.findLast(point => Math.hypot(point.x - end.x, point.y - end.y) > 0) ?? start
+  const length = Math.hypot(end.x - before.x, end.y - before.y) || 1
+  const direction = {x: (end.x - before.x) / length, y: (end.y - before.y) / length}
   const base = {x: end.x - direction.x * edgeArrowHeadLength, y: end.y - direction.y * edgeArrowHeadLength}
-  const lead = {x: end.x - direction.x * arrowHeadReach, y: end.y - direction.y * arrowHeadReach}
-  const handle = Math.max(minimumHandle, length - arrowHeadReach)
-  const arriving = {x: lead.x - direction.x * handle, y: lead.y - direction.y * handle}
-  const spline: Spline = [start, control1, arriving, ...lineSpline(lead, base)]
-  return {
-    d: `M${start.x},${start.y} C${control1.x},${control1.y} ${arriving.x},${arriving.y} ${lead.x},${lead.y} L${base.x},${base.y}`,
-    start,
-    base,
-    end,
-    spline,
-  }
+  const spline = orthogonalSpline([...course.slice(0, -1), base], {lead: leadToBase})
+  return {d: splinePath(spline), start, base, end, spline}
+}
+
+/** Where an arrow may leave or arrive on a card's box, and the direction it goes from there (out of the card). */
+interface Contact {
+  point: Point
+  direction: Point
+}
+
+/**
+ * The plainest orthogonal course from a source contact to a target contact, ignoring every card: straight out of the
+ * source a turn's length, across to the line straight out of the target, and in along it with room for the head's
+ * lead-in; of the two ways round (across first or along first), the shorter. Every course has one.
+ */
+export function elbowCourse(source: Contact, target: Contact): Point[] {
+  const out = {x: source.point.x + source.direction.x * routeRadius, y: source.point.y + source.direction.y * routeRadius}
+  const reach = routeRadius + arrowHeadReach
+  const into = {x: target.point.x + target.direction.x * reach, y: target.point.y + target.direction.y * reach}
+  const ways = [
+    [source.point, out, {x: into.x, y: out.y}, into, target.point],
+    [source.point, out, {x: out.x, y: into.y}, into, target.point],
+  ]
+  const length = (way: readonly Point[]) =>
+    way.slice(1).reduce((sum, point, index) => sum + Math.hypot(point.x - way[index]!.x, point.y - way[index]!.y), 0)
+  return ways.toSorted((a, b) => length(a) - length(b))[0]!
 }

@@ -11,14 +11,15 @@ import {boxEdgeTurn, corridorLaneX, corridorRoute, fitTrack, type CorridorRun, t
 import {aroundCards, leastOverlap, overlapSpacing} from './around.js'
 import {centredS} from './gap-alignment.js'
 import {boundaryGaps, gapRuns, type GapRun} from './gaps.js'
-import {finishArrow} from './paths.js'
 
 /**
  * An arrow from one card to another, around `obstacles`, ending at the base
  * of the kit's arrowhead (draw it with `EdgeArrowMarker`). Facing sides are
  * joined by the kit's one clean S (see `sBend`); a downward S blocked by a
  * card is drafted down the nearest clear corridor between cards instead, and
- * failing that the arrow is routed around the cards on a grid. The head's
+ * failing that (and between sides that don't face each other) the arrow is
+ * routed around the cards on a grid. Every arrow is horizontal and vertical
+ * runs joined by standard turns (`orthogonalSpline`). The head's
  * painted tip stops `outset` outside the target's box, on the outer edge of
  * its border (see `cardBorderOutset`, the default for kit cards).
  *
@@ -31,7 +32,8 @@ import {finishArrow} from './paths.js'
  * @param from - The source card's box.
  * @param target - The target card's box.
  * @param obstacles - Other cards the arrow must not cross.
- * @param style - `curved` (the default) for flowing routes, `orthogonal` for straight runs with rounded corners; or
+ * @param style - `curved` (the default) joins facing sides with one S or down a corridor before the grid, `orthogonal`
+ *   goes round the cards on the grid; both draw straight runs and standard turns (`orthogonalSpline`). Or
  *   every option at once (`BoxEdgeOptions`), the only way to pass `boundaries`.
  * @param ports - Where on the source and target boxes the arrow leaves and arrives, instead of the nearest sides.
  * @param outset - How far outside the target's box the head's tip stops.
@@ -59,7 +61,10 @@ export function boxEdge(
 
 /** Every option of `boxEdge` and `routeBoxEdge`, as one object in place of `style`; each has the same default. */
 export interface BoxEdgeOptions {
-  /** `curved` (the default) for flowing routes, `orthogonal` for straight runs with rounded corners. */
+  /**
+   * `curved` (the default) joins facing sides with one S or down a corridor before the grid, `orthogonal` goes round
+   * the cards on the grid; both draw straight runs and standard turns (`orthogonalSpline`).
+   */
   style?: 'curved' | 'orthogonal' | undefined
   /** Where on the source and target boxes the arrow leaves and arrives, instead of the nearest sides. */
   ports?: {start?: Point; end?: Point} | undefined
@@ -166,9 +171,6 @@ export function routeBoxEdge(
   return routeWithin(from, target, obstacles, style, ports, outset, tracks, lane, {boundaries: [], gapLanes: new Map()})
 }
 
-/** A finished arrow as `boxEdge` returns it: without the spline it was drawn from. */
-const arrowOf = ({spline: _spline, ...arrow}: ReturnType<typeof finishArrow>): BoxEdge => arrow
-
 /** `routeBoxEdge` with its options apart, and the boundaries it keeps to. */
 function routeWithin(
   from: ArrowBox,
@@ -214,9 +216,6 @@ function routeWithin(
   const end = endPort ?? (downward ? {x: Math.max(to.x + 20, Math.min(to.x + to.width - 20, centerTo - spread)), y: to.y} : {x: ex, y: ey})
   const [fromX, fromY] = ports.start ? outward(from, start.x, start.y) : downward ? [0, 1] : [sourceX, sourceY]
   const [toX, toY] = endPort ? outward(to, end.x, end.y) : downward ? [0, -1] : [targetX, targetY]
-  const handle = Math.min(64, Math.max(18, Math.hypot(end.x - start.x, end.y - start.y) * 0.35))
-  const control1 = {x: start.x + fromX * handle, y: start.y + fromY * handle}
-  const control2 = {x: end.x + toX * handle, y: end.y + toY * handle}
   // Leaving a card's side for the facing side of another card ahead: the kit's one clean S, like every graph route.
   const facing = fromX === -toX && fromY === -toY ? {x: fromX, y: fromY} : undefined
   const cards = [from, to, ...obstacles]
@@ -241,20 +240,18 @@ function routeWithin(
         ...(turn ? {turns: [{start, end, axis: facing!, lead: true, band: turn.band}]} : {}),
         ...(centred && centred.runs.length > 0 ? {gaps: centred.runs} : {}),
       }
-    : arrowOf(finishArrow(start, control1, control2, end))
+    : undefined
   // The boundaries holding either end: the route may run inside them, and crosses their outlines to leave or enter.
   const own = new Set([...holding(boundaries, from), ...holding(boundaries, target)])
   const keeps = (samples: readonly Point[]) => respectsBoundaries(samples, boundaries, own)
-  // The route as drawn: the S, or the curve as finished into its straight lead-in.
-  const drawn = s ?? finishArrow(start, control1, control2, end).spline
-  const shaft = sampleSpline(drawn, 4)
-  const directKeeps = !boundaries.length || keeps(shaft.concat(direct.base))
+  // The S as drawn. Ports that don't face each other have none: their arrow is routed round the cards on the grid, as
+  // every route is drawn, of straight runs and standard turns.
+  const shaft = s ? sampleSpline(s, 4) : []
+  const directKeeps = direct !== undefined && (!boundaries.length || keeps(shaft.concat(direct.base)))
   // An S that can't lie on every gap's line it crosses is left to the grid search (see `centredS`).
   const sKept = !centred?.deferred
-  if (!obstacles.length && style === 'curved' && directKeeps && sKept) return direct
   // The drawn route is sampled once and checked against every card (`anyInside`).
-  const intersects = anyInside(shaft, obstacles, 1)
-  if (!intersects && style === 'curved' && directKeeps && sKept) return direct
+  if (direct && style === 'curved' && directKeeps && sKept && !anyInside(shaft, obstacles, 1)) return direct
   // Down past a card in the way: drafted like a graph route around cards, through the corridor between columns.
   if (s && style === 'curved') {
     const corridor = corridorRoute(
@@ -292,8 +289,14 @@ function routeWithin(
       {point: {x: to.x + to.width, y: to.y + to.height / 2}, direction: {x: 1, y: 0}},
     ],
   }
-  return (
-    aroundCards([from, to, ...obstacles], obstacles, contacts, style, {boundaries, own, keeps, centring}) ??
-    leastOverlap(obstacles, contacts, {route: direct, samples: sampleSpline(drawn, overlapSpacing)})
+  const around = aroundCards([from, to, ...obstacles], obstacles, contacts, {boundaries, own, keeps, centring})
+  if (around) return around
+  const least = leastOverlap(
+    [from, to],
+    obstacles,
+    contacts,
+    direct && s ? {route: direct, samples: sampleSpline(s, overlapSpacing)} : undefined,
   )
+  // With nothing in its way and no boundaries to keep to, the least-overlapping route is a route like any other.
+  return !obstacles.length && !boundaries.length ? least.least : least
 }

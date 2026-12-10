@@ -132,25 +132,29 @@ export function stretches(route) {
 
 /**
  * How a route breaks the drafting rules: a straight stretch that isn't
- * axis-aligned, or an arc that isn't a quarter circle of `radius` (the
- * documented exception: a small-offset S, two equal shallower arcs of
- * `radius` meeting directly).
+ * axis-aligned, an arc that isn't a quarter circle, or one smaller than
+ * `radius` that doesn't use up a leg beside it (the kit's only exception, see
+ * `turnRadii`): it must meet another turn directly, the route's start, or the
+ * final straight run of at most `lead` into the arrowhead.
  */
-export function draftingIssues(route, radius) {
+export function draftingIssues(route, radius, lead = 17.5) {
   const issues = []
   const parts = stretches(route)
+  const length = part => Math.hypot(part.to.x - part.from.x, part.to.y - part.from.y)
   for (const [index, part] of parts.entries()) {
     if (part.kind === 'straight') {
       if (!part.aligned) issues.push('diagonal straight')
       continue
     }
-    if (Math.abs(part.radius - radius) > 0.5) issues.push(`arc radius ${part.radius.toFixed(1)}`)
-    if (Math.abs(part.degrees - 90) < 0.5) continue
-    // A small-offset S: this arc and a neighbour of the same turn, meeting directly.
-    const paired = [parts[index - 1], parts[index + 1]].some(
-      other => other?.kind === 'arc' && Math.abs(other.degrees - part.degrees) < 0.5 && Math.abs(other.radius - part.radius) < 0.5,
-    )
-    if (!paired) issues.push(`lone ${part.degrees.toFixed(1)}° arc`)
+    if (Math.abs(part.degrees - 90) > 0.5) issues.push(`${part.degrees.toFixed(1)}° arc, not a quarter turn`)
+    if (part.radius > radius + 0.5) issues.push(`arc radius ${part.radius.toFixed(1)}`)
+    if (part.radius >= radius - 0.5) continue
+    const before = parts[index - 1],
+      after = parts[index + 1]
+    const meetsTurn = before?.kind === 'arc' || after?.kind === 'arc'
+    const meetsStart = index === 0
+    const meetsLead = index === parts.length - 2 && after.kind === 'straight' && length(after) <= lead
+    if (!meetsTurn && !meetsStart && !meetsLead && index !== parts.length - 1) issues.push(`arc radius ${part.radius.toFixed(1)}`)
   }
   return issues
 }

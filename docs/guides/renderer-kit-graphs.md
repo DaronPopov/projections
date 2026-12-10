@@ -343,10 +343,20 @@ layers, a second quarter circle turns back, and a straight stub enters the
 target perpendicular to its face, finishing with the arrowhead's lead-in
 (`arrowHeadReach`). Straight segments are never diagonal, every join is
 tangent-continuous, and routes have a single inflection without doubling back.
-Every turn uses `routeRadius` (20), with one exception: when the lateral offset
-is smaller than two radii, the straight run disappears and the two arcs meet
-directly at less than 90° as a gentle wave rather than two tight hooks. (`sTurn`
-computes this geometry without rendering it.)
+Every route the kit draws, of whatever kind, is built by one primitive,
+`orthogonalSpline`: straight runs, each horizontal or vertical, joined by
+quarter-circle turns of `routeRadius` (20). A diagonal leg in a course is first
+split into two square ones (`orthogonalize`). A turn is smaller only where a leg
+beside it is too short to hold it, and then it uses that leg up (`turnRadii`):
+it meets the next turn directly (half a shared leg, or what the other turn
+leaves), the route's start (all of the first leg), or the arrowhead's straight
+lead-in (all of the last leg but the lead-in). So when the lateral offset of an
+S is smaller than two radii, the run across disappears and its two quarter turns
+meet, each half the offset; and an S whose band is shorter than two turns is
+drawn only when the band is the whole span, its turns taking the room they have.
+No route is ever a diagonal swoop or a turn of any other radius or angle.
+(`sTurn` computes an S's geometry without rendering it.) The renderer checks'
+`link-shape` reads every drawn route's path data and fails any that breaks this.
 
 A route prefers to turn in the gap immediately after its source (its band to the
 next layer) so edges leaving the same card in the same direction share a single
@@ -355,9 +365,9 @@ tries the full span or uses `gappedBend` in the widest gap between
 rows—whichever clears every card by at least 8 units. Its horizontal run stays
 centered in the band, shifted only for track separation and only as far as both
 turns keep their full radius. Only when no single S can reach the target does a
-route fall back to ELK's orthogonal path around cards, smoothing each jog with a
-centered S (`smoothRoute`); ELK keeps jogs spaced a full turn plus the arrowhead
-lead-in from each layer so those turns keep the full radius as well.
+route fall back to ELK's orthogonal path around cards, drawn the same way
+(`smoothRoute`); ELK keeps jogs spaced a full turn plus the arrowhead lead-in
+from each layer so those turns keep the full radius as well.
 
 Outgoing edges from a card share a single centered port on the exit face—unless
 the card has just one outgoing edge whose target port sits directly across on

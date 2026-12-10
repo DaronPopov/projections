@@ -29,14 +29,6 @@ export const diffStartMargin = 16
 /** Below this, an item is invisible and omitted from the frame. */
 export const VISIBLE = 1e-6
 
-// link-geometry.ts
-
-/**
- * The widest a link turns: the room between ranks (`schemaMetrics.rankGap`) keeps a gap's S turns to about 22, and a
- * gutter lane's corners take up to this. Wider than the graphs' `routeRadius`, which keeps their layers close.
- */
-export const linkRadius = 28
-
 // links.ts
 
 /** How far beside its card a link from a table to itself loops out, CSS px. */
@@ -56,8 +48,8 @@ export const schemaMetrics = {
   header: 38,
   row: 32,
   /**
-   * Room between ranks for a link's tail stub, two turns of about 22 (short of the view's `linkRadius`, so measured
-   * card widths keep their share of a narrow frame) and its arrowhead's lead-in.
+   * Room between ranks for a link's tail stub, two of the kit's standard turns (`routeRadius`) and its arrowhead's
+   * lead-in.
    */
   rankGap: 66,
   tableGap: 24,

@@ -1,6 +1,7 @@
 // Back edges: from a source's out face round the layers between to its target's out face, beside every card on the way.
 import {arrowHeadReach} from '../arrowhead.js'
 import type {Point} from '../edge-arrows.js'
+import {orthogonalSpline} from '../routes/orthogonal.js'
 import {routeRadius} from '../routes/s-bend.js'
 import {joinSplines, lineSpline, sampleSpline, type Spline} from '../splines.js'
 import {compareIds, type LayoutEdge} from './model.js'
@@ -125,43 +126,10 @@ function byReach(
 }
 
 /**
- * An orthogonal route as one chain of cubics, each corner a quarter curve of `routeRadius` or as much as its legs
- * allow: half a leg it shares with another corner, all of one at an end. The route's last leg then runs straight into
- * the arrowhead's lead-in, which a transition morphs apart from the rest (see `morphRoute`).
+ * An orthogonal route drawn as every route is (`orthogonalSpline`): each corner a quarter turn of `routeRadius` or as
+ * much as its legs allow. The route's last leg then runs straight into the arrowhead's lead-in, which a transition
+ * morphs apart from the rest (see `morphRoute`).
  */
 function cornered(polyline: readonly Point[]): Spline {
-  const leg = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
-  const toward = (from: Point, to: Point, distance: number) => {
-    const length = leg(from, to) || 1
-    return {x: from.x + ((to.x - from.x) * distance) / length, y: from.y + ((to.y - from.y) * distance) / length}
-  }
-  const points: Point[] = []
-  for (const point of polyline) {
-    const last = points.at(-1)
-    if (!last || leg(last, point) > 0.01) points.push(point)
-  }
-  const [first] = points
-  if (!first) return []
-  let spline: Spline = [first]
-  let cursor = first
-  for (let index = 1; index + 1 < points.length; index++) {
-    const previous = points[index - 1],
-      corner = points[index],
-      next = points[index + 1]
-    if (!previous || !corner || !next) continue
-    // Half a leg another corner shares; all of an end leg.
-    const radius = Math.min(
-      routeRadius,
-      leg(previous, corner) / (index === 1 ? 1 : 2),
-      leg(corner, next) / (index + 2 === points.length ? 1 : 2),
-    )
-    const enter = toward(corner, previous, radius),
-      leave = toward(corner, next, radius)
-    if (leg(cursor, enter) > 0.01) spline = joinSplines(spline, lineSpline(cursor, enter))
-    // A quarter circle's cubic handles are 0.5523 of its radius.
-    spline = joinSplines(spline, [enter, toward(enter, corner, radius * 0.5523), toward(leave, corner, radius * 0.5523), leave])
-    cursor = leave
-  }
-  const end = points.at(-1) ?? first
-  return leg(cursor, end) > 0.01 ? joinSplines(spline, lineSpline(cursor, end)) : spline
+  return orthogonalSpline(polyline)
 }

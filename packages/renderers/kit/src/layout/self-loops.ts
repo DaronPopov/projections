@@ -1,6 +1,6 @@
 // A card's self-loops: small arcs on its side, and the room ELK leaves beside it for them.
 import {arrowHeadReach} from '../arrowhead.js'
-import {joinSplines, lineSpline} from '../splines.js'
+import {orthogonalSpline} from '../routes/orthogonal.js'
 import {compareIds} from './model.js'
 import {columnGap, nodeSpacing} from './placement.js'
 import {cyclePorts, type CycleRouting, type Frame} from './cycle-frame.js'
@@ -32,7 +32,7 @@ export function loopRooms(input: Pick<ElkInput, 'loops' | 'direction' | 'groups'
 }
 
 /**
- * Routes each self-loop as a small arc on its card's far side across the layers (the right, top to bottom), leaving and
+ * Routes each self-loop as a small loop of two meeting quarter turns on its card's far side across the layers (the right, top to bottom), leaving and
  * re-entering that face either side of its middle with its arrowhead pointing back in. A card's loops nest, each further
  * one's ends further from the middle and reaching further out, so no two share a stub, an arrowhead or a course.
  * Returns how far across the layers they reach.
@@ -57,20 +57,13 @@ export function routeSelfLoops(input: CycleRouting, frame: Frame): {across: numb
     for (const [nth, edge] of ordered.entries()) {
       const half = loopHalf + nth * step
       const out = face + loopReach + nth * loopSpacing
-      // A half circle's cubic handles are 0.5523 of its radius.
-      const k = 0.5523 * half
-      const route = joinSplines(
-        joinSplines(lineSpline(at(middle - half, face), at(middle - half, out)), [
-          at(middle - half, out),
-          at(middle - half, out + k),
-          at(middle - k, out + half),
-          at(middle, out + half),
-          at(middle + k, out + half),
-          at(middle + half, out + k),
-          at(middle + half, out),
-        ]),
-        lineSpline(at(middle + half, out), at(middle + half, face)),
-      )
+      // Out, across and back: its two turns, each `half` (the across leg is too short for two standard ones), meet.
+      const route = orthogonalSpline([
+        at(middle - half, face),
+        at(middle - half, out + half),
+        at(middle + half, out + half),
+        at(middle + half, face),
+      ])
       routes.set(edge.id, route)
       ports.set(edge.id, cyclePorts(route, box, box))
       reach = Math.max(reach, out + half)

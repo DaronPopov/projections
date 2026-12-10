@@ -43,12 +43,12 @@ export function centredS(
   // Kept only where the S can turn there: its band may hold its middle elsewhere.
   const moved = sTurn(start, end, axis, centred)
   if (!moved || Math.abs(start[across] + sign * moved.middle - nearest.line) > gapTolerance) return {options, runs: [], deferred: true}
-  // The straight run between the turns: each turn rises `rise` across the S, so the run spans the rest.
-  const rise = moved.radius * (1 - Math.cos(moved.angle))
+  // The straight run between the turns: each quarter turn rises its radius across the S, so the run spans the rest.
+  const [rise, fall] = moved.radii
   const travel = Math.sign(end[along] - start[along])
   const entry = start[along] + travel * rise,
-    exit = end[along] - travel * rise
-  if (Math.abs(end[along] - start[along]) - 2 * rise <= shortestStretch) return {options: centred, runs: []}
+    exit = end[along] - travel * fall
+  if (Math.abs(end[along] - start[along]) - rise - fall <= shortestStretch) return {options: centred, runs: []}
   const runs: GapRun[] = []
   for (const gap of gaps) {
     const from = Math.max(gap.from, Math.min(entry, exit)),

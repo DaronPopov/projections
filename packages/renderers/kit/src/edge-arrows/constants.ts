@@ -16,21 +16,6 @@ export const outlineNearGutters = 3
 export const departureStub = 14
 /** What a turn costs a course on the grid, against its length: fewer turns over a slightly shorter way. */
 export const turnCost = 28
-/** The corner radius of a course drawn orthogonal, or beside a boundary's outline, so a corner never cuts its gutter. */
-export const tightCornerRadius = 8
-/** The corner radius of a course drawn curved, where no outline is near. */
-export const roundCornerRadius = 36
-/**
- * A blocked arrow's candidate curves (`leastOverlap`): their handles reach this share of the distance between their
- * ends, between `candidateReachMin` and `candidateReachMax`.
- */
-export const candidateReachShare = 0.35
-/** See `candidateReachShare`. */
-export const candidateReachMin = 18
-/** See `candidateReachShare`. */
-export const candidateReachMax = 64
-/** The shortest handle a curve finished into an arrowhead's lead-in arrives by (`finishArrow`). */
-export const minimumHandle = 8
 /**
  * How far a run may go along an outline, within `boundaryGutter` of it, before a route counts as running along it: a
  * crossing is never this long, and it stays inside the renderer check's limit (`link-craft`, 12 units within 8 of an

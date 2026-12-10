@@ -343,7 +343,9 @@ An arrow from one card to another, around `obstacles`, ending at the base
 of the kit's arrowhead (draw it with `EdgeArrowMarker`). Facing sides are
 joined by the kit's one clean S (see `sBend`); a downward S blocked by a
 card is drafted down the nearest clear corridor between cards instead, and
-failing that the arrow is routed around the cards on a grid. The head's
+failing that (and between sides that don't face each other) the arrow is
+routed around the cards on a grid. Every arrow is horizontal and vertical
+runs joined by standard turns (`orthogonalSpline`). The head's
 painted tip stops `outset` outside the target's box, on the outer edge of
 its border (see `cardBorderOutset`, the default for kit cards).
 
@@ -386,7 +388,7 @@ Every option of `boxEdge` and `routeBoxEdge`, as one object in place of `style`;
 | `lane` | `lane?: number \| undefined` | Where a drafted arrow's run down a corridor sits off its middle (see `routeBoxEdge`). |
 | `outset` | `outset?: number \| undefined` | How far outside the target's box the head's tip stops; `cardBorderOutset()` by default. |
 | `ports` | `ports?: undefined \| { end?: Point; start?: Point }` | Where on the source and target boxes the arrow leaves and arrives, instead of the nearest sides. |
-| `style` | `style?: "curved" \| "orthogonal" \| undefined` | `curved` (the default) for flowing routes, `orthogonal` for straight runs with rounded corners. |
+| `style` | `style?: "curved" \| "orthogonal" \| undefined` | `curved` (the default) joins facing sides with one S or down a corridor before the grid, `orthogonal` goes round the cards on the grid; both draw straight runs and standard turns (`orthogonalSpline`). |
 | `tracks` | `tracks?: Array<number> \| undefined` | Where a downward arrow's S runs sit off their bands' middles (see `routeBoxEdge`). |
 
 ### `boxEdgeTurn`
@@ -792,7 +794,7 @@ renamed and otherwise changed row keeps its status (see `describeChange` and `st
 cleanPolyline(polyline: Array<Point>): Array<Point>
 ```
 
-A polyline without repeated points and with collinear runs merged.
+A polyline without repeated points and with its collinear runs merged.
 
 ### `codeStatisticsControls`
 
@@ -3319,6 +3321,26 @@ What `raisedEdges` reads from an edge: its key, its entity's ID and the cards at
 | `key` | `key: string` | Its stable key, which `hot` names. |
 | `toId` | `toId: string` | The card it reaches. |
 
+### `orthogonalize`
+
+```ts
+orthogonalize(polyline: Array<Point>): Array<Point>
+```
+
+A polyline whose every leg is horizontal or vertical: a diagonal leg becomes two, turning once, and leaves its start
+the way the leg before it ran (so it adds one turn, not two), or, as the first leg, arrives the way the next leg
+doesn't run; failing both, along its longer side first.
+
+### `orthogonalSpline`
+
+```ts
+orthogonalSpline(polyline: Array<Point>, { lead }?: { lead?: number }): Spline
+```
+
+An orthogonal route through `polyline` as one chain of cubics: straight runs and quarter-circle turns of
+`turnRadii`, its last leg running straight for at least `lead` into its end (the arrowhead's lead-in). Legs that
+aren't horizontal or vertical are first made so (`orthogonalize`).
+
 ### `otherToken`
 
 ```ts
@@ -3803,14 +3825,13 @@ A renderer's summary: its figures in display order; no items returns the bar to 
 ### `roundedSpline`
 
 ```ts
-roundedSpline(polyline: Array<Point>, radius?: number): Spline
+roundedSpline(polyline: Array<Point>): Spline
 ```
 
-An orthogonal route as one smooth chain of cubics: collinear and repeated
-points are dropped, and every corner becomes a quarter curve whose radius is
-at most half of each adjacent leg, so a dogleg between layers reads as one
-S-curve, the same as a spline route, and a short jog as a gentle wave rather
-than a stair-step.
+A route through `polyline` drawn as every route is (`orthogonalSpline`): its
+legs made horizontal or vertical, and every corner a quarter turn of
+`routeRadius`, smaller only where a leg is too short to hold it, so a
+dogleg between layers reads as one S of two standard turns.
 
 ### `routeBoxEdge`
 
@@ -3871,9 +3892,8 @@ How `sBend` and `sTurn` shape an S; every option has a default.
 
 | Member | Signature | Description |
 |---|---|---|
-| `band` | `band?: readonly [number, number]` | Where along the axis the S may turn, as distances from `start`: the stubs fill the rest. Defaults to everything after `routeTail` (when there is room for it) up to the lead-in. |
+| `band` | `band?: readonly [number, number]` | Where along the axis the S may turn, as distances from `start`: the stubs fill the rest. Defaults to everything after `routeTail` up to the lead-in. A band starting within `routeTail` gives up that tail where the turns need it. |
 | `lead` | `lead?: boolean` | End with the arrowhead's straight lead-in (`arrowHeadReach` long); default true. |
-| `radius` | `radius?: number` | Largest turn radius; default `routeRadius`. |
 | `track` | `track?: number` | Moves the S's middle (its crossing run) this far along the axis from the band's middle: a track in a shared gap. |
 
 ### `RoutePorts`
@@ -3902,8 +3922,10 @@ rather than morphing control points, so they stay one clean S in every frame.
 routeRadius: 20
 ```
 
-The largest radius of a route's turns, in drawing units (CSS px at a zoom of 1): wide enough to read as one
-drafted S, tight enough that layers stay close (see `layerGap`).
+The radius of every turn a route makes, in drawing units (CSS px at a zoom of 1): wide enough to read as one
+drafted S, tight enough that layers stay close (see `layerGap`). A turn is smaller only where a leg beside it is too
+short to hold it, and then it meets the next turn, the route's start or its arrowhead's lead-in (see
+`orthogonalSpline`).
 
 ### `routesCross`
 
@@ -3983,9 +4005,11 @@ sBend(start: Point, end: Point, axis: Point, options?: RouteOptions): Spline | u
 ```
 
 The S from `start` to `end`, leaving and arriving along `axis` (a unit
-vector: down for a top-to-bottom graph, right for left to right). Straight
-when `end` is on the axis line ahead of `start`, however close; undefined
-when it is off that line and not far enough ahead for an S.
+vector: down for a top-to-bottom graph, right for left to right): a stub,
+two quarter turns with the run across between them (see `sTurn`), and a
+stub into the lead-in, drawn as every route is (`orthogonalSpline`).
+Straight when `end` is on the axis line ahead of `start`, however close;
+undefined when it is off that line and the band can't hold the turns.
 
 ### `scaleAttributes`
 
@@ -4246,11 +4270,12 @@ smoothRoute(polyline: Array<Point>, axis: Point, options?: RouteOptions): Spline
 ```
 
 An orthogonal route (legs along and across the axis, as ELK's router draws
-them around cards) as a chain of clean S bends: every jog across the axis
-becomes one S centred on it, using up to half of each neighbouring leg, so
-the route keeps ELK's course and has one inflection per jog. Undefined when
-the route doesn't alternate legs along and across the axis, moving forward
-along it (a route that loops back).
+them around cards) drawn the way every route is (`orthogonalSpline`): its
+legs straight and its corners quarter turns of `routeRadius`, smaller only
+where a leg is too short to hold one, so the route keeps ELK's course and
+every jog reads as one S of two standard turns. Undefined when the route
+doesn't alternate legs along and across the axis, moving forward along it
+(a route that loops back), or its last leg can't hold the arrowhead's lead-in.
 
 ### `smoothstep`
 
@@ -4591,8 +4616,11 @@ sTurn(start: Point, end: Point, axis: Point, options?: RouteOptions): Turn | nul
 ```
 
 The geometry `sBend` draws, without drawing it: null for a straight route, which is any `end` on the axis line ahead
-of `start`, however close (it needs no turn, so no room for one); undefined when `end` is off the line and not far
-enough ahead for an S.
+of `start`, however close (it needs no turn, so no room for one); undefined when `end` is off the line and the band
+can't hold the S's two quarter turns. Each turn takes `routeRadius`, or half the offset across when that is less
+than two radii, so the turns meet with no run between them; the S's middle keeps both turns inside the band. A band
+too short for them holds the S only when it is the whole span, and then each turn takes the room it has, meeting the
+route's start or its lead-in. A band's tail (any start within `routeTail`) gives way when the turns need it.
 
 ### `subtitleMetrics`
 
@@ -4907,8 +4935,8 @@ textSegments(text: string): Array<string>
 tidyRoute(route: Spline, shortest?: number): Spline
 ```
 
-A route without stretches shorter than half a unit (the slivers floating-point
-joins leave): each is dropped and the next stretch starts where the previous
+A route without straight stretches shorter than half a unit (the slivers
+floating-point joins leave): each is dropped and the next stretch starts where the previous
 one ends, its first handle moved with it, so every remaining join has a
 direction on both sides.
 
@@ -5112,15 +5140,28 @@ A value's transition as one line of text: `8.0.2 → 9.0.0`.
 interface Turn
 ```
 
-How an S turns: its middle along the axis (from `start`), radius and turn angle, or undefined for a straight route.
+How an S turns: its middle along the axis (from `start`), its turns' radii, and its offset across.
 
 | Member | Signature | Description |
 |---|---|---|
 | `across` | `across: number` | Signed distance across the axis from start to finish. |
-| `angle` | `angle: number` | How far each turn bends, in radians: π/2 with a crossing run, less when a small offset makes the arcs meet. |
+| `angle` | `angle: number` | How far each turn bends, in radians: always a quarter (π/2), however small the offset. |
 | `band` | `band: readonly [number, number]` | Where the turns are confined, as distances from `start`. |
 | `middle` | `middle: number` | Where the S's middle (its crossing run) is, as a distance along the axis from `start`, inside `band`. |
-| `radius` | `radius: number` | The radius both turns share: `RouteOptions.radius` (default `routeRadius`), or less when the band is short. |
+| `radii` | `radii: readonly [number, number]` | Its two turns' radii, in order: `routeRadius`, or half the offset across when that is less than two radii (the turns meet), or, only where the band is the whole span, as much as the span holds (a turn meets the route's start or its lead-in). |
+| `radius` | `radius: number` | The smaller of its two turns' radii (see `radii`). |
+
+### `turnRadii`
+
+```ts
+turnRadii(points: Array<Point>, lead?: number): Array<number>
+```
+
+The radius of each corner of an orthogonal polyline (one per point; 0 at its ends): `routeRadius`, or as much as its
+legs allow, shared as evenly as they let. The first leg is its corner's alone, the last is its corner's less the
+`lead` that runs straight into the arrowhead, and a leg between two corners is shared: the corner that needs less
+takes it and the other the rest, or each half when both need more. Corners are settled least room first, so a
+corner smaller than `routeRadius` always uses up a leg: it meets the next turn, the route's start or its lead-in.
 
 ### `TypeRole`
 

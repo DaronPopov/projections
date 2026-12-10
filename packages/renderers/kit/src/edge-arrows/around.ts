@@ -5,11 +5,10 @@ import {sampleSpline} from '../splines.js'
 import type {ArrowBoundary} from './boundaries.js'
 import type {BlockedBoxEdge, BoxEdge} from './box-edge.js'
 import {contains} from './boxes.js'
-import {gapTolerance, candidateReachMax, candidateReachMin, candidateReachShare, roundCornerRadius, tightCornerRadius} from './constants.js'
-import {flowingRoute} from './flowing.js'
+import {gapTolerance} from './constants.js'
 import {gapRuns} from './gaps.js'
 import {routeAroundCards, type GapCentring} from './grid.js'
-import {finishArrow, roundedRoute} from './paths.js'
+import {courseArrow, elbowCourse, roundedRoute} from './paths.js'
 
 /** Points along a polyline every 2 units, its corners included. */
 function alongCourse(course: readonly Point[]): Point[] {
@@ -35,9 +34,6 @@ function turnsOf(course: readonly Point[]): number {
   }).length
 }
 
-/** A finished arrow without the spline it was drawn from. */
-const withoutSpline = ({spline: _spline, ...arrow}: ReturnType<typeof finishArrow>): BoxEdge => arrow
-
 /** How far apart a blocked route's candidates are sampled to tell which cards they cross, in px along the curve. */
 export const overlapSpacing = 2
 
@@ -54,8 +50,8 @@ export interface Contacts {
 }
 
 /**
- * The arrow round `boxes` on their grid (see `routeAroundCards`), flowing (`curved`) or with rounded corners, from the
- * first contacts that have a course: keeping to the boundaries down the middle of the gaps between them (`centring`),
+ * The arrow round `boxes` on their grid (see `routeAroundCards`), drawn as every route is (`orthogonalSpline`), from
+ * the first contacts that have a course: keeping to the boundaries down the middle of the gaps between them (`centring`),
  * failing that keeping to them anywhere in their gaps, and failing that round the cards alone. Undefined when no
  * course clears the cards. Its runs through gaps are `gaps`, for `gapLanes`.
  */
@@ -63,7 +59,6 @@ export function aroundCards(
   boxes: ArrowBox[],
   obstacles: ArrowBox[],
   contacts: Contacts,
-  style: 'curved' | 'orthogonal',
   {
     boundaries,
     own,
@@ -93,16 +88,11 @@ export function aroundCards(
         const course = [...route.slice(0, -1), base]
         const shaft = route === plain && turnsOf(route) === 0
         const gaps = kept.length ? gapRuns(course, centring.gaps).map(run => (shaft ? {...run, fixed: true} : run)) : []
-        // A course through a gap is drawn as it runs, its corners rounded: a flowing curve would leave the gap's line.
-        const flowing =
-          style === 'curved' && !gaps.length
-            ? flowingRoute(route, base, source.direction, target.direction, obstacles, samples => !kept.length || keeps(samples))
-            : undefined
         // The whole course, its first and last legs too, keeps to the boundaries, or the next contacts are tried.
-        if (!flowing && kept.length && !keeps(alongCourse(course))) continue
+        if (kept.length && !keeps(alongCourse(course))) continue
         return {
-          // Corners kept tight beside a boundary's outline, so a rounded corner never cuts across its gutter.
-          d: flowing ?? roundedRoute(route, base, style === 'orthogonal' || kept.length ? tightCornerRadius : roundCornerRadius),
+          // Drawn as every route is: straight runs and standard turns (`orthogonalSpline`), whatever the style.
+          d: roundedRoute(route, base),
           start: source.point,
           end: target.point,
           base,
@@ -115,25 +105,23 @@ export function aroundCards(
 }
 
 /**
- * Nothing clears the cards: the direct arrow, or one from another side, whichever overlaps the obstacles least. Each
- * is sampled every `overlapSpacing` px along its curve, so no card it crosses falls between two samples.
+ * Nothing clears the cards: the direct arrow, or one from another side, whichever overlaps the obstacles least. Every
+ * other candidate is an orthogonal course round the arrow's own cards (`ends`) alone, or failing that the plainest
+ * (`elbowCourse`), drawn as every route is. Each is sampled every `overlapSpacing` px along its route, so no card it
+ * crosses falls between two samples.
  */
 export function leastOverlap(
+  ends: ArrowBox[],
   obstacles: readonly ArrowBox[],
   contacts: Contacts,
-  direct: {route: BoxEdge; samples: Point[]},
+  direct: {route: BoxEdge; samples: Point[]} | undefined,
 ): BlockedBoxEdge {
-  const candidates = [direct]
+  const candidates = direct ? [direct] : []
   for (const target of contacts.target) {
     for (const source of contacts.source) {
-      const distance = Math.hypot(target.point.x - source.point.x, target.point.y - source.point.y)
-      const reach = Math.min(candidateReachMax, Math.max(candidateReachMin, distance * candidateReachShare))
-      const c1 = {x: source.point.x + source.direction.x * reach, y: source.point.y + source.direction.y * reach}
-      const c2 = {x: target.point.x + target.direction.x * reach, y: target.point.y + target.direction.y * reach}
-      candidates.push({
-        route: withoutSpline(finishArrow(source.point, c1, c2, target.point)),
-        samples: sampleSpline([source.point, c1, c2, target.point], overlapSpacing),
-      })
+      const course = routeAroundCards(source.point, target.point, source.direction, target.direction, ends) ?? elbowCourse(source, target)
+      const {spline, ...route} = courseArrow(course)
+      candidates.push({route, samples: sampleSpline(spline, overlapSpacing)})
     }
   }
   const scored = candidates.map(({route, samples}) => {

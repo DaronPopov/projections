@@ -526,9 +526,9 @@ test('a key row is tall enough for its columns and name whole on a narrow card',
 
 test('every link in every frame is drafted from its tables where they are: legal ports, no reversal, no kink, no diagonal, no table crossed, turns as wide as the room allows', async () => {
   const {readFile} = await import('node:fs/promises')
-  const {linkRadius, linkRoute} = await import('../node_modules/.cache/test/link-geometry.js')
+  const {linkRoute} = await import('../node_modules/.cache/test/link-geometry.js')
   const {diagonalStraights, largestDeviation, largestKink, minimumRadius} = await import('../../kit/test/quality.mjs')
-  const {arrowHeadReach} = await import('@githubnext/projections-renderer-kit')
+  const {arrowHeadReach, routeRadius} = await import('@githubnext/projections-renderer-kit')
   const load = async name => JSON.parse(await readFile(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'))
   for (const name of ['prisma-shop', 'django-library']) {
     const [a, b] = await Promise.all([load(`${name}-before`), load(`${name}-after`)])
@@ -563,10 +563,11 @@ test('every link in every frame is drafted from its tables where they are: legal
               }
             }
             if (link.opacity < 0.05) continue
-            // At rest, every turn is as wide as its room allows: a gap's S, or a lane's corner.
+            // At rest, every turn is the kit's one radius, or as wide as its room allows: a gap's S (half a short jog), or a lane's corner.
             if ((index === 0 || index === 100) && link.shape === 'curved' && link.points.length === 2) {
               const span = Math.abs(link.points[1].x - link.points[0].x) - arrowHeadReach
-              const limit = Math.min(linkRadius, (span - 8) / 2 - Math.abs(link.tracks[0] ?? 0))
+              const jog = Math.abs(link.points[1].y - link.points[0].y)
+              const limit = Math.min(routeRadius, jog / 2, (span - 8) / 2 - Math.abs(link.tracks[0] ?? 0))
               if (Math.abs(link.points[1].y - link.points[0].y) > 0.5 && minimumRadius(route) < limit - 0.5) {
                 issues.add(`${label}: radius ${minimumRadius(route).toFixed(1)} < ${limit.toFixed(1)}`)
               }

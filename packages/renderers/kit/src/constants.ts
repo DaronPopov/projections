@@ -426,8 +426,10 @@ export const portInset = 16
 // routes/s-bend.ts
 
 /**
- * The largest radius of a route's turns, in drawing units (CSS px at a zoom of 1): wide enough to read as one
- * drafted S, tight enough that layers stay close (see `layerGap`).
+ * The radius of every turn a route makes, in drawing units (CSS px at a zoom of 1): wide enough to read as one
+ * drafted S, tight enough that layers stay close (see `layerGap`). A turn is smaller only where a leg beside it is too
+ * short to hold it, and then it meets the next turn, the route's start or its arrowhead's lead-in (see
+ * `orthogonalSpline`).
  */
 export const routeRadius = 20
 /** Shortest straight stub leaving a source before a route turns. */
@@ -437,6 +439,16 @@ export const routeTail = 8
  * leave) has no direction to read, so it is absorbed into its neighbour.
  */
 export const shortestStretch = 0.5
+
+// routes/orthogonal.ts
+
+/** How far a cubic's handles reach along its tangents, as a share of its radius, to draw a quarter circle. */
+export const quarterTurnHandle = (4 / 3) * Math.tan(Math.PI / 8)
+/**
+ * How far off a straight line, or how near another point, a route's point may be and still count as on it, in
+ * drawing units: the rounding of a route's arithmetic.
+ */
+export const routeTolerance = 0.01
 
 // routes/tracks.ts
 

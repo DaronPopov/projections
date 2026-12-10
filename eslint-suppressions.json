@@ -3148,10 +3148,10 @@
   },
   "packages/renderers/database/src/link-geometry.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 18
+      "count": 7
     },
     "constants/no-bare-numbers": {
-      "count": 5
+      "count": 2
     }
   },
   "packages/renderers/database/src/link-names.ts": {
@@ -4023,7 +4023,7 @@
       "count": 6
     },
     "constants/no-bare-numbers": {
-      "count": 13
+      "count": 10
     },
     "no-nested-ternary": {
       "count": 2
@@ -4037,14 +4037,6 @@
       "count": 7
     }
   },
-  "packages/renderers/kit/src/edge-arrows/flowing.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 24
-    },
-    "constants/no-bare-numbers": {
-      "count": 20
-    }
-  },
   "packages/renderers/kit/src/edge-arrows/grid.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 4
@@ -4052,10 +4044,7 @@
   },
   "packages/renderers/kit/src/edge-arrows/paths.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 9
-    },
-    "constants/no-bare-numbers": {
-      "count": 2
+      "count": 5
     }
   },
   "packages/renderers/kit/src/emphasis.ts": {
@@ -4227,7 +4216,7 @@
   },
   "packages/renderers/kit/src/layout/back-edges.ts": {
     "constants/no-bare-numbers": {
-      "count": 6
+      "count": 1
     }
   },
   "packages/renderers/kit/src/layout/blocks.ts": {
@@ -4268,14 +4257,11 @@
     }
   },
   "packages/renderers/kit/src/layout/geometry.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 16
-    },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
     },
     "constants/no-bare-numbers": {
-      "count": 11
+      "count": 5
     }
   },
   "packages/renderers/kit/src/layout/grid.ts": {
@@ -4414,7 +4400,7 @@
   },
   "packages/renderers/kit/src/layout/self-loops.ts": {
     "constants/no-bare-numbers": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/kit/src/layout/unlinked-columns.ts": {
@@ -4742,7 +4728,7 @@
       "count": 1
     },
     "constants/no-bare-numbers": {
-      "count": 13
+      "count": 8
     }
   },
   "packages/renderers/kit/src/routes/segment-crossing.ts": {
@@ -4752,10 +4738,10 @@
   },
   "packages/renderers/kit/src/routes/smooth.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 17
+      "count": 6
     },
     "constants/no-bare-numbers": {
-      "count": 8
+      "count": 1
     }
   },
   "packages/renderers/kit/src/routes/tracks.ts": {

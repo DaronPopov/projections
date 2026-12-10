@@ -28,7 +28,7 @@ test('connectInspector builds page URLs on the workbench origin', () => {
 })
 
 test('check failures are flattened with their titles; samples round trip', () => {
-  assert.equal(allChecks.length, 50)
+  assert.equal(allChecks.length, 51)
   const failures = checkFailures([
     {id: 'legend', title: checkTitles.legend, status: 'fail', details: ['two legends'], durationMs: 1},
     {id: 'selection', title: checkTitles.selection, status: 'pass', details: [], durationMs: 1},
@@ -1600,4 +1600,47 @@ test('a measurement the renderer document never answers leaves its check inconcl
   const [another] = await runChecks({...driver, measure: () => Promise.reject(copied)}, subject, {checks: ['stage-overflow']})
   assert.equal(another.status, 'inconclusive')
   assert.deepEqual(events, ['loaded number', 'start stage-overflow'])
+})
+
+test('a route is read from its path data: square runs and standard quarter turns pass, diagonals, swoops and odd radii fail', async () => {
+  const {routeShapeOf} = await import('../dist/src/measure/route-shape.js')
+  // A quarter circle's cubic handles reach 0.5523 of its radius.
+  const k = 20 * 0.5523
+  const quarter = (x, y) => `C${x},${y + k} ${x + 20 - k},${y + 20} ${x + 20},${y + 20}`
+  // Down, a standard turn right, across, a standard turn down, down into the head: the kit's S.
+  const square = `M0,0 L0,30 ${quarter(0, 30)} L80,50 C${80 + k},50 100,${70 - k} 100,70 L100,120`
+  assert.equal(routeShapeOf('square', square), undefined)
+  // Two meeting quarter turns of half a short offset (6 across): allowed, each uses up the leg between them.
+  const h = 3 * 0.5523
+  const small = `M0,0 L0,40 C0,${40 + h} ${3 - h},43 3,43 C${3 + h},43 6,${46 - h} 6,46 L6,100`
+  assert.equal(routeShapeOf('small', small), undefined)
+  // A diagonal straight, a tall S of one cubic (a swoop) and a lone small turn between long runs all fail.
+  assert.deepEqual(routeShapeOf('diagonal', 'M0,0 L0,20 L40,80 L40,100')?.diagonal, [72.1])
+  assert.equal(routeShapeOf('swoop', 'M0,0 C0,60 80,40 80,100')?.curves?.length, 1)
+  const t = 8 * 0.5523
+  const tight = `M0,0 L0,40 C0,${40 + t} ${8 - t},48 8,48 L80,48 C${80 + k},48 100,${68 - k} 100,68 L100,120`
+  assert.deepEqual(routeShapeOf('tight', tight)?.radii, [8])
+  assert.equal(routeShapeOf('kink', 'M0,0 L0,40 L60,40 L60,100')?.kinks, 2)
+})
+
+test('link-shape reports links that are not straight runs joined by standard turns, and skips a renderer that routes none', async () => {
+  const routesDriver = measurement => ({
+    async load() {
+      return {status: 'ready', steps: [], capabilities: {changeHighlighting: 'supported', comparisonModes: ['diff']}}
+    },
+    async measure(call) {
+      return call === 'routes' ? measurement : undefined
+    },
+    sleep: () => Promise.resolve(),
+  })
+  const [clear] = await runChecks(routesDriver({count: 2, crossing: [], shape: []}), subject, {checks: ['link-shape']})
+  assert.equal(clear.status, 'pass', clear.details.join('\n'))
+  const shape = [{id: 'api->db', diagonal: [72.1], curves: [{degrees: 140, radius: 36}], radii: [8], kinks: 1}]
+  const [bent] = await runChecks(routesDriver({count: 2, crossing: [], shape}), subject, {checks: ['link-shape']})
+  assert.equal(bent.status, 'fail')
+  assert.match(bent.details.join('\n'), /api->db runs diagonally \(72\.1px\)/u)
+  assert.match(bent.details.join('\n'), /curves 140° at a radius of 36px/u)
+  assert.match(bent.details.join('\n'), /turns at a radius of 8px: turn at 20px/u)
+  const [none] = await runChecks(routesDriver({count: 0, crossing: []}), subject, {checks: ['link-shape']})
+  assert.equal(none.status, 'skip')
 })
