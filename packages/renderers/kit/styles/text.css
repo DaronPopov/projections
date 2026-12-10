@@ -92,6 +92,16 @@
   /* Its text is a block that clips: a hanging indent of the text around it (a wrapped signature's) would shift its first line out of its box. */
   text-indent: 0;
 }
+/*
+ * A hash set whole (`isOpaqueHash`): as wide as all of it (`--pk-hash-length`, its digits in `ch`, which a monospace
+ * hash fills exactly) where a line holds it, else `--pk-hash-shown` digits and the ellipsis, the same at every width,
+ * never wherever the line ends: `(100% - length) * 999` is far past the length where it fits, and far below the shown
+ * width where it doesn't.
+ */
+.pk .pk-unbreakable.pk-hash {
+  --pk-hash-shown: 13ch;
+  width: max(var(--pk-hash-shown), min(var(--pk-hash-length), var(--pk-hash-length) + (100% - var(--pk-hash-length)) * 999));
+}
 .pk .pk-unbreakable-text {
   display: block;
   min-width: 0;

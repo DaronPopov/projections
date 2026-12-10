@@ -58,3 +58,23 @@ test("a group's long title wraps in its band, and only words cut on one line are
     'Clean the transcode…',
   ])
 })
+
+test('a digest is never broken inside: whole on its own line where one holds it, else cut at a stable start', async ({page: target}) => {
+  await target.setContent(await textCutPage())
+  await target.evaluate(() => globalThis.showDigest(720))
+  const wide = await target.evaluate(() => globalThis.digestBox())
+  expect(wide.breaks).toBe(0)
+  // Whole: its box is as wide as all its digits.
+  expect(Math.abs(wide.width - wide.whole)).toBeLessThan(1)
+  const widths: number[] = []
+  for (const width of [320, 260]) {
+    await target.evaluate(shown => globalThis.showDigest(shown), width)
+    const narrow = await target.evaluate(() => globalThis.digestBox())
+    expect(narrow.breaks, `${width}px`).toBe(0)
+    expect(narrow.width, `${width}px`).toBeLessThan(narrow.whole)
+    widths.push(narrow.width)
+  }
+  // The same 12 digits and its ellipsis at either width.
+  const [first = 0, second = 0] = widths
+  expect(Math.abs(first - second)).toBeLessThan(0.5)
+})

@@ -1,7 +1,7 @@
 import {keyed} from '@githubnext/projections-renderer-sdk/presentation'
 import {Children, Fragment, isValidElement, type ReactNode} from 'react'
 import {joinedRuns} from '../separator-runs.js'
-import {textBreaks, textSegments} from '../wrap.js'
+import {isOpaqueHash, textBreaks, textSegments} from '../wrap.js'
 import {longSegment} from '../constants.js'
 
 /**
@@ -38,10 +38,13 @@ function Segment({segment}: {segment: string}) {
 function Unbreakable({segment, title, suffix}: {segment: string; title: string; suffix?: ReactNode}) {
   const word = segment.trim()
   const start = segment.indexOf(word)
+  // A hash is whole on its line, or cut at a stable length where no line holds it (`pk-hash`, the hash rule).
+  const length: Record<string, string> = {'--pk-hash-length': `${word.length}ch`}
+  const hash = isOpaqueHash(word) ? {className: 'pk-unbreakable pk-hash', style: length} : {className: 'pk-unbreakable'}
   return (
     <>
       {segment.slice(0, start)}
-      <span className="pk-unbreakable" title={title}>
+      <span {...hash} title={title}>
         <span className="pk-unbreakable-text">{word}</span>
         {suffix}
       </span>

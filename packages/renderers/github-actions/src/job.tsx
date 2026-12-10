@@ -3,7 +3,7 @@
 // its condition, whether it continues on error, environment, container and services), then its matrix's runs.
 import type {ReactNode} from 'react'
 import {classifyChange, isChanged, isDrawn} from '@githubnext/projections-renderer-kit'
-import {EntityCard, Facts as FactList} from '@githubnext/projections-renderer-kit/react'
+import {BreakableText, EntityCard, Facts as FactList} from '@githubnext/projections-renderer-kit/react'
 import type {Entity} from '@githubnext/projections-schemas'
 import {identifier, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {entries, hasExpression, jobData, revision, shortRef, type JobData} from './model.js'
@@ -40,7 +40,10 @@ function actionItems(before: JobData, after: JobData): [Item[], Item[]] {
   return [items(before), items(after)]
 }
 
-/** An action as it reads: its name, then its version and count, quieter. */
+/**
+ * An action as it reads: its name, then its version and count, quieter. Each breaks only between its words
+ * (`BreakableText`), so a digest it is pinned by (`@sha256:…`) stays one token, whole on its line where one holds it.
+ */
 function action(text: string) {
   const times = text.lastIndexOf(' ×')
   const count = times >= 0 ? text.slice(times) : ''
@@ -50,8 +53,12 @@ function action(text: string) {
   const ref = at > 0 ? rest.slice(at) : ''
   return (
     <code {...identifier} className="gha-code">
-      {name}
-      {ref && <span className="gha-quiet">{ref}</span>}
+      <BreakableText text={name} {...(ref ? {next: ref} : {})} />
+      {ref && (
+        <span className="gha-quiet">
+          <BreakableText text={ref} />
+        </span>
+      )}
       {count && <span className="gha-quiet">{count}</span>}
     </code>
   )

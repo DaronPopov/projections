@@ -1,3 +1,5 @@
+import {hashMinLength, hashShownLength} from './constants.js'
+
 /**
  * Balanced wrapping for rows of items (pills, chips, tags): as few lines as
  * greedy wrapping needs at the available width, then lines as close to the
@@ -119,6 +121,19 @@ function breakSets(widths: readonly number[], gap: number, count: number, limit:
   return heavy ?? any
 }
 
+/** A run of hexadecimal digits as long as a hash, with any separators after it (`…f5d24b,`). */
+const hashRun = new RegExp(`^[0-9a-f]{${hashMinLength},}[_./\\-,:\\s]*$`, 'iu')
+
+/**
+ * The hash rule: whether a segment of text (`textSegments`) is an opaque hash (a SHA-256 digest, a Git commit), at
+ * least `hashMinLength` hexadecimal digits. A hash is one token: it never breaks inside, and takes a line of its own
+ * when it doesn't fit after what comes before it; only one too long even for a line of its own is cut, at a stable
+ * length (`hashShownLength` digits, its start, which identifies it), not wherever the line ends.
+ */
+export function isOpaqueHash(segment: string): boolean {
+  return hashRun.test(segment.trim())
+}
+
 /** Characters a line may break after: separators inside identifiers and values, and spaces. */
 const separators = /[_./\-,:\s]/u
 const digit = /\p{N}/u
@@ -222,7 +237,10 @@ export function wrapText(text: string, limit: number): string[] {
       next++
     }
     if (cut < 0) {
-      lines.push(`${text.slice(start, start + Math.max(1, room - 1))}…`)
+      // A hash too long for a whole line keeps a stable start (the hash rule, `isOpaqueHash`).
+      const segment = text.slice(start, nextBreak(breaks, start) ?? text.length)
+      const shown = isOpaqueHash(segment) ? Math.min(hashShownLength, room - 1) : room - 1
+      lines.push(`${text.slice(start, start + Math.max(1, shown))}…`)
       return lines
     }
     lines.push(text.slice(start, cut))
@@ -230,6 +248,11 @@ export function wrapText(text: string, limit: number): string[] {
   }
   lines.push(text.slice(start))
   return lines
+}
+
+/** The first break opportunity after `start`, if any. */
+function nextBreak(breaks: readonly number[], start: number): number | undefined {
+  return breaks.find(at => at > start)
 }
 
 /** Whether `wrapText` cut `text` short to make `lines`: joining them no longer gives the text back. */

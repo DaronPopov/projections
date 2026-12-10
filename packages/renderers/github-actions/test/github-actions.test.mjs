@@ -149,7 +149,11 @@ test('cards say what starts the workflow, what each job runs on and uses, and it
   assert.match(build, /Matrix job/u)
   assert.match(build, /40 min/u)
   assert.match(build, /each run&#x27;s os/u)
-  assert.match(build, /actions\/setup-dotnet<span class="gha-quiet">@v5<\/span><span class="gha-quiet"> ×2<\/span>/u)
+  // An action's name and version break only between their words (`BreakableText`): a digest stays one token.
+  assert.match(
+    build,
+    /actions\/(?:<span class="pk-wbr"><\/span>)?setup-(?:<span class="pk-wbr"><\/span>)?dotnet<\/span><span class="gha-quiet"><span class="pk-breakable">@v5<\/span><\/span><span class="gha-quiet"> ×2<\/span>/u,
+  )
   assert.match(build, /6 runs/u)
   assert.match(build, /title="Build on macos-15 for 10.0 TransparentCompiler"/u)
   // The name only a run can spell is shown as its pattern, the matrix values as placeholders.

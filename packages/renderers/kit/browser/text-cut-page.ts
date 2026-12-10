@@ -6,13 +6,20 @@ import {createRoot} from 'react-dom/client'
 import {textCuts} from '../../testing/src/measure/text-cuts.js'
 import {ContentView, Group} from '../src/react/layout-components.js'
 import {densityCut} from '../src/cut.js'
+import {Identifier} from '../src/react/components.js'
+import {wordBreaks} from '../../testing/src/measure/text-breaks.js'
 import '../react.css'
 
 declare global {
   var showCuts: (width: number) => void
   var cuts: () => ReturnType<typeof textCuts>
   var titleLines: () => number
+  var showDigest: (width: number) => void
+  var digestBox: () => {width: number; whole: number; shown: string; breaks: number}
 }
+
+/** An action pinned by its digest, as GitHub Actions names a container step. */
+export const pinnedAction = 'docker://prominfra/prombench:master@sha256:6c415b0ea1c1d843a782fcc27976fefa1cc9032eb17e997cf94a1ba400f5d24b'
 
 /** A title of words, as a scheduled task names itself, longer than a phone's band. */
 export const longTitle = 'Refresh upcoming and missing episodes from every configured metadata provider'
@@ -64,4 +71,17 @@ globalThis.titleLines = () => {
   const range = document.createRange()
   range.selectNodeContents(title)
   return new Set([...range.getClientRects()].filter(box => box.width > 0).map(box => Math.round(box.top))).size
+}
+
+globalThis.showDigest = width => {
+  flushSync(() => {
+    root.render(h('div', {className: 'pk', style: {width}}, h('p', null, h(Identifier, null, pinnedAction))))
+  })
+}
+
+globalThis.digestBox = () => {
+  const box = document.querySelector('.pk-hash')
+  const text = box?.querySelector('.pk-unbreakable-text')
+  if (!(box instanceof HTMLElement) || !(text instanceof HTMLElement)) return {width: 0, whole: 0, shown: '', breaks: -1}
+  return {width: box.getBoundingClientRect().width, whole: text.scrollWidth, shown: text.textContent, breaks: wordBreaks().length}
 }
