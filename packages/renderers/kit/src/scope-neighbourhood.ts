@@ -4,6 +4,7 @@ import {isContainment, isScopeChange} from '@githubnext/projections-renderer-sdk
 import type {ComparisonModel} from './model.js'
 import {foldPrefix, holdsDrawn, partsOf, sides} from './scope-parts.js'
 import type {ScopedParts} from './scope.js'
+import {neighbourSets} from './scope-neighbour-sets.js'
 
 /**
  * The fewest of a card's unchanged neighbours, by direction and relationship kind, that `connectingContext` draws as one
@@ -200,22 +201,9 @@ export function connectingContext(
   }
   const groups = new Map<string, NeighbourGroup>()
   const order = new Map(model.entities.map((row, index) => [row.id, index]))
-  const bucket = (anchor: string, line: Line) => JSON.stringify([anchor, line.direction, line.kind])
   for (const anchor of anchors) {
-    // The ways (direction and kind) each of the anchor's neighbours is linked to it.
-    const ways = new Map<string, Set<string>>()
-    for (const line of offered.get(anchor) ?? []) {
-      ways.set(line.otherCard, new Set([...(ways.get(line.otherCard) ?? []), bucket(anchor, line)]))
-    }
-    const sets = new Map<string, Line[]>()
-    for (const line of offered.get(anchor) ?? []) {
-      if (!group || shared(line.otherCard, anchor) || (ways.get(line.otherCard)?.size ?? 0) > 1) {
-        add(line)
-        continue
-      }
-      const key = bucket(anchor, line)
-      sets.set(key, [...(sets.get(key) ?? []), line])
-    }
+    const {alone, sets} = neighbourSets(anchor, offered.get(anchor) ?? [], line => !group || shared(line.otherCard, anchor))
+    for (const line of alone) add(line)
     for (const [key, set] of sets) {
       const members = [...new Set(set.map(line => line.other))].toSorted((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))
       if (members.length < neighbourGroupMinimum) {
