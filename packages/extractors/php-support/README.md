@@ -32,10 +32,11 @@ let statements = projections_extractor_php_support::parse(source, "routes/web.ph
   rather than failing the file; only source the lexer can't read (an
   unterminated string, comment or heredoc) is an error, naming the file and
   line.
-- `chain` flattens a fluent call (`Route::middleware('auth')->prefix('admin')
-  ->group(...)`, `$table->string('email')->unique()`) into its root and its
-  calls, first to last, and `bind` binds a call's positional and named
-  arguments to a method's parameters as PHP does.
+- `chain` flattens a fluent call
+  (`Route::middleware('auth')->prefix('admin') ->group(...)`,
+  `$table->string('email')->unique()`) into its root and its calls, first to
+  last, and `bind` binds a call's positional and named arguments to a method's
+  parameters as PHP does.
 - `Scope::literal` evaluates the expressions written as data: strings
   (interpolating the variables it knows), numbers, `true`, `false`, `null`,
   arrays, `Foo::class` resolved through the file's namespace and imports
@@ -49,8 +50,8 @@ reader can quote what it didn't interpret.
 
 `laravel::applications` finds a repository's Laravel applications: each
 directory whose `composer.json` requires `laravel/framework` and that has
-`artisan`, route files or migrations, outside `vendor/`, test, fixture and
-build directories. The framework's own repository and its packages require
+`artisan`, route files or migrations, outside `vendor/`, test, fixture and build
+directories. The framework's own repository and its packages require
 `illuminate/*` components instead, so they aren't applications.
 `laravel::plural`, `singular`, `snake`, `model_table` and `model_foreign_key`
 name things as Laravel's `Str` helpers and Eloquent's defaults do.

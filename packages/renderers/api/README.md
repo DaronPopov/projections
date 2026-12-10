@@ -14,15 +14,15 @@ holds, by the kind of each declaration's outermost container (`contains`):
 **Routes** (`route`) for `openapi-spec`'s `operation` and `webhook` and
 `rails-routes`' `route`, `mount`, `scope` and `unresolved`, and
 `phoenix-routes`' `route`, `forward`, `pipeline`, `live_session` and
-`unresolved`, and `laravel-routes`' `route`, `middleware` and `unresolved`; then every other declaration (`symbol`), titled **Components**
-when they are all OpenAPI `schema`, `property`, `value`, `parameter` and
-`response` entities and **Declarations** otherwise; then **Security schemes**
-(`credential`) for `security-scheme`. Each header counts the declarations it
-lists, folded or not: a pane's revision's, or in the diff both revisions' (a
-removed declaration too), with the definition's noun for them when it has one. A
-section exists only when it has declarations. The Changes scope folds within a
-section, never across two, and the 500-row limit and the compact density apply
-to the whole list.
+`unresolved`, and `laravel-routes`' `route`, `middleware` and `unresolved`; then
+every other declaration (`symbol`), titled **Components** when they are all
+OpenAPI `schema`, `property`, `value`, `parameter` and `response` entities and
+**Declarations** otherwise; then **Security schemes** (`credential`) for
+`security-scheme`. Each header counts the declarations it lists, folded or not:
+a pane's revision's, or in the diff both revisions' (a removed declaration too),
+with the definition's noun for them when it has one. A section exists only when
+it has declarations. The Changes scope folds within a section, never across two,
+and the 500-row limit and the compact density apply to the whole list.
 
 ## Extraction shape
 

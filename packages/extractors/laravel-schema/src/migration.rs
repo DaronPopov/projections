@@ -9,6 +9,9 @@ use projections_extractor_php_support::{
 };
 use std::collections::BTreeMap;
 
+mod conditions;
+mod facade;
+
 const SCHEMA: &str = "Illuminate\\Support\\Facades\\Schema";
 const DB: &str = "Illuminate\\Support\\Facades\\DB";
 /// How deeply a migration's methods may call each other before the reader stops following them.
@@ -89,94 +92,6 @@ impl Reader<'_> {
             reason: reason.to_owned(),
             origin: self.origin(statement.line),
         });
-    }
-
-    /// Whether a condition holds, when it only asks what the schema has: `Schema::hasTable`, `hasColumn`,
-    /// `hasColumns` and `hasIndex`, negated and combined with `!`, `&&` and `||`, and `true` and `false`.
-    pub fn condition(&self, state: &State, current: Option<&crate::state::Table>, expr: &Expr) -> Option<bool> {
-        match &expr.kind {
-            ExprKind::Unary { op, operand } if op == "!" => self.condition(state, current, operand).map(|v| !v),
-            ExprKind::Binary { op, left, right } => {
-                let (left, right) = (self.condition(state, current, left), self.condition(state, current, right));
-                match op.to_ascii_lowercase().as_str() {
-                    "&&" | "and" => match (left, right) {
-                        (Some(false), _) | (_, Some(false)) => Some(false),
-                        (Some(true), Some(true)) => Some(true),
-                        _ => None,
-                    },
-                    "||" | "or" => match (left, right) {
-                        (Some(true), _) | (_, Some(true)) => Some(true),
-                        (Some(false), Some(false)) => Some(false),
-                        _ => None,
-                    },
-                    _ => None,
-                }
-            }
-            ExprKind::Name(_) => match self.literal(expr)? {
-                Literal::Bool(value) => Some(value),
-                _ => None,
-            },
-            ExprKind::Call { .. } => {
-                let chain = chain(expr)?;
-                let (connection, link) = self.schema_call(&chain)?;
-                let table = |name: &str| -> Option<&crate::state::Table> {
-                    match current {
-                        Some(table) if table.connection == connection && table.name.eq_ignore_ascii_case(name) => Some(table),
-                        _ => state.table(&connection, name),
-                    }
-                };
-                let args = bind(link.args, &["table", "column"])?;
-                let name = self.string(args[0])?;
-                match link.name.to_ascii_lowercase().as_str() {
-                    "hastable" => Some(table(&name).is_some()),
-                    "hascolumn" => {
-                        let column = self.string(args[1])?;
-                        Some(table(&name).is_some_and(|t| t.column(&column).is_some()))
-                    }
-                    "hascolumns" => {
-                        let columns = self.strings(args[1])?;
-                        Some(table(&name).is_some_and(|t| columns.iter().all(|c| t.column(c).is_some())))
-                    }
-                    "hasindex" => {
-                        let index = self.literal(args[1]?)?;
-                        let found = table(&name).is_some_and(|t| match &index {
-                            Literal::Array(_) => {
-                                let columns = index.strings().unwrap_or_default();
-                                t.indexes.iter().any(|i| i.columns == columns)
-                            }
-                            other => other
-                                .to_text()
-                                .is_some_and(|n| t.indexes.iter().any(|i| i.name.eq_ignore_ascii_case(&n))),
-                        });
-                        Some(found)
-                    }
-                    _ => None,
-                }
-            }
-            _ => None,
-        }
-    }
-
-    /// The connection a `Schema` facade call is made on and its operation: `Schema::create(...)` or
-    /// `Schema::connection('analytics')->create(...)`.
-    fn schema_call<'c>(
-        &self,
-        chain: &'c projections_extractor_php_support::Chain<'c>,
-    ) -> Option<(String, projections_extractor_php_support::Link<'c>)> {
-        let Root::Static(class) = chain.root else {
-            return None;
-        };
-        if !self.names.is(class, SCHEMA) {
-            return None;
-        }
-        match chain.links.as_slice() {
-            [link] => Some((self.connection.clone(), *link)),
-            [connection, link] if connection.name.eq_ignore_ascii_case("connection") => {
-                let name = self.string(bind(connection.args, &["name"])?[0])?;
-                Some((name, *link))
-            }
-            _ => None,
-        }
     }
 
     /// Applies statements to the schema.
@@ -291,73 +206,6 @@ impl Reader<'_> {
         match &expr?.kind {
             ExprKind::Closure(function) => Some((function, function.params.first().map(|p| p.name.as_str()))),
             _ => None,
-        }
-    }
-
-    fn schema(&mut self, state: &mut State, connection: &str, link: projections_extractor_php_support::Link, expr: &Expr) {
-        let origin = self.origin(expr.line);
-        let method = link.name.to_ascii_lowercase();
-        match method.as_str() {
-            "create" | "table" => {
-                let Some(args) = bind(link.args, &["table", "callback"]) else {
-                    return self.unresolved(state, expr, "its arguments are spread");
-                };
-                let Some(name) = self.string(args[0]) else {
-                    return self.unresolved(state, expr, "the table name is computed");
-                };
-                let Some((function, Some(variable))) = Self::callback(args[1]) else {
-                    return self.unresolved(state, expr, "the Blueprint callback isn't a closure");
-                };
-                blueprint::apply(self, state, connection, &name, method == "create", function, variable, &origin);
-            }
-            "drop" | "dropifexists" => match self.string(bind(link.args, &["table"]).and_then(|a| a[0])) {
-                Some(name) => state.drop(connection, &name, method == "dropifexists", &origin),
-                None => self.unresolved(state, expr, "the table name is computed"),
-            },
-            "rename" => {
-                let args = bind(link.args, &["from", "to"]).unwrap_or_default();
-                match (
-                    self.string(args.first().copied().flatten()),
-                    self.string(args.get(1).copied().flatten()),
-                ) {
-                    (Some(from), Some(to)) => state.rename(connection, &from, &to, &origin),
-                    _ => self.unresolved(state, expr, "the table name is computed"),
-                }
-            }
-            "dropcolumns" => {
-                let args = bind(link.args, &["table", "columns"]).unwrap_or_default();
-                match (
-                    self.string(args.first().copied().flatten()),
-                    self.strings(args.get(1).copied().flatten()),
-                ) {
-                    (Some(name), Some(columns)) => {
-                        let table = state.table_for_change(connection, &name, &origin);
-                        for column in columns {
-                            table.drop_column(&column);
-                        }
-                    }
-                    _ => self.unresolved(state, expr, "the table or column names are computed"),
-                }
-            }
-            "withoutforeignkeyconstraints" => match Self::callback(link.args.first().map(|a| &a.value)) {
-                Some((function, _)) => self.run(state, &function.body),
-                None => self.unresolved(state, expr, "the callback isn't a closure"),
-            },
-            "defaultstringlength" => match self.string(link.args.first().map(|a| &a.value)).and_then(|l| l.parse().ok()) {
-                Some(length) => state.string_length = Some(length),
-                None => self.unresolved(state, expr, "the length is computed"),
-            },
-            "disableforeignkeyconstraints"
-            | "enableforeignkeyconstraints"
-            | "hastable"
-            | "hascolumn"
-            | "hascolumns"
-            | "hasindex"
-            | "getcolumns"
-            | "getcolumnlisting"
-            | "getindexes"
-            | "gettables" => {}
-            _ => self.unresolved(state, expr, "a Schema builder method Projections doesn't apply"),
         }
     }
 }

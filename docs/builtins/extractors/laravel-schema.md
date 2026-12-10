@@ -8,11 +8,21 @@ schema: which tables and columns are added, dropped or renamed, and how types,
 defaults, nullability, indexes and relations shift.
 
 <!-- generated: facts -->
+
+- ID: `laravel-schema`
+- Extraction schema: [`database/v0`](../../reference/schemas/database.md)
+- Drawn by default with: [`database`](../renderers/database.md)
+- Needs `--trust`: No (`none`)
+- Default timeout: 30 seconds (`execution.timeoutMs` 30000)
+- Suggested when the repository has: `database/migrations/*.php`,
+  `**/database/migrations/*.php`, `database/schema/*-schema.sql`,
+  `**/database/schema/*-schema.sql`
+
 <!-- end generated: facts -->
 
-`projections explore` proposes it for every Laravel application with
-migrations: a directory whose `composer.json` requires `laravel/framework`,
-with `database/migrations/*.php` or a `database/schema/*-schema.sql` dump. The
+`projections explore` proposes it for every Laravel application with migrations:
+a directory whose `composer.json` requires `laravel/framework`, with
+`database/migrations/*.php` or a `database/schema/*-schema.sql` dump. The
 Laravel framework's own repository and its packages require `illuminate/*`
 components instead, so they aren't proposed.
 
@@ -22,14 +32,13 @@ Use this extractor in any Laravel application to review migrations as an
 entity-relationship diagram rather than as a list of Blueprint calls. Every
 application commits its migrations, so the schema is already in the repository:
 Projections reads it without PHP, Composer, the application's dependencies, its
-`.env` or a database, and without `--trust`. It runs in seconds, works safely
-on pull requests from forks, and reads any commit in your history, even one
-whose dependencies no longer install.
+`.env` or a database, and without `--trust`. It runs in seconds, works safely on
+pull requests from forks, and reads any commit in your history, even one whose
+dependencies no longer install.
 
 Pair it with [`laravel-routes`](laravel-routes.md) to review your routes
-alongside your schema, and
-[`composer-dependencies`](composer-dependencies.md) for the packages you depend
-on.
+alongside your schema, and [`composer-dependencies`](composer-dependencies.md)
+for the packages you depend on.
 
 ## What it reads
 
@@ -44,8 +53,8 @@ Each migration's `up()` method is applied to the tables so far:
 - `Schema::create`, `Schema::table`, `Schema::drop`, `Schema::dropIfExists`,
   `Schema::rename` and `Schema::dropColumns`, on the default connection or the
   one `Schema::connection(...)` or the migration's `$connection` names.
-- Blueprint columns with Laravel's default arguments: `id`, the `increments`
-  and integer types (and their `unsigned` forms), `string` and `char` (255
+- Blueprint columns with Laravel's default arguments: `id`, the `increments` and
+  integer types (and their `unsigned` forms), `string` and `char` (255
   characters unless given), the text types, `decimal` (8, 2 unless given),
   `float`, `double`, `boolean`, `enum` and `set` with their values, the date and
   time types, `json`, `uuid`, `ulid`, `binary`, `foreignId`, `foreignIdFor`,
@@ -59,12 +68,11 @@ Each migration's `up()` method is applied to the tables so far:
   column names, pluralized, or the one given), `foreignIdFor(Model::class)` and
   `foreign(...)->references(...)->on(...)`, with `onDelete`, `onUpdate`,
   `cascadeOnDelete`, `nullOnDelete` and the like.
-- Indexes and keys from `primary`, `unique`, `index`, `fullText`,
-  `spatialIndex` and `rawIndex`, named as Laravel names them
-  (`users_email_unique`), and the drops and renames: `dropColumn`,
-  `renameColumn`, `dropIndex`, `dropUnique`, `dropPrimary`, `dropForeign`,
-  `dropConstrainedForeignId`, `dropTimestamps`, `dropSoftDeletes`,
-  `dropMorphs`, `renameIndex`, `drop` and `rename`.
+- Indexes and keys from `primary`, `unique`, `index`, `fullText`, `spatialIndex`
+  and `rawIndex`, named as Laravel names them (`users_email_unique`), and the
+  drops and renames: `dropColumn`, `renameColumn`, `dropIndex`, `dropUnique`,
+  `dropPrimary`, `dropForeign`, `dropConstrainedForeignId`, `dropTimestamps`,
+  `dropSoftDeletes`, `dropMorphs`, `renameIndex`, `drop` and `rename`.
 - Conditions on what the schema has, such as
   `if (! Schema::hasColumn('users', 'locale'))`, evaluated against the tables so
   far, and calls to the migration's own methods.
@@ -74,25 +82,25 @@ its `database/schema/<connection>-schema.sql` (mysqldump's, pg_dump's or
 SQLite's) is the starting point: its tables, keys and indexes are read with
 their SQL types mapped back to Blueprint types, and only the migrations its
 `migrations` rows don't list are applied, as `php artisan migrate` does. With
-dumps of several connections, the one `config/database.php` makes the default
-is read; set `dump` to choose another.
+dumps of several connections, the one `config/database.php` makes the default is
+read; set `dump` to choose another.
 
 Each table becomes a `table` entity with its `column` entities, whose type is
 the Blueprint type with its arguments (`string(255)`, `unsignedBigInteger`,
 `decimal(8, 2)`, `enum('open', 'closed')`). Indexes, unique keys, composite
-primary keys and foreign keys become `constraint` entities, and each foreign
-key links its column to the column it references.
+primary keys and foreign keys become `constraint` entities, and each foreign key
+links its column to the column it references.
 
 ### What it can't see
 
 Rather than guessing, the extractor lists what it can't apply in
-`metadata.unresolved`, with its source location and a reason, and says so in
-its diagnostics:
+`metadata.unresolved`, with its source location and a reason, and says so in its
+diagnostics:
 
 - **Raw SQL**, such as `DB::statement(...)` or `DB::unprepared(...)`, and a
   schema dump's triggers, views and other statements.
-- **Computed names and arguments**, such as a table name read from `config()`,
-  a loop over table names, or a condition on anything but the schema.
+- **Computed names and arguments**, such as a table name read from `config()`, a
+  loop over table names, or a condition on anything but the schema.
 - **Methods it doesn't know**, a package's Blueprint macros among them.
 
 Statements that change rows rather than the schema, such as
@@ -103,6 +111,13 @@ the changes your migrations make, marked `external`.
 ## Options
 
 <!-- generated: inputs -->
+
+| Input         | Meaning                                                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `application` | The Laravel application's directory; otherwise every application whose composer.json requires laravel/framework. |
+| `dump`        | The schema dump to start from; default the application's database/schema/<connection>-schema.sql.                |
+| `paths`       | More migration directories, as a service provider's loadMigrationsFrom adds them.                                |
+
 <!-- end generated: inputs -->
 
 ## What a comparison shows
@@ -120,13 +135,23 @@ and their foreign keys.
 ## Start from this definition
 
 <!-- generated: definition -->
+
+```json
+{
+  "extractor": "laravel-schema",
+  "id": "laravel-schema",
+  "renderer": "database",
+  "title": "Laravel schema"
+}
+```
+
 <!-- end generated: definition -->
 
 ## Limitations
 
-- The schema is the one a new database would have after the migrations read,
-  not a live database's: changes made outside migrations, and migrations a
-  package registers without `paths` naming them, aren't seen.
+- The schema is the one a new database would have after the migrations read, not
+  a live database's: changes made outside migrations, and migrations a package
+  registers without `paths` naming them, aren't seen.
 - Types are Laravel's Blueprint types, not a particular database's SQL types;
   `Schema::defaultStringLength()` set in a service provider isn't read.
 - A schema dump's SQL types are mapped back to the Blueprint types that create

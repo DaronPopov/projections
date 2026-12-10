@@ -102,9 +102,9 @@ compiling the application with its dependencies
 [Ecto schema](ecto-schema/README.md)), and `laravel-routes` and `laravel-schema`
 a Laravel application's route files and migrations, without PHP or Composer
 ([Laravel routes](laravel-routes/README.md),
-[Laravel schema](laravel-schema/README.md)). `django-migrations` likewise reads a
-Django project's committed migrations itself, replaying their operations without
-Python, so it needs neither the project's environment nor trust
+[Laravel schema](laravel-schema/README.md)). `django-migrations` likewise reads
+a Django project's committed migrations itself, replaying their operations
+without Python, so it needs neither the project's environment nor trust
 ([Django migrations](django-migrations/README.md)). `go-orm-schema` reads the
 struct tags of the models a Go application registers with xorm or GORM, without
 building it or running the ORM ([Go ORM schema](go-orm-schema/README.md)).

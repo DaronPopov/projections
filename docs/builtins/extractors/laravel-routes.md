@@ -8,6 +8,14 @@ URLs does this change add, remove, send somewhere else, or put behind different
 middleware?
 
 <!-- generated: facts -->
+
+- ID: `laravel-routes`
+- Extraction schema: [`api/v0`](../../reference/schemas/api.md)
+- Drawn by default with: [`api`](../renderers/api.md)
+- Needs `--trust`: No (`none`)
+- Default timeout: 30 seconds (`execution.timeoutMs` 30000)
+- Suggested when the repository has: `routes/*.php`, `**/routes/*.php`
+
 <!-- end generated: facts -->
 
 ## When to use it
@@ -41,10 +49,10 @@ several applications can be listed together.
 
 It starts where Laravel does, with the application's routing registration:
 
-- **Laravel 11 and later**: `withRouting(...)` in `bootstrap/app.php`. The
-  `web` files are read in the `web` middleware group, the `api` files in the
-  `api` group under `apiPrefix` (`api` by default), `health` adds its health
-  check route, and the `then` callback's groups are read as written. A `using`
+- **Laravel 11 and later**: `withRouting(...)` in `bootstrap/app.php`. The `web`
+  files are read in the `web` middleware group, the `api` files in the `api`
+  group under `apiPrefix` (`api` by default), `health` adds its health check
+  route, and the `then` callback's groups are read as written. A `using`
   callback replaces all of them.
 - **Older applications**: the `boot()` and `map()` methods of
   `app/Providers/RouteServiceProvider.php`, with its `$namespace` qualifying
@@ -66,19 +74,19 @@ It evaluates the route files the way Laravel's router does:
 - Actions written as `[TicketController::class, 'show']`,
   `'TicketController@show'`, an invokable `TicketController::class`, a method
   name in a `Route::controller(...)` group, or a closure.
-- Groups in all their forms, chained (`Route::prefix('admin')->name('admin.')
-  ->middleware('auth')->group(...)`) or as `Route::group([...], ...)`, with
-  `prefix`, `name` (`as`), `middleware`, `withoutMiddleware`, `controller`,
-  `namespace`, `domain`, `where` and `scopeBindings` nested as Laravel nests
-  them.
+- Groups in all their forms, chained
+  (`Route::prefix('admin')->name('admin.') ->middleware('auth')->group(...)`) or
+  as `Route::group([...], ...)`, with `prefix`, `name` (`as`), `middleware`,
+  `withoutMiddleware`, `controller`, `namespace`, `domain`, `where` and
+  `scopeBindings` nested as Laravel nests them.
 - A route's own `->name()`, `->middleware()`, `->withoutMiddleware()`,
   `->where()` and the `whereNumber`, `whereAlpha`, `whereAlphaNumeric`,
   `whereUuid`, `whereUlid` and `whereIn` helpers, `->domain()`, `->can()` (the
   `can:` middleware), `->defaults()`, `->withTrashed()` and the like, and
   `Route::pattern()`'s global constraints.
 - `Route::resource` and `apiResource` expanded to their actions with `only`,
-  `except`, `names`, `name`, `parameters`, `scoped`, `shallow`, `middleware`
-  and `middlewareFor`, nested resources (`tickets.comments`) and prefixed ones
+  `except`, `names`, `name`, `parameters`, `scoped`, `shallow`, `middleware` and
+  `middlewareFor`, nested resources (`tickets.comments`) and prefixed ones
   (`admin/teams`); `Route::singleton` and `apiSingleton` with `creatable` and
   `destroyable`; and `Route::resources` and `apiResources`.
 - A `foreach` over a literal list, expanded once per value.
@@ -90,12 +98,12 @@ middleware, constraints, domain, other settings and conditions, such as
 
 The middleware the application configures is listed too, as `middleware`
 entities: each group, alias and setting that `bootstrap/app.php`'s
-`withMiddleware` callback declares or changes (`web  append
-App\Http\Middleware\HandleInertiaRequests`), or that an older application's
-`app/Http/Kernel.php` declares in `$middleware`, `$middlewareGroups` and
-`$middlewareAliases`. Routes name the groups they go through rather than
-repeating their members, so adding a member to a group modifies the group, not
-every route in it.
+`withMiddleware` callback declares or changes
+(`web  append App\Http\Middleware\HandleInertiaRequests`), or that an older
+application's `app/Http/Kernel.php` declares in `$middleware`,
+`$middlewareGroups` and `$middlewareAliases`. Routes name the groups they go
+through rather than repeating their members, so adding a member to a group
+modifies the group, not every route in it.
 
 ### What it can't see
 
@@ -117,6 +125,11 @@ are still listed, with the condition as written in the signature.
 ## Options
 
 <!-- generated: inputs -->
+
+| Input         | Meaning                                                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `application` | The Laravel application's directory; otherwise every application whose composer.json requires laravel/framework. |
+
 <!-- end generated: inputs -->
 
 ## What a comparison shows
@@ -129,10 +142,10 @@ a resource stay grouped together.
   is its verbs and path, changing either one shows up as a removal and an
   addition.
 - **Modified routes**, where the same verbs and path now reach a different
-  controller or action, gain or lose a name, go through different middleware
-  (an `auth` or `can:` added or removed, a group's middleware changing), or
-  gain a constraint or condition. Changed portions of the signature are struck
-  through and underlined in place.
+  controller or action, gain or lose a name, go through different middleware (an
+  `auth` or `can:` added or removed, a group's middleware changing), or gain a
+  constraint or condition. Changed portions of the signature are struck through
+  and underlined in place.
 - **Modified middleware**, where a group gains or loses a member, an alias
   points at another class, or a setting such as `validateCsrfTokens(except:)`
   changes.
@@ -142,6 +155,16 @@ a resource stay grouped together.
 ## Start from this definition
 
 <!-- generated: definition -->
+
+```json
+{
+  "extractor": "laravel-routes",
+  "id": "laravel-routes",
+  "renderer": "api",
+  "title": "Laravel routes"
+}
+```
+
 <!-- end generated: definition -->
 
 ## Limitations

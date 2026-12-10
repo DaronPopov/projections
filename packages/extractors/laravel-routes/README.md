@@ -21,9 +21,9 @@ settings and conditions it has.
 ```
 
 - `inputs.application`: the application's directory.
-- Without it, every Laravel application in the repository: each directory
-  whose `composer.json` requires `laravel/framework` and that has route files,
-  outside `vendor/`, test and fixture directories. Each route's ID names its
+- Without it, every Laravel application in the repository: each directory whose
+  `composer.json` requires `laravel/framework` and that has route files, outside
+  `vendor/`, test and fixture directories. Each route's ID names its
   application's directory, so several can be listed together.
 
 ## How routes are read
@@ -31,9 +31,9 @@ settings and conditions it has.
 Projections evaluates the route files itself, with
 [`php-support`](../php-support/README.md)'s reader, the way Laravel's router
 evaluates them: no PHP, Composer, `vendor/` or database, and no trust, so it is
-quick and works on every revision. `php artisan route:list` needs the
-revision's dependencies installed and the application booted, which history
-comparisons can't afford.
+quick and works on every revision. `php artisan route:list` needs the revision's
+dependencies installed and the application booted, which history comparisons
+can't afford.
 
 - **Registration**: `withRouting(...)` in `bootstrap/app.php` (`web` files in
   the `web` group, `api` files in the `api` group under `apiPrefix`, the
@@ -46,8 +46,8 @@ comparisons can't afford.
 - **Routes**: `Route::get`, `post`, `put`, `patch`, `delete`, `options`, `any`,
   `match` (`GET` adds `HEAD`), `view`, `redirect`, `permanentRedirect` and
   `fallback`, with actions as `[Controller::class, 'method']`,
-  `'Controller@method'`, an invokable class, a method of the group's
-  controller, or a closure.
+  `'Controller@method'`, an invokable class, a method of the group's controller,
+  or a closure.
 - **Groups**: the registrar's chained attributes (`prefix`, `name`/`as`,
   `middleware`, `withoutMiddleware`, `controller`, `namespace`, `domain`,
   `where`, `scopeBindings`) and `Route::group([...], ...)`, merged as
@@ -59,11 +59,11 @@ comparisons can't afford.
   `missing`, `block`; `Route::pattern` and `patterns` constrain every route's
   parameter of that name that doesn't constrain it itself.
 - **Resources**: `resource`, `apiResource`, `singleton`, `apiSingleton` and
-  their plural forms, expanded as `ResourceRegistrar` expands them, with
-  `only`, `except`, `names`, `name`, `parameters`, `parameter`, `scoped`,
-  `shallow`, `creatable`, `destroyable`, `middleware`, `middlewareFor`,
-  `withoutMiddleware` and `where`, nested (`tickets.comments`) and prefixed
-  (`admin/teams`) names, and the options array.
+  their plural forms, expanded as `ResourceRegistrar` expands them, with `only`,
+  `except`, `names`, `name`, `parameters`, `parameter`, `scoped`, `shallow`,
+  `creatable`, `destroyable`, `middleware`, `middlewareFor`, `withoutMiddleware`
+  and `where`, nested (`tickets.comments`) and prefixed (`admin/teams`) names,
+  and the options array.
 - **Middleware**: `bootstrap/app.php`'s `withMiddleware` callback (`web` and
   `api` with `append`, `prepend`, `remove` and `replace`, `group`,
   `appendToGroup`, `prependToGroup`, `removeFromGroup`, `alias`, the global
@@ -86,14 +86,14 @@ comparisons can't afford.
 
 ## What the extraction contains
 
-- `route`: identified by application, path and verbs, `route:/tickets/{ticket}
-  GET|HEAD` (`route:apps/helpdesk:/tickets GET|HEAD` for an application in
-  `apps/helpdesk`), with its domain after them when it has one, so IDs order
-  routes by path; a second route at the same verbs and path is `... #2`. Its
-  label is `GET|HEAD /tickets/{ticket}`. Data: `signature`, `verbs`, `path`,
-  `uri` (as `route:list` prints it), `action`, `controller`, `method`, `name`,
-  `middleware`, `withoutMiddleware`, `where`, `domain`, `options` and
-  `conditions`.
+- `route`: identified by application, path and verbs,
+  `route:/tickets/{ticket} GET|HEAD` (`route:apps/helpdesk:/tickets GET|HEAD`
+  for an application in `apps/helpdesk`), with its domain after them when it has
+  one, so IDs order routes by path; a second route at the same verbs and path is
+  `... #2`. Its label is `GET|HEAD /tickets/{ticket}`. Data: `signature`,
+  `verbs`, `path`, `uri` (as `route:list` prints it), `action`, `controller`,
+  `method`, `name`, `middleware`, `withoutMiddleware`, `where`, `domain`,
+  `options` and `conditions`.
 - `middleware`: `middleware:group:web`, `middleware:alias:auth`,
   `middleware:setting:validateCsrfTokens` or `middleware:global`, labeled with
   its name. Data: `signature` (its entries, joined), `role` and `entries`.
