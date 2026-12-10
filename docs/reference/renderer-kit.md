@@ -3893,6 +3893,7 @@ How `sBend` and `sTurn` shape an S; every option has a default.
 | Member | Signature | Description |
 |---|---|---|
 | `band` | `band?: readonly [number, number]` | Where along the axis the S may turn, as distances from `start`: the stubs fill the rest. Defaults to everything after `routeTail` up to the lead-in. A band starting within `routeTail` gives up that tail where the turns need it. |
+| `joined` | `joined?: boolean` | The S continues a route at its start (another stretch runs into it there, as through a rank it crosses), so its first turn never gives way to meet `start`; default false. |
 | `lead` | `lead?: boolean` | End with the arrowhead's straight lead-in (`arrowHeadReach` long); default true. |
 | `track` | `track?: number` | Moves the S's middle (its crossing run) this far along the axis from the band's middle: a track in a shared gap. |
 
@@ -4618,9 +4619,11 @@ sTurn(start: Point, end: Point, axis: Point, options?: RouteOptions): Turn | nul
 The geometry `sBend` draws, without drawing it: null for a straight route, which is any `end` on the axis line ahead
 of `start`, however close (it needs no turn, so no room for one); undefined when `end` is off the line and the band
 can't hold the S's two quarter turns. Each turn takes `routeRadius`, or half the offset across when that is less
-than two radii, so the turns meet with no run between them; the S's middle keeps both turns inside the band. A band
-too short for them holds the S only when it is the whole span, and then each turn takes the room it has, meeting the
-route's start or its lead-in. A band's tail (any start within `routeTail`) gives way when the turns need it.
+than two radii, so the turns meet with no run between them; the S's middle keeps both turns inside the band. A band's
+tail (any start within `routeTail`, unless the S is `joined`) and its room before the lead-in (a band that ends there,
+with a `lead`) give way where the turns or a track need them: the turn there takes the room it has, meeting the
+route's start or its lead-in, never less than `smallestTurn`. A band too short for two full turns holds the S only
+when both give way.
 
 ### `subtitleMetrics`
 
