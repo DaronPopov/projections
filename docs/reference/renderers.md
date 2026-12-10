@@ -63,7 +63,7 @@ Built-in Projections dependency-injection renderer: composed registrations with 
 - Handles: `dependency-injection`
 - Comparison modes: `diff`, `side-by-side`, `animated`, `swipe`
 - Package: `@githubnext/projections-renderer-dependency-injection`
-- Example scenarios ([`scenarios.json`](../../packages/renderers/dependency-injection/scenarios.json)): Scoring: a normalizer joins the chain; Scoring: normalizer first (custom order); Orders: pricing replaced, repository shared; Orders: new pricing first (custom order); Orders with long type names; NestJS: a gateway swapped, a logger shared; Spring Boot: a gateway swapped, an audit log shared; Orders: one revision; Seventeen command handlers in one wrapped layer
+- Example scenarios ([`scenarios.json`](../../packages/renderers/dependency-injection/scenarios.json)): Scoring: a normalizer joins the chain; Scoring: normalizer first (custom order); Orders: pricing replaced, repository shared; Orders: new pricing first (custom order); Orders with long type names; NestJS: a gateway swapped, a logger shared; Spring Boot: a gateway swapped, an audit log shared; Orders: one revision; Seventeen command handlers in one wrapped layer; Shop: a singleton captures the DbContext; Shop: the captive DbContext is released; Shop: one service, three registrations; Shop: keyed gateways and an open generic repository; Shop: orders and inventory depend on each other; A shop of 62 services in seven feature modules; An application that registers nothing
 
 ## `file-packing`
 

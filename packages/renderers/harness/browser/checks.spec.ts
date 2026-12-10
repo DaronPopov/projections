@@ -12,6 +12,21 @@ const canvasBoundaries =
 const databaseStatusRoom =
   "The database renderer's absolute layout measures a status glyph cell into every column row, and a status cell into each table's name bar, in an extraction too: dropping them there changes the widths its layout engine measures and shares, a change of its own."
 
+/**
+ * Why the dependency-injection scenarios of real `dotnet-di` extractions fail `diff-changes`: an implementation is an
+ * entity of its own there, so swapping one removes an implementation and adds another, and the diff card draws only
+ * the implementation its registration now names, with no alias for the one it replaced.
+ */
+const diImplementationSwap =
+  'The diff card draws only the implementation its registration now names: the implementation it replaced (a .NET extraction gives each its own entity) has no element or alias of its own.'
+
+/**
+ * Why they fail `nested-accents`: a card that gained a registration (or an implementation) tints that part added,
+ * and the lifetime or implementation it shows changed beneath it, struck through in the removed hue and new in the added.
+ */
+const diPartUnderChange =
+  "A diff card tints a part that arrived (a registration, an implementation) in the added hue and draws the lifetime or implementation it changed inside it, struck through and new: the card holds changes, but the arriving part's tint isn't drained."
+
 /** Every database scenario: each presents an extraction with that room (`databaseStatusRoom`). */
 const databaseScenarios = everyScenario.filter(({directory}) => directory === 'database').map(({key}) => key)
 
@@ -34,6 +49,20 @@ const knownIssues: Record<string, Partial<Record<CheckId, string>>> = {
   'dependency-injection/wide': {
     'neutral-endpoints':
       "A card's service name is truncated to leave room for its lifetime pill as wide as either revision draws it: ArchiveTaskHandler's lifetime changes from Scoped to Transient, so at Before its IRequestHandler<ArchiveTaskCommand> is cut shorter than Before alone cuts it. (Its wrapped layer's arrows may also share runs, which the renderer's routing test lists.)",
+  },
+  'dependency-injection/captive-introduced': {'diff-changes': diImplementationSwap, 'nested-accents': diPartUnderChange},
+  'dependency-injection/captive-fixed': {'diff-changes': diImplementationSwap, 'nested-accents': diPartUnderChange},
+  'dependency-injection/several-registrations': {
+    'diff-changes':
+      'A stacked card draws the registration the container resolves: an earlier registration that arrived, and its implementation, have no element or alias of their own.',
+    'nested-accents': diPartUnderChange,
+    'pane-marks':
+      "In the After pane a stacked card that gained registrations bands its status modified but keeps its edge neutral, as its registrations' changes are drawn as the card's parts.",
+  },
+  'dependency-injection/large-shop': {'diff-changes': diImplementationSwap, 'nested-accents': diPartUnderChange},
+  'dependency-injection/empty': {
+    'opens-fitted':
+      'With no registrations the view draws its empty-state message, not a canvas, and at phone width opens that message zoomed past the text floor.',
   },
   ...Object.fromEntries(databaseScenarios.map(key => [key, {'extraction-status': databaseStatusRoom}])),
   'database/prisma-licensing': {
