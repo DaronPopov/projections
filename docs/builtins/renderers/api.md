@@ -42,6 +42,7 @@ Built-in extractors that use it by default:
 | [`go-public-api`](../extractors/go-public-api.md)                 | `api`                  |
 | [`swift-public-api`](../extractors/swift-public-api.md)           | `api`                  |
 | [`python-public-api`](../extractors/python-public-api.md)         | `api`                  |
+| [`php-public-api`](../extractors/php-public-api.md)               | `api`                  |
 | [`dotnet-public-api`](../extractors/dotnet-public-api.md)         | `api`                  |
 | [`rails-routes`](../extractors/rails-routes.md)                   | `api`                  |
 | [`phoenix-routes`](../extractors/phoenix-routes.md)               | `api`                  |

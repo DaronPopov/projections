@@ -1602,6 +1602,7 @@ dependencies = [
  "projections-extractor-openapi-spec",
  "projections-extractor-openrewrite-data-tables",
  "projections-extractor-phoenix-routes",
+ "projections-extractor-php-public-api",
  "projections-extractor-prisma-schema",
  "projections-extractor-python-dependencies",
  "projections-extractor-python-public-api",

@@ -39,10 +39,16 @@ parser written in Rust read them without PHP. The user guide is
   (`namespace A;` and braced), classes, interfaces, traits and enums with their
   members, functions and namespace constants, including those inside a control
   block (`if (! function_exists('collect')) { … }`). Bodies are skipped
-  balanced, unread. `src/parse/model.rs` holds what it reads.
+  balanced, unread. `src/parse/statements.rs` reads a file's statements,
+  `src/parse/members.rs` a class's body, `src/parse/signatures.rs` modifiers,
+  parameters, return types and property hooks, and `src/parse/model.rs` holds
+  what they read.
 - `src/print.rs` writes a run of tokens (a type, a default, a value, an
   attribute) as normalized text, so reformatting changes nothing.
-- `src/emit.rs` decides what is public and writes the `api/v0` entities.
+- `src/emit.rs` decides what is public and writes the `api/v0` entities:
+  `src/emit/classes.rs` a class and which of its members are API (`reachable`),
+  `src/emit/members.rs` each member, and `src/emit/text.rs` signatures, contract
+  facts and deprecation.
 - `src/lib.rs` reads the files through the Context (so the runner can serve them
   from Git objects, `access: files`) and reports a file it can't read as
   unresolved.
@@ -63,9 +69,9 @@ cases), a property's `access` (`private(set)` and readonly leave out `write`),
 (`#[\Deprecated('Use open_ledger()', since: '2.0')]`). PHP's own facts are in
 `native`: `traits` (the traits a class uses), `readonly` (a readonly class),
 `promoted` (a property promoted from a constructor parameter) and `api` (a
-PHPDoc `@api` tag). A deprecated declaration (`@deprecated` or
-`#[\Deprecated]`) also has a `deprecated` item in `data.attributes`, which the
-api renderer draws beside its signature.
+PHPDoc `@api` tag). A deprecated declaration (`@deprecated` or `#[\Deprecated]`)
+also has a `deprecated` item in `data.attributes`, which the api renderer draws
+beside its signature.
 
 ## Tests
 
@@ -75,10 +81,10 @@ api renderer draws beside its signature.
 class, a backed enum, interfaces, an abstract class, an `@internal` class and
 method, private members, a typed constant, asymmetric visibility, a DNF type, a
 long constant value and an `autoload-dev` test suite. v2 makes breaking changes
-(a required parameter, a nullable return, a removed method, an interface
-method) and compatible ones (an optional parameter, a method, an enum case, a
-class, a deprecation). `tests/fixtures/broken` has a file that can't be read.
-The api renderer's PHP scenario
+(a required parameter, a nullable return, a removed method, an interface method)
+and compatible ones (an optional parameter, a method, an enum case, a class, a
+deprecation). `tests/fixtures/broken` has a file that can't be read. The api
+renderer's PHP scenario
 (`packages/renderers/api/fixtures/php-{before,after}.json`) is `ledgerkit`'s
 extraction; the unit tests compare it. Regenerate it with
 `PROJECTIONS_UPDATE_GOLDEN=1 cargo test -p projections-extractor-php-public-api`.

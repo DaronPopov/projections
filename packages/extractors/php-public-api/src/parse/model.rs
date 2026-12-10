@@ -118,8 +118,6 @@ pub struct Method {
     pub declared: Declared,
     pub modifiers: Modifiers,
     pub callable: Callable,
-    /// It has a body; an interface's and an abstract method don't.
-    pub body: bool,
 }
 
 #[derive(Clone, Debug)]

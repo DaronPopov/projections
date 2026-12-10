@@ -90,11 +90,10 @@ fn ignored(below: &str) -> bool {
         .any(|segment| IGNORED_DIRECTORIES.contains(&segment) || segment.starts_with('.'))
 }
 
-/// One PHP file of the package, and the `autoload` rule that ships it.
+/// One PHP file the package ships.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Source {
     pub path: String,
-    pub autoloaded_by: &'static str,
 }
 
 /// The PHP files a package at `directory` ships, from its `autoload`: every `.php` file under a PSR-4, PSR-0 or
@@ -129,23 +128,17 @@ pub fn sources(manifest: &Value, directory: &str, files: &[String]) -> Vec<Sourc
             {
                 continue;
             }
-            found.push(Source {
-                path: file.clone(),
-                autoloaded_by: "autoload",
-            });
+            found.push(Source { path: file.clone() });
         }
     }
     for file in &shipped.files {
         let path = join(directory, file);
         if files.binary_search(&path).is_ok() {
-            found.push(Source {
-                path,
-                autoloaded_by: "autoload.files",
-            });
+            found.push(Source { path });
         }
     }
     found.sort_by(|a, b| a.path.cmp(&b.path));
-    found.dedup_by(|a, b| a.path == b.path);
+    found.dedup();
     found
 }
 
@@ -193,13 +186,18 @@ pub fn classify(text: Option<&str>, directory: &str, files: &[String]) -> Packag
     }
 }
 
-/// The directories a library's `autoload` reads, relative to the project: what a nested package inside one of them
-/// is already part of.
+/// The directories a library's `autoload` reads, relative to the project, leaving out one inside another: what a
+/// nested package inside one of them is already part of.
 pub fn source_roots(manifest: &Value, directory: &str) -> Vec<String> {
-    autoload(manifest, "autoload")
+    let roots: Vec<String> = autoload(manifest, "autoload")
         .directories
         .iter()
         .map(|root| join(directory, root))
+        .collect();
+    roots
+        .iter()
+        .filter(|root| !roots.iter().any(|outer| outer != *root && inside(root, outer)))
+        .cloned()
         .collect()
 }
 

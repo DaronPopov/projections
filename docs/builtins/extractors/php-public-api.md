@@ -8,6 +8,14 @@ repository. Compared across a pull request, it shows what changed for code that
 calls, extends or implements the library.
 
 <!-- generated: facts -->
+
+- ID: `php-public-api`
+- Extraction schema: [`api/v0`](../../reference/schemas/api.md)
+- Drawn by default with: [`api`](../renderers/api.md)
+- Needs `--trust`: No (`none`)
+- Default timeout: 30 seconds (`execution.timeoutMs` 30000)
+- Suggested when the repository has: `composer.json`, `**/composer.json`
+
 <!-- end generated: facts -->
 
 ## When to use it
@@ -24,8 +32,7 @@ It needs nothing installed: no PHP, no Composer, no `vendor` directory and no
 that other code calls, so `projections explore` doesn't propose it for them. For
 Python use [`python-public-api`](python-public-api.md), for TypeScript use
 [`typescript-public-api`](typescript-public-api.md), and for the packages a PHP
-project depends on use
-[`composer-dependencies`](composer-dependencies.md).
+project depends on use [`composer-dependencies`](composer-dependencies.md).
 
 ## What it reads
 
@@ -60,8 +67,8 @@ the PHPDoc tags tools such as Psalm and PHPStan read:
   file's own.
 - **Members**: public methods, properties and constants; enum cases; and
   protected members of a class that can be extended, because subclasses use
-  them. A `final` class's and an enum's protected members can't be reached
-  from outside, so they aren't API. Private members never are.
+  them. A `final` class's and an enum's protected members can't be reached from
+  outside, so they aren't API. Private members never are.
 - **`@internal`**: a declaration or member whose doc comment has an `@internal`
   tag isn't public, and an `@internal` class's members aren't either. That is
   how PHP libraries mark code that is public to the language but not part of
@@ -90,10 +97,10 @@ nothing:
 - **Constants and enum cases**: `final`, visibility, the type of a typed
   constant (`const string NAME`), and the value. The value is written whole,
   however long, so a change anywhere in it shows; `contract.value` records it.
-- **Attributes** (`#[\SensitiveParameter]`, `#[\Deprecated(…)]`) are recorded
-  in `contract.attributes`, each as written. A declaration with a `@deprecated`
-  tag or a `#[\Deprecated]` attribute also shows a **deprecated** attribute
-  beside its signature, with the tag's text or the attribute's arguments.
+- **Attributes** (`#[\SensitiveParameter]`, `#[\Deprecated(…)]`) are recorded in
+  `contract.attributes`, each as written. A declaration with a `@deprecated` tag
+  or a `#[\Deprecated]` attribute also shows a **deprecated** attribute beside
+  its signature, with the tag's text or the attribute's arguments.
 
 IDs are `php:` followed by the fully qualified name, with `()` after a function
 or method, `$` before a property and `::` between a class and its member:
@@ -104,12 +111,18 @@ name (`php:namespace:` alone for the global namespace, labeled `\`). Moving a
 class to another file without changing its namespace produces no diff. Evidence
 points to the declaring file and line. The extraction declares
 `metadata.ecosystem: "php"`; `metadata.package` is the Composer package name,
-`metadata.sources` the directories its `autoload` reads and `metadata.files`
-how many files it read.
+`metadata.sources` the directories its `autoload` reads and `metadata.files` how
+many files it read.
 
 ## Options
 
 <!-- generated: inputs -->
+
+| Input        | Meaning                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `namespaces` | Namespaces to read (`Acme\\Ledger`), each with the namespaces inside it; default every namespace the package autoloads. |
+| `root`       | The package's directory, holding composer.json, relative to the repository; default the root.                           |
+
 <!-- end generated: inputs -->
 
 ## What a comparison shows
@@ -129,6 +142,16 @@ shares.
 ## Start from this definition
 
 <!-- generated: definition -->
+
+```json
+{
+  "extractor": "php-public-api",
+  "id": "php-public-api",
+  "renderer": "api",
+  "title": "PHP public API"
+}
+```
+
 <!-- end generated: definition -->
 
 ## Limitations
@@ -187,6 +210,6 @@ projections init <id> --language node --renderer api
 ```
 
 An extractor can be any program that prints an extraction, a PHP script
-included. Any extractor that emits `api/v0` declarations with a `data.signature` works
-with the `api` renderer. Walk through
+included. Any extractor that emits `api/v0` declarations with a `data.signature`
+works with the `api` renderer. Walk through
 [Write your first extractor](../../guides/first-extractor.md) to get started.

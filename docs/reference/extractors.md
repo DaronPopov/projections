@@ -26,6 +26,7 @@ timeout that applies.
 | [`go-public-api`](#go-public-api) | `api/v0` | `api` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`swift-public-api`](#swift-public-api) | `api/v0` | `api` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`python-public-api`](#python-public-api) | `api/v0` | `api` | No (`none`) |
+| [`php-public-api`](#php-public-api) | `api/v0` | `api` | No (`none`) |
 | [`cargo-dependencies`](#cargo-dependencies) | `graph/v0` | `dependencies` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`swift-package-dependencies`](#swift-package-dependencies) | `graph/v0` | `dependencies` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`xcode-modules`](#xcode-modules) | `graph/v0` | `dependencies` | No (`none`) |
@@ -294,6 +295,31 @@ A definition to start from:
   "id": "python-public-api",
   "renderer": "api",
   "title": "Python public API"
+}
+```
+
+## `php-public-api`
+
+**PHP public API.** A Composer package's public namespaces, classes, interfaces, traits, enums, functions and constants, parsed without running PHP. See [its page](../builtins/extractors/php-public-api.md).
+
+- Schema: `api/v0`
+- Default renderer: `api`
+- Needs `--trust`: No (`none`)
+- Default timeout: 30 seconds (`execution.timeoutMs` 30000)
+
+| Input | Meaning |
+|---|---|
+| `namespaces` | Namespaces to read (`Acme\\Ledger`), each with the namespaces inside it; default every namespace the package autoloads. |
+| `root` | The package's directory, holding composer.json, relative to the repository; default the root. |
+
+A definition to start from:
+
+```json
+{
+  "extractor": "php-public-api",
+  "id": "php-public-api",
+  "renderer": "api",
+  "title": "PHP public API"
 }
 ```
 

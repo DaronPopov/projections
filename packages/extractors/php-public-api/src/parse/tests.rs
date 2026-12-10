@@ -125,7 +125,7 @@ final readonly class Ledger extends Base implements Countable, \IteratorAggregat
     assert_eq!(parameters[1].written_type.as_deref(), Some("(Countable&\\Traversable)|null"));
     assert!(parameters[2].by_reference && parameters[2].variadic && parameters[2].promotion.is_none());
     let Member::Method(make) = &ledger.members[9] else { unreachable!() };
-    assert!(make.modifiers.abstract_ && make.modifiers.static_ && !make.body);
+    assert!(make.modifiers.abstract_ && make.modifiers.static_);
     assert_eq!(make.callable.parameters[0].default.as_deref(), Some("['a' => [1, 2]]"));
 }
 
