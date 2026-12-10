@@ -253,6 +253,20 @@ export const alignedEdgeLimit = 300
 
 /** Room kept between a direct S and any card it passes. */
 export const routeClearance = 8
+
+// layout/routing/boundaries.ts
+
+/**
+ * Where a boundary's heading sits, from its top, and how tall it is, as `GroupNode` draws it (its baseline 28 down, in
+ * the extra-small type), with room round the glyphs: the box routes keep off.
+ */
+export const boundaryHeadingTop = 12
+/** See `boundaryHeadingTop`. */
+export const boundaryHeadingHeight = 22
+/** How far from the ends of the stretch of a card's top beside a heading the routes entering there keep: its corner. */
+export const entryInset = 8
+/** How far apart a route's samples are when it is tested against the boundaries, in layout units. */
+export const boundarySampleSpacing = 3
 /** The side of the square cells cards are indexed in, in layout units: about a card's width. */
 export const routingCellSize = 256
 

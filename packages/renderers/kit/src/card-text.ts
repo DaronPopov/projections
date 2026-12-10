@@ -252,6 +252,23 @@ export function graphCardWidth(row: EntityChange<Entity>, text: GraphCardText = 
   return Math.min(cardWidthRange.max + Math.ceil(iconRoom), Math.max(cardWidthRange.min, Math.ceil(need / 4) * 4))
 }
 
+/**
+ * How wide a boundary's heading is drawn (`GroupNode`): its icon, its kind line (whole, as the diff draws it, or cut to
+ * `kindLineLength`) and its label, on one line after the boundary's inset, the wider of its revisions. Routes keep off
+ * it (`LayoutNode.heading`).
+ */
+export function boundaryHeadingWidth(row: EntityChange<Entity>, text: Pick<GraphCardText, 'kindLine' | 'icon' | 'textScale'> = {}): number {
+  const scale = text.textScale ?? 1
+  const iconRoom = hasIcon(row, text.icon) ? cardIconRoom : 0
+  const sides = [row.before, row.after].filter((side): side is Entity => side !== undefined)
+  const widths = sides.map(entity => {
+    const kind = text.kindLine?.(entity) ?? entityKindLine(entity.kind)
+    const kindWidth = cardTextWidth(kind.text, kind.identifier ? 'mono' : 'prose', scale)
+    return iconRoom + kindWidth + cardTextWidth(' ', 'prose', scale) + cardTextWidth(entity.label, 'mono', scale)
+  })
+  return Math.ceil(Math.max(0, ...widths))
+}
+
 /** The one width a graph's cards share: the widest any of its rows' text needs (see `graphCardWidth`). */
 export function graphCardsWidth(rows: readonly EntityChange<Entity>[], text: GraphCardText = {}): number {
   return rows.reduce<number>((widest, row) => Math.max(widest, graphCardWidth(row, text)), cardWidthRange.min)

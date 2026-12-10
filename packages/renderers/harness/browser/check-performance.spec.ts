@@ -45,17 +45,16 @@ const budgets = [
  * that fails early (a load or measurement that throws fails its check at once) can't pass as a fast one. A listed check
  * must still fail, so fixing the renderer means removing its entry here.
  */
-/** Why the large architectures fail `link-craft`, until the graph canvas's router keeps to boundaries (see checks.spec.ts). */
-const canvasBoundaries =
-  "The graph canvas routes relationships round cards, not yet round its compound boundaries: some cross a module's heading or pass through a module that holds neither end."
+/** Why the large architecture alone fails `link-craft`: a card right under its boundary's heading (see checks.spec.ts). */
+const headingOverCard =
+  "A card stands right under its module's heading, with too little of its top beside the heading for the two arrowheads into it, so those routes cross the heading."
 
 /** Why the large schemas fail `extraction-status`, until the database renderer drops its status cells outside a comparison. */
 const databaseStatusRoom =
   "The database renderer's absolute layout measures a status glyph cell into every column row, and a status cell into each table's name bar, in an extraction too (see checks.spec.ts)."
 
 const knownIssues: Record<string, Partial<Record<CheckId, string>>> = {
-  'large/architecture': {'link-craft': canvasBoundaries},
-  'large/architecture-now': {'link-craft': canvasBoundaries},
+  'large/architecture-now': {'link-craft': headingOverCard},
   'large/schema': {
     'highlight-scope': 'After step 1 of 8, the foreign key FK_Table004_Table002 is emphasized, though step 4 is the one that changes it.',
     'extraction-status': databaseStatusRoom,

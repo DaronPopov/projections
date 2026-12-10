@@ -73,6 +73,7 @@ export function stageLayout(
   // `moment` undefined: either revision's kind, the same whichever way the comparison runs.
   const heights = options.diffOnly?.heights
   const widths = options.widths
+  const headings = options.headings
   const footer = options.footer ?? model.mode === 'comparison'
   const nodesOf = (active: Set<string>, moment: number | undefined): LayoutNode[] =>
     entities
@@ -91,6 +92,7 @@ export function stageLayout(
           kind,
           ...(height !== cardHeight(kind) ? {height} : {}),
           ...(width !== undefined && width !== cardWidth ? {width} : {}),
+          ...(headings?.has(row.id) ? {heading: headings.get(row.id)} : {}),
         }
       })
   // Every step keeps its reference's (the union's) boundaries, so a boundary emptied by removals never becomes a card,

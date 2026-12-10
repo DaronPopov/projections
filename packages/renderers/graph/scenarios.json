@@ -1899,6 +1899,14 @@
       "extraction": "fixtures/terraform-after.json"
     },
     {
+      "renderer": "infrastructure",
+      "id": "subnet-tiers",
+      "title": "Subnet tiers: the web routes gain a switch",
+      "description": "Seven tiers of subnets, route tables and routes, and the gateways they route through: relationships run between tiers, down the gaps between their boundaries. Both web internet-gateway routes gain a condition.",
+      "before": "fixtures/subnet-tiers-before.json",
+      "after": "fixtures/subnet-tiers-after.json"
+    },
+    {
       "id": "npm-react-update",
       "title": "React 19.2 and clsx",
       "description": "A small change to an npm workspace, read from its lockfile: the web app moves to React 19.2, which also updates the scheduler React DOM pulls in, and adds clsx. The scheduler's bump is part of React DOM's, so React DOM's card presents it; unchanged transitive packages stay collapsed into summary cards.",

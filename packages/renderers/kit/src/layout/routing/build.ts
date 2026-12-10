@@ -7,6 +7,8 @@ import {smoothRoute} from '../../routes/smooth.js'
 import {roundedSpline} from '../geometry.js'
 import {routeClearance, type RoutingContext, type Segment} from './context.js'
 import {corridorRoute} from './corridor.js'
+import {boundaryRoute} from './boundaries.js'
+import {routingWork} from '../routing-work.js'
 
 /**
  * Where a card's only route out leaves it: across from the port it enters, when that lies on the card's out face
@@ -87,7 +89,7 @@ export function build(ctx: RoutingContext, segment: Segment): void {
     const freedom = Math.max(0, (to - from) / 2 - routeRadius)
     const track = segment.run === undefined ? 0 : Math.max(-freedom, Math.min(freedom, segment.run - (from + to) / 2))
     const route = gappedBend(start, end, axis, from, to, {lead: segment.lead, track, joined: !ctx.cards.has(segment.from)})
-    if (route && clear(route, own)) {
+    if (route && clear(route, own) && ctx.keeps(segment, route)) {
       segment.route = route
       segment.bend = [from, span - to]
       segment.band = [from, to]
@@ -104,7 +106,7 @@ export function build(ctx: RoutingContext, segment: Segment): void {
 }
 
 /** Forgets a segment's S (its band, turns and track): its route goes through a corridor or along ELK's course. */
-function unbend(segment: Segment): void {
+export function unbend(segment: Segment): void {
   delete segment.bend
   delete segment.band
   delete segment.track
@@ -117,7 +119,9 @@ function corridor(ctx: RoutingContext, segment: Segment, own: readonly string[])
   // The corridor for the same ports is found once (its choice weighs other routes only to break ties).
   const memo = `${segment.start.x},${segment.start.y},${end.x},${end.y},${segment.late ?? ''}`
   const known = ctx.corridors.get(segment)
-  const route = known?.memo === memo ? known.route : corridorRoute(ctx, segment, own)
+  const found = known?.memo === memo ? known.route : corridorRoute(ctx, segment, own)
+  // A corridor that runs along or through a boundary is no corridor for this route.
+  const route = found && ctx.keeps(segment, found) ? found : undefined
   ctx.corridors.set(segment, {memo, route})
   if (route) segment.route = route
   return Boolean(route)
@@ -142,6 +146,39 @@ function elkCourse(ctx: RoutingContext, segment: Segment, own: readonly string[]
     course[n - 1] = end
   }
   const moved = smoothRoute(course, axis, {lead: segment.lead})
-  // A leg moved onto a port must stay clear of cards; otherwise ELK's own course is kept.
-  return moved && clear(moved, own) ? moved : (smoothRoute(polyline, axis, {lead: segment.lead}) ?? roundedSpline(polyline))
+  // A leg moved onto a port must stay clear of cards and keep to the boundaries round them.
+  if (moved && clear(moved, own) && ctx.keeps(segment, moved)) return moved
+  // Among boundaries, the course round the cards and boundaries on their grid, which keeps to them and to the port;
+  // otherwise, and failing that, ELK's own course.
+  const elk = smoothRoute(polyline, axis, {lead: segment.lead}) ?? roundedSpline(polyline)
+  return (ctx.boundaries.length ? aroundBoundaries(ctx, segment) : undefined) ?? (moved && clear(moved, own) ? moved : elk)
 }
+
+/** A segment's route round the cards on their grid, keeping to the boundaries round them (see `boundaryRoute`). */
+export function aroundBoundaries(ctx: RoutingContext, segment: Segment) {
+  const {end} = segment
+  if (!end) return undefined
+  const key = `${segment.start.x},${segment.start.y},${end.x},${end.y},${segment.lead},${segment.from},${segment.to}`
+  if (ctx.gridRoutes.has(key)) return ctx.gridRoutes.get(key)
+  routingWork.boundaryRoutes++
+  const cards = [...ctx.cards].map(id => ctx.cornerBox(id))
+  const facing = {x: -ctx.axis.x, y: -ctx.axis.y}
+  const route = boundaryRoute(segment.start, end, {leaving: ctx.axis, facing}, cards, ctx.boundaries, ctx.ownOf(segment), segment.lead)
+  ctx.gridRoutes.set(key, route)
+  return route
+}
+
+/** `segment` routed round the cards and boundaries on their grid (`aroundBoundaries`); whether that untangled the pair (else it's put back). */
+export function roundBoundaries(ctx: RoutingContext, segment: Segment, fixed: () => boolean): boolean {
+  const saved = segment.route
+  const around = aroundBoundaries(ctx, segment)
+  if (!around || !saved) return false
+  segment.route = around
+  unbend(segment)
+  if (fixed()) return true
+  build(ctx, segment)
+  return false
+}
+
+/** Whether a segment's route is one S, turning on a band (it is rebuilt in place, so read it afresh). */
+export const turns = (segment: Segment): boolean => segment.band !== undefined

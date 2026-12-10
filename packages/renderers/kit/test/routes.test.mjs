@@ -47,6 +47,7 @@ import {
   straightSegments,
 } from './quality.mjs'
 import {cardWidths, compare, sizedNodes} from './engine.mjs'
+import {keepsTo, layoutBoundaries, ownBoundaries} from '../dist/layout/routing/boundaries.js'
 
 const fixture = async name => JSON.parse(await readFile(new URL(`../../graph/fixtures/${name}.json`, import.meta.url), 'utf8'))
 const infrastructure = {compound: ['module', 'resource-group', 'resource']}
@@ -240,6 +241,18 @@ function turnOf(route, ports, axis) {
   return sTurn(start, end, axis, {band: [ports.bend[0], span - ports.bend[1]], track: ports.track ?? 0})
 }
 
+/** Whether a route for `edge` keeps to the layout's boundaries round cards (see the kit's `respectsBoundaries`). */
+function keepsToBoundaries(layout, edge, route) {
+  const boundaries = layoutBoundaries(layout.groups, layout.points, layout.sizes, [])
+  const box = id => {
+    const point = layout.points.get(id),
+      size = layout.sizes.get(id)
+    return {x: point.x - size.width / 2, y: point.y - size.height / 2, width: size.width, height: size.height}
+  }
+  const own = ownBoundaries(boundaries, [box(edge.from), box(edge.to)], [edge.from, edge.to])
+  return keepsTo(route, [...boundaries.values()], own)
+}
+
 test('every route is drafted: perpendicular stubs, quarter-circle turns as wide as the gap allows, runs square to the layers, one inflection unless cards stand in the way', async () => {
   for (const [name, options] of scenarios) {
     for (const side of ['before', 'after']) {
@@ -275,9 +288,13 @@ test('every route is drafted: perpendicular stubs, quarter-circle turns as wide 
           }
         }
         if (inflections(route) <= 1) continue
-        // More than one inflection only where a single S between the same ports would cross a card.
+        // More than one inflection only where a single S between the same ports would cross a card, or not keep to the
+        // boundaries round them.
         const single = sBend(route[0], route.at(-1), axis)
-        assert.ok(!single || crossedCards(layout, single, [edge.from, edge.to]).length, `${label}: needless detour`)
+        assert.ok(
+          !single || crossedCards(layout, single, [edge.from, edge.to]).length || !keepsToBoundaries(layout, edge, single),
+          `${label}: needless detour`,
+        )
       }
     }
   }
@@ -978,4 +995,54 @@ test('a wide offset in a short gap, and a diagonal leg in a course, are still st
   ])
   assert.deepEqual(draftingIssues(course, routeRadius), [])
   assert.deepEqual(diagonalStraights(course), [])
+})
+
+test('routes keep to the boundaries round cards: through the gaps between them, never along or through one that holds neither end', async () => {
+  const compound = [...scenarios.filter(([, options]) => options.compound), ['subnet-tiers', infrastructure]]
+  let checked = 0
+  for (const [name, options] of compound) {
+    for (const side of ['before', 'after']) {
+      const extraction = await fixture(`${name}-${side}`)
+      const layout = await layoutOf(extraction, options)
+      for (const edge of extraction.relationships) {
+        const route = layout.routes.get(edge.id)
+        if (!route || layout.groups.has(edge.from) || layout.groups.has(edge.to)) continue
+        assert.ok(keepsToBoundaries(layout, edge, route), `${name}-${side} ${edge.id}: does not keep to the boundaries`)
+        checked++
+      }
+    }
+  }
+  assert.ok(checked > 100, `only ${checked} routes checked`)
+})
+
+test("routes enter a card beside its boundary's heading, never across it", async () => {
+  const {entity, extraction, relationship} = await import('./engine.mjs')
+  const member = id => relationship(`contains:${id}`, 'module.network', id, 'contains')
+  const before = extraction(
+    'architecture/v0',
+    [entity('module.network', 'module'), entity('gateway', 'resource'), entity('subnet', 'resource'), entity('table', 'resource')],
+    [
+      member('subnet'),
+      member('table'),
+      relationship('gateway->subnet', 'gateway', 'subnet'),
+      relationship('table->subnet', 'table', 'subnet'),
+    ],
+  )
+  const nodes = (await sizedNodes(before.entities)).map(node => (node.id === 'module.network' ? {...node, heading: 150} : node))
+  const layout = await layoutGraph(nodes, before.relationships, {compound: ['module']})
+  const boundaries = layoutBoundaries(layout.groups, layout.points, layout.sizes, nodes)
+  const heading = boundaries.get('module.network')?.heading
+  assert.ok(heading, 'the boundary has a heading')
+  const route = layout.routes.get('gateway->subnet')
+  const card = layout.points.get('subnet')
+  // The subnet stands under the heading: the route enters its top right of it, and keeps clear of it.
+  assert.ok(card.x - layout.sizes.get('subnet').width / 2 < heading.x + heading.width, 'the card stands under the heading')
+  assert.ok(route.at(-1).x > heading.x + heading.width, `enters at ${route.at(-1).x.toFixed(1)}, under the heading`)
+  const own = ownBoundaries(
+    boundaries,
+    [],
+    ['gateway', 'subnet'].flatMap(id => (layout.groups.has(id) ? [id] : [])),
+  )
+  own.add(boundaries.get('module.network'))
+  assert.ok(keepsTo(route, [...boundaries.values()], own), 'crosses the heading')
 })

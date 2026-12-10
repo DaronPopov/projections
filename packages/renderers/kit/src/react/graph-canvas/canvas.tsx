@@ -5,7 +5,7 @@ import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentati
 import {statusParts} from '../../emphasis.js'
 import {createGraphTransition} from '../../graph-transition/create.js'
 import type {GraphTransition, TransitionNode} from '../../graph-transition.js'
-import {cardWidthRange, entityKindLine, graphCardWidth} from '../../card-text.js'
+import {boundaryHeadingWidth, cardWidthRange, entityKindLine, graphCardWidth} from '../../card-text.js'
 import {hasIcon} from '../../card-icons.js'
 import {usePaintGate} from '../shell/frame.js'
 import {diffCardText} from '../../diff-card/text.js'
@@ -174,9 +174,15 @@ function Canvas(props: GraphCanvasProps) {
   const grow = useMemo(() => totalGrowth(badgeRows, labelRows, subtitleRows), [badgeRows, labelRows, subtitleRows])
   // Routes drawn in different colors (`relationshipColor`) never share a port or a trunk.
   const {relationshipColor} = props
+  // How wide each boundary's heading is drawn, so routes keep off it.
+  const headings = useMemo(() => {
+    if (compound === false) return undefined
+    const {kindLine} = text.props
+    return new Map(model.entities.map(row => [row.id, boundaryHeadingWidth(row, {kindLine, icon, textScale})] as const))
+  }, [compound, model, text, icon, textScale])
   const inputs = useMemo(
-    () => [model, schedule, orientation, compound, include, junctions, diff, cards, widths, grow, held, relationshipColor],
-    [model, schedule, orientation, compound, include, junctions, diff, cards, widths, grow, held, relationshipColor],
+    () => [model, schedule, orientation, compound, include, junctions, diff, cards, widths, headings, grow, held, relationshipColor],
+    [model, schedule, orientation, compound, include, junctions, diff, cards, widths, headings, grow, held, relationshipColor],
   )
   const [laid, setLaid] = useState<Laid>()
   useEffect(() => {
@@ -188,6 +194,7 @@ function Canvas(props: GraphCanvasProps) {
       include,
       junctions,
       widths,
+      ...(headings ? {headings} : {}),
       footer: comparing,
       ...(grow ? {grow} : {}),
       ...(held ? {held} : {}),
@@ -216,6 +223,7 @@ function Canvas(props: GraphCanvasProps) {
     diff,
     cards,
     widths,
+    headings,
     grow,
     comparing,
     held,

@@ -50,7 +50,7 @@ export function layoutGraph(
   options: GraphLayoutOptions = {},
 ): Promise<GraphLayout> {
   const key = JSON.stringify([
-    nodes.map(node => [node.id, node.kind, node.height, node.width]),
+    nodes.map(node => [node.id, node.kind, node.height, node.width, node.heading]),
     edges.map(edge => [edge.id, edge.from, edge.to, edge.kind, edge.bundle]),
     options.orientation,
     options.layering,

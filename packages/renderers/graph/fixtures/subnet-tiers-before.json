@@ -1,0 +1,1380 @@
+{
+  "schema": "architecture/v0",
+  "protocolVersion": 0,
+  "vocabularies": [
+    "infrastructure/v0"
+  ],
+  "metadata": {
+    "planned": false,
+    "source": "Synthetic subnet tiers shaped like a VPC module: seven tiers of subnets, route tables and routes, and the gateways they route through."
+  },
+  "entities": [
+    {
+      "id": "aws_db_subnet_group.ledger",
+      "kind": "subnet group",
+      "label": "ledger",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_db_subnet_group",
+        "values": {
+          "count": "var.enable_ledger ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_egress_only_internet_gateway.this",
+      "kind": "egress-only gateway",
+      "label": "this",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_egress_only_internet_gateway",
+        "values": {
+          "count": "var.enable_this ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_cache_subnet_group.cache",
+      "kind": "subnet group",
+      "label": "cache",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_elasticache_subnet_group",
+        "values": {
+          "count": "var.enable_cache ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 30
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_internet_gateway.this",
+      "kind": "internet gateway",
+      "label": "this",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_internet_gateway",
+        "values": {
+          "count": "var.enable_this ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 40
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_nat_gateway.this",
+      "kind": "NAT gateway",
+      "label": "this",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_nat_gateway",
+        "values": {
+          "count": "var.enable_this ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 50
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_network_acl.ledger",
+      "kind": "network ACL",
+      "label": "ledger",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_network_acl",
+        "values": {
+          "count": "var.enable_ledger ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 60
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_network_acl.cache",
+      "kind": "network ACL",
+      "label": "cache",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_network_acl",
+        "values": {
+          "count": "var.enable_cache ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 70
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_network_acl.internal",
+      "kind": "network ACL",
+      "label": "internal",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_network_acl",
+        "values": {
+          "count": "var.enable_internal ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 80
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_network_acl.edge",
+      "kind": "network ACL",
+      "label": "edge",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_network_acl",
+        "values": {
+          "count": "var.enable_edge ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 90
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_network_acl.app",
+      "kind": "network ACL",
+      "label": "app",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_network_acl",
+        "values": {
+          "count": "var.enable_app ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 100
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_network_acl.web",
+      "kind": "network ACL",
+      "label": "web",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_network_acl",
+        "values": {
+          "count": "var.enable_web ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 110
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_network_acl.warehouse",
+      "kind": "network ACL",
+      "label": "warehouse",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_network_acl",
+        "values": {
+          "count": "var.enable_warehouse ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 120
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_warehouse_subnet_group.warehouse",
+      "kind": "subnet group",
+      "label": "warehouse",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_redshift_subnet_group",
+        "values": {
+          "count": "var.enable_warehouse ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 130
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route.ledger_dns64_nat_gateway",
+      "kind": "route",
+      "label": "ledger_dns64_nat_gateway",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route",
+        "values": {
+          "count": "var.enable_ledger_dns64_nat_gateway ? 1 : 0",
+          "destination": "\"64:ff9b::/96\""
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 140
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route.ledger_internet_gateway",
+      "kind": "route",
+      "label": "ledger_internet_gateway",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route",
+        "values": {
+          "count": "var.enable_ledger_internet_gateway ? 1 : 0",
+          "destination": "\"0.0.0.0/0\""
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 150
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route.ledger_ipv6_egress",
+      "kind": "route",
+      "label": "ledger_ipv6_egress",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route",
+        "values": {
+          "count": "var.enable_ledger_ipv6_egress ? 1 : 0",
+          "destination": "\"::/0\""
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 160
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route.ledger_nat_gateway",
+      "kind": "route",
+      "label": "ledger_nat_gateway",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route",
+        "values": {
+          "count": "var.enable_ledger_nat_gateway ? 1 : 0",
+          "destination": "\"0.0.0.0/0\""
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 170
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route.app_dns64_nat_gateway",
+      "kind": "route",
+      "label": "app_dns64_nat_gateway",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route",
+        "values": {
+          "count": "var.enable_app_dns64_nat_gateway ? 1 : 0",
+          "destination": "\"64:ff9b::/96\""
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 180
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route.app_ipv6_egress",
+      "kind": "route",
+      "label": "app_ipv6_egress",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route",
+        "values": {
+          "count": "var.enable_app_ipv6_egress ? 1 : 0",
+          "destination": "\"::/0\""
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 190
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route.app_nat_gateway",
+      "kind": "route",
+      "label": "app_nat_gateway",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route",
+        "values": {
+          "count": "var.enable_app_nat_gateway ? 1 : 0",
+          "destination": "var.nat_gateway_destination_cidr_block"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 200
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route.web_internet_gateway",
+      "kind": "route",
+      "label": "web_internet_gateway",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route",
+        "values": {
+          "count": "var.enable_web_internet_gateway ? 1 : 0",
+          "destination": "\"0.0.0.0/0\""
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 210
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route.web_internet_gateway_ipv6",
+      "kind": "route",
+      "label": "web_internet_gateway_ipv6",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route",
+        "values": {
+          "count": "var.enable_web_internet_gateway_ipv6 ? 1 : 0",
+          "destination": "\"::/0\""
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 220
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route_table.ledger",
+      "kind": "route table",
+      "label": "ledger",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route_table",
+        "values": {
+          "count": "var.enable_ledger ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 230
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route_table.cache",
+      "kind": "route table",
+      "label": "cache",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route_table",
+        "values": {
+          "count": "var.enable_cache ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 240
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route_table.internal",
+      "kind": "route table",
+      "label": "internal",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route_table",
+        "values": {
+          "count": "var.enable_internal ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 250
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route_table.app",
+      "kind": "route table",
+      "label": "app",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route_table",
+        "values": {
+          "count": "var.enable_app ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 260
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route_table.web",
+      "kind": "route table",
+      "label": "web",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route_table",
+        "values": {
+          "count": "var.enable_web ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 270
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_route_table.warehouse",
+      "kind": "route table",
+      "label": "warehouse",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_route_table",
+        "values": {
+          "count": "var.enable_warehouse ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 280
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_subnet.ledger",
+      "kind": "subnets",
+      "label": "ledger subnets",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_subnet",
+        "values": {
+          "count": "var.enable_ledger ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 290
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_subnet.cache",
+      "kind": "subnets",
+      "label": "cache subnets",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_subnet",
+        "values": {
+          "count": "var.enable_cache ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 300
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_subnet.internal",
+      "kind": "subnets",
+      "label": "internal subnets",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_subnet",
+        "values": {
+          "count": "var.enable_internal ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 310
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_subnet.edge",
+      "kind": "subnets",
+      "label": "edge subnets",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_subnet",
+        "values": {
+          "count": "var.enable_edge ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 320
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_subnet.app",
+      "kind": "subnets",
+      "label": "app subnets",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_subnet",
+        "values": {
+          "count": "var.enable_app ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 330
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_subnet.web",
+      "kind": "subnets",
+      "label": "web subnets",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_subnet",
+        "values": {
+          "count": "var.enable_web ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 340
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_subnet.warehouse",
+      "kind": "subnets",
+      "label": "warehouse subnets",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_subnet",
+        "values": {
+          "count": "var.enable_warehouse ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 350
+          }
+        }
+      ]
+    },
+    {
+      "id": "aws_vpn_gateway.this",
+      "kind": "VPN gateway",
+      "label": "this",
+      "data": {
+        "provider": "registry.terraform.io/hashicorp/aws",
+        "type": "aws_vpn_gateway",
+        "values": {
+          "count": "var.enable_this ? 1 : 0"
+        }
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "main.tf",
+          "location": {
+            "line": 360
+          }
+        }
+      ]
+    },
+    {
+      "id": "tier:ledger",
+      "kind": "resource-group",
+      "label": "ledger tier"
+    },
+    {
+      "id": "tier:cache",
+      "kind": "resource-group",
+      "label": "cache tier"
+    },
+    {
+      "id": "tier:gateways",
+      "kind": "resource-group",
+      "label": "VPC gateways"
+    },
+    {
+      "id": "tier:internal",
+      "kind": "resource-group",
+      "label": "internal tier"
+    },
+    {
+      "id": "tier:edge",
+      "kind": "resource-group",
+      "label": "edge tier"
+    },
+    {
+      "id": "tier:app",
+      "kind": "resource-group",
+      "label": "app tier"
+    },
+    {
+      "id": "tier:web",
+      "kind": "resource-group",
+      "label": "web tier"
+    },
+    {
+      "id": "tier:warehouse",
+      "kind": "resource-group",
+      "label": "warehouse tier"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "contains:tier:ledger->aws_db_subnet_group.ledger",
+      "kind": "contains",
+      "from": "tier:ledger",
+      "to": "aws_db_subnet_group.ledger",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:ledger->aws_network_acl.ledger",
+      "kind": "contains",
+      "from": "tier:ledger",
+      "to": "aws_network_acl.ledger",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:ledger->aws_route.ledger_dns64_nat_gateway",
+      "kind": "contains",
+      "from": "tier:ledger",
+      "to": "aws_route.ledger_dns64_nat_gateway",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:ledger->aws_route.ledger_internet_gateway",
+      "kind": "contains",
+      "from": "tier:ledger",
+      "to": "aws_route.ledger_internet_gateway",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:ledger->aws_route.ledger_ipv6_egress",
+      "kind": "contains",
+      "from": "tier:ledger",
+      "to": "aws_route.ledger_ipv6_egress",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:ledger->aws_route.ledger_nat_gateway",
+      "kind": "contains",
+      "from": "tier:ledger",
+      "to": "aws_route.ledger_nat_gateway",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:ledger->aws_route_table.ledger",
+      "kind": "contains",
+      "from": "tier:ledger",
+      "to": "aws_route_table.ledger",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:ledger->aws_subnet.ledger",
+      "kind": "contains",
+      "from": "tier:ledger",
+      "to": "aws_subnet.ledger",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:cache->aws_cache_subnet_group.cache",
+      "kind": "contains",
+      "from": "tier:cache",
+      "to": "aws_cache_subnet_group.cache",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:cache->aws_network_acl.cache",
+      "kind": "contains",
+      "from": "tier:cache",
+      "to": "aws_network_acl.cache",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:cache->aws_route_table.cache",
+      "kind": "contains",
+      "from": "tier:cache",
+      "to": "aws_route_table.cache",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:cache->aws_subnet.cache",
+      "kind": "contains",
+      "from": "tier:cache",
+      "to": "aws_subnet.cache",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:gateways->aws_egress_only_internet_gateway.this",
+      "kind": "contains",
+      "from": "tier:gateways",
+      "to": "aws_egress_only_internet_gateway.this",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:gateways->aws_internet_gateway.this",
+      "kind": "contains",
+      "from": "tier:gateways",
+      "to": "aws_internet_gateway.this",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:gateways->aws_nat_gateway.this",
+      "kind": "contains",
+      "from": "tier:gateways",
+      "to": "aws_nat_gateway.this",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:gateways->aws_vpn_gateway.this",
+      "kind": "contains",
+      "from": "tier:gateways",
+      "to": "aws_vpn_gateway.this",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:internal->aws_network_acl.internal",
+      "kind": "contains",
+      "from": "tier:internal",
+      "to": "aws_network_acl.internal",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:internal->aws_route_table.internal",
+      "kind": "contains",
+      "from": "tier:internal",
+      "to": "aws_route_table.internal",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:internal->aws_subnet.internal",
+      "kind": "contains",
+      "from": "tier:internal",
+      "to": "aws_subnet.internal",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:edge->aws_network_acl.edge",
+      "kind": "contains",
+      "from": "tier:edge",
+      "to": "aws_network_acl.edge",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:edge->aws_subnet.edge",
+      "kind": "contains",
+      "from": "tier:edge",
+      "to": "aws_subnet.edge",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:app->aws_network_acl.app",
+      "kind": "contains",
+      "from": "tier:app",
+      "to": "aws_network_acl.app",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:app->aws_route.app_dns64_nat_gateway",
+      "kind": "contains",
+      "from": "tier:app",
+      "to": "aws_route.app_dns64_nat_gateway",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:app->aws_route.app_ipv6_egress",
+      "kind": "contains",
+      "from": "tier:app",
+      "to": "aws_route.app_ipv6_egress",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:app->aws_route.app_nat_gateway",
+      "kind": "contains",
+      "from": "tier:app",
+      "to": "aws_route.app_nat_gateway",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:app->aws_route_table.app",
+      "kind": "contains",
+      "from": "tier:app",
+      "to": "aws_route_table.app",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:app->aws_subnet.app",
+      "kind": "contains",
+      "from": "tier:app",
+      "to": "aws_subnet.app",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:web->aws_network_acl.web",
+      "kind": "contains",
+      "from": "tier:web",
+      "to": "aws_network_acl.web",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:web->aws_route.web_internet_gateway",
+      "kind": "contains",
+      "from": "tier:web",
+      "to": "aws_route.web_internet_gateway",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:web->aws_route.web_internet_gateway_ipv6",
+      "kind": "contains",
+      "from": "tier:web",
+      "to": "aws_route.web_internet_gateway_ipv6",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:web->aws_route_table.web",
+      "kind": "contains",
+      "from": "tier:web",
+      "to": "aws_route_table.web",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:web->aws_subnet.web",
+      "kind": "contains",
+      "from": "tier:web",
+      "to": "aws_subnet.web",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:warehouse->aws_network_acl.warehouse",
+      "kind": "contains",
+      "from": "tier:warehouse",
+      "to": "aws_network_acl.warehouse",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:warehouse->aws_warehouse_subnet_group.warehouse",
+      "kind": "contains",
+      "from": "tier:warehouse",
+      "to": "aws_warehouse_subnet_group.warehouse",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:warehouse->aws_route_table.warehouse",
+      "kind": "contains",
+      "from": "tier:warehouse",
+      "to": "aws_route_table.warehouse",
+      "data": {}
+    },
+    {
+      "id": "contains:tier:warehouse->aws_subnet.warehouse",
+      "kind": "contains",
+      "from": "tier:warehouse",
+      "to": "aws_subnet.warehouse",
+      "data": {}
+    },
+    {
+      "id": "groups:aws_db_subnet_group.ledger->aws_subnet.ledger",
+      "kind": "groups",
+      "from": "aws_db_subnet_group.ledger",
+      "to": "aws_subnet.ledger",
+      "data": {}
+    },
+    {
+      "id": "groups:aws_cache_subnet_group.cache->aws_subnet.cache",
+      "kind": "groups",
+      "from": "aws_cache_subnet_group.cache",
+      "to": "aws_subnet.cache",
+      "data": {}
+    },
+    {
+      "id": "groups:aws_warehouse_subnet_group.warehouse->aws_subnet.warehouse",
+      "kind": "groups",
+      "from": "aws_warehouse_subnet_group.warehouse",
+      "to": "aws_subnet.warehouse",
+      "data": {}
+    },
+    {
+      "id": "guards:aws_network_acl.ledger->aws_subnet.ledger",
+      "kind": "guards",
+      "from": "aws_network_acl.ledger",
+      "to": "aws_subnet.ledger",
+      "data": {}
+    },
+    {
+      "id": "guards:aws_network_acl.cache->aws_subnet.cache",
+      "kind": "guards",
+      "from": "aws_network_acl.cache",
+      "to": "aws_subnet.cache",
+      "data": {}
+    },
+    {
+      "id": "guards:aws_network_acl.internal->aws_subnet.internal",
+      "kind": "guards",
+      "from": "aws_network_acl.internal",
+      "to": "aws_subnet.internal",
+      "data": {}
+    },
+    {
+      "id": "guards:aws_network_acl.edge->aws_subnet.edge",
+      "kind": "guards",
+      "from": "aws_network_acl.edge",
+      "to": "aws_subnet.edge",
+      "data": {}
+    },
+    {
+      "id": "guards:aws_network_acl.app->aws_subnet.app",
+      "kind": "guards",
+      "from": "aws_network_acl.app",
+      "to": "aws_subnet.app",
+      "data": {}
+    },
+    {
+      "id": "guards:aws_network_acl.web->aws_subnet.web",
+      "kind": "guards",
+      "from": "aws_network_acl.web",
+      "to": "aws_subnet.web",
+      "data": {}
+    },
+    {
+      "id": "guards:aws_network_acl.warehouse->aws_subnet.warehouse",
+      "kind": "guards",
+      "from": "aws_network_acl.warehouse",
+      "to": "aws_subnet.warehouse",
+      "data": {}
+    },
+    {
+      "id": "has route:aws_route_table.ledger->aws_route.ledger_dns64_nat_gateway",
+      "kind": "has route",
+      "from": "aws_route_table.ledger",
+      "to": "aws_route.ledger_dns64_nat_gateway",
+      "data": {}
+    },
+    {
+      "id": "has route:aws_route_table.ledger->aws_route.ledger_internet_gateway",
+      "kind": "has route",
+      "from": "aws_route_table.ledger",
+      "to": "aws_route.ledger_internet_gateway",
+      "data": {}
+    },
+    {
+      "id": "has route:aws_route_table.ledger->aws_route.ledger_ipv6_egress",
+      "kind": "has route",
+      "from": "aws_route_table.ledger",
+      "to": "aws_route.ledger_ipv6_egress",
+      "data": {}
+    },
+    {
+      "id": "has route:aws_route_table.ledger->aws_route.ledger_nat_gateway",
+      "kind": "has route",
+      "from": "aws_route_table.ledger",
+      "to": "aws_route.ledger_nat_gateway",
+      "data": {}
+    },
+    {
+      "id": "has route:aws_route_table.app->aws_route.app_dns64_nat_gateway",
+      "kind": "has route",
+      "from": "aws_route_table.app",
+      "to": "aws_route.app_dns64_nat_gateway",
+      "data": {}
+    },
+    {
+      "id": "has route:aws_route_table.app->aws_route.app_ipv6_egress",
+      "kind": "has route",
+      "from": "aws_route_table.app",
+      "to": "aws_route.app_ipv6_egress",
+      "data": {}
+    },
+    {
+      "id": "has route:aws_route_table.app->aws_route.app_nat_gateway",
+      "kind": "has route",
+      "from": "aws_route_table.app",
+      "to": "aws_route.app_nat_gateway",
+      "data": {}
+    },
+    {
+      "id": "has route:aws_route_table.web->aws_route.web_internet_gateway",
+      "kind": "has route",
+      "from": "aws_route_table.web",
+      "to": "aws_route.web_internet_gateway",
+      "data": {}
+    },
+    {
+      "id": "has route:aws_route_table.web->aws_route.web_internet_gateway_ipv6",
+      "kind": "has route",
+      "from": "aws_route_table.web",
+      "to": "aws_route.web_internet_gateway_ipv6",
+      "data": {}
+    },
+    {
+      "id": "placed in:aws_nat_gateway.this->aws_subnet.web",
+      "kind": "placed in",
+      "from": "aws_nat_gateway.this",
+      "to": "aws_subnet.web",
+      "data": {}
+    },
+    {
+      "id": "propagates to:aws_vpn_gateway.this->aws_route_table.internal",
+      "kind": "propagates to",
+      "from": "aws_vpn_gateway.this",
+      "to": "aws_route_table.internal",
+      "data": {}
+    },
+    {
+      "id": "propagates to:aws_vpn_gateway.this->aws_route_table.app",
+      "kind": "propagates to",
+      "from": "aws_vpn_gateway.this",
+      "to": "aws_route_table.app",
+      "data": {}
+    },
+    {
+      "id": "propagates to:aws_vpn_gateway.this->aws_route_table.web",
+      "kind": "propagates to",
+      "from": "aws_vpn_gateway.this",
+      "to": "aws_route_table.web",
+      "data": {}
+    },
+    {
+      "id": "routes via:aws_subnet.ledger->aws_route_table.ledger#ledger",
+      "kind": "routes via",
+      "from": "aws_subnet.ledger",
+      "to": "aws_route_table.ledger",
+      "data": {}
+    },
+    {
+      "id": "routes via:aws_subnet.ledger->aws_route_table.app#ledger",
+      "kind": "routes via",
+      "from": "aws_subnet.ledger",
+      "to": "aws_route_table.app",
+      "data": {}
+    },
+    {
+      "id": "routes via:aws_subnet.cache->aws_route_table.cache#cache",
+      "kind": "routes via",
+      "from": "aws_subnet.cache",
+      "to": "aws_route_table.cache",
+      "data": {}
+    },
+    {
+      "id": "routes via:aws_subnet.cache->aws_route_table.app#cache",
+      "kind": "routes via",
+      "from": "aws_subnet.cache",
+      "to": "aws_route_table.app",
+      "data": {}
+    },
+    {
+      "id": "routes via:aws_subnet.internal->aws_route_table.internal#internal",
+      "kind": "routes via",
+      "from": "aws_subnet.internal",
+      "to": "aws_route_table.internal",
+      "data": {}
+    },
+    {
+      "id": "routes via:aws_subnet.edge->aws_route_table.app#edge",
+      "kind": "routes via",
+      "from": "aws_subnet.edge",
+      "to": "aws_route_table.app",
+      "data": {}
+    },
+    {
+      "id": "routes via:aws_subnet.app->aws_route_table.app#app",
+      "kind": "routes via",
+      "from": "aws_subnet.app",
+      "to": "aws_route_table.app",
+      "data": {}
+    },
+    {
+      "id": "routes via:aws_subnet.web->aws_route_table.web#web",
+      "kind": "routes via",
+      "from": "aws_subnet.web",
+      "to": "aws_route_table.web",
+      "data": {}
+    },
+    {
+      "id": "routes via:aws_subnet.warehouse->aws_route_table.app#warehouse",
+      "kind": "routes via",
+      "from": "aws_subnet.warehouse",
+      "to": "aws_route_table.app",
+      "data": {}
+    },
+    {
+      "id": "routes via:aws_subnet.warehouse->aws_route_table.web#warehouse_web",
+      "kind": "routes via",
+      "from": "aws_subnet.warehouse",
+      "to": "aws_route_table.web",
+      "data": {}
+    },
+    {
+      "id": "routes via:aws_subnet.warehouse->aws_route_table.warehouse#warehouse",
+      "kind": "routes via",
+      "from": "aws_subnet.warehouse",
+      "to": "aws_route_table.warehouse",
+      "data": {}
+    },
+    {
+      "id": "routes via:aws_subnet.warehouse->aws_route_table.warehouse#warehouse_web",
+      "kind": "routes via",
+      "from": "aws_subnet.warehouse",
+      "to": "aws_route_table.warehouse",
+      "data": {}
+    },
+    {
+      "id": "targets:aws_route.ledger_dns64_nat_gateway->aws_nat_gateway.this",
+      "kind": "targets",
+      "from": "aws_route.ledger_dns64_nat_gateway",
+      "to": "aws_nat_gateway.this",
+      "data": {}
+    },
+    {
+      "id": "targets:aws_route.ledger_internet_gateway->aws_internet_gateway.this",
+      "kind": "targets",
+      "from": "aws_route.ledger_internet_gateway",
+      "to": "aws_internet_gateway.this",
+      "data": {}
+    },
+    {
+      "id": "targets:aws_route.ledger_ipv6_egress->aws_egress_only_internet_gateway.this",
+      "kind": "targets",
+      "from": "aws_route.ledger_ipv6_egress",
+      "to": "aws_egress_only_internet_gateway.this",
+      "data": {}
+    },
+    {
+      "id": "targets:aws_route.ledger_nat_gateway->aws_nat_gateway.this",
+      "kind": "targets",
+      "from": "aws_route.ledger_nat_gateway",
+      "to": "aws_nat_gateway.this",
+      "data": {}
+    },
+    {
+      "id": "targets:aws_route.app_dns64_nat_gateway->aws_nat_gateway.this",
+      "kind": "targets",
+      "from": "aws_route.app_dns64_nat_gateway",
+      "to": "aws_nat_gateway.this",
+      "data": {}
+    },
+    {
+      "id": "targets:aws_route.app_ipv6_egress->aws_egress_only_internet_gateway.this",
+      "kind": "targets",
+      "from": "aws_route.app_ipv6_egress",
+      "to": "aws_egress_only_internet_gateway.this",
+      "data": {}
+    },
+    {
+      "id": "targets:aws_route.app_nat_gateway->aws_nat_gateway.this",
+      "kind": "targets",
+      "from": "aws_route.app_nat_gateway",
+      "to": "aws_nat_gateway.this",
+      "data": {}
+    },
+    {
+      "id": "targets:aws_route.web_internet_gateway->aws_internet_gateway.this",
+      "kind": "targets",
+      "from": "aws_route.web_internet_gateway",
+      "to": "aws_internet_gateway.this",
+      "data": {}
+    },
+    {
+      "id": "targets:aws_route.web_internet_gateway_ipv6->aws_internet_gateway.this",
+      "kind": "targets",
+      "from": "aws_route.web_internet_gateway_ipv6",
+      "to": "aws_internet_gateway.this",
+      "data": {}
+    }
+  ]
+}

@@ -1,9 +1,11 @@
 // Ports on a card's in face for the routes into it.
 import {portInset, spreadPorts} from '../../routes/ports.js'
 import {hubPortSpacing} from '../../graph-canvas/fan-in.js'
+import {entryInset} from '../../constants.js'
 import {compareIds} from '../model.js'
 import type {RoutingContext, Segment} from './context.js'
 import {build} from './build.js'
+import {enterable} from './boundaries.js'
 
 /**
  * Ports for the routes into one card, in the given order (where they
@@ -14,13 +16,25 @@ import {build} from './build.js'
  */
 export function assign(ctx: RoutingContext, target: string, ordered: readonly Segment[]): void {
   const {across, at, box, breadth, inFace} = ctx
-  const middle = across(box(target))
+  // Top to bottom, routes enter a card only where no heading of a boundary round it stands over its top.
+  const [low, high] =
+    ctx.input.direction === 'DOWN' && ctx.boundaries.length
+      ? enterable(
+          ctx.cornerBox(target),
+          ctx.boundaries,
+          across(box(target)) - breadth(target) / 2,
+          across(box(target)) + breadth(target) / 2,
+          ordered.length,
+        )
+      : [across(box(target)) - breadth(target) / 2, across(box(target)) + breadth(target) / 2]
+  const middle = (low + high) / 2,
+    length = high - low
   const offsets = ctx.input.blocks?.has(target)
     ? blockPorts(
         ordered.map(segment => across(segment.start) - middle),
-        breadth(target),
+        length,
       )
-    : spreadPorts(ordered.length, breadth(target), breadth(target) / (ordered.length + 1))
+    : spreadPorts(ordered.length, length, length / (ordered.length + 1), length < breadth(target) ? entryInset : portInset)
   for (const [index, segment] of ordered.entries()) {
     const end = at(inFace(target), middle + offsets[index]!)
     const moved = !segment.end || Math.hypot(segment.end.x - end.x, segment.end.y - end.y) > 1e-6

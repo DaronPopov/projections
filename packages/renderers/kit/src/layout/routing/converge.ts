@@ -4,7 +4,7 @@ import {routeCrossings, routesCross} from '../../routes/crossings.js'
 import {trackSpacing} from '../../routes/tracks.js'
 import type {Point} from '../../edge-arrows.js'
 import type {RoutingContext, Segment} from './context.js'
-import {build} from './build.js'
+import {build, roundBoundaries, turns} from './build.js'
 import {assign, byLeaving} from './ports.js'
 import {swapTrunks} from './trunk-swaps.js'
 import {staggerBudget, staggerLimit} from '../../constants.js'
@@ -86,7 +86,8 @@ function stagger(ctx: RoutingContext, a: Segment, b: Segment): boolean {
       build(ctx, segment)
     }
   }
-  return false
+  // Among boundaries, where a corridor beside them crosses the other: the course round them on their grid.
+  return ctx.boundaries.length > 0 && [a, b].some(segment => roundBoundaries(ctx, segment, fixed))
 }
 
 /** `segment`'s run moved early or late in its band, keeping full turns; whether that untangled the pair (else it's put back). */
@@ -102,7 +103,8 @@ function shift(ctx: RoutingContext, segment: Segment, other: Segment, fixed: () 
     if (Math.abs(run - now) < trackSpacing) continue
     segment.run = run
     build(ctx, segment)
-    if (fixed() || recorridor(ctx, other, fixed)) return true
+    // Only a run it can turn on there: one the boundaries round cards turn away sends it another way, no shift.
+    if (turns(segment) && (fixed() || recorridor(ctx, other, fixed))) return true
   }
   if (saved === undefined) delete segment.run
   else segment.run = saved

@@ -178,6 +178,11 @@ export interface LayoutNode {
   height?: number | undefined
   /** The card's width, when it is sized to its text (see `graphCardWidth`). */
   width?: number | undefined
+  /**
+   * When it becomes a boundary, how wide its heading is drawn, after the boundary's inset (see `boundaryHeadingWidth`):
+   * routes keep off the heading. Its `width` when not given.
+   */
+  heading?: number | undefined
 }
 
 /**
