@@ -185,12 +185,15 @@ Build the bundle before the tests. The checks:
   hairline; auto margins and percentages are layout, not spacing); corner radii
   are radius tokens, one less a 1–2 px border, or fully rounded; border widths
   are border-width tokens.
-- `nested-accents`: Change and accent colors never nest: an element whose
-  background or border (an SVG shape's fill or outline) is a change hue or the
-  accent contains, or has drawn over it inside its shape, no other element
-  painted in one, text and lines included. An item's own status words, icon and
-  marks in its own hue are allowed. Checked in the diff and after the
-  animation's steps (or at progress 0.5), with the host's highlighting on.
+- `nested-accents`: Change hues never stack: no change color or the accent is
+  drawn directly on a background of another. Whatever paints a hue (a
+  background, border, shadow, text, fill or line) sits on a neutral surface or
+  its own hue: the nearest painted background beneath it (an HTML ancestor's
+  background or gradient, or its pseudo-elements'; for its text, its own; for
+  SVG, the last filled shape drawn before it that holds it). An edge is never a
+  background, so a modified card's amber edge may hold red and green on its
+  neutral body. Checked in the diff and after the animation's steps (or at
+  progress 0.5), with the host's highlighting on.
 - `dashes-removed`: A dashed line or edge marks a removed item only: every SVG
   stroke whose dashes are longer than 2 px, and every dashed border or outline,
   is on or inside something marked removed (`data-change="removed"`, or a

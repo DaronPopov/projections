@@ -189,7 +189,9 @@ renderers.
    frame of the union of both revisions, laid out once in your renderer's own
    form, with every change marked in place (added in the added hue, removed kept
    where it was, dashed or struck through, modified with its old value struck
-   through beside the new one). The kit's
+   through beside the new one). Change hues never stack: no change hue is drawn
+   on another's fill, so a modified item keeps its amber edge and status band
+   around a neutral body that holds the red and green of what changed. The kit's
    [diff mode](../../docs/guides/renderer-kit.md#diff-mode) gives you the union
    (`diffModel`), the standard `data-change` marks and their styles, and the
    value-change and +/− pill components; the built-in graph, DAG, architecture,

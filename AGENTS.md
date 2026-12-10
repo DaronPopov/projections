@@ -68,6 +68,9 @@ that runs the same commands from anywhere, using the checkout you are in.
   project at a time, never in parallel.
 - Never edit generated files by hand: `tools explain` says whether a file is
   generated, `tools generated` lists them and `tools fix` regenerates them.
+- Renderer changes keep the standing design rules in the projections skill
+  (`packages/cli/templates/SKILL.md`), among them that change hues never stack:
+  no green, red, amber or violet drawn directly on another's fill.
 - Install packages only through the committed `.npmrc` registry; `tools doctor`
   checks it.
 - `tools --help` and `tools --llms` describe every command.

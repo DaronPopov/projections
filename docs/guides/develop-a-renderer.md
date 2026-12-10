@@ -268,8 +268,11 @@ what broke and where), or skipped:
   in that step or an earlier one may be emphasized.
 - **Affordances inside their unit** — Hover and selection rings must stay within
   their card or row. Nested parts should be tinted rather than outlined.
-- **No change colors inside change colors** — Color only the innermost changed
-  elements. A container that displays changes inside it stays neutral.
+- **Change hues never stack** — Green, red, amber and violet are never drawn
+  directly on one another: what one change hue paints sits on a neutral surface
+  or a tint of its own hue. A modified item that displays changes inside it
+  keeps its amber edge and status band and a neutral body; other containers that
+  display changes stay neutral.
 - **Every modification shows what changed** — In diff mode, an item that is
   modified shows its old and new value (the kit's `ValueChange`), or the members
   its list gained and lost, rather than only being marked modified. The kit's

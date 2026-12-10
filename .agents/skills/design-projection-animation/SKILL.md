@@ -33,10 +33,11 @@ guide. Read them, and the code they name in `packages/renderers/kit/src/`
 - Route at the cards' positions at the **same** progress. Check shaft,
   arrowhead, tail and emphasis together; a route between overlapping cards is
   wrong however good the router is.
-- Emphasize only the innermost changes. While a step highlights a change inside
-  a card, boundary or group, the container stays neutral (no change fill or
-  edge, its status muted); never an amber container around green and red parts,
-  in any frame (the `nested-accents` check).
+- Never stack change hues. While a step highlights a change inside a card,
+  boundary or group, the container has no change fill under it: a modified card
+  keeps only its amber edge and status band, other containers stay neutral.
+  Never green or red on an amber fill, in any frame (the `nested-accents`
+  check).
 
 ## 2. One clock and a steady frame
 

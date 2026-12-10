@@ -134,10 +134,12 @@ value reads:
 The kit does this from the held pane the shell provides (`HeldPane`, read with
 `useHeldPane`): `stepEmphasis` gives the other side's changes no emphasis, and
 the value components show the pane's own value in its hue. Containers that hold
-changes stay neutral in every mode (the `nested-accents` rule): no fill, a
-neutral edge and band. Their status words keep their change's hue, as every
-status word does. No sign is drawn in a held pane, a chip's included, whatever
-`sign` says.
+changes never have a hue under them in any mode (the `nested-accents` rule): no
+fill, so what changed inside sits on a neutral body. A modified item keeps its
+amber edge and light amber status band; other containers holding changes have a
+neutral edge and band. Status words keep their change's hue, as every status
+word does. No sign is drawn in a held pane, a chip's included, whatever `sign`
+says.
 
 ## Growing signs
 

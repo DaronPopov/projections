@@ -99,28 +99,36 @@ not have to reinvent change emphasis, legends, summary bars, or styling rules:
   `text-transform: uppercase`, `capitalize`, or small caps. Quiet a label using
   the type scale and muted tone instead.
 
-## No nested change colors
+## Change hues never stack
 
-Only the innermost changed elements should carry a change color or accent. Any
-container showing changes inside it—a modified card holding added and removed
-pills, a table containing changed columns, or a boundary wrapping changed
-cards—stays neutral: no tinted fill or change-colored border and a neutral
-status band, just a neutral edge, so color stays focused on what actually
-changed. Its status words (`Added`, `Modified`) keep their change's hue, so it
-remains easy to spot.
+Green, red, amber and violet are never drawn directly on one another: text, a
+mark, a line, a fill or a border in one change hue sits on a neutral surface or
+on a tint of its own hue, never on a fill of another. An edge is not a surface,
+so a hue may frame a neutral body that holds other hues.
+
+A modified item that shows changes inside it (a card holding an old and a new
+value or added and removed pills, a row holding its old type) keeps its hue
+where nothing is drawn on it: an amber edge, an amber rule above its status
+band, and the light amber (`--amber-soft`) band behind its amber `Modified`. Its
+body is neutral, so the red and green of what changed sit on a neutral surface.
+Every other container showing changes inside it (an added or removed card
+holding changed parts, a `Group` or graph boundary wrapping changed items
+(`boundariesHoldingChanges`), and an item changed two ways, whose status words
+differ in hue, `pk-mixed-change`) stays neutral: no fill, a neutral edge and a
+neutral band. Status text (`.pk-status-part`) is always in its own change's hue.
 
 The kit's stylesheets handle most cases automatically. Any element with
 `data-change` (or a progress-mode card with `data-status`) that contains
-`data-change` children (like a `ValueChange`'s pills) or an `SvgValueChange`
-turns neutral, as do `Group` containers holding changed items and graph
-boundaries containing changed cards or links (`boundariesHoldingChanges`). When
-changes are drawn over a container rather than nested inside it (such as a
-folder around changed files in file packing), add `pk-holds-changes`. When
-changes are not marked with `data-change` (like a gallery card wrapping a nested
-comparison renderer), pass `holdsChanges` to `EntityCard` or `Group`. Status
-text (`.pk-status-part`) is always in its own change's hue, a container's
-included, and the `nested-accents` check fails any change or accent color
-painted inside another.
+`data-change` children (like a `ValueChange`'s pills) or an `SvgValueChange` is
+drawn this way. When changes are drawn over a container rather than nested
+inside it (such as a folder around changed files in file packing), add
+`pk-holds-changes`. When changes are not marked with `data-change` (like a
+gallery card wrapping a nested comparison renderer), pass `holdsChanges` to
+`EntityCard` or `Group`. A renderer's own modified row reads the same variables:
+`--pk-region-edge` for its edge or bar and `--pk-band-fill` and `--pk-band-edge`
+for its status band (the API renderer's declarations do). The `nested-accents`
+check fails any change or accent color drawn directly on a background of
+another.
 
 ## One line per boundary
 
