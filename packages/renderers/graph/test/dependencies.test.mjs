@@ -955,7 +955,7 @@ function sharedChildViews(before, after) {
   }
 }
 
-test('the Changes scope draws the edge from each drawn dependent of a shared package, and counts only those it leaves out', () => {
+test('the Changes scope draws the edge from each drawn dependent of a shared package, and counts only those it leaves out', async () => {
   // As a Composer bump of brick/math that the framework, its database and its validation components each widen their
   // constraint for: each is drawn for its own change, and once drew no edge to math, which said `+2 dependents`.
   const project = {id: 'project:app', kind: 'project', label: 'app'}
@@ -988,6 +988,9 @@ test('the Changes scope draws the edge from each drawn dependent of a shared pac
   // All keeps primary paths (the Every dependency toggle draws the rest), and every dependent is a card: no count.
   assert.ok(!pairs(all).includes('pkg:database>pkg:math'))
   assert.equal(all.hiddenDependents.size, 0)
+  // The edges it now draws route around the cards while the comparison plays, not only at its ends.
+  const transition = await createGraphTransition(changes.model, changes.schedule, {orientation: 'horizontal'})
+  assert.deepEqual(crossings(transition, Array.from({length: 101}, (_, index) => index / 100)), [])
 })
 
 test("a shared package's unchanged second parent keeps its edge in the Changes scope, and All counts the dependents it folds", () => {
