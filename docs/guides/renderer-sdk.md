@@ -433,7 +433,8 @@ and keeps change colors and the categorical palette consistent:
   `label-height`, `label-padding-x`, and `label-radius`.
 
 In the kit, these are aliased to `--stage`, `--raised`, `--band`, `--inset`,
-`--divider`, and `--{green,red,amber,violet}-border`. Change regions use
+`--divider`, and `--{green,red,amber,violet}-border`; `--raised-soft`, halfway
+between `--stage` and `--raised`, is a quieter card's fill. Change regions use
 `pk-region` with `data-change` (scaling both fill and edge by `--emphasis`), and
 vacant space uses `--pk-vacant` hatching.
 

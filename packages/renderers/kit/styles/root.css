@@ -56,6 +56,12 @@ body {
   --band: var(--projections-color-surface-header);
   --inset: var(--projections-color-surface-inset);
   --divider: var(--projections-color-divider);
+  /*
+   * Halfway between the stage and a card, for something drawn as a card but quieter than one (a compact card). Text and
+   * the divider keep their contrast on it, since they keep it on both; where the two are one color (high contrast), so
+   * is it.
+   */
+  --raised-soft: color-mix(in srgb, var(--raised) 50%, var(--stage));
   /* Room with nothing in it (a filler row, a missing cell): a quiet hatch over the inset surface, never a blank. */
   --pk-vacant: repeating-linear-gradient(-45deg, var(--border) 0 1px, transparent 1px 6px), var(--inset);
   /* Highlights drawn behind plain text: neutral (hover, find matches) and per change, for word-level changes. */
