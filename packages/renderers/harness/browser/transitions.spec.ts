@@ -1,4 +1,3 @@
-import {readFileSync} from 'node:fs'
 import {expect, test, type FrameLocator} from '@playwright/test'
 import {openStage} from '@githubnext/projections-renderer-testing/playwright'
 import type {Extraction} from '@githubnext/projections-schemas'
@@ -17,11 +16,6 @@ const presentations = [
   {width: 390, options: {transitive: true}},
   {width: 1100, options: {transitive: true}},
 ]
-
-/** Whether a parsed fixture is an extraction: a graph's entities and relationships. */
-function isExtraction(value: unknown): value is Extraction {
-  return typeof value === 'object' && value !== null && 'entities' in value && 'relationships' in value
-}
 
 /** Each drawn transition whose old value, arrow and new value don't share a line, by its card. */
 function splitTransitions(frame: FrameLocator): Promise<string[]> {
@@ -69,29 +63,45 @@ for (const key of graph) {
   })
 }
 
-test('a NuGet package with a dependent sets its version change on one line, every package shown', async ({page}) => {
-  // The gallery's package-dependencies data, every transitive package shown: Microsoft.Extensions.DependencyInjection.
-  // Abstractions reads `Package · +1 dependent` beside `8.0.2 → 9.0.0`.
-  const fixture = (name: string): Extraction => {
-    const parsed: unknown = JSON.parse(readFileSync(new URL(`../../graph/fixtures/${name}.json`, import.meta.url), 'utf8'))
-    if (!isExtraction(parsed)) throw new Error(`${name} is no extraction`)
-    return parsed
+test('a NuGet package that counts a dependent sets its version change on one line', async ({page}) => {
+  // Microsoft.Extensions.DependencyInjection.Abstractions reads `Package · +1 dependent` beside `8.0.2 → 9.0.0`: Options,
+  // which uses it, is folded into Logging's summary card, so the card counts it. A dependent drawn as a card isn't
+  // counted, so every package shown would leave the kind line without its note.
+  const revision = (version: string): Extraction => {
+    const library = (name: string, at = '9.0.0') => ({
+      id: `nuget-library:${name}`,
+      kind: 'package',
+      label: `Microsoft.Extensions.${name}`,
+      data: {version: at},
+    })
+    const uses = (from: string, to: string) => ({id: `${from}>${to}`, kind: 'depends-on', from, to})
+    const project = {id: 'nuget-project:Workbench.Storage', kind: 'project', label: 'Workbench.Storage'}
+    const [abstractions, logging, options] = [library('DependencyInjection.Abstractions', version), library('Logging'), library('Options')]
+    return {
+      protocolVersion: 0,
+      schema: 'graph/v0',
+      entities: [project, abstractions, logging, options],
+      relationships: [
+        uses(project.id, abstractions.id),
+        uses(project.id, logging.id),
+        uses(logging.id, options.id),
+        uses(options.id, abstractions.id),
+      ],
+    }
   }
   for (const width of [588, 1100]) {
     const renderer = await openRenderer(page, {
       renderer: 'dependencies',
-      before: fixture('nuget-workbench-before'),
-      after: fixture('nuget-workbench-after'),
+      before: revision('8.0.2'),
+      after: revision('9.0.0'),
       comparisonMode: 'diff',
       progress: 1,
       width,
       height: 700,
-      options: {transitive: true},
     })
     await renderer.measure('settle')
-    const card = renderer.frame.locator(
-      '[data-entity-id="nuget-library:Workbench.Storage:net9.0:microsoft.extensions.dependencyinjection.abstractions"]',
-    )
+    const card = renderer.frame.locator('[data-entity-id="nuget-library:DependencyInjection.Abstractions"]')
+    await expect(card.locator('[data-projections-kind-note]')).toHaveText('+1 dependent')
     await expect(card.locator('text.node-detail .pk-svg-arrow')).toHaveCount(1)
     expect(await splitTransitions(renderer.frame), `at ${width}px`).toEqual([])
   }

@@ -6,7 +6,7 @@ import type {Paths} from './model.js'
 
 /**
  * The edges drawn between shown rows: every one, or with `primary` paths each package's primary path and every edge
- * added or removed. Also each shown row's neighbours, every edge included, and the dependents whose edges aren't drawn.
+ * added or removed. Also each shown row's neighbours, every edge included.
  */
 export function shownEdges({edges, endpoints, sideEndpoints, roots, rootSet}: DependencyGraph, visible: ReadonlySet<string>, paths: Paths) {
   const between = (row: EntityChange<Relationship>) => endpoints(row).every(({from, to}) => visible.has(from) && visible.has(to))
@@ -48,7 +48,7 @@ export function shownEdges({edges, endpoints, sideEndpoints, roots, rootSet}: De
     endpoints(row).some(({from, to}) => !primary.has(to) || primary.get(to) === from)
   const onShownPath = edges.filter(row => between(row) && onPath(row))
   // A package whose every edge in a revision would be left out (a second workspace member that uses only a package
-  // another pulls in first) would stand apart there, its dependency counting it as `+1 dependent`: it keeps its edges.
+  // another pulls in first) would stand apart there, connected to nothing: it keeps its edges.
   // Each revision on its own, so an edge only one of them has never stands in for the other's.
   const linkedIn = (side: 'before' | 'after') =>
     new Set(onShownPath.flatMap(row => sideEndpoints(row, side).flatMap(({from, to}) => [from, to])))
@@ -56,13 +56,26 @@ export function shownEdges({edges, endpoints, sideEndpoints, roots, rootSet}: De
   const orphaned = (row: EntityChange<Relationship>) =>
     (['before', 'after'] as const).some(side => sideEndpoints(row, side).some(({from}) => !linked[side].has(from)))
   const shown = paths === 'all' ? onShownPath : edges.filter(row => between(row) && (onPath(row) || orphaned(row)))
-  // The dependents whose edges aren't drawn.
-  const drawn = new Map<string, Set<string>>()
-  for (const row of shown) for (const {from, to} of endpoints(row)) drawn.set(to, (drawn.get(to) ?? new Set()).add(from))
-  const otherDependents = new Map<string, string[]>()
-  for (const id of primary.keys()) {
-    const others = neighbors.get(id)!.dependents.filter(from => !drawn.get(id)?.has(from))
-    if (others.length) otherDependents.set(id, others)
+  return {shown, neighbors}
+}
+
+/**
+ * Each shown row's dependents, in either revision of `graph`, that the view doesn't draw as a card (`visible`, or the
+ * card a row is drawn on, `cardOf`): those folded into a summary card, and those a Changes scope leaves out when
+ * `graph` is the whole comparison. In ID order; rows with none are left out. A dependent drawn as a card is never
+ * counted, whether or not its edge is drawn.
+ */
+export function hiddenDependents(
+  {edges, endpoints}: DependencyGraph,
+  visible: ReadonlySet<string>,
+  cardOf: ReadonlyMap<string, string>,
+): Map<string, string[]> {
+  const drawn = (id: string) => visible.has(cardOf.get(id) ?? id)
+  const hidden = new Map<string, Set<string>>()
+  for (const row of edges) {
+    for (const {from, to} of endpoints(row)) {
+      if (visible.has(to) && !drawn(from)) hidden.set(to, (hidden.get(to) ?? new Set()).add(from))
+    }
   }
-  return {shown, neighbors, otherDependents}
+  return new Map([...hidden].toSorted(([a], [b]) => compareIds(a, b)).map(([id, from]) => [id, [...from].toSorted(compareIds)]))
 }

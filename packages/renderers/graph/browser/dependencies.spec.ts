@@ -147,6 +147,43 @@ test("the Changes scope draws an added dependency with the path to its workspace
   ).toEqual(['package:linkedom', 'workspace:renderer', 'workspace:root'])
 })
 
+test("the Changes scope draws a shared package's edge from each dependent it draws, and counts the one it leaves out", async ({page}) => {
+  // As a Composer bump of brick/math: the project, its database and its validation components each widen their
+  // constraint on math, so each is drawn; a fourth dependent with no change is left out.
+  const pkg = (id: string) => ({id: `package:${id}`, kind: 'external-package', label: id, data: {version: '1.0.0'}})
+  const requires = (from: string, to: string, constraint: string) => ({
+    id: `${from}>${to}`,
+    kind: 'dependencies',
+    label: constraint,
+    from,
+    to,
+  })
+  const [database, validation, other, math] = ['database', 'validation', 'other', 'math'].map(pkg)
+  const project = {id: 'workspace:app', kind: 'workspace-package', label: 'app', data: {workspaceMember: true}}
+  const graph = (constraint: string): Extraction => ({
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    entities: [project, database, validation, other, math],
+    relationships: [
+      ...[database, validation, other].map(item => requires(project.id, item.id, '^1')),
+      ...[project, database, validation].map(item => requires(item.id, math.id, constraint)),
+      requires(other.id, math.id, '^0.20'),
+    ],
+  })
+  const renderer = await openRenderer(page, {
+    renderer: 'dependencies',
+    before: graph('^0.20'),
+    after: graph('^0.20 || ^1.0'),
+    comparisonMode: 'diff',
+    filter: {query: '', changesOnly: true, ids: null},
+  })
+  const frame = renderer.frame
+  await expect(frame.locator('svg.graph .graph-node[data-entity-id]')).toHaveCount(4)
+  const from = (id: string) => frame.locator(`.graph-link[data-to="package:math"][data-from="${id}"]`)
+  for (const id of ['workspace:app', 'package:database', 'package:validation']) await expect(from(id), id).toHaveCount(1)
+  await expect(frame.locator('[data-entity-id="package:math"] [data-projections-context]').first()).toContainText('+1 dependent')
+})
+
 test('a version a lockfile drops, then pins again, reads as a change on the diff card', async ({page}) => {
   // Package.resolved loses a package's pin, then a later change pins it again.
   const lockfile = (version?: string): Extraction => ({
@@ -209,22 +246,22 @@ test("a Cargo workspace's summary counts its crates as packages while the Change
     .toEqual({singular: 'package', plural: 'packages'})
 })
 
-test('a shared package keeps the edge that pulls it in and counts its other dependents; selecting it brings them forward', async ({
+test('a shared package keeps the edge that pulls it in and counts no dependent drawn as a card; selecting it brings them forward', async ({
   page,
 }) => {
   const renderer = await openRenderer(page, {renderer: 'dependencies', before, after, comparisonMode: 'diff'})
   const frame = renderer.frame
   const edgesInto = (id: string) => frame.locator(`.graph-link[data-to="${id}"]`).count()
   // Express 5's packages fold into its card; with every package shown,
-  // debug is pulled in by express first, and also used by body-parser, send and finalhandler: one edge, and a count.
+  // debug is pulled in by express first, and also used by body-parser, send and finalhandler: one edge. Each of them is
+  // a card, so debug counts none of them.
   await renderer.setOptions({transitive: true})
   const debug = frame.locator('[data-entity-id="package:debug"]')
-  // The count describes the view around the card (the SDK's `contextAttribute`): beside its kind, or on a line of its own.
-  await expect(debug.locator('[data-projections-context]').first()).toContainText(/\+\d+ dependents?/u)
+  await expect(debug).toBeVisible()
+  await expect(debug.locator('[data-projections-context]')).toHaveCount(0)
   const primary = await edgesInto('package:debug')
   // Every dependency draws them all again.
   await renderer.setOptions({transitive: true, paths: true})
-  await expect(debug.locator('[data-projections-context]')).toHaveCount(0)
   await expect.poll(() => edgesInto('package:debug')).toBeGreaterThan(primary)
   await renderer.setOptions({transitive: true, paths: false})
   await expect.poll(() => edgesInto('package:debug')).toBe(primary)
