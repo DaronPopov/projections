@@ -139,6 +139,7 @@ registry!(
     projections_extractor_phoenix_routes => STATIC_TIMEOUT_MS,
     projections_extractor_go_orm_schema => STATIC_TIMEOUT_MS,
     projections_extractor_openapi_spec => STATIC_TIMEOUT_MS,
+    projections_extractor_react_native_modules => STATIC_TIMEOUT_MS,
     projections_extractor_renderer_scenarios => STATIC_TIMEOUT_MS,
     projections_extractor_scip_file_references => 180_000,
     projections_extractor_command_output => 180_000,
@@ -449,6 +450,13 @@ pub fn jpa_discovers(path: &str) -> bool {
 /// proposes that extractor only where a file does.
 pub fn registers_go_orm_models(source: &str) -> bool {
     projections_extractor_go_orm_schema::registers_models(source)
+}
+
+/// Whether the file at `path` declares React Native native modules, read as `react-native-modules` reads them (a
+/// `package.json` with `codegenConfig`, a spec registering a TurboModule or declaring a component): explore proposes
+/// that extractor only where one does.
+pub fn declares_react_native_modules(path: &str, source: &str) -> bool {
+    projections_extractor_react_native_modules::declares_native_modules(path, source)
 }
 
 /// Whether C# source declares an Aspire AppHost (it calls `DistributedApplication.CreateBuilder`), read as

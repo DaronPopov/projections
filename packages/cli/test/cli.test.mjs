@@ -181,6 +181,7 @@ test('extractor list/init work without execution; invalid flags, duplicate outpu
       'phoenix-routes',
       'go-orm-schema',
       'openapi-spec',
+      'react-native-modules',
       'renderer-scenarios',
       'scip-file-references',
       'command-output',

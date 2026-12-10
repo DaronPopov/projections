@@ -51,14 +51,18 @@ impl Class {
 
     /// The spec it extends: `NativeClipboard` for `NativeClipboardSpec`.
     pub fn spec(&self) -> Option<&str> {
-        self.supertypes
-            .iter()
-            .find_map(|supertype| supertype.strip_suffix("Spec").filter(|haste| haste.starts_with("Native") && haste.len() > "Native".len()))
+        self.supertypes.iter().find_map(|supertype| {
+            supertype
+                .strip_suffix("Spec")
+                .filter(|haste| haste.starts_with("Native") && haste.len() > "Native".len())
+        })
     }
 
     /// The component whose generated interface it implements: `Ring` for `RingManagerInterface`.
     pub fn component(&self) -> Option<&str> {
-        self.supertypes.iter().find_map(|supertype| supertype.strip_suffix("ManagerInterface").filter(|name| !name.is_empty()))
+        self.supertypes
+            .iter()
+            .find_map(|supertype| supertype.strip_suffix("ManagerInterface").filter(|name| !name.is_empty()))
     }
 
     pub fn is_legacy_module(&self) -> bool {
@@ -89,19 +93,15 @@ pub struct Android {
     pub present: bool,
 }
 
-static CLASS: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\b(?:class|object)\s+([A-Za-z_]\w*)").unwrap());
+static CLASS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b(?:class|object)\s+([A-Za-z_]\w*)").unwrap());
 static KOTLIN_CONSTANT: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"\bconst\s+val\s+(\w+)\s*(?::\s*String\s*)?=\s*("[^"]*")"#).unwrap());
-static JAVA_CONSTANT: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#"\bstatic\s+final\s+String\s+(\w+)\s*=\s*("[^"]*")"#).unwrap());
+static JAVA_CONSTANT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"\bstatic\s+final\s+String\s+(\w+)\s*=\s*("[^"]*")"#).unwrap());
 static REACT_MODULE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"@ReactModule\s*\(\s*name\s*=\s*([^,)]+)").unwrap());
 static KOTLIN_FUNCTION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bfun\s+(?:<[^>]*>\s*)?([A-Za-z_]\w*)\s*\(").unwrap());
-static JAVA_METHOD: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"([\w<>\[\],.?]+)\s+([A-Za-z_]\w*)\s*\(").unwrap());
-static GET_NAME: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"getName\s*\(\s*\)\s*(?::\s*String\s*)?(?:=\s*([^\n;]+)|\{\s*return\s+([^;\n}]+))").unwrap()
-});
+static JAVA_METHOD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"([\w<>\[\],.?]+)\s+([A-Za-z_]\w*)\s*\(").unwrap());
+static GET_NAME: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"getName\s*\(\s*\)\s*(?::\s*String\s*)?(?:=\s*([^\n;]+)|\{\s*return\s+([^;\n}]+))").unwrap());
 static REACT_PROP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"@ReactProp\s*\(\s*name\s*=\s*("[^"]*")"#).unwrap());
 static EMIT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bemit(On[A-Z]\w*)\s*\(").unwrap());
 static REFERENCE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b([A-Z]\w*)\s*(?:\(|::class|\.class\b)").unwrap());
@@ -149,7 +149,11 @@ fn supertypes(header: &str, kotlin: bool) -> Vec<String> {
     names.push(current);
     names
         .iter()
-        .filter_map(|name| name.split_whitespace().last().map(|name| name.rsplit('.').next().unwrap_or(name).to_owned()))
+        .filter_map(|name| {
+            name.split_whitespace()
+                .last()
+                .map(|name| name.rsplit('.').next().unwrap_or(name).to_owned())
+        })
         .filter(|name| !name.is_empty() && name.chars().next().is_some_and(char::is_alphabetic))
         .collect()
 }
@@ -198,7 +202,9 @@ impl Android {
             let depth = depths(&text[whole.end()..]);
             let open = text[whole.end()..]
                 .char_indices()
-                .find(|(at, c)| depth[*at] == 0 && matches!(c, '{' | '\n') && (*c == '{' || !kotlin_continues(&text[whole.end()..whole.end() + at])))
+                .find(|(at, c)| {
+                    depth[*at] == 0 && matches!(c, '{' | '\n') && (*c == '{' || !kotlin_continues(&text[whole.end()..whole.end() + at]))
+                })
                 .map(|(at, c)| (whole.end() + at, c));
             let Some((open, '{')) = open else { continue };
             let Some(end) = close(&text, open) else { continue };
@@ -230,7 +236,12 @@ impl Android {
             }
             self.constants.insert((path.to_owned(), name.clone()), value.clone());
         }
-        self.classes.extend(classes.into_iter().map(|(class, _, _)| class).filter(|class| class.name != "Companion"));
+        self.classes.extend(
+            classes
+                .into_iter()
+                .map(|(class, _, _)| class)
+                .filter(|class| class.name != "Companion"),
+        );
     }
 
     fn members(&self, class: &mut Class, text: &str, open: usize, end: usize, kotlin: bool, lines: &Lines) {
@@ -239,14 +250,18 @@ impl Android {
         let offset = open + 1;
         let pattern: &Regex = if kotlin { &KOTLIN_FUNCTION } else { &JAVA_METHOD };
         for function in pattern.captures_iter(body) {
-            let Some(name) = function.get(if kotlin { 1 } else { 2 }) else { continue };
+            let Some(name) = function.get(if kotlin { 1 } else { 2 }) else {
+                continue;
+            };
             if depth[name.start()] != 0 && !(kotlin && depth[name.start()] == 1 && in_companion(body, name.start())) {
                 continue;
             }
             if !kotlin && NOT_TYPES.contains(&&function[1]) {
                 continue;
             }
-            let Some(parameters_end) = close(body, function.get(0).map_or(0, |m| m.end()) - 1) else { continue };
+            let Some(parameters_end) = close(body, function.get(0).map_or(0, |m| m.end()) - 1) else {
+                continue;
+            };
             let start = function.get(0).map_or(0, |m| m.start());
             let prefix = annotations(text, offset + start);
             let declaration = crate::lex::squash(&body[name.start()..=parameters_end]);
@@ -302,14 +317,16 @@ fn kotlin_continues(header: &str) -> bool {
 
 /// Whether the offset `at` of a class body is directly inside its `companion object { … }`.
 fn in_companion(body: &str, at: usize) -> bool {
-    body[..at].rfind("companion object").is_some_and(|start| {
-        body[start..at].matches('{').count() == 1 && body[start..at].matches('}').count() == 0
-    })
+    body[..at]
+        .rfind("companion object")
+        .is_some_and(|start| body[start..at].matches('{').count() == 1 && body[start..at].matches('}').count() == 0)
 }
 
 /// The outermost class enclosing the class named `name`: a companion object's constants belong to its class.
 fn outer(classes: &[(Class, usize, usize)], name: &str) -> String {
-    let Some((_, open, end)) = classes.iter().find(|(class, _, _)| class.name == name) else { return name.to_owned() };
+    let Some((_, open, end)) = classes.iter().find(|(class, _, _)| class.name == name) else {
+        return name.to_owned();
+    };
     classes
         .iter()
         .filter(|(_, o, e)| o < open && end < e)
@@ -328,13 +345,16 @@ mod tests {
             ["NativeClipboardSpec"]
         );
         assert_eq!(
-            supertypes(" : SimpleViewManager<RingView>(), com.facebook.react.viewmanagers.RingManagerInterface<RingView>", true),
+            supertypes(
+                " : SimpleViewManager<RingView>(), com.facebook.react.viewmanagers.RingManagerInterface<RingView>",
+                true
+            ),
             ["SimpleViewManager", "RingManagerInterface"]
         );
-        assert_eq!(supertypes(" extends ReactContextBaseJavaModule implements LifecycleEventListener", false), [
-            "ReactContextBaseJavaModule",
-            "LifecycleEventListener"
-        ]);
+        assert_eq!(
+            supertypes(" extends ReactContextBaseJavaModule implements LifecycleEventListener", false),
+            ["ReactContextBaseJavaModule", "LifecycleEventListener"]
+        );
     }
 
     #[test]
@@ -342,7 +362,22 @@ mod tests {
         let mut android = Android::default();
         android.read(
             "Vault.java",
-            "@ReactModule(name = VaultModule.NAME)\npublic class VaultModule extends ReactContextBaseJavaModule {\n  public static final String NAME = \"Vault\";\n  private final Store store = new Store();\n\n  @ReactMethod(\n    isBlockingSynchronousMethod = true\n  )\n  public String read(String key) {\n    return store.get(key);\n  }\n\n  public void helper() {}\n}\n",
+            concat!(
+                "@ReactModule(name = VaultModule.NAME)\n",
+                "public class VaultModule extends ReactContextBaseJavaModule {\n",
+                "  public static final String NAME = \"Vault\";\n",
+                "  private final Store store = new Store();\n",
+                "\n",
+                "  @ReactMethod(\n",
+                "    isBlockingSynchronousMethod = true\n",
+                "  )\n",
+                "  public String read(String key) {\n",
+                "    return store.get(key);\n",
+                "  }\n",
+                "\n",
+                "  public void helper() {}\n",
+                "}\n",
+            ),
         );
         let class = &android.classes[0];
         assert!(class.is_legacy_module());

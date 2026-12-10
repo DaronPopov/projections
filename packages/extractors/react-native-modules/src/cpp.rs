@@ -26,16 +26,16 @@ pub struct Cpp {
     definitions: Vec<(String, String, usize)>,
 }
 
-static CLASS: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\b(?:class|struct)\s+(\w+)\s*(?:final\s*)?:\s*public\s+(?:[\w:]*::)?(Native\w+)CxxSpec\s*<").unwrap()
-});
-static METHOD: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\b(\w+)\s*\(\s*(?:const\s+)?(?:facebook::)?jsi::Runtime\s*&").unwrap());
+static CLASS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\b(?:class|struct)\s+(\w+)\s*(?:final\s*)?:\s*public\s+(?:[\w:]*::)?(Native\w+)CxxSpec\s*<").unwrap());
+static METHOD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b(\w+)\s*\(\s*(?:const\s+)?(?:facebook::)?jsi::Runtime\s*&").unwrap());
 static DEFINITION: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\b(\w+)::(\w+)\s*\(\s*(?:const\s+)?(?:facebook::)?jsi::Runtime\s*&").unwrap());
 
 pub fn source(path: &str) -> bool {
-    [".h", ".hpp", ".cpp", ".cc", ".mm"].iter().any(|extension| path.ends_with(extension))
+    [".h", ".hpp", ".cpp", ".cc", ".mm"]
+        .iter()
+        .any(|extension| path.ends_with(extension))
 }
 
 impl Cpp {
@@ -47,7 +47,9 @@ impl Cpp {
         let lines = Lines::new(&text);
         for class in CLASS.captures_iter(&text) {
             let Some(whole) = class.get(0) else { continue };
-            let Some(open) = text[whole.end()..].find('{').map(|at| whole.end() + at) else { continue };
+            let Some(open) = text[whole.end()..].find('{').map(|at| whole.end() + at) else {
+                continue;
+            };
             let end = close(&text, open).unwrap_or(text.len());
             let body = &text[open + 1..end];
             let depth = braces(body);

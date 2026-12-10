@@ -180,6 +180,13 @@
       "after": "fixtures/phoenix-after.json"
     },
     {
+      "id": "react-native-device-toolkit",
+      "title": "Device toolkit 2.0 (React Native)",
+      "description": "The react-native-modules extraction of a small React Native library, each TurboModule and Fabric component linked through codegen to the class that implements it on iOS, Android and in C++: Clipboard's spec gains getImage, which iOS implements and Android doesn't; Haptics loses its iOS implementation; the legacy ShareSheet bridge module becomes a TurboModule on both platforms; ProgressRing gains a thickness prop only Android sets; and TextMetrics arrives as a pure C++ TurboModule with an iOS provider. Brightness stays a legacy bridge module written in Swift.",
+      "before": "fixtures/react-native-before.json",
+      "after": "fixtures/react-native-after.json"
+    },
+    {
       "id": "long-type-one-property",
       "title": "A long type changes one property",
       "description": "A type alias of about 2,800 characters, with nested objects and unions, where one property gains a union member: only that member is marked, not the whole type.",

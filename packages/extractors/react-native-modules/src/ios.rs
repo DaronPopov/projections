@@ -77,29 +77,25 @@ pub struct Ios {
     pub present: bool,
 }
 
-static INTERFACE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"@interface\s+(\w+)\s*(?::\s*(\w+)\s*)?(?:\(\s*\w*\s*\)\s*)?(?:<([^>]*)>)?").unwrap()
-});
-static EXTERN_MODULE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"@interface\s+RCT_EXTERN_(REMAP_)?MODULE\s*\(\s*(\w+)\s*,\s*(\w+)(?:\s*,\s*(\w+))?\s*\)").unwrap()
-});
+static INTERFACE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"@interface\s+(\w+)\s*(?::\s*(\w+)\s*)?(?:\(\s*\w*\s*\)\s*)?(?:<([^>]*)>)?").unwrap());
+static EXTERN_MODULE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"@interface\s+RCT_EXTERN_(REMAP_)?MODULE\s*\(\s*(\w+)\s*,\s*(\w+)(?:\s*,\s*(\w+))?\s*\)").unwrap());
 static IMPLEMENTATION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"@implementation\s+(\w+)").unwrap());
 static END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"@end\b").unwrap());
-static EXPORT_MODULE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\bRCT_EXPORT_(?:MODULE|PRE_REGISTERED_MODULE)\s*\(\s*(\w*)\s*\)|\bRCT_EXPORT_MODULE_NO_LOAD\s*\(\s*(\w*)\s*,").unwrap());
+static EXPORT_MODULE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\bRCT_EXPORT_(?:MODULE|PRE_REGISTERED_MODULE)\s*\(\s*(\w*)\s*\)|\bRCT_EXPORT_MODULE_NO_LOAD\s*\(\s*(\w*)\s*,").unwrap()
+});
 static MODULE_NAME: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"\+\s*\(\s*NSString\s*\*\s*\)\s*moduleName\s*\{\s*return\s+(@"[^"]*")"#).unwrap());
 static METHOD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^\s*[-+]\s*\(([^()]*)\)\s*(\w+)").unwrap());
 static EXPORT_METHOD: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\bRCT_(?:EXPORT|EXTERN)_(METHOD|REMAP_METHOD|BLOCKING_SYNCHRONOUS_METHOD|_BLOCKING_SYNCHRONOUS_METHOD|SYNCHRONOUS_TYPED_METHOD)\s*\(").unwrap()
 });
-static VIEW_PROPERTY: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\bRCT_(?:EXPORT|CUSTOM|REMAP)_VIEW_PROPERTY\s*\(\s*(\w+)").unwrap());
-static JSI: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"make_shared\s*<\s*(?:[\w:]*::)?(\w+?)(SpecJSI)?\s*>").unwrap());
-static DESCRIPTOR: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"concreteComponentDescriptorProvider\s*<\s*(?:[\w:]*::)?(\w+)ComponentDescriptor\s*>").unwrap()
-});
+static VIEW_PROPERTY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bRCT_(?:EXPORT|CUSTOM|REMAP)_VIEW_PROPERTY\s*\(\s*(\w+)").unwrap());
+static JSI: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"make_shared\s*<\s*(?:[\w:]*::)?(\w+?)(SpecJSI)?\s*>").unwrap());
+static DESCRIPTOR: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"concreteComponentDescriptorProvider\s*<\s*(?:[\w:]*::)?(\w+)ComponentDescriptor\s*>").unwrap());
 static COMPONENT_FUNCTION: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"Class\s*<\s*RCTComponentViewProtocol\s*>\s*(\w+)Cls\s*\(\s*(?:void)?\s*\)\s*\{\s*return\s+\[?\s*(\w+)").unwrap()
 });
@@ -107,9 +103,8 @@ static PROPS_READ: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[Pp]rops\s*(?
 static EVENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:->|\.)\s*(on[A-Z]\w*)\s*\(").unwrap());
 static EMIT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bemit(On[A-Z]\w*)\b").unwrap());
 static SELECTOR_PART: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(\w+)\s*:").unwrap());
-static SWIFT_CLASS: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"@objc\s*(?:\(\s*(\w+)\s*\))?\s*(?:(?:public|open|final|internal)\s+)*class\s+(\w+)").unwrap()
-});
+static SWIFT_CLASS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"@objc\s*(?:\(\s*(\w+)\s*\))?\s*(?:(?:public|open|final|internal)\s+)*class\s+(\w+)").unwrap());
 
 /// The language of an iOS source, by its extension.
 fn language(path: &str) -> &'static str {
@@ -130,7 +125,11 @@ pub fn source(path: &str) -> bool {
 /// The name RN registers a class under when `RCT_EXPORT_MODULE()` names none: the class's, without an `RCT` or `RK`
 /// prefix.
 pub fn default_module_name(class: &str) -> String {
-    class.strip_prefix("RCT").or_else(|| class.strip_prefix("RK")).unwrap_or(class).to_owned()
+    class
+        .strip_prefix("RCT")
+        .or_else(|| class.strip_prefix("RK"))
+        .unwrap_or(class)
+        .to_owned()
 }
 
 /// A macro's argument list text, from the `(` that ends `matched`.
@@ -152,7 +151,10 @@ fn selector(declaration: &str) -> String {
             _ => {}
         }
     }
-    let parts: Vec<&str> = SELECTOR_PART.captures_iter(&bare).map(|c| c.get(1).map_or("", |m| m.as_str())).collect();
+    let parts: Vec<&str> = SELECTOR_PART
+        .captures_iter(&bare)
+        .map(|c| c.get(1).map_or("", |m| m.as_str()))
+        .collect();
     if parts.is_empty() {
         bare.split_whitespace().next().unwrap_or_default().to_owned()
     } else {
@@ -180,7 +182,10 @@ impl Ios {
             for class in SWIFT_CLASS.captures_iter(&text) {
                 let exposed = class.get(1).or(class.get(2)).map_or("", |m| m.as_str());
                 let line = lines.at(class.get(0).map_or(0, |m| m.start()));
-                self.swift.entry(exposed.to_owned()).or_insert(SwiftClass { path: path.to_owned(), line });
+                self.swift.entry(exposed.to_owned()).or_insert(SwiftClass {
+                    path: path.to_owned(),
+                    line,
+                });
             }
             return;
         }
@@ -199,7 +204,9 @@ impl Ios {
                 class.superclass = Some(superclass.as_str().to_owned());
             }
             if let Some(protocols) = interface.get(3) {
-                class.protocols.extend(protocols.as_str().split(',').map(|p| p.trim().to_owned()).filter(|p| !p.is_empty()));
+                class
+                    .protocols
+                    .extend(protocols.as_str().split(',').map(|p| p.trim().to_owned()).filter(|p| !p.is_empty()));
             }
             class.files.insert(path.to_owned());
             here.push(name.to_owned());
@@ -208,7 +215,11 @@ impl Ios {
             let start = external.get(0).map_or(0, |m| m.start());
             let remap = external.get(1).is_some();
             let (js, objc, superclass) = if remap {
-                (external[2].to_owned(), external[3].to_owned(), external.get(4).map(|m| m.as_str().to_owned()))
+                (
+                    external[2].to_owned(),
+                    external[3].to_owned(),
+                    external.get(4).map(|m| m.as_str().to_owned()),
+                )
             } else {
                 (external[2].to_owned(), external[2].to_owned(), Some(external[3].to_owned()))
             };
@@ -237,7 +248,11 @@ impl Ios {
             if let Some(export) = EXPORT_MODULE.captures(body) {
                 class.exported = true;
                 let named = export.get(1).or(export.get(2)).map_or("", |m| m.as_str());
-                class.module_name = Some(if named.is_empty() { default_module_name(&class.name) } else { named.to_owned() });
+                class.module_name = Some(if named.is_empty() {
+                    default_module_name(&class.name)
+                } else {
+                    named.to_owned()
+                });
             }
             if let Some(name) = MODULE_NAME.captures(body).and_then(|c| literal(&c[1]).map(str::to_owned)) {
                 class.module_name = Some(name);
@@ -282,7 +297,9 @@ impl Ios {
 
     /// The class registered under the module name `name`.
     pub fn registered(&self, name: &str) -> Option<&Class> {
-        self.classes.values().find(|class| class.module_name.as_deref() == Some(name) && !class.is_view_manager())
+        self.classes
+            .values()
+            .find(|class| class.module_name.as_deref() == Some(name) && !class.is_view_manager())
     }
 }
 
@@ -290,7 +307,9 @@ impl Ios {
 fn read_exported(class: &mut Class, body: &str, offset: usize, lines: &Lines) {
     for export in EXPORT_METHOD.captures_iter(body) {
         let Some(whole) = export.get(0) else { continue };
-        let Some(arguments) = arguments(body, whole.end() - 1) else { continue };
+        let Some(arguments) = arguments(body, whole.end() - 1) else {
+            continue;
+        };
         let (js, declaration) = match &export[1] {
             "REMAP_METHOD" => {
                 let (js, rest) = arguments.split_once(',').unwrap_or(("", arguments));
@@ -300,17 +319,27 @@ fn read_exported(class: &mut Class, body: &str, offset: usize, lines: &Lines) {
             _ => ("".to_owned(), arguments),
         };
         let selector = selector(declaration);
-        let js = if js.is_empty() { selector.split(':').next().unwrap_or_default().to_owned() } else { js };
+        let js = if js.is_empty() {
+            selector.split(':').next().unwrap_or_default().to_owned()
+        } else {
+            js
+        };
         class.methods.insert(
             js,
-            Method { selector, line: lines.at(offset + whole.start()), exported: true },
+            Method {
+                selector,
+                line: lines.at(offset + whole.start()),
+                exported: true,
+            },
         );
     }
 }
 
 pub fn lower_first(name: &str) -> String {
     let mut chars = name.chars();
-    chars.next().map_or_else(String::new, |first| first.to_lowercase().chain(chars).collect())
+    chars
+        .next()
+        .map_or_else(String::new, |first| first.to_lowercase().chain(chars).collect())
 }
 
 #[cfg(test)]
@@ -319,7 +348,10 @@ mod tests {
 
     #[test]
     fn selectors_drop_types_and_names() {
-        assert_eq!(selector("share:(NSString *)url title:(NSString *)title resolve:(RCTPromiseResolveBlock)resolve"), "share:title:resolve:");
+        assert_eq!(
+            selector("share:(NSString *)url title:(NSString *)title resolve:(RCTPromiseResolveBlock)resolve"),
+            "share:title:resolve:"
+        );
         assert_eq!(selector("selection"), "selection");
         assert_eq!(default_module_name("RCTShareSheet"), "ShareSheet");
     }

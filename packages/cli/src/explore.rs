@@ -37,6 +37,7 @@ mod openapi;
 mod prisma;
 mod python;
 mod python_api;
+mod react_native;
 mod rust;
 mod scip;
 mod spring;
@@ -217,6 +218,7 @@ pub fn explored(runner: &Runner, root: &Path, ids: &[String]) -> Result<Explored
         let matched = jpa::entities(descriptor["id"].as_str().unwrap_or_default(), root, matched);
         let matched = elixir::sources(descriptor["id"].as_str().unwrap_or_default(), root, matched);
         let matched = go_orm::sources(descriptor["id"].as_str().unwrap_or_default(), root, matched);
+        let matched = react_native::sources(descriptor["id"].as_str().unwrap_or_default(), root, matched);
         let matched = spring::applications(descriptor["id"].as_str().unwrap_or_default(), root, detectable, matched);
         let Some((pattern, _)) = matched.first() else {
             continue;

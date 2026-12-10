@@ -9,11 +9,14 @@
 //! its methods, events, props and commands an entity whose attributes say whether each platform implements it.
 
 mod android;
+mod bind;
 mod build;
 mod codegen;
 mod cpp;
 mod ios;
+mod legacy;
 mod lex;
+mod members;
 mod spec;
 
 use anyhow::{Result, ensure};
@@ -37,7 +40,13 @@ pub fn descriptor() -> Descriptor {
         }),
         template_inputs: None,
         template_execution: None,
-        detects: &["**/package.json", "**/Native*.ts", "**/Native*.js", "**/*NativeComponent.ts", "**/*NativeComponent.js"],
+        detects: &[
+            "**/package.json",
+            "**/Native*.ts",
+            "**/Native*.js",
+            "**/*NativeComponent.ts",
+            "**/*NativeComponent.js",
+        ],
     }
 }
 
@@ -131,19 +140,24 @@ pub fn collect(cx: &Context) -> Result<Value> {
     );
     let chosen = |file: &str| {
         !ignored(file)
-            && selected
-                .as_ref()
-                .is_none_or(|paths| paths.iter().any(|path| codegen::within(file, path.trim_start_matches("./").trim_end_matches('/'))))
+            && selected.as_ref().is_none_or(|paths| {
+                paths
+                    .iter()
+                    .any(|path| codegen::within(file, path.trim_start_matches("./").trim_end_matches('/')))
+            })
     };
     let mut configs = Vec::new();
-    for path in files.iter().filter(|file| chosen(file) && (*file == "package.json" || file.ends_with("/package.json"))) {
+    for path in files
+        .iter()
+        .filter(|file| chosen(file) && (*file == "package.json" || file.ends_with("/package.json")))
+    {
         let Ok(manifest) = cx.read_json(path) else {
             cx.diagnose(&format!("{path} isn't JSON; its codegenConfig wasn't read"));
             continue;
         };
         configs.extend(codegen::Config::read(path, &manifest));
     }
-    let mut sources = build::Sources {
+    let mut sources = bind::Sources {
         configs,
         modules: Vec::new(),
         components: Vec::new(),
@@ -245,7 +259,10 @@ mod tests {
         assert!(!reads_spec(&[], "lib/module/NativeFoo.js"));
         assert!(declares_native_modules("package.json", "{\"codegenConfig\": {\"name\": \"Spec\"}}"));
         assert!(!declares_native_modules("package.json", "{\"name\": \"app\"}"));
-        assert!(declares_native_modules("src/NativeFoo.ts", "export default TurboModuleRegistry.get<Spec>('Foo');"));
+        assert!(declares_native_modules(
+            "src/NativeFoo.ts",
+            "export default TurboModuleRegistry.get<Spec>('Foo');"
+        ));
         assert!(!declares_native_modules("src/NativeFoo.ts", "export const x = 1;"));
     }
 }

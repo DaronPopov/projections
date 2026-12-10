@@ -94,21 +94,20 @@ pub fn spec_name(path: &str) -> Option<(String, Option<Only>)> {
     } else {
         (stem, None)
     };
-    let spec = (stem.len() > "Native".len() && stem.starts_with("Native")) || (stem.len() > "NativeComponent".len() && stem.ends_with("NativeComponent"));
+    let spec = (stem.len() > "Native".len() && stem.starts_with("Native"))
+        || (stem.len() > "NativeComponent".len() && stem.ends_with("NativeComponent"));
     (spec && stem != "NativeUIManager" && !stem.contains('.')).then(|| (stem.to_owned(), only))
 }
 
 static REGISTRY: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"TurboModuleRegistry\s*\.\s*(?:getEnforcing|get)\s*<\s*([A-Za-z_$][\w$]*)\s*>\s*\(\s*['"]([^'"]+)['"]"#).unwrap()
 });
-static COMPONENT: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"codegenNativeComponent\s*<\s*([A-Za-z_$][\w$]*)\s*>\s*\(\s*['"]([^'"]+)['"]"#).unwrap()
-});
+static COMPONENT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"codegenNativeComponent\s*<\s*([A-Za-z_$][\w$]*)\s*>\s*\(\s*['"]([^'"]+)['"]"#).unwrap());
 static COMMANDS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"codegenNativeCommands\s*<\s*([A-Za-z_$][\w$]*)\s*>\s*\(\s*\{[^}]*supportedCommands\s*:\s*\[([^\]]*)\]").unwrap()
 });
-static MEMBER_START: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^\s*(?:readonly\s+|\+|-)?[A-Za-z_$][\w$]*\??\s*[(:<]").unwrap());
+static MEMBER_START: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*(?:readonly\s+|\+|-)?[A-Za-z_$][\w$]*\??\s*[(:<]").unwrap());
 static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(?:readonly\s+|\+|-)?\s*([A-Za-z_$][\w$]*)(\?)?\s*").unwrap());
 
 /// Whether `source` registers a TurboModule or declares a native component, as this reader finds them.
@@ -175,7 +174,11 @@ struct Raw {
 /// The members of the object type named `name` in `text`: an `interface Name … {` or a `type Name = …{` (Flow's
 /// `$ReadOnly<{| … |}>` and TypeScript's `Readonly<{ … }>` included); `None` when neither is declared.
 fn object_members(text: &str, name: &str, lines: &Lines) -> Option<Vec<Raw>> {
-    let declaration = Regex::new(&format!(r"\b(?:interface\s+{0}\b[^{{]*|type\s+{0}\s*=[^{{]*)\{{", regex::escape(name))).ok()?;
+    let declaration = Regex::new(&format!(
+        r"\b(?:interface\s+{0}\b[^{{]*|type\s+{0}\s*=[^{{]*)\{{",
+        regex::escape(name)
+    ))
+    .ok()?;
     let found = declaration.find(text)?;
     let open = found.end() - 1;
     let end = close(text, open)?;
@@ -254,7 +257,11 @@ fn method(rest: &str) -> Option<(String, String)> {
 }
 
 fn callable(raw: &Raw) -> Option<(String, String)> {
-    if raw.rest.starts_with(':') { arrow(&raw.rest) } else { method(&raw.rest) }
+    if raw.rest.starts_with(':') {
+        arrow(&raw.rest)
+    } else {
+        method(&raw.rest)
+    }
 }
 
 fn declaration(name: &str, parameters: &str, ret: &str) -> String {
@@ -272,12 +279,28 @@ fn module_member(raw: Raw) -> Member {
         None if raw.rest.contains("EventEmitter<") => (Role::Event, typed(&raw)),
         None => (Role::Prop, typed(&raw)),
     };
-    Member { name: raw.name, role, signature, optional: raw.optional, line: raw.line }
+    Member {
+        name: raw.name,
+        role,
+        signature,
+        optional: raw.optional,
+        line: raw.line,
+    }
 }
 
 fn prop(raw: Raw) -> Member {
-    let role = if raw.rest.contains("EventHandler<") { Role::Event } else { Role::Prop };
-    Member { signature: typed(&raw), name: raw.name, role, optional: raw.optional, line: raw.line }
+    let role = if raw.rest.contains("EventHandler<") {
+        Role::Event
+    } else {
+        Role::Prop
+    };
+    Member {
+        signature: typed(&raw),
+        name: raw.name,
+        role,
+        optional: raw.optional,
+        line: raw.line,
+    }
 }
 
 /// A command without its first parameter, the view it is sent to.
@@ -304,7 +327,10 @@ mod tests {
     #[test]
     fn spec_files_are_named_as_codegen_names_them() {
         assert_eq!(spec_name("src/NativeClipboard.ts"), Some(("NativeClipboard".into(), None)));
-        assert_eq!(spec_name("src/NativeClipboard.ios.js"), Some(("NativeClipboard".into(), Some(Only::Ios))));
+        assert_eq!(
+            spec_name("src/NativeClipboard.ios.js"),
+            Some(("NativeClipboard".into(), Some(Only::Ios)))
+        );
         assert_eq!(spec_name("src/RingNativeComponent.tsx"), Some(("RingNativeComponent".into(), None)));
         assert_eq!(spec_name("lib/typescript/NativeClipboard.d.ts"), None);
         assert_eq!(spec_name("src/Native.ts"), None);
@@ -314,12 +340,31 @@ mod tests {
 
     #[test]
     fn a_flow_module_spec_reads_as_its_typescript_twin() {
-        let source = "// @flow strict\nimport type {TurboModule} from 'react-native';\n\nexport interface Spec extends TurboModule {\n  +getConstants: () => {|\n    +version: string,\n  |};\n  +add: (a: number, b: number) => Promise<number>;\n  +onChange: EventEmitter<string>;\n}\n\nexport default (TurboModuleRegistry.get<Spec>('Calculator'): ?Spec);\n";
+        let source = concat!(
+            "// @flow strict\n",
+            "import type {TurboModule} from 'react-native';\n",
+            "\n",
+            "export interface Spec extends TurboModule {\n",
+            "  +getConstants: () => {|\n",
+            "    +version: string,\n",
+            "  |};\n",
+            "  +add: (a: number, b: number) => Promise<number>;\n",
+            "  +onChange: EventEmitter<string>;\n",
+            "}\n",
+            "\n",
+            "export default (TurboModuleRegistry.get<Spec>('Calculator'): ?Spec);\n",
+        );
         let file = read("js/NativeCalculator.js", source);
         let module = &file.modules[0];
-        assert_eq!((module.haste.as_str(), module.name.as_str(), module.line), ("NativeCalculator", "Calculator", 12));
-        let members: Vec<(&str, Role, &str, usize)> =
-            module.members.iter().map(|m| (m.name.as_str(), m.role, m.signature.as_str(), m.line)).collect();
+        assert_eq!(
+            (module.haste.as_str(), module.name.as_str(), module.line),
+            ("NativeCalculator", "Calculator", 12)
+        );
+        let members: Vec<(&str, Role, &str, usize)> = module
+            .members
+            .iter()
+            .map(|m| (m.name.as_str(), m.role, m.signature.as_str(), m.line))
+            .collect();
         assert_eq!(
             members,
             [
@@ -332,18 +377,53 @@ mod tests {
 
     #[test]
     fn members_without_semicolons_split_at_lines() {
-        let source = "interface Spec extends TurboModule {\n  getString(): Promise<string>\n  setString(\n    content: string,\n  ): void\n  isOn: () =>\n    boolean\n}\nTurboModuleRegistry.getEnforcing<Spec>('X')";
+        let source = concat!(
+            "interface Spec extends TurboModule {\n",
+            "  getString(): Promise<string>\n",
+            "  setString(\n",
+            "    content: string,\n",
+            "  ): void\n",
+            "  isOn: () =>\n",
+            "    boolean\n",
+            "}\n",
+            "TurboModuleRegistry.getEnforcing<Spec>('X')",
+        );
         let module = &read("NativeX.ts", source).modules[0];
         let signatures: Vec<&str> = module.members.iter().map(|m| m.signature.as_str()).collect();
-        assert_eq!(signatures, ["getString(): Promise<string>", "setString(content: string): void", "isOn(): boolean"]);
+        assert_eq!(
+            signatures,
+            [
+                "getString(): Promise<string>",
+                "setString(content: string): void",
+                "isOn(): boolean"
+            ]
+        );
     }
 
     #[test]
     fn a_flow_component_reads_props_events_and_commands() {
-        let source = "type NativeProps = $ReadOnly<{|\n  ...ViewProps,\n  color?: ?ColorValue,\n  onTap?: ?BubblingEventHandler<Event>,\n|}>;\ninterface NativeCommands {\n  +scrollTo: (viewRef: React.ElementRef<HostComponent<NativeProps>>, x: Int32, animated: boolean) => void;\n  +hidden: (viewRef: React.ElementRef<HostComponent<NativeProps>>) => void;\n}\nexport const Commands: NativeCommands = codegenNativeCommands<NativeCommands>({\n  supportedCommands: ['scrollTo'],\n});\nexport default (codegenNativeComponent<NativeProps>('Scroller'): HostComponent<NativeProps>);";
+        let source = concat!(
+            "type NativeProps = $ReadOnly<{|\n",
+            "  ...ViewProps,\n",
+            "  color?: ?ColorValue,\n",
+            "  onTap?: ?BubblingEventHandler<Event>,\n",
+            "|}>;\n",
+            "interface NativeCommands {\n",
+            "  +scrollTo: (viewRef: React.ElementRef<HostComponent<NativeProps>>, x: Int32, animated: boolean) => void;\n",
+            "  +hidden: (viewRef: React.ElementRef<HostComponent<NativeProps>>) => void;\n",
+            "}\n",
+            "export const Commands: NativeCommands = codegenNativeCommands<NativeCommands>({\n",
+            "  supportedCommands: ['scrollTo'],\n",
+            "});\n",
+            "export default (codegenNativeComponent<NativeProps>('Scroller'): HostComponent<NativeProps>);",
+        );
         let component = &read("ScrollerNativeComponent.js", source).components[0];
         assert_eq!(component.name, "Scroller");
-        let members: Vec<(&str, Role, &str)> = component.members.iter().map(|m| (m.name.as_str(), m.role, m.signature.as_str())).collect();
+        let members: Vec<(&str, Role, &str)> = component
+            .members
+            .iter()
+            .map(|m| (m.name.as_str(), m.role, m.signature.as_str()))
+            .collect();
         assert_eq!(
             members,
             [

@@ -1,0 +1,1215 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "RNDTProgressRingView (Objective-C++)"
+          },
+          {
+            "name": "android",
+            "value": "ProgressRingManager (Kotlin) via DeviceToolkitPackage"
+          }
+        ],
+        "binding": "Fabric",
+        "codegen": "RNDeviceToolkitSpec",
+        "implementations": [
+          {
+            "class": "RNDTProgressRingView",
+            "language": "Objective-C++",
+            "path": "ios/RNDTProgressRingView.mm",
+            "platform": "ios"
+          },
+          {
+            "class": "ProgressRingManager",
+            "language": "Kotlin",
+            "path": "android/src/main/java/com/devicetoolkit/ProgressRingManager.kt",
+            "platform": "android"
+          }
+        ],
+        "name": "ProgressRing",
+        "signature": "Fabric component spec ProgressRingNativeComponent",
+        "spec": "src/ProgressRingNativeComponent.ts"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 25
+          },
+          "source": "src/ProgressRingNativeComponent.ts"
+        },
+        {
+          "kind": "ios",
+          "location": {
+            "line": 15
+          },
+          "source": "ios/RNDTProgressRingView.mm"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 12
+          },
+          "source": "android/src/main/java/com/devicetoolkit/ProgressRingManager.kt"
+        }
+      ],
+      "id": "component:ProgressRing",
+      "kind": "component",
+      "label": "ProgressRing"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "implemented"
+          },
+          {
+            "name": "android",
+            "value": "implemented"
+          }
+        ],
+        "optional": true,
+        "signature": "indeterminate?: CodegenTypes.WithDefault<boolean, false>"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 12
+          },
+          "source": "src/ProgressRingNativeComponent.ts"
+        }
+      ],
+      "id": "component:ProgressRing.indeterminate",
+      "kind": "property",
+      "label": "indeterminate"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "emitted"
+          },
+          {
+            "name": "android",
+            "value": "emitted"
+          }
+        ],
+        "optional": true,
+        "signature": "onComplete?: CodegenTypes.DirectEventHandler<CompleteEvent>"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 14
+          },
+          "source": "src/ProgressRingNativeComponent.ts"
+        }
+      ],
+      "id": "component:ProgressRing.onComplete",
+      "kind": "event",
+      "label": "onComplete"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "implemented"
+          },
+          {
+            "name": "android",
+            "value": "implemented"
+          }
+        ],
+        "signature": "progress: CodegenTypes.Float"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 10
+          },
+          "source": "src/ProgressRingNativeComponent.ts"
+        }
+      ],
+      "id": "component:ProgressRing.progress",
+      "kind": "property",
+      "label": "progress"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "implemented"
+          },
+          {
+            "name": "android",
+            "value": "implemented"
+          }
+        ],
+        "signature": "reset(): void"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 18
+          },
+          "source": "src/ProgressRingNativeComponent.ts"
+        },
+        {
+          "kind": "ios",
+          "location": {
+            "line": 64
+          },
+          "source": "ios/RNDTProgressRingView.mm"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 41
+          },
+          "source": "android/src/main/java/com/devicetoolkit/ProgressRingManager.kt"
+        }
+      ],
+      "id": "component:ProgressRing.reset",
+      "kind": "method",
+      "label": "reset"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "missing"
+          },
+          {
+            "name": "android",
+            "value": "implemented"
+          }
+        ],
+        "optional": true,
+        "signature": "thickness?: CodegenTypes.WithDefault<CodegenTypes.Float, 4.0>"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 13
+          },
+          "source": "src/ProgressRingNativeComponent.ts"
+        }
+      ],
+      "id": "component:ProgressRing.thickness",
+      "kind": "property",
+      "label": "thickness"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "implemented"
+          },
+          {
+            "name": "android",
+            "value": "implemented"
+          }
+        ],
+        "optional": true,
+        "signature": "trackColor?: ColorValue"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 11
+          },
+          "source": "src/ProgressRingNativeComponent.ts"
+        }
+      ],
+      "id": "component:ProgressRing.trackColor",
+      "kind": "property",
+      "label": "trackColor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "Brightness (Swift)"
+          },
+          {
+            "name": "android",
+            "value": "BrightnessModule (Java) via DeviceToolkitPackage"
+          }
+        ],
+        "binding": "legacy",
+        "implementations": [
+          {
+            "class": "Brightness",
+            "language": "Swift",
+            "path": "ios/Brightness.swift",
+            "platform": "ios"
+          },
+          {
+            "class": "BrightnessModule",
+            "language": "Java",
+            "path": "android/src/main/java/com/devicetoolkit/BrightnessModule.java",
+            "platform": "android"
+          }
+        ],
+        "name": "Brightness",
+        "signature": "legacy bridge module"
+      },
+      "evidence": [
+        {
+          "kind": "ios",
+          "location": {
+            "line": 4
+          },
+          "source": "ios/Brightness.swift"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 9
+          },
+          "source": "android/src/main/java/com/devicetoolkit/BrightnessModule.java"
+        }
+      ],
+      "id": "module:Brightness",
+      "kind": "module",
+      "label": "Brightness"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "getBrightness:reject:"
+          },
+          {
+            "name": "android",
+            "value": "getBrightness(Promise promise)"
+          }
+        ],
+        "signature": "legacy bridge method"
+      },
+      "evidence": [
+        {
+          "kind": "ios",
+          "location": {
+            "line": 6
+          },
+          "source": "ios/RNDTBrightness.m"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 20
+          },
+          "source": "android/src/main/java/com/devicetoolkit/BrightnessModule.java"
+        }
+      ],
+      "id": "module:Brightness.getBrightness",
+      "kind": "method",
+      "label": "getBrightness"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "setBrightness:"
+          },
+          {
+            "name": "android",
+            "value": "setBrightness(double level)"
+          }
+        ],
+        "signature": "legacy bridge method"
+      },
+      "evidence": [
+        {
+          "kind": "ios",
+          "location": {
+            "line": 7
+          },
+          "source": "ios/RNDTBrightness.m"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 26
+          },
+          "source": "android/src/main/java/com/devicetoolkit/BrightnessModule.java"
+        }
+      ],
+      "id": "module:Brightness.setBrightness",
+      "kind": "method",
+      "label": "setBrightness"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "RNDTClipboard (Objective-C++)"
+          },
+          {
+            "name": "android",
+            "value": "ClipboardModule (Kotlin) via DeviceToolkitPackage"
+          }
+        ],
+        "binding": "TurboModule",
+        "codegen": "RNDeviceToolkitSpec",
+        "implementations": [
+          {
+            "class": "RNDTClipboard",
+            "language": "Objective-C++",
+            "path": "ios/RNDTClipboard.mm",
+            "platform": "ios"
+          },
+          {
+            "class": "ClipboardModule",
+            "language": "Kotlin",
+            "path": "android/src/main/java/com/devicetoolkit/ClipboardModule.kt",
+            "platform": "android"
+          }
+        ],
+        "name": "Clipboard",
+        "signature": "TurboModule spec NativeClipboard",
+        "spec": "src/NativeClipboard.ts"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 14
+          },
+          "source": "src/NativeClipboard.ts"
+        },
+        {
+          "kind": "ios",
+          "location": {
+            "line": 4
+          },
+          "source": "ios/RNDTClipboard.mm"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 11
+          },
+          "source": "android/src/main/java/com/devicetoolkit/ClipboardModule.kt"
+        }
+      ],
+      "id": "module:Clipboard",
+      "kind": "module",
+      "label": "Clipboard"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "implemented"
+          },
+          {
+            "name": "android",
+            "value": "missing"
+          }
+        ],
+        "signature": "getImage(): Promise<string | null>"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 10
+          },
+          "source": "src/NativeClipboard.ts"
+        },
+        {
+          "kind": "ios",
+          "location": {
+            "line": 42
+          },
+          "source": "ios/RNDTClipboard.mm"
+        }
+      ],
+      "id": "module:Clipboard.getImage",
+      "kind": "method",
+      "label": "getImage"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "implemented"
+          },
+          {
+            "name": "android",
+            "value": "implemented"
+          }
+        ],
+        "signature": "getString(): Promise<string>"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 6
+          },
+          "source": "src/NativeClipboard.ts"
+        },
+        {
+          "kind": "ios",
+          "location": {
+            "line": 27
+          },
+          "source": "ios/RNDTClipboard.mm"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 22
+          },
+          "source": "android/src/main/java/com/devicetoolkit/ClipboardModule.kt"
+        }
+      ],
+      "id": "module:Clipboard.getString",
+      "kind": "method",
+      "label": "getString"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "implemented"
+          },
+          {
+            "name": "android",
+            "value": "implemented"
+          }
+        ],
+        "signature": "hasStrings(): Promise<boolean>"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 8
+          },
+          "source": "src/NativeClipboard.ts"
+        },
+        {
+          "kind": "ios",
+          "location": {
+            "line": 37
+          },
+          "source": "ios/RNDTClipboard.mm"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 30
+          },
+          "source": "android/src/main/java/com/devicetoolkit/ClipboardModule.kt"
+        }
+      ],
+      "id": "module:Clipboard.hasStrings",
+      "kind": "method",
+      "label": "hasStrings"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "emitted"
+          },
+          {
+            "name": "android",
+            "value": "emitted"
+          }
+        ],
+        "signature": "onClipboardChanged: CodegenTypes.EventEmitter<string>"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 11
+          },
+          "source": "src/NativeClipboard.ts"
+        }
+      ],
+      "id": "module:Clipboard.onClipboardChanged",
+      "kind": "event",
+      "label": "onClipboardChanged"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "implemented"
+          },
+          {
+            "name": "android",
+            "value": "implemented"
+          }
+        ],
+        "signature": "setString(content: string): void"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 7
+          },
+          "source": "src/NativeClipboard.ts"
+        },
+        {
+          "kind": "ios",
+          "location": {
+            "line": 32
+          },
+          "source": "ios/RNDTClipboard.mm"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 26
+          },
+          "source": "android/src/main/java/com/devicetoolkit/ClipboardModule.kt"
+        }
+      ],
+      "id": "module:Clipboard.setString",
+      "kind": "method",
+      "label": "setString"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "missing"
+          },
+          {
+            "name": "android",
+            "value": "HapticsModule (Java) via DeviceToolkitPackage"
+          }
+        ],
+        "binding": "TurboModule",
+        "codegen": "RNDeviceToolkitSpec",
+        "implementations": [
+          {
+            "class": "HapticsModule",
+            "language": "Java",
+            "path": "android/src/main/java/com/devicetoolkit/HapticsModule.java",
+            "platform": "android"
+          }
+        ],
+        "name": "Haptics",
+        "signature": "TurboModule spec NativeHaptics",
+        "spec": "src/NativeHaptics.ts"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 15
+          },
+          "source": "src/NativeHaptics.ts"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 12
+          },
+          "source": "android/src/main/java/com/devicetoolkit/HapticsModule.java"
+        }
+      ],
+      "id": "module:Haptics",
+      "kind": "module",
+      "label": "Haptics"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "missing"
+          },
+          {
+            "name": "android",
+            "value": "implemented"
+          }
+        ],
+        "signature": "getConstants(): {supportsHaptics: boolean}"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 7
+          },
+          "source": "src/NativeHaptics.ts"
+        }
+      ],
+      "id": "module:Haptics.getConstants",
+      "kind": "method",
+      "label": "getConstants"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "missing"
+          },
+          {
+            "name": "android",
+            "value": "implemented"
+          }
+        ],
+        "signature": "impact(style: ImpactStyle): void"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 10
+          },
+          "source": "src/NativeHaptics.ts"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 36
+          },
+          "source": "android/src/main/java/com/devicetoolkit/HapticsModule.java"
+        }
+      ],
+      "id": "module:Haptics.impact",
+      "kind": "method",
+      "label": "impact"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "missing"
+          },
+          {
+            "name": "android",
+            "value": "implemented"
+          }
+        ],
+        "signature": "notification(type: string): void"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 11
+          },
+          "source": "src/NativeHaptics.ts"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 41
+          },
+          "source": "android/src/main/java/com/devicetoolkit/HapticsModule.java"
+        }
+      ],
+      "id": "module:Haptics.notification",
+      "kind": "method",
+      "label": "notification"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "missing"
+          },
+          {
+            "name": "android",
+            "value": "implemented"
+          }
+        ],
+        "signature": "selection(): void"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 12
+          },
+          "source": "src/NativeHaptics.ts"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 46
+          },
+          "source": "android/src/main/java/com/devicetoolkit/HapticsModule.java"
+        }
+      ],
+      "id": "module:Haptics.selection",
+      "kind": "method",
+      "label": "selection"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "RNDTShareSheet (Objective-C++)"
+          },
+          {
+            "name": "android",
+            "value": "ShareSheetModule (Kotlin) via DeviceToolkitPackage"
+          }
+        ],
+        "binding": "TurboModule",
+        "codegen": "RNDeviceToolkitSpec",
+        "implementations": [
+          {
+            "class": "RNDTShareSheet",
+            "language": "Objective-C++",
+            "path": "ios/RNDTShareSheet.mm",
+            "platform": "ios"
+          },
+          {
+            "class": "ShareSheetModule",
+            "language": "Kotlin",
+            "path": "android/src/main/java/com/devicetoolkit/ShareSheetModule.kt",
+            "platform": "android"
+          }
+        ],
+        "name": "ShareSheet",
+        "signature": "TurboModule spec NativeShareSheet",
+        "spec": "src/NativeShareSheet.ts"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 8
+          },
+          "source": "src/NativeShareSheet.ts"
+        },
+        {
+          "kind": "ios",
+          "location": {
+            "line": 5
+          },
+          "source": "ios/RNDTShareSheet.mm"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 9
+          },
+          "source": "android/src/main/java/com/devicetoolkit/ShareSheetModule.kt"
+        }
+      ],
+      "id": "module:ShareSheet",
+      "kind": "module",
+      "label": "ShareSheet"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "implemented"
+          },
+          {
+            "name": "android",
+            "value": "implemented"
+          }
+        ],
+        "signature": "share(url: string, title: string | null): Promise<boolean>"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 5
+          },
+          "source": "src/NativeShareSheet.ts"
+        },
+        {
+          "kind": "ios",
+          "location": {
+            "line": 9
+          },
+          "source": "ios/RNDTShareSheet.mm"
+        },
+        {
+          "kind": "android",
+          "location": {
+            "line": 12
+          },
+          "source": "android/src/main/java/com/devicetoolkit/ShareSheetModule.kt"
+        }
+      ],
+      "id": "module:ShareSheet.share",
+      "kind": "method",
+      "label": "share"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "ios",
+            "value": "RNDTTextMetricsProvider (Objective-C++), C++ module provider"
+          },
+          {
+            "name": "cpp",
+            "value": "NativeTextMetrics (C++)"
+          }
+        ],
+        "binding": "TurboModule",
+        "codegen": "RNDeviceToolkitSpec",
+        "implementations": [
+          {
+            "class": "RNDTTextMetricsProvider",
+            "language": "Objective-C++",
+            "path": "ios/RNDTTextMetricsProvider.mm",
+            "platform": "ios"
+          },
+          {
+            "class": "NativeTextMetrics",
+            "language": "C++",
+            "path": "cpp/NativeTextMetrics.h",
+            "platform": "cpp"
+          }
+        ],
+        "name": "TextMetrics",
+        "signature": "TurboModule spec NativeTextMetrics",
+        "spec": "src/NativeTextMetrics.ts"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 9
+          },
+          "source": "src/NativeTextMetrics.ts"
+        },
+        {
+          "kind": "ios",
+          "location": {
+            "line": 6
+          },
+          "source": "ios/RNDTTextMetricsProvider.mm"
+        },
+        {
+          "kind": "cpp",
+          "location": {
+            "line": 10
+          },
+          "source": "cpp/NativeTextMetrics.h"
+        }
+      ],
+      "id": "module:TextMetrics",
+      "kind": "module",
+      "label": "TextMetrics"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "cpp",
+            "value": "implemented"
+          }
+        ],
+        "signature": "lineCount(text: string, width: number, fontSize: number): number"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 6
+          },
+          "source": "src/NativeTextMetrics.ts"
+        },
+        {
+          "kind": "cpp",
+          "location": {
+            "line": 15
+          },
+          "source": "cpp/NativeTextMetrics.h"
+        }
+      ],
+      "id": "module:TextMetrics.lineCount",
+      "kind": "method",
+      "label": "lineCount"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "cpp",
+            "value": "implemented"
+          }
+        ],
+        "signature": "measureWidth(text: string, fontSize: number): number"
+      },
+      "evidence": [
+        {
+          "kind": "codegen-spec",
+          "location": {
+            "line": 5
+          },
+          "source": "src/NativeTextMetrics.ts"
+        },
+        {
+          "kind": "cpp",
+          "location": {
+            "line": 14
+          },
+          "source": "cpp/NativeTextMetrics.h"
+        }
+      ],
+      "id": "module:TextMetrics.measureWidth",
+      "kind": "method",
+      "label": "measureWidth"
+    }
+  ],
+  "metadata": {
+    "authority": "React Native codegen specs and the native classes that bind to them, read statically by Projections",
+    "codegen": [
+      {
+        "javaPackageName": "com.devicetoolkit",
+        "jsSrcsDir": "src",
+        "name": "RNDeviceToolkitSpec",
+        "package": "package.json",
+        "type": "all"
+      }
+    ],
+    "framework": "react-native",
+    "limitations": [
+      "Read statically from the repository's own files: specs, package.json codegenConfig and native sources. Native modules installed in node_modules (autolinked dependencies) aren't read; vendored ones are.",
+      "A platform implements a method, command or prop when its class declares one by that name (an Objective-C selector's first part, a Kotlin or Java function, a C++ method taking jsi::Runtime&); parameter and return types aren't checked against the spec.",
+      "An iOS Fabric view reads a prop when its sources access it on a props value (newViewProps.progress); an Android view manager sets it with set<Prop> or @ReactProp. A component event counts as emitted on iOS when its sources call on<Event>( and on Android when any source names \"top<Event>\" or \"on<Event>\", so one component's event can count for another's.",
+      "A pure C++ TurboModule's methods are checked in its C++ class; the iOS class codegenConfig.ios.modules or modulesProvider names (or one that makes it in getTurboModule:) is shown as its provider. Its Android registration in OnLoad.cpp isn't read.",
+      "Expo Modules (ModuleDefinition), Nitro Modules and JSI host objects installed by hand are other binders, and aren't read.",
+      "Legacy modules are those registered with RCT_EXPORT_MODULE or RCT_EXTERN_MODULE on iOS and extending ReactContextBaseJavaModule on Android that no spec binds; their methods are those exported with RCT_EXPORT_METHOD (and its kin) and @ReactMethod. Android registration is a ReactPackage, BaseReactPackage or TurboReactPackage that constructs or names the class."
+    ],
+    "platforms": {
+      "android": "present",
+      "cpp": "present",
+      "ios": "present"
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "component:ProgressRing",
+      "id": "contains:component%3AProgressRing:component%3AProgressRing.indeterminate",
+      "kind": "contains",
+      "to": "component:ProgressRing.indeterminate"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "component:ProgressRing",
+      "id": "contains:component%3AProgressRing:component%3AProgressRing.onComplete",
+      "kind": "contains",
+      "to": "component:ProgressRing.onComplete"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "component:ProgressRing",
+      "id": "contains:component%3AProgressRing:component%3AProgressRing.progress",
+      "kind": "contains",
+      "to": "component:ProgressRing.progress"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "component:ProgressRing",
+      "id": "contains:component%3AProgressRing:component%3AProgressRing.reset",
+      "kind": "contains",
+      "to": "component:ProgressRing.reset"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "component:ProgressRing",
+      "id": "contains:component%3AProgressRing:component%3AProgressRing.thickness",
+      "kind": "contains",
+      "to": "component:ProgressRing.thickness"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "component:ProgressRing",
+      "id": "contains:component%3AProgressRing:component%3AProgressRing.trackColor",
+      "kind": "contains",
+      "to": "component:ProgressRing.trackColor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "module:Brightness",
+      "id": "contains:module%3ABrightness:module%3ABrightness.getBrightness",
+      "kind": "contains",
+      "to": "module:Brightness.getBrightness"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "module:Brightness",
+      "id": "contains:module%3ABrightness:module%3ABrightness.setBrightness",
+      "kind": "contains",
+      "to": "module:Brightness.setBrightness"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "module:Clipboard",
+      "id": "contains:module%3AClipboard:module%3AClipboard.getImage",
+      "kind": "contains",
+      "to": "module:Clipboard.getImage"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "module:Clipboard",
+      "id": "contains:module%3AClipboard:module%3AClipboard.getString",
+      "kind": "contains",
+      "to": "module:Clipboard.getString"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "module:Clipboard",
+      "id": "contains:module%3AClipboard:module%3AClipboard.hasStrings",
+      "kind": "contains",
+      "to": "module:Clipboard.hasStrings"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "module:Clipboard",
+      "id": "contains:module%3AClipboard:module%3AClipboard.onClipboardChanged",
+      "kind": "contains",
+      "to": "module:Clipboard.onClipboardChanged"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "module:Clipboard",
+      "id": "contains:module%3AClipboard:module%3AClipboard.setString",
+      "kind": "contains",
+      "to": "module:Clipboard.setString"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "module:Haptics",
+      "id": "contains:module%3AHaptics:module%3AHaptics.getConstants",
+      "kind": "contains",
+      "to": "module:Haptics.getConstants"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "module:Haptics",
+      "id": "contains:module%3AHaptics:module%3AHaptics.impact",
+      "kind": "contains",
+      "to": "module:Haptics.impact"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "module:Haptics",
+      "id": "contains:module%3AHaptics:module%3AHaptics.notification",
+      "kind": "contains",
+      "to": "module:Haptics.notification"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "module:Haptics",
+      "id": "contains:module%3AHaptics:module%3AHaptics.selection",
+      "kind": "contains",
+      "to": "module:Haptics.selection"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "module:ShareSheet",
+      "id": "contains:module%3AShareSheet:module%3AShareSheet.share",
+      "kind": "contains",
+      "to": "module:ShareSheet.share"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "module:TextMetrics",
+      "id": "contains:module%3ATextMetrics:module%3ATextMetrics.lineCount",
+      "kind": "contains",
+      "to": "module:TextMetrics.lineCount"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "module:TextMetrics",
+      "id": "contains:module%3ATextMetrics:module%3ATextMetrics.measureWidth",
+      "kind": "contains",
+      "to": "module:TextMetrics.measureWidth"
+    }
+  ],
+  "schema": "api/v0"
+}

@@ -727,6 +727,18 @@ fn every_built_in_extracts_a_missing_declared_input_as_empty_and_names_it() {
         ("go-orm-schema", json!({"paths":["server/models"]}), false, vec!["server/models"]),
         ("go-orm-schema", json!({}), false, vec!["**/*.go"]),
         (
+            "react-native-modules",
+            json!({"paths":["packages/kit"]}),
+            false,
+            vec!["packages/kit"],
+        ),
+        (
+            "react-native-modules",
+            json!({}),
+            false,
+            vec!["**/*.java", "**/*.kt", "**/*.m", "**/*.mm", "**/*NativeComponent*", "**/Native*"],
+        ),
+        (
             "openapi-spec",
             json!({"document":"api/openapi.yaml"}),
             false,

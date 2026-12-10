@@ -119,7 +119,10 @@ Phoenix scenario's `fixtures/phoenix-{before,after}.json` are `phoenix-routes`'s
 extractions of its own `tests/fixtures/storefront/{v1,v2}`; its tests check them
 and
 `PROJECTIONS_UPDATE_GOLDEN=1 cargo test -p projections-extractor-phoenix-routes`
-regenerates them.
+regenerates them. The React Native scenario's
+`fixtures/react-native-{before,after}.json` are `react-native-modules`'s
+extractions of its `tests/fixtures/device-toolkit/{v1,v2}`, regenerated the same
+way with `-p projections-extractor-react-native-modules`.
 
 ## Accessibility
 

@@ -1608,6 +1608,7 @@ dependencies = [
  "projections-extractor-python-public-api",
  "projections-extractor-rails-routes",
  "projections-extractor-rails-schema",
+ "projections-extractor-react-native-modules",
  "projections-extractor-renderer-scenarios",
  "projections-extractor-repository-map",
  "projections-extractor-rust-public-api",
@@ -1945,6 +1946,7 @@ dependencies = [
  "projections-extractor-sdk",
  "regex",
  "serde_json",
+ "tempfile",
 ]
 
 [[package]]

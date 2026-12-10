@@ -64,11 +64,182 @@ fn attributes(extraction: &Value, id: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
+fn strings(values: &[&str]) -> Vec<String> {
+    values.iter().map(|value| (*value).to_owned()).collect()
+}
+
 #[test]
-fn print() {
+fn a_library_is_its_modules_and_components_with_each_platform_implementation() {
     let base = extract("device-toolkit/v1");
     let head = extract("device-toolkit/v2");
-    std::fs::write("/tmp/rn-v1.json", serde_json::to_string_pretty(&base).unwrap()).unwrap();
-    std::fs::write("/tmp/rn-v2.json", serde_json::to_string_pretty(&head).unwrap()).unwrap();
-    let _ = (attributes(&base, "module:Clipboard"), golden as fn(&Path, &Value));
+    golden(&fixtures().join("device-toolkit/v1.expected.json"), &base);
+    golden(&fixtures().join("device-toolkit/v2.expected.json"), &head);
+    // The api renderer's React Native scenario is this extraction pair.
+    let scenario = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../renderers/api/fixtures");
+    golden(&scenario.join("react-native-before.json"), &base);
+    golden(&scenario.join("react-native-after.json"), &head);
+
+    assert_eq!(base["schema"], "api/v0");
+    assert_eq!(base["presence"], "present");
+    assert_eq!(base["metadata"]["codegen"][0]["name"], "RNDeviceToolkitSpec");
+    assert_eq!(base["metadata"]["codegen"][0]["javaPackageName"], "com.devicetoolkit");
+
+    // A TurboModule: its spec's name and file, and on each platform the class that conforms to or extends the code
+    // codegen generates from it, with the Android package that registers it.
+    let clipboard = entity(&base, "module:Clipboard");
+    assert_eq!(clipboard["kind"], "module");
+    assert_eq!(clipboard["data"]["signature"], "TurboModule spec NativeClipboard");
+    assert_eq!(clipboard["data"]["spec"], "src/NativeClipboard.ts");
+    assert_eq!(
+        attributes(&base, "module:Clipboard"),
+        strings(&[
+            "ios: RNDTClipboard (Objective-C++)",
+            "android: ClipboardModule (Kotlin) via DeviceToolkitPackage"
+        ])
+    );
+    assert_eq!(
+        entity(&base, "module:Clipboard.setString")["data"]["signature"],
+        "setString(content: string): void"
+    );
+    // Events are emitted through the generated emitOn… methods.
+    assert_eq!(entity(&base, "module:Clipboard.onClipboardChanged")["kind"], "event");
+    assert_eq!(
+        attributes(&base, "module:Clipboard.onClipboardChanged"),
+        strings(&["ios: emitted", "android: emitted"])
+    );
+    // getConstants is implemented by the names each generated base asks for (constantsToExport, getTypedExportedConstants).
+    assert_eq!(
+        attributes(&base, "module:Haptics.getConstants"),
+        strings(&["ios: implemented", "android: implemented"])
+    );
+
+    // The spec gained a method Android doesn't implement.
+    assert_eq!(
+        entity(&head, "module:Clipboard.getImage")["data"]["signature"],
+        "getImage(): Promise<string | null>"
+    );
+    assert_eq!(
+        attributes(&head, "module:Clipboard.getImage"),
+        strings(&["ios: implemented", "android: missing"])
+    );
+
+    // A module removed on iOS only.
+    assert_eq!(
+        attributes(&head, "module:Haptics"),
+        strings(&["ios: missing", "android: HapticsModule (Java) via DeviceToolkitPackage"])
+    );
+    assert_eq!(
+        attributes(&head, "module:Haptics.impact"),
+        strings(&["ios: missing", "android: implemented"])
+    );
+
+    // A legacy bridge module, then migrated to a TurboModule: same entity, a new signature and members.
+    assert_eq!(entity(&base, "module:ShareSheet")["data"]["signature"], "legacy bridge module");
+    assert_eq!(entity(&base, "module:ShareSheet")["data"]["binding"], "legacy");
+    assert_eq!(
+        attributes(&base, "module:ShareSheet.share"),
+        strings(&[
+            "ios: share:title:resolve:reject:",
+            "android: share(url: String, title: String?, promise: Promise)"
+        ])
+    );
+    assert_eq!(
+        entity(&head, "module:ShareSheet")["data"]["signature"],
+        "TurboModule spec NativeShareSheet"
+    );
+    assert_eq!(
+        attributes(&head, "module:ShareSheet.share"),
+        strings(&["ios: implemented", "android: implemented"])
+    );
+
+    // A legacy module written in Swift is located at its Swift class, through RCT_EXTERN_MODULE.
+    assert_eq!(attributes(&base, "module:Brightness")[0], "ios: Brightness (Swift)");
+    assert_eq!(
+        entity(&base, "module:Brightness")["data"]["implementations"][0]["path"],
+        "ios/Brightness.swift"
+    );
+
+    // A Fabric component: props each platform reads or sets, events, commands.
+    let ring = entity(&base, "component:ProgressRing");
+    assert_eq!(ring["data"]["signature"], "Fabric component spec ProgressRingNativeComponent");
+    assert_eq!(entity(&base, "component:ProgressRing.reset")["data"]["signature"], "reset(): void");
+    assert_eq!(
+        attributes(&base, "component:ProgressRing.trackColor"),
+        strings(&["ios: implemented", "android: implemented"])
+    );
+    assert_eq!(entity(&base, "component:ProgressRing.onComplete")["kind"], "event");
+    // A prop added to the spec that Android sets and iOS never reads.
+    assert_eq!(
+        attributes(&head, "component:ProgressRing.thickness"),
+        strings(&["ios: missing", "android: implemented"])
+    );
+
+    // A pure C++ TurboModule: its methods are its C++ class's, and iOS provides it.
+    assert_eq!(
+        attributes(&head, "module:TextMetrics"),
+        strings(&[
+            "ios: RNDTTextMetricsProvider (Objective-C++), C++ module provider",
+            "cpp: NativeTextMetrics (C++)"
+        ])
+    );
+    assert_eq!(attributes(&head, "module:TextMetrics.lineCount"), strings(&["cpp: implemented"]));
+
+    // Members are contained by their module, so the api renderer nests them.
+    assert!(
+        head["relationships"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["kind"] == "contains" && r["from"] == "module:Clipboard" && r["to"] == "module:Clipboard.getImage")
+    );
+    // Code that moves isn't a change: lines are evidence, not data.
+    assert!(entity(&head, "module:Clipboard.getImage")["data"].get("line").is_none());
+}
+
+#[test]
+fn a_spec_bound_only_through_the_bridge_and_an_unregistered_module_say_so() {
+    let scratch = tempfile::tempdir().unwrap();
+    let root = scratch.path().to_path_buf();
+    let write = |path: &str, text: &str| {
+        let path = root.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    };
+    write(
+        "src/NativeVault.ts",
+        "export interface Spec extends TurboModule {\n  read(key: string): string;\n}\nexport default TurboModuleRegistry.getEnforcing<Spec>('Vault');\n",
+    );
+    write(
+        "ios/Vault.m",
+        "@implementation RCTVault\nRCT_EXPORT_MODULE()\nRCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(read:(NSString *)key)\n{\n  return @\"\";\n}\n@end\n",
+    );
+    write(
+        "android/VaultModule.kt",
+        "class VaultModule(context: ReactApplicationContext) : NativeVaultSpec(context) {\n  override fun getName() = \"Safe\"\n  override fun read(key: String): String = \"\"\n}\n",
+    );
+    let mut files = Vec::new();
+    walk(&root, &root, &mut files);
+    files.sort();
+    let definition = json!({"id": "native", "extractor": "react-native-modules", "inputs": {}});
+    let context = Process::new(&root).context(&root, definition).with_files(files);
+    let extraction = projections_engine::normalize(&context.finish(collect(&context).unwrap()).unwrap(), "").unwrap();
+    assert_eq!(
+        attributes(&extraction, "module:Vault"),
+        strings(&[
+            "ios: RCTVault (Objective-C), bridge module without the spec",
+            "android: VaultModule (Kotlin), registered as \"Safe\", not registered by a package",
+        ])
+    );
+    assert_eq!(
+        attributes(&extraction, "module:Vault.read"),
+        strings(&["ios: implemented", "android: implemented"])
+    );
+}
+
+#[test]
+fn a_revision_without_native_modules_is_absent_and_names_what_it_looked_for() {
+    let extraction = extract_with("device-toolkit/v1", json!({"paths": ["example"]})).unwrap();
+    assert_eq!(extraction["presence"], "absent");
+    assert_eq!(extraction["missingInputs"], json!(["example"]));
+    assert!(extract_with("device-toolkit/v1", json!({"paths": []})).is_err());
 }

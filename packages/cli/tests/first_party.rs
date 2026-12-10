@@ -131,6 +131,10 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
     copy(&fixtures("phoenix-routes").join("storefront/v2/lib"), &root.join("phoenix/lib"));
     copy(&fixtures("go-orm-schema").join("forge/v2"), &root.join("go-orm"));
     copy(&fixtures("openapi-spec").join("petstore/after"), &root.join("openapi"));
+    copy(
+        &fixtures("react-native-modules").join("device-toolkit/v2"),
+        &root.join("react-native"),
+    );
     copy(&fixtures("scip-file-references").join("scip-typescript"), &root.join("scip"));
     copy(&fixtures("tetragon-policies").join("library/repo/policies"), &root.join("tetragon"));
     copy(
@@ -202,6 +206,7 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
         ("phoenix-routes", json!({"router": "phoenix/lib/storefront_web/router.ex"})),
         ("go-orm-schema", json!({"paths": ["go-orm"]})),
         ("openapi-spec", json!({"document": "openapi/openapi.yaml"})),
+        ("react-native-modules", json!({"paths": ["react-native"]})),
         ("renderer-scenarios", json!({"include": ["scenarios/**/scenarios.json"]})),
         (
             "tetragon-policies",
