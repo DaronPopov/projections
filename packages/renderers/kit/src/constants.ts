@@ -442,6 +442,11 @@ export const shortestStretch = 0.5
 
 // routes/orthogonal.ts
 
+/**
+ * The smallest an S's turn shrinks to where its band's tail or its room before the lead-in gives way to a track (see
+ * `sTurn`), in drawing units: still a turn, meeting the route's start or its lead-in.
+ */
+export const smallestTurn = 4
 /** How far a cubic's handles reach along its tangents, as a share of its radius, to draw a quarter circle. */
 export const quarterTurnHandle = (4 / 3) * Math.tan(Math.PI / 8)
 /**

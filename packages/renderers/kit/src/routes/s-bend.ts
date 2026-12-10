@@ -17,7 +17,7 @@ import type {Point} from '../edge-arrows.js'
 import {joinSplines, lineSpline, type Spline} from '../splines.js'
 import {orthogonalSpline, turnRadii} from './orthogonal.js'
 import {add, dot, frame} from './vector.js'
-import {routeRadius, routeTail, routeTolerance, shortestStretch} from '../constants.js'
+import {routeRadius, routeTail, routeTolerance, shortestStretch, smallestTurn} from '../constants.js'
 export {routeRadius, routeTail, shortestStretch} from '../constants.js'
 
 /**
@@ -74,6 +74,11 @@ export interface RouteOptions {
   band?: readonly [number, number]
   /** Moves the S's middle (its crossing run) this far along the axis from the band's middle: a track in a shared gap. */
   track?: number
+  /**
+   * The S continues a route at its start (another stretch runs into it there, as through a rank it crosses), so its
+   * first turn never gives way to meet `start`; default false.
+   */
+  joined?: boolean
 }
 
 /** How an S turns: its middle along the axis (from `start`), its turns' radii, and its offset across. */
@@ -100,9 +105,11 @@ export interface Turn {
  * The geometry `sBend` draws, without drawing it: null for a straight route, which is any `end` on the axis line ahead
  * of `start`, however close (it needs no turn, so no room for one); undefined when `end` is off the line and the band
  * can't hold the S's two quarter turns. Each turn takes `routeRadius`, or half the offset across when that is less
- * than two radii, so the turns meet with no run between them; the S's middle keeps both turns inside the band. A band
- * too short for them holds the S only when it is the whole span, and then each turn takes the room it has, meeting the
- * route's start or its lead-in. A band's tail (any start within `routeTail`) gives way when the turns need it.
+ * than two radii, so the turns meet with no run between them; the S's middle keeps both turns inside the band. A band's
+ * tail (any start within `routeTail`, unless the S is `joined`) and its room before the lead-in (a band that ends there,
+ * with a `lead`) give way where the turns or a track need them: the turn there takes the room it has, meeting the
+ * route's start or its lead-in, never less than `smallestTurn`. A band too short for two full turns holds the S only
+ * when both give way.
  */
 export function sTurn(start: Point, end: Point, axis: Point, options: RouteOptions = {}): Turn | null | undefined {
   const lead = options.lead ?? true
@@ -112,16 +119,23 @@ export function sTurn(start: Point, end: Point, axis: Point, options: RouteOptio
   if (Math.abs(across) < routeTolerance && dot({x: end.x - start.x, y: end.y - start.y}, axis) > 0) return null
   if (length < 2) return undefined
   const [from, to] = options.band ?? [Math.min(routeTail, length / 4), length]
-  const high = Math.min(length, to)
+  const start0 = Math.max(0, from),
+    high = Math.min(length, to)
   // Each turn's radius: the standard one, or half the offset across when the turns meet.
   const wanted = Math.min(routeRadius, Math.abs(across) / 2)
-  // A band that starts within the tail (`routeTail`) only keeps a tail: it gives way when the turns need it.
-  const low = from > routeTail + routeTolerance || high - Math.max(0, from) >= 2 * wanted ? Math.max(0, from) : 0
+  // A band that starts within the tail (`routeTail`) only keeps a tail, and one that ends at the lead-in only keeps
+  // room: either gives way, its turn meeting the route's start or its lead-in, where the band or a track needs it.
+  const softStart = start0 <= routeTail + routeTolerance && !options.joined,
+    softEnd = high >= length - routeTolerance && lead
+  const fits = high - start0 >= 2 * wanted
+  const low = fits || !softStart ? start0 : 0
   if (high - low < 2) return undefined
-  const whole = low <= routeTolerance && high >= length - routeTolerance
-  if (high - low < 2 * wanted && !whole) return undefined
-  const fits = high - low >= 2 * wanted
-  const middle = fits ? Math.max(low + wanted, Math.min(high - wanted, (low + high) / 2 + (options.track ?? 0))) : (low + high) / 2
+  // Too short for two full turns: only the whole span holds them, each taking the room it has.
+  if (!fits && !(softStart && softEnd)) return undefined
+  const margin = Math.min(smallestTurn, (high - low) / 2)
+  const lowest = softStart ? margin : low + wanted,
+    highest = softEnd ? high - margin : high - wanted
+  const middle = Math.max(lowest, Math.min(highest, (low + high) / 2 + (options.track ?? 0)))
   const [, first = 0, second = 0] = turnRadii(
     [
       {x: 0, y: 0},

@@ -15,7 +15,12 @@ export interface Run {
 
 /** The S a direct segment turns on (it has a band). */
 export function turnOf(ctx: RoutingContext, segment: Segment): Turn | null | undefined {
-  return sTurn(segment.start, segment.end!, ctx.axis, {lead: segment.lead, band: segment.band!, track: segment.track ?? 0})
+  return sTurn(segment.start, segment.end!, ctx.axis, {
+    lead: segment.lead,
+    band: segment.band!,
+    track: segment.track ?? 0,
+    joined: !ctx.cards.has(segment.from),
+  })
 }
 
 /**

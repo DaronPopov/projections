@@ -86,7 +86,7 @@ export function build(ctx: RoutingContext, segment: Segment): void {
     // A run moves off the band's middle only as far as both turns keep the full radius.
     const freedom = Math.max(0, (to - from) / 2 - routeRadius)
     const track = segment.run === undefined ? 0 : Math.max(-freedom, Math.min(freedom, segment.run - (from + to) / 2))
-    const route = gappedBend(start, end, axis, from, to, {lead: segment.lead, track})
+    const route = gappedBend(start, end, axis, from, to, {lead: segment.lead, track, joined: !ctx.cards.has(segment.from)})
     if (route && clear(route, own)) {
       segment.route = route
       segment.bend = [from, span - to]

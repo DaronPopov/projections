@@ -878,6 +878,16 @@ test('an S whose last turn stops within half a unit of its lead-in keeps its rad
   assert.ok(largestKink(route) < 0.5)
 })
 
+test("a track beyond room for two full turns is kept: the turn toward it meets the route's start or its lead-in", () => {
+  // A 49-unit span (as the database's rank gap) with runs a track apart: the run moves, its near turn tightening.
+  for (const track of [-10, 10]) {
+    const route = sBend({x: 0, y: 0}, {x: 60, y: 66}, {x: 0, y: 1}, {track})
+    const turn = sTurn({x: 0, y: 0}, {x: 60, y: 66}, {x: 0, y: 1}, {track})
+    assert.ok(Math.abs(turn.middle - (28.5 + track)) < 0.01, `track ${track}: middle ${turn.middle}`)
+    assert.deepEqual(draftingIssues(route, routeRadius), [], `track ${track}`)
+  }
+})
+
 test('every route is straight runs and quarter turns: a short offset turns twice at half of it, never a diagonal swoop', () => {
   // A tall S with a small offset across: its two turns meet, each half the offset, and no stretch is diagonal.
   const small = sBend({x: 0, y: 0}, {x: 6, y: 120}, {x: 0, y: 1})

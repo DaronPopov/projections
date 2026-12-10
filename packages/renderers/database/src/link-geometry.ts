@@ -47,7 +47,10 @@ export function linkRoute(link: FrameLink): Spline {
       to = points[index + 1]!
     const last = index + 2 === points.length
     if (index > 0) route = joinSplines(route, lineSpline(route.at(-1)!, from))
-    route = joinSplines(route, sBend(from, to, axis, {lead: last, track: link.tracks[index / 2] ?? 0}) ?? squareStep(from, to, last))
+    route = joinSplines(
+      route,
+      sBend(from, to, axis, {lead: last, track: link.tracks[index / 2] ?? 0, joined: index > 0}) ?? squareStep(from, to, last),
+    )
   }
   return route
 }
