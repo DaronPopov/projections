@@ -3,7 +3,7 @@ import type {TextCut} from '../../types.js'
 import {describe, visible} from '../paint.js'
 import {textNodes} from '../text-breaks.js'
 import {changeCutLines, titleLines} from '../../constants.js'
-import {breakOpportunities, cutMark, cutPart, densityCut, kindAttribute, kindNoteAttribute, oneLine, wrapAttribute} from './shared.js'
+import {couldWrap, cutMark, densityCut, kindAttribute, kindNoteAttribute, oneLine, wrapAttribute} from './shared.js'
 
 /** A change's two sides, as the kit's diff cards key their lines (`field-0-was`, `field-0-now`): its field's key. */
 const changeSide = /^(.*)-(?:was|now)$/u
@@ -42,7 +42,7 @@ export function svgCuts(root: Element): TextCut[] {
         .join('')
       if (!cutMark.test(shown)) continue
       const {count, room} = svgLines(line, root)
-      if (count >= room || breakOpportunities(cutPart(shown)).length === 0 || densityCut(line, shown)) continue
+      if (count >= room || !couldWrap(shown) || densityCut(line, shown)) continue
       found.push({element: describe(text.closest('[data-entity-id], [data-graph-synthetic]') ?? text), text: shown, lines: count})
     }
   }

@@ -3,6 +3,7 @@ import type {ReactNode} from 'react'
 import {changedValue, identifier as identifierAttributes} from '@githubnext/projections-renderer-sdk/presentation'
 import {listSigns, type ListMembers} from '../diff/lines.js'
 import {cutAtBreak, cutChange} from '../cut.js'
+import {breakable} from './breakable.js'
 
 /**
  * A value as `ValueChange` shows it: a string over `limit` characters cut at a word or identifier boundary
@@ -98,7 +99,8 @@ export function MemberChange({
           </span>
         )}
         <span className={pill ? 'pk-label' : undefined} {...label}>
-          {shown}
+          {/* Broken only between its words, as every value is (paperless-ngx trial F-ada7b9547114). */}
+          {breakable(shown)}
         </span>
       </Tag>
     )

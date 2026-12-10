@@ -93,14 +93,18 @@
   text-indent: 0;
 }
 /*
- * A hash set whole (`isOpaqueHash`): as wide as all of it (`--pk-hash-length`, its digits in `ch`, which a monospace
- * hash fills exactly) where a line holds it, else `--pk-hash-shown` digits and the ellipsis, the same at every width,
- * never wherever the line ends: `(100% - length) * 999` is far past the length where it fits, and far below the shown
- * width where it doesn't.
+ * A hash set whole (`isOpaqueHash`): as wide as all of it and what follows it in its box (`--pk-hash-length`, its digits
+ * in `ch`, which a monospace hash fills exactly, and `--pk-hash-suffix`, a list's separator) where a line holds them,
+ * else `--pk-hash-shown` digits, the ellipsis and the suffix, the same at every width, never wherever the line ends:
+ * `(100% - whole) * 999` is far past the whole where it fits, and far below the shown width where it doesn't.
  */
 .pk .pk-unbreakable.pk-hash {
   --pk-hash-shown: 13ch;
-  width: max(var(--pk-hash-shown), min(var(--pk-hash-length), var(--pk-hash-length) + (100% - var(--pk-hash-length)) * 999));
+  --pk-hash-whole: calc(var(--pk-hash-length) + var(--pk-hash-suffix, 0ch));
+  width: max(
+    calc(var(--pk-hash-shown) + var(--pk-hash-suffix, 0ch)),
+    min(var(--pk-hash-whole), var(--pk-hash-whole) + (100% - var(--pk-hash-whole)) * 999)
+  );
 }
 /*
  * A token of several segments in text of several tokens (the token rule, `betweenTokens`): an inline block, so a line

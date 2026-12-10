@@ -452,6 +452,9 @@ test('a field change shown as excerpts lists both whole values for the tooltip',
   const after = `${'prefix.'.repeat(20)}${'b'.repeat(80)}`
   const card = diffCardText({...row, kind: {text: 'Service'}, fields: [{key: 'k', before, after}]})
   assert.deepEqual(card.cut, [before, after])
+  // Its lines are marked as an excerpt, whose ellipsis the wrap-before-cut check passes by.
+  const values = card.lines.filter(line => line.className === 'node-field-value')
+  assert.ok(values.length > 0 && values.every(line => line.excerpt === true))
 })
 
 test('a long changed expression shows the part that differs whole, so a condition added at its end shows (terraform-aws-vpc #1306)', () => {

@@ -13,6 +13,7 @@ import type {Entity} from '@githubnext/projections-schemas'
 import type {TransitionNode} from '../../graph-transition.js'
 import {entityKindLine, kindText, noteParts, type KindLineText} from '../../card-text.js'
 import type {DiffCardText} from '../../diff-card/metrics.js'
+import {excerptAttribute} from '../../cut.js'
 import {crossfaded} from '@githubnext/projections-renderer-sdk/crossover'
 
 export function displayed(node: TransitionNode): Entity {
@@ -77,6 +78,7 @@ export function DiffCardLines({card, top, left}: {card: DiffCardText; top: numbe
           {...(line.anchor ? {textAnchor: line.anchor} : {})}
           {...(line.identifier ? identifier : {})}
           {...(line.wrap ? {[wrapAttribute]: line.wrap} : {})}
+          {...(line.excerpt ? {[excerptAttribute]: ''} : {})}
           {...(line.spans.every(span => span.context) ? {[contextAttribute]: ''} : {})}
         >
           {keyed(line.spans, span => `${span.tone ?? ''}:${span.text}`).map(([at, span]) =>

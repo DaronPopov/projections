@@ -60,8 +60,16 @@ globalThis.showCuts = width => {
             cut('status', 'Modified in the configured environment', {'data-projections-surface': 'status'}),
             cut('dense', 'Refresh upcoming and missing episodes', densityCut('Refresh upcoming and missing episodes')),
             cut('untitled', 'Refresh upcoming and missing series', {'data-projections-cut': 'density'}),
+            cut('short-title', 'Clean the cache directory', {'data-projections-cut': 'density', title: 'x'}),
             h('p', {key: 'script', className: 'script'}, 'Clean the transcode…'),
             h('p', {key: 'placeholder', className: 'placeholder'}, 'body?: {…} (multipart/form-data)'),
+            // SVG: a middle cut on one line is reported; a diff card's excerpt of a long change is not.
+            h(
+              'svg',
+              {key: 'svg', width: 300, height: 40},
+              h('text', {x: 0, y: 14}, 'Refresh…missing episodes'),
+              h('text', {x: 0, y: 32, 'data-projections-excerpt': ''}, '…prefix.prefix.new'),
+            ),
             h('p', {key: 'start', className: 'start', ...densityCut('Clean the transcode directory')}, '…transcode directory'),
           ],
         }),
@@ -128,7 +136,23 @@ globalThis.showChange = width => {
     kind: 'Resource',
     selected: false,
     onSelect: () => undefined,
-    children: h(Facts, {children: h(Fact, {label: 'condition', font: 'code', children: change})}),
+    children: h(Facts, {
+      children: [
+        h(Fact, {key: 'condition', label: 'condition', font: 'code', children: change}),
+        // A list's members as text, as a settings renderer draws them (paperless-ngx trial F-ada7b9547114).
+        h(Fact, {
+          key: 'parsers',
+          label: 'parsers',
+          font: 'code',
+          children: h(ValueChange, {
+            variant: 'text',
+            code: true,
+            before: ['paperless.settings.CONVERT_BINARY', 'paperless.settings.CONVERT_TMPDIR'],
+            after: ['paperless.settings.CONVERT_TMPDIR'],
+          }),
+        }),
+      ],
+    }),
   })
   flushSync(() => {
     root.render(h('div', {className: 'pk', style: {width}}, h(ContentView, {children: h(CardGrid, {children: card})})))

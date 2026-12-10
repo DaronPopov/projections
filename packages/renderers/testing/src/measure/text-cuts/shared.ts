@@ -8,12 +8,16 @@ export const kindNoteAttribute = 'data-projections-kind-note'
 // The kit's `densityCutAttribute`, spelled out.
 const densityCutAttribute = 'data-projections-cut'
 
+// The kit's `excerptAttribute`, spelled out.
+const excerptAttribute = 'data-projections-excerpt'
+
 /**
  * Text held to one line by design, which the rule passes by: change status in its reserved band or cell (a status
  * surface, and the kit's footers and status cells), whose height never changes as a change fades in or out; a graph
  * card's kind line and its note, which give way to the label under them (`kind-lines` holds where they are cut); the
- * short detail (a version) at the kind line's right; and a graph's footer caption, a strip whose height never changes
- * as a focus comes and goes.
+ * short detail (a version) at the kind line's right; a file card's path, on its one line beside its icon; a graph's
+ * footer caption, a strip whose height never changes as a focus comes and goes; and a diff card's excerpt of a long
+ * change, whose ellipsis marks what both sides share, left out (`excerptAttribute`).
  */
 export const oneLine = [
   '[data-projections-surface="status"]',
@@ -22,42 +26,73 @@ export const oneLine = [
   `[${kindAttribute}]`,
   `[${kindNoteAttribute}]`,
   '.node-detail',
+  '.file-path',
   '.graph-footer',
+  `[${excerptAttribute}]`,
 ].join(', ')
+
+/** The text either side of each ellipsis in `shown`, trimmed, without the empty ones. */
+export function cutParts(shown: string): string[] {
+  return shown
+    .split('…')
+    .map(part => part.trim())
+    .filter(Boolean)
+}
 
 /**
  * Whether `element` is cut on purpose to keep a dense row one line (the kit's `densityCut`): inside an element marked
- * `data-projections-cut="density"` whose `title` holds more than the text shown, the whole of it. A mark with no title,
- * or one no longer than what shows, doesn't excuse the cut: the whole text must be findable.
+ * `data-projections-cut="density"` whose `title` holds the whole text: every part of what is shown (the text either side
+ * of its ellipsis, or all of it where CSS cuts it), and more where an ellipsis left some out. A mark with no title, or
+ * one that doesn't hold the text, doesn't excuse the cut: the whole text must be findable.
  */
 export function densityCut(element: Element, shown: string): boolean {
   const marked = element.closest(`[${densityCutAttribute}="density"]`)
   const title = marked?.getAttribute('title')?.trim() ?? ''
-  return title.length > shown.replace('…', '').trim().length
+  const parts = cutParts(shown)
+  const held = parts.every(part => title.includes(part))
+  const longer = shown.includes('…') ? title.length > parts.join('').length : title.length >= parts.join('').length
+  return title !== '' && held && longer
 }
 
-const space = /\s/u
-const separator = /[_./\-,:]/u
+const separators = /[_./\-,:\s]/u
+const whitespace = /\s/u
+const digit = /\p{N}/u
 const lowerLetter = /\p{Ll}/u
 const upper = /\p{Lu}/u
+const numberPoint = /^\p{N}\.\p{N}$/u
+const acronymEnd = /^\p{Lu}{2}$/u
 const opening = /[([<]/u
-const named = /[\p{L}\p{N}$)\]>]/u
+const opened = /[\p{L}\p{N}$)\]>]/u
+const closing = /[)\]]/u
+
+/** Whether the capital at `index` starts a word inside a camelCase name, as the kit's `startsCamelWord` reads it. */
+function startsCamelWord(text: string, index: number): boolean {
+  const previous = text.charAt(index - 1)
+  const acronym = acronymEnd.test(text.slice(Math.max(0, index - 2), index))
+  const wordFollows = lowerLetter.test(text.charAt(index + 1))
+  return upper.test(text.charAt(index)) && (lowerLetter.test(previous) || ((digit.test(previous) || acronym) && wordFollows))
+}
 
 /**
- * Where `text` may break across lines, as the kit's `textBreaks` finds them, near enough to tell text that could wrap
- * from one long word: after a space, after a separator, before a capital inside a camelCase name, and before a bracket
- * that opens an argument list after a name.
+ * Where `text` may break across lines, exactly as the kit's `textBreaks` finds them (the probe imports nothing from the
+ * kit, so the rules are spelled out here, and a test holds the two to each other): after a space, after a run of
+ * `, . _ / - :` (never before a closing bracket, nor after the dot inside a number or version, `3.11`), before a capital
+ * starting a word in a camelCase name (`HTTP|Server`, `Base64|Encoder`), and before a bracket opening an argument list
+ * after a name.
  */
 export function breakOpportunities(text: string): number[] {
   const found: number[] = []
   for (let index = 1; index < text.length; index++) {
     const previous = text.charAt(index - 1),
       current = text.charAt(index)
-    const afterSpace = space.test(previous) && !space.test(current)
-    const afterSeparator = separator.test(previous) && !separator.test(current) && !space.test(current)
-    const camel = upper.test(current) && lowerLetter.test(previous)
-    const opens = opening.test(current) && named.test(previous)
-    if (afterSpace || afterSeparator || camel || opens) found.push(index)
+    const afterSeparator =
+      separators.test(previous) &&
+      !separators.test(current) &&
+      !(closing.test(current) && !whitespace.test(previous)) &&
+      !numberPoint.test(text.slice(Math.max(0, index - 2), index + 1))
+    const afterSpace = whitespace.test(previous) && !whitespace.test(current)
+    const opens = opening.test(current) && opened.test(previous)
+    if (afterSeparator || afterSpace || opens || startsCamelWord(text, index)) found.push(index)
   }
   return found
 }
@@ -68,9 +103,10 @@ export function breakOpportunities(text: string): number[] {
  */
 export const cutMark = /[\p{L}\p{N}_./\-,:]…|…[\p{L}\p{N}_./\-,:]/u
 
-/** The text up to a cut's ellipsis, or after it when the text was cut at its start (`…documentation`). */
-export function cutPart(line: string): string {
-  const at = line.indexOf('…')
-  const before = line.slice(0, at).trim()
-  return before || line.slice(at + 1).trim()
+/**
+ * Whether cut text could have wrapped instead: any part of it either side of its ellipsis (the start of an end cut, the
+ * end of a start cut, or both of a middle cut, `Refresh…missing episodes`) has a break opportunity.
+ */
+export function couldWrap(shown: string): boolean {
+  return cutParts(shown).some(part => breakOpportunities(part).length > 0)
 }

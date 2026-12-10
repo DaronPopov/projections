@@ -39,7 +39,8 @@ function Unbreakable({segment, title, suffix}: {segment: string; title: string; 
   const word = segment.trim()
   const start = segment.indexOf(word)
   // A hash is whole on its line, or cut at a stable length where no line holds it (`pk-hash`, the hash rule).
-  const length: Record<string, string> = {'--pk-hash-length': `${word.length}ch`}
+  // What follows it in its box (a list's separator) has room beside it, cut or whole.
+  const length: Record<string, string> = {'--pk-hash-length': `${word.length}ch`, '--pk-hash-suffix': `${textLength(suffix)}ch`}
   const hash = isOpaqueHash(word) ? {className: 'pk-unbreakable pk-hash', style: length} : {className: 'pk-unbreakable'}
   return (
     <>
@@ -51,6 +52,14 @@ function Unbreakable({segment, title, suffix}: {segment: string; title: string; 
       {segment.slice(start + word.length)}
     </>
   )
+}
+
+/** How many characters of text a node draws: its strings, and its elements' children's, added up. */
+function textLength(node: ReactNode): number {
+  return Children.toArray(node).reduce<number>((total, child) => {
+    if (typeof child === 'string' || typeof child === 'number') return total + String(child).length
+    return isValidElement<{children?: ReactNode}>(child) ? total + textLength(child.props.children) : total
+  }, 0)
 }
 
 /** Text ending where a line may break after it: in a space or one of `, . _ / - :`. */

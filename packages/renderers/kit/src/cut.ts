@@ -72,6 +72,9 @@ export function cutChange(before: string, after: string, limit: number): [string
   return [excerpt(before), excerpt(after)]
 }
 
+/** The attribute a diff card's line of an excerpt carries (`DiffCardLine.excerpt`), which `wrap-before-cut` passes by. */
+export const excerptAttribute = 'data-projections-excerpt'
+
 /** The attribute a density cut carries (`densityCut`), which the `wrap-before-cut` check reads. */
 export const densityCutAttribute = 'data-projections-cut'
 

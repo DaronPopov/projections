@@ -51,11 +51,14 @@ test("a group's long title wraps in its band, and only words cut on one line are
   expect(title.clipped).toBe(false)
   const cuts = await target.evaluate(() => globalThis.cuts())
   // Words cut with CSS, a density cut without its whole text in a title, and words cut in script are reported; one
-  // long word, status in its band, a density cut with its title and a placeholder (`{…}`) are not.
+  // long word, status in its band, a density cut with its whole text in its title, a placeholder (`{…}`) and a diff
+  // card's excerpt are not. A density cut whose title doesn't hold its text is.
   expect(cuts.map(found => found.text)).toEqual([
     'Optimize the media library database',
     'Refresh upcoming and missing series',
+    'Clean the cache directory',
     'Clean the transcode…',
+    'Refresh…missing episodes',
   ])
 })
 

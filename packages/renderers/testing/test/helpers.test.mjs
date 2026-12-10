@@ -1018,6 +1018,21 @@ test('text-breaks, kind-lines and label-lines read every view, counting like fin
   assert.match(labels.details[0], /draws the name "handled by" 39px below the first line of its value "OrderCancelled DomainEventHandler"/u)
 })
 
+test("wrap-before-cut's break opportunities are the kit's, and a middle cut is read on both sides", async () => {
+  const {breakOpportunities, couldWrap} = await import('../dist/src/measure/text-cuts/shared.js')
+  // As the kit's `textBreaks` (its wrap tests): an acronym's end and a word after digits, no break inside a version's
+  // number or before a closing bracket.
+  assert.deepEqual(breakOpportunities('HTTPServer'), [4])
+  assert.deepEqual(breakOpportunities('Base64Encoder'), [6])
+  assert.deepEqual(breakOpportunities('v2Beta'), [2])
+  assert.deepEqual(breakOpportunities('IClock'), [])
+  assert.deepEqual(breakOpportunities("'3.11'"), [])
+  assert.deepEqual(breakOpportunities('f(a_)'), [1])
+  // A middle cut (`cutKeepingEnd`) could wrap where its end could, though its start is one word.
+  assert.equal(couldWrap('Refresh…missing episodes'), true)
+  assert.equal(couldWrap('Supercalifragilistic…'), false)
+})
+
 test('wrap-before-cut reads every view and says how to wrap a cut title', async () => {
   const cutDriver = cuts => ({
     async load() {

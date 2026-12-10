@@ -62,7 +62,12 @@
 }
 .stat-hit {
   display: grid;
-  grid-template-columns: minmax(0, var(--stat-label-columns, 150px)) minmax(0, 1fr) var(--stat-value-columns, var(--stat-value-width, 9rem));
+  /* The label column is never narrower than its longest short word (a long one, \`pk-unbreakable\`, is cut instead), so a
+     label wraps between its words and never runs past its column onto the bar. */
+  grid-template-columns: minmax(min-content, var(--stat-label-columns, 150px)) minmax(0, 1fr) var(
+      --stat-value-columns,
+      var(--stat-value-width, 9rem)
+    );
   align-items: center;
   gap: var(--projections-space-3);
   min-width: 0;
@@ -81,11 +86,10 @@ button.stat-hit {
   background: var(--hover);
 }
 /* Hover, focus and selection rings are the SDK's, over the row's hit area and inside each slice's own edge. */
-/* Never narrower than its longest word, so a label wraps between its words, never past its edge. */
 .stat-label-cell {
   display: flex;
   flex-direction: column;
-  min-width: min-content;
+  min-width: 0;
 }
 .stat-label {
   min-width: 0;
@@ -293,7 +297,7 @@ button.stat-hit {
     grid-template-columns: 1fr var(--pk-status-width);
   }
   .stat-hit {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(min-content, 1fr) auto;
     row-gap: var(--projections-space-1);
   }
   .stat-track {

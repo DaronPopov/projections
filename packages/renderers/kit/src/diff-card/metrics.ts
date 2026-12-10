@@ -49,6 +49,12 @@ export interface DiffCardLine {
   /** The items whose change the line shows, when they aren't its card (see `FieldLine.of`). */
   of?: readonly string[]
   /**
+   * The line shows an excerpt of a changed value: what both sides share at their start or end is left out, marked by
+   * an ellipsis, by design (the changed-value rule, `changedValueLines`). Drawn as `excerptAttribute`, which the
+   * `wrap-before-cut` check passes by.
+   */
+  excerpt?: boolean
+  /**
    * Names the value this line is part of when the value wraps onto more lines, the same for each of its lines (see
    * the SDK's `wrapAttribute`).
    */

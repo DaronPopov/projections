@@ -3,7 +3,7 @@ import type {TextCut} from '../../types.js'
 import {describe, visible} from '../paint.js'
 import {textNodes} from '../text-breaks.js'
 import {overflowSlack, titleLines} from '../../constants.js'
-import {breakOpportunities, cutMark, cutPart, densityCut, oneLine} from './shared.js'
+import {breakOpportunities, couldWrap, cutMark, densityCut, oneLine} from './shared.js'
 
 /** The width the first `length` characters of `element`'s text take on its line, in CSS px. */
 function prefixWidth(element: Element, length: number, range: Range): number {
@@ -42,7 +42,7 @@ export function htmlCuts(root: Element): TextCut[] {
       .join('')
     const room = element.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight)
     const first = breakOpportunities(text)[0]
-    if (first === undefined || prefixWidth(element, first, range) > room + overflowSlack || densityCut(element, '')) continue
+    if (first === undefined || prefixWidth(element, first, range) > room + overflowSlack || densityCut(element, text)) continue
     found.push({element: describe(element.closest('[data-entity-id]') ?? element), text: text.trim(), lines: 1})
   }
   return found
@@ -71,7 +71,7 @@ export function scriptCuts(root: Element): TextCut[] {
     const shown = textNodes(element)
       .map(text => text.data)
       .join('')
-    if (breakOpportunities(cutPart(shown)).length === 0 || densityCut(element, shown)) continue
+    if (!couldWrap(shown) || densityCut(element, shown)) continue
     const lines = htmlLines(element, range)
     if (lines >= titleLines) continue
     found.push({element: describe(element.closest('[data-entity-id]') ?? element), text: shown.trim(), lines})

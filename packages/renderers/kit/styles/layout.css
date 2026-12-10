@@ -161,6 +161,8 @@
 }
 .pk .pk-group-label {
   flex: 0 1 auto;
+  /* Shrinks below a long word's width, so the word (\`pk-unbreakable\`) is cut in the band rather than overflowing it. */
+  min-width: 0;
   padding: var(--projections-space-1);
   --pk-label-inset: var(--projections-space-1);
   border-radius: var(--projections-radius-sm);

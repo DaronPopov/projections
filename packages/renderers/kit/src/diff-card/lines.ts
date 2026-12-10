@@ -272,8 +272,10 @@ function writeFieldValue(card: CardLines, field: FieldLine, index: number): void
     writeMembers(card, field.members, index)
     return
   }
+  let excerpt = false
   const value = (spans: DiffCardSpan[], wrap: {wrap?: string} = {}): void => {
-    card.lines.push({...wrap, x: card.left, y: nextLine(card), className: 'node-field-value', identifier: true, spans})
+    const line = {...wrap, x: card.left, y: nextLine(card), className: 'node-field-value', identifier: true, spans}
+    card.lines.push(excerpt ? {...line, excerpt} : line)
   }
   const values = fieldLineValues(field)
   // A field only one revision has: its one value alone, never a change from or to `null`.
@@ -303,6 +305,7 @@ function writeFieldValue(card: CardLines, field: FieldLine, index: number): void
   }
   // An excerpt shows part of each value: the tooltip has both whole, not the excerpts or what they cut.
   if (before !== values.before || after !== values.after) {
+    excerpt = true
     card.cut.length = cut
     for (const whole of [values.before, values.after]) if (!card.cut.includes(whole)) card.cut.push(whole)
   }
