@@ -859,6 +859,57 @@ How a column orders its rows: `number` and `string` compare its `value` (strings
 `v10`), a function compares two versions of rows itself, and `false` makes the column unsortable. Without it a
 column with a `value` sorts as a string, or as a number when the values are numbers.
 
+### `compactCard`
+
+```ts
+compactCard(text: CompactCardText): CompactCard
+```
+
+A compact card (`GraphCanvasProps.compact`), the same in every layout: one line (`compactCardMetrics.height`), with no
+kind line and no status footer, since what it stands for has no change; as wide as its icon, its label in the text
+font and its expander need between its insets, rounded up to an even unit, but no wider than `max` (the widest graph
+card by default, rounded down to an even unit), its label then cut short with an ellipsis. It is laid out at this size
+(`GraphTransitionOptions.heights`, `widths`), so its relationships meet its border.
+
+### `CompactCard`
+
+```ts
+interface CompactCard
+```
+
+A compact card's size, in card units, and its label as drawn: whole, or cut short to fit (see `compactCard`).
+
+| Member | Signature | Description |
+|---|---|---|
+| `height` | `height: number` |  |
+| `label` | `label: string` |  |
+| `width` | `width: number` |  |
+
+### `compactCardMetrics`
+
+```ts
+compactCardMetrics: { gap: 6; height: 28; inset: 10 }
+```
+
+A compact card (see `compactCard`), in card units: one line `height` tall, its icon and its expander `inset` from
+its sides, and `gap` between its text and its expander.
+
+### `CompactCardText`
+
+```ts
+interface CompactCardText
+```
+
+What a compact card shows: its label, whether it has an icon before it, and whether it opens (an expander).
+
+| Member | Signature | Description |
+|---|---|---|
+| `expander` | `expander: boolean` |  |
+| `icon` | `icon: boolean` |  |
+| `label` | `label: string` |  |
+| `max` | `max?: number \| undefined` | The widest the card may be, such as a renderer's own card width: by default the widest graph card, with an icon's room on a card with an icon (`cardWidthRange.max`, `cardIconRoom`). |
+| `textScale` | `textScale?: number \| undefined` | The theme's card text size over the default (see `GraphCardText.textScale`). |
+
 ### `compareIds`
 
 ```ts
@@ -916,6 +967,40 @@ accepts gets a reading lead of `readingShare` slots before its motion, and
 one `tail` accepts a reading tail as long after it. Positions depend only
 on the sequence and are centred on the midpoint, so reversing a sequence
 mirrors its timeline exactly.
+
+### `connectingContext`
+
+```ts
+connectingContext(model: ComparisonModel, shown: ReadonlySet<string>, parts?: ScopedParts, group?: boolean): ConnectingContext
+```
+
+What a subset canvas adds to a scope so that it keeps the connection rule (`unconnectedCards`): each card it would
+draw connected to nothing, though All connects it, keeps its unchanged lines and the neighbours at their other ends,
+one step out. An endpoint whose style changed, with no changed link, keeps its `IRepository → CatalogItem` and
+`applies → Specification`. A card the scope already connects (by a change, or the path a renderer names) brings
+nothing: its unchanged neighbours are not what changed.
+
+A neighbour another drawn card needs (shared: another unconnected card's neighbour too, or linked to a card the scope
+draws) is drawn on its own, as it says how the changes relate. The rest, a card's neighbours nothing else needs, are
+grouped by direction and relationship kind (`group`): `neighbourGroupMinimum` or more of them are drawn as one card,
+a `NeighbourGroup` (`3 unchanged packages`), which opens in place; fewer are drawn on their own. Without `group` (a
+canvas that draws no group cards), every neighbour is drawn on its own.
+
+Changed lines a filter left out are not context, and a neighbour never brings neighbours of its own. Returns the rows
+to draw beyond `shown`, the parts of an unconnected card that carry its lines among them, and the groups.
+
+### `ConnectingContext`
+
+```ts
+interface ConnectingContext
+```
+
+What the connection rule adds to a scope (`connectingContext`).
+
+| Member | Signature | Description |
+|---|---|---|
+| `groups` | `groups: Map<string, NeighbourGroup>` | Groups of neighbours drawn as one card each, by the group's ID; empty without `group`. |
+| `ids` | `ids: Array<string>` | Rows drawn on their own, entities and relationships, none of which the scope shows. |
 
 ### `ContentBox`
 
@@ -2485,6 +2570,7 @@ How `createGraphTransition` lays out a comparison.
 | `drawn` | `drawn?: ((relationship: Relationship) => string \| undefined) \| undefined` | How a relationship is drawn besides its change, such as its kind's color (`GraphCanvasProps.relationshipColor`): routes drawn differently never share a port or a trunk (`LayoutEdge.bundle`), so neither hides the other. |
 | `footer` | `footer?: boolean` | Whether cards reserve a status footer (`cardFooterHeight`): a comparison's do; one revision's have no status, so by default an extraction's don't. |
 | `grow` | `grow?: ReadonlyMap<string, number>` | How much taller a row's card is than its kind's in every layout, for rows that draw more (badge rows, say). |
+| `heights` | `heights?: ReadonlyMap<string, number>` | Cards of a fixed height in every layout, whatever their kind, footer, growth or diff text, and whatever their layer's depth (they take no `layerBands` depth, nor a left-to-right layer's width), such as compact cards (`compactCard`). |
 | `held` | `held?: "after" \| "before"` | Lay out only the revision a held pane shows (`RendererEnvironment.pane`): every frame is that revision, placed in the union's order as the full transition places it, at the cost of two layouts instead of three. Its `layouts` hold that revision's alone, so a pane frames what it draws. |
 | `include` | `include?: ReadonlySet<string>` | Entity rows to present; relationships need both endpoints. Defaults to every row. |
 | `junctions` | `junctions?: boolean` | Join complete shared-prerequisite stages (DAGs); see `GraphLayoutOptions.junctions`. |
@@ -3204,6 +3290,42 @@ Layout easing for a step's move window: a pronounced ease-in-out (quintic
 smootherstep) for every kind of step, so a move starts and ends softly and
 a reversed comparison mirrors it exactly. Relationships morph on this same
 clock as their cards.
+
+### `NeighbourGroup`
+
+```ts
+interface NeighbourGroup
+```
+
+Unchanged neighbours of one card, by direction and relationship kind, drawn as one card that counts them (`3 unchanged
+packages`) and opens in place (`ScopeView.expand`): what the card links to (`out`) or what links to it (`in`) that no
+other drawn card needs (`connectingContext`).
+
+| Member | Signature | Description |
+|---|---|---|
+| `anchor` | `anchor: string` | The card whose neighbours it groups. |
+| `direction` | `direction: "in" \| "out"` | `out` for what the anchor links to, `in` for what links to it. |
+| `id` | `id: string` | Its card's row ID: `neighbourGroupPrefix` and the anchor, direction and kind as a JSON array. |
+| `kind` | `kind: string` | Their relationships' kind, which the group card's link takes. |
+| `links` | `links: Array<string>` | The relationships between the anchor and them, by row ID. |
+| `members` | `members: Array<string>` | The neighbours' entity row IDs, in the model's order. |
+
+### `neighbourGroupMinimum`
+
+```ts
+neighbourGroupMinimum: 2
+```
+
+The fewest of a card's unchanged neighbours, by direction and relationship kind, that `connectingContext` draws as one
+group card (`NeighbourGroup`): a group of one takes as much room as its neighbour, and says less.
+
+### `neighbourGroupPrefix`
+
+```ts
+neighbourGroupPrefix: "pk-fold:neighbours:"
+```
+
+The ID prefix of a neighbour group's card: a fold (`isFold`), so `ScopeView.expand` opens it.
 
 ### `nextSort`
 
@@ -4057,7 +4179,7 @@ backward travel enters first. Use a `DirectionLatch` to choose `direction`.
 ### `scopedModel`
 
 ```ts
-scopedModel<X extends Extraction>(model: ComparisonModel<X>, shown: ReadonlySet<string>, parts?: ScopedParts, open?: ReadonlySet<string>): ScopedModel<X>
+scopedModel<X extends Extraction>(model: ComparisonModel<X>, shown: ReadonlySet<string>, parts?: ScopedParts, open?: ReadonlySet<string>, groups?: ReadonlyMap<string, NeighbourGroup>): ScopedModel<X>
 ```
 
 A model of only what a scope shows, for a canvas to lay out: the shown entities and their `parts` (left out, whole or
@@ -4066,7 +4188,8 @@ is (its ends are its context), an unchanged one between shown items stays, and n
 scope leaves out. Steps keep their kept rows, and a step left with none is dropped. Every other item takes no room.
 A fold is an unchanged entity of its parts' most common kind, labeled with their counts and contained by its entity
 in each revision that has it. A fold in `open` shows its parts and stays, labeled `Hide …` with `data.open`, as the
-way to fold them again.
+way to fold them again. Each neighbour group (`groups`, `connectingContext`) is a card of its own, linked to its
+anchor, and opens the same way (`groupRows`).
 
 ### `ScopedModel`
 
@@ -4106,6 +4229,7 @@ to show more of it.
 | `collapse` | `collapse: (ids: Iterable<string>) => void` | Folds these open folds again, or stops showing items `expand` added. |
 | `context` | `context: ReadonlySet<string>` | The unchanged rows shown to read them: their relationships' endpoints and the items that contain them. |
 | `expand` | `expand: (ids: Iterable<string>) => void` | Shows these items too, or opens these folds (`isFold`), until the host's scope changes. A canvas lays them out with the rest; an open fold stays, as the way to fold its parts again. |
+| `groups` | `groups: ReadonlyMap<string, NeighbourGroup>` | Neighbours a subset canvas draws as one card each (`connectingContext`, `MountOptions.scope` `groups`), by the group card's ID: its members for its aliases, and the way `expand` opens it. |
 | `shown` | `shown: ReadonlySet<string>` | Both: every row the scope shows. |
 
 ### `scrolledPadding`
@@ -5150,6 +5274,17 @@ uncheckedSurfacesAttribute: "data-projections-unchecked-surfaces"
 The attribute of the element holding a renderer's reviewed exceptions to the `unchecked-surfaces` check, as JSON: CSS
 selectors, each with the reason what it matches is drawn outside the kit's primitives (`MountOptions.uncheckedSurfaces`).
 
+### `unconnectedCards`
+
+```ts
+unconnectedCards(model: ComparisonModel, shown: ReadonlySet<string>, parts?: ScopedParts): Array<string>
+```
+
+The connection rule: the cards a scope draws (`shown`, by the canvas's `parts` policy) that have a line in All (a
+relationship to another card, containment aside) and none drawn, by row ID. A card connected to nothing in All is
+connected to nothing in the Changes scope; any other card the scope draws keeps a line (`connectingContext`). A card
+drawn around other drawn cards is connected through them (`holdsDrawn`): it is drawn to place them.
+
 ### `unitProgress`
 
 ```ts
@@ -5566,6 +5701,62 @@ text around it, with no fill or edge, so it adds one treatment, not three. `Iden
 text, at its top level or in a fragment there, wraps only between its words and separators (`BreakableText`), never
 inside a word, as an identifier's does.
 
+### `CompactCard`
+
+```ts
+CompactCard({ x, y, action, onActivate, ...face }: CompactCardProps): Element
+```
+
+A compact card (`CompactCardFace`) at `x`, `y`, as a button: named for what activating it does, `aria-expanded` when
+it has an expander, and activated by a click, Enter or Space. Its size is `compactCard`'s, so lay it out at that.
+
+### `CompactCardFace`
+
+```ts
+CompactCardFace({ label, icon, expanded, textScale, max }: CompactCardFaceProps): Element
+```
+
+A compact card's surface and its one line, centred on the origin and sized by `compactCard`: the icon at its left
+inset, the label after it in the text font, and the expander, when it has one, at its right inset. It has no kind
+line and no status footer: what it stands for has no change. Drawn inside a `.graph-node.pk-compact` (as
+`CompactCard` and the graph canvas draw it), it is quieter than the cards around it.
+
+### `CompactCardFaceProps`
+
+```ts
+interface CompactCardFaceProps
+```
+
+What a compact card shows.
+
+| Member | Signature | Description |
+|---|---|---|
+| `expanded` | `expanded?: boolean \| undefined` | Whether what it stands for is open (a collapse icon), or closed (expand); no expander when undefined. |
+| `icon` | `icon?: "activity" \| "app-window" \| "application" \| "binary" \| "blocks" \| "book-open" \| "bot" \| "box" \| "boxes" \| "braces" \| "brain" \| "bytecode" \| "cable" \| "chart-bar" \| "cloud" \| "code" \| "code-xml" \| "command" \| "component" \| "container" \| "cpu" \| "credential" \| "database" \| "event" \| "file" \| "file-code" \| "file-text" \| "flask-conical" \| "folder" \| "folder-tree" \| "gauge" \| "git-branch" \| "git-compare" \| "git-merge" \| "git-pull-request" \| "globe" \| "hammer" \| "hard-drive" \| "host" \| "job" \| "key-round" \| "layers" \| "layout-dashboard" \| "library" \| "list-tree" \| "lock" \| "mail" \| "message-square" \| "module" \| "monitor" \| "namespace" \| "network" \| "other" \| "package" \| "page" \| "palette" \| "panel-right" \| "pickaxe" \| "play" \| "plug" \| "plugin" \| "policy" \| "process" \| "puzzle" \| "rocket" \| "route" \| "scan" \| "scan-search" \| "schema" \| "search" \| "server" \| "setting" \| "settings" \| "shapes" \| "shield" \| "smartphone" \| "sparkles" \| "square-terminal" \| "symbol" \| "table" \| "terminal" \| "test-tube" \| "user" \| "users" \| "webhook" \| "workflow" \| "workload" \| "wrench" \| "zap" \| undefined` | The icon at its left, such as its members' kind's. |
+| `label` | `label: string` | Its text, such as `2 unchanged packages`, cut short to fit as `compactCard` sizes it. |
+| `max` | `max?: number \| undefined` | The widest it may be (see `CompactCardText.max`). |
+| `textScale` | `textScale?: number \| undefined` | The theme's card text size over the default (see `GraphCardText.textScale`). |
+
+### `CompactCardProps`
+
+```ts
+interface CompactCardProps extends CompactCardFaceProps
+```
+
+A compact card as its own control, for a renderer that draws its own SVG cards.
+
+| Member | Signature | Description |
+|---|---|---|
+| `action` | `action?: string \| undefined` | Its accessible name, such as `Show 2 unchanged packages`; its label by default. |
+| `expanded` | `expanded?: boolean \| undefined` | Whether what it stands for is open (a collapse icon), or closed (expand); no expander when undefined. |
+| `icon` | `icon?: "activity" \| "app-window" \| "application" \| "binary" \| "blocks" \| "book-open" \| "bot" \| "box" \| "boxes" \| "braces" \| "brain" \| "bytecode" \| "cable" \| "chart-bar" \| "cloud" \| "code" \| "code-xml" \| "command" \| "component" \| "container" \| "cpu" \| "credential" \| "database" \| "event" \| "file" \| "file-code" \| "file-text" \| "flask-conical" \| "folder" \| "folder-tree" \| "gauge" \| "git-branch" \| "git-compare" \| "git-merge" \| "git-pull-request" \| "globe" \| "hammer" \| "hard-drive" \| "host" \| "job" \| "key-round" \| "layers" \| "layout-dashboard" \| "library" \| "list-tree" \| "lock" \| "mail" \| "message-square" \| "module" \| "monitor" \| "namespace" \| "network" \| "other" \| "package" \| "page" \| "palette" \| "panel-right" \| "pickaxe" \| "play" \| "plug" \| "plugin" \| "policy" \| "process" \| "puzzle" \| "rocket" \| "route" \| "scan" \| "scan-search" \| "schema" \| "search" \| "server" \| "setting" \| "settings" \| "shapes" \| "shield" \| "smartphone" \| "sparkles" \| "square-terminal" \| "symbol" \| "table" \| "terminal" \| "test-tube" \| "user" \| "users" \| "webhook" \| "workflow" \| "workload" \| "wrench" \| "zap" \| undefined` | The icon at its left, such as its members' kind's. |
+| `label` | `label: string` | Its text, such as `2 unchanged packages`, cut short to fit as `compactCard` sizes it. |
+| `max` | `max?: number \| undefined` | The widest it may be (see `CompactCardText.max`). |
+| `onActivate` | `onActivate: () => void` | Activating it (a click, Enter or Space), such as to open or fold what it stands for. |
+| `textScale` | `textScale?: number \| undefined` | The theme's card text size over the default (see `GraphCardText.textScale`). |
+| `x` | `x: number` | The card's centre. |
+| `y` | `y: number` |  |
+
 ### `Comparing`
 
 ```ts
@@ -5901,7 +6092,8 @@ first paint), identity-stable cards, spline relationships that morph on the
 same clock as their cards, stable framing across the whole transition, and
 host-driven change emphasis. A dozen or more sibling cards removed (or added)
 together fold into one card that counts them and opens in place
-(`foldMassChanges`).
+(`foldMassChanges`), as do the Changes scope's neighbour groups
+(`useNeighbourGroups`).
 
 ### `graphCanvasControls`
 
@@ -5943,6 +6135,7 @@ Everything but the renderer props is optional; the defaults draw every entity as
 | `changedFields` | `changedFields?: ((row: EntityChange<Entity>) => Array<FieldLine> \| undefined) \| undefined` | Diff mode's field changes of a modified entity, drawn inline on its card (the name, then the old value struck through and the new one), which grows to hold them: at most three, then a count of the rest. Values are shown verbatim and whole (see `diffCardText`). |
 | `changedRelationshipFields` | `changedRelationshipFields?: ((row: EntityChange<Relationship>) => Array<FieldLine> \| undefined) \| false \| undefined` | Diff mode's field changes of a modified relationship (a dependency's version range, a call's weight), drawn on the card it points to after that card's own, each led by the card it comes from (`← checkout version`): by default every data field that changed (`relationshipLines`). A relationship whose ends changed is drawn as its old and new routes instead. `false` draws none, for a renderer that shows them another way. |
 | `colorMode` | `colorMode: ColorMode` | The host theme's color mode, for colors a renderer computes itself (see `categoryPalette`). |
+| `compact` | `compact?: ((id: string) => boolean) \| undefined` | Cards drawn compact (see `compactCard`): one quiet line, the card's icon, its label in the text font and its expander, without a kind line or a status footer. For a card that stands for items with no change of their own, such as a group of unchanged neighbours (`ScopeView.groups`), which can have no status to show. |
 | `comparing` | `comparing: boolean` | Whether this is a comparison (`init.mode === 'comparison'`). |
 | `comparisonMode` | `comparisonMode: "animated" \| "diff" \| "side-by-side" \| "swipe" \| undefined` | The comparison mode the host announced in `init`, if any. |
 | `compound` | `compound?: Array<string> \| boolean` | Group containment-only entities into boundaries: `true` for modules (architecture), or the kinds that may become boundaries. |
@@ -6229,7 +6422,7 @@ How `mountRenderer` connects a renderer component to its host.
 | `name` | `name: string` | Bundle name, used for `data-renderer` on the root element. |
 | `nouns` | `nouns?: SummaryNouns` | The renderer's words for extraction kinds in the host's summary bar (`SummaryNouns`), for every document; see `nounsOf` for words that depend on the document, and `declareNouns` for words the picture declares. |
 | `nounsOf` | `nounsOf?: SummaryNounsOf` | The renderer's words for the summary bar computed from the document (`SummaryNounsOf`), in place of `nouns` once the document is read. The shell computes them from the whole model whether the renderer's picture or `NoChanges` is drawn, so the summary's words don't depend on either; `declareNouns` still replaces them from the picture. |
-| `scope` | `scope?: { context?: (all: ComparisonModel, changes: ReadonlySet<string>, renderer: string) => Iterable<string>; layout: "subset"; parts?: ScopedParts } \| { layout: "fold" }` | How the Changes scope reaches the renderer. `fold` (the default): `model` holds every item and the renderer folds what `scope` leaves out, as a list does. `subset`: `model` holds only what the scope shows (`scopedModel`), with the shown entities' `parts` left out, kept whole or folded, so a canvas lays out only that; `scope.all` holds every item. The kit adds, as context, each changed entity's owner (the one entity every relationship into it comes from, whatever its kind: a changed flag's command) and the containers of everything shown (`placingContext`), so no change floats without the item it belongs to. A subset renderer that needs more to place a change than its relationships' endpoints, owners and containers (a package's path from the workspace, a selector's probe and hook) returns those items' row IDs from `context`, given every item, the changes in scope and its renderer name; they show as context. The kit tells the host what it adds (`RendererClient.scope`), so the host doesn't count it among what the Changes scope hides. Passing it declares the `changesScope` capability; a renderer that folds `RendererProps.scope` without it (`useFolds`, `DataTable`) declares `capabilities: {changesScope: true}`. Without either, the host opens comparisons on All and offers no Changes scope. |
+| `scope` | `scope?: { context?: (all: ComparisonModel, changes: ReadonlySet<string>, renderer: string) => Iterable<string>; groups?: boolean; layout: "subset"; parts?: ScopedParts } \| { layout: "fold" }` | How the Changes scope reaches the renderer. `fold` (the default): `model` holds every item and the renderer folds what `scope` leaves out, as a list does. `subset`: `model` holds only what the scope shows (`scopedModel`), with the shown entities' `parts` left out, kept whole or folded, so a canvas lays out only that; `scope.all` holds every item. The kit adds, as context, each changed entity's owner (the one entity every relationship into it comes from, whatever its kind: a changed flag's command) and the containers of everything shown (`placingContext`), so no change floats without the item it belongs to, and keeps the connection rule (`connectingContext`): a card it draws keeps a line whenever All draws one, through its unchanged neighbours, one step out (an endpoint whose style changed keeps `IRepository → CatalogItem`). With `groups`, a canvas that draws group cards (the graph canvas) gets the neighbours nothing else needs as one card per card, direction and relationship kind (`NeighbourGroup`: `3 unchanged packages`), which `scope.expand` opens; without it, every neighbour is drawn. A subset renderer that needs more to place a change than its relationships' endpoints, owners and containers (a package's path from the workspace, a selector's probe and hook) returns those items' row IDs from `context`, given every item, the changes in scope and its renderer name; they show as context. The kit tells the host what it adds (`RendererClient.scope`), so the host doesn't count it among what the Changes scope hides. Passing it declares the `changesScope` capability; a renderer that folds `RendererProps.scope` without it (`useFolds`, `DataTable`) declares `capabilities: {changesScope: true}`. Without either, the host opens comparisons on All and offers no Changes scope. |
 | `steps` | `steps?: "manual" \| "schedule"` | `schedule` (default) reports the end of each scheduled step to the host; `manual` leaves it to the component through `reportSteps`. |
 | `subjectNoun` | `subjectNoun?: string` | What the projection describes, as a lowercase noun ("workflow", "schema", "API"), for the state of a revision that doesn't have it (`AbsentDomain`): "Workflow not added yet", and of the Changes scope of a comparison without changes (`NoChanges`): "No workflow changes". Without it, "Not added yet" and "No changes". |
 | `uncheckedSurfaces` | `uncheckedSurfaces?: Readonly<Record<string, string>>` | The renderer's reviewed exceptions to the `unchecked-surfaces` check, in one place: each CSS selector names something it draws outside the kit's marked primitives (a line, band or status of its own) and maps to why. The check reports what they match as exempt, with the reason, rather than failing. Prefer the kit's primitives. |
@@ -7152,7 +7345,7 @@ other change, so an item that varied only within tolerance stays unchanged.
 ### `ViewOptions`
 
 ```ts
-type ViewOptions = { absent?: "renderer" | "shell"; controls?: readonly RendererControl[]; details?: DetailsOf; facts?: SummaryFacts; interactions?: false; nouns?: SummaryNouns; nounsOf?: SummaryNounsOf; scope?: { context?: (all: ComparisonModel<Extraction>, changes: ReadonlySet<string>, renderer: string) => Iterable<string>; layout: "subset"; parts?: ScopedParts; } | { layout: "fold"; }; steps?: "manual" | "schedule"; subjectNoun?: string; uncheckedSurfaces?: Readonly<Record<string, string>>; }
+type ViewOptions = { absent?: "renderer" | "shell"; controls?: readonly RendererControl[]; details?: DetailsOf; facts?: SummaryFacts; interactions?: false; nouns?: SummaryNouns; nounsOf?: SummaryNounsOf; scope?: { context?: (all: ComparisonModel<Extraction>, changes: ReadonlySet<string>, renderer: string) => Iterable<string>; groups?: boolean; layout: "subset"; parts?: ScopedParts; } | { layout: "fold"; }; steps?: "manual" | "schedule"; subjectNoun?: string; uncheckedSurfaces?: Readonly<Record<string, string>>; }
 ```
 
 What a view module may export as `options` beside its `View`, for the entry `rendererConfig({view})` generates: the
