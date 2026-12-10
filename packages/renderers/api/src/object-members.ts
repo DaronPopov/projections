@@ -1,6 +1,8 @@
 // An object type's members, from its text as an extractor writes it (`{ a?: A; b(): B }`), so a changed object type
 // can be told apart property by property.
 
+import {objectPairBudget} from './constants.js'
+
 /** A member's name: after an optional `readonly`, an index signature's brackets or the word before `:`, `?`, `(` or `<`. */
 const memberName = /^(?:readonly\s+)?(\[[^\]]*\]|[^\s:?(<]+)/u
 
@@ -55,9 +57,11 @@ function sharedMembers(a: ReadonlyMap<string, string>, b: ReadonlyMap<string, st
  * Object types one revision of a union lost matched to those the other gained, each the same member changed: the most
  * alike pairs first (a discriminant such as `kind: "a"` that both keep anchors its pair), never by position, since
  * extractors sort members by their text and a changed property can reorder them. A pair shares at least one member
- * exactly; an object type that shares none with any other stays a member lost or gained whole.
+ * exactly; an object type that shares none with any other stays a member lost or gained whole, as every one does past
+ * `objectPairBudget` pairs, so a large generated union never stalls the render.
  */
 export function pairObjects<T extends {members: ReadonlyMap<string, string>}>(removed: readonly T[], added: readonly T[]): [T, T][] {
+  if (removed.length * added.length > objectPairBudget) return []
   const candidates = removed
     .flatMap((a, from) => added.map((b, to) => ({from, to, score: sharedMembers(a.members, b.members)})))
     .filter(candidate => candidate.score > 0)

@@ -11,6 +11,11 @@ export const declarationLimit = 500
  */
 export const compactRows = 30
 
+// object-members.ts
+
+/** Above this many pairs of object types a union lost and gained (lost × gained), none is matched: each is lost or gained whole. */
+export const objectPairBudget = 10_000
+
 // overload-merge.ts
 
 /** Two overloads at least this alike (`tokenSimilarity`) are one overload changed, rather than one removed and one added. */

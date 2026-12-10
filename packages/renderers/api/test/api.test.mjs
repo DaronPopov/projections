@@ -924,6 +924,18 @@ test("a contract change under an unchanged signature lists what changed in the r
   assert.deepEqual(dataChanges(nested([{at: {line: 1}}]), nested([{at: {line: 2}}])), [
     {path: 'contract', before: undefined, after: undefined, details: ['native.merged']},
   ])
+  // Items match whatever their keys' order: only the item gained is listed.
+  const merged = items => ({...nested(items), id: 'm'})
+  assert.deepEqual(
+    dataChanges(
+      merged([{source: 'a.ts', kind: 'namespace'}]),
+      merged([
+        {kind: 'namespace', source: 'a.ts'},
+        {kind: 'namespace', source: 'b.ts'},
+      ]),
+    ),
+    [{path: 'contract.native.merged', before: undefined, after: '{ kind: "namespace", source: "b.ts" }'}],
+  )
   const named = rowsOf(render(props(await comparison(api([nested([{at: {line: 1}}])]), api([nested([{at: {line: 2}}])])), {diff: true})))
   assert.match(plain(named[id('Server')]), /contract\s*details changed: native\.merged/u)
   const code = /<code[^>]*>(.*?)<\/code>/u.exec(named[id('Server')].slice(named[id('Server')].indexOf('details changed')))?.[1]
@@ -991,6 +1003,23 @@ test("contract facts read as a parameter's optionality, passing, variadic flag a
     added.find(change => change.path === 'overload 1'),
     {path: 'overload 1', before: undefined, after: '(a: T, b: T) → void'},
   )
+  // An overload inserted early reads as added, the ones after it lined up with themselves rather than retyped.
+  const taking = text => ({parameters: [{...parameter('a'), type: type(text)}], returns: type('void')})
+  assert.deepEqual(dataChanges(fn([taking('number'), taking('string')]), fn([taking('boolean'), taking('number'), taking('string')])), [
+    {path: 'overload 1', before: undefined, after: '(a: boolean) → void'},
+  ])
+  // A singleton's primitive is a fact too, beside another change of the same parameter.
+  const primitive = (extra, kind) =>
+    fn([{parameters: [{...parameter('a', extra), type: {text: 'number', union: [{text: 'number', ...kind}]}}], returns: type('void')}])
+  assert.deepEqual(
+    dataChanges(primitive({}, {}), primitive({optional: true}, {primitive: 'number'})).map(change => change.path),
+    ['parameter a · optionality', 'parameter a · number primitive'],
+  )
+  // Past the pairing budget, a union's changed object members are lost and gained whole.
+  const many = kind => union(...Array.from({length: 101}, (_, index) => `{ k: "${index}"; v: ${kind} }`))
+  const whole = dataChanges(many('number'), many('string'))
+  assert.equal(whole.length, 202)
+  assert.ok(whole.every(change => change.path === 'parameter event · union member'))
 })
 
 test("a changed field's value is code in monospace, but for the fields that hold words", async () => {

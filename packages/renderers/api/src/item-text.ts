@@ -14,10 +14,13 @@ export function itemText(value: unknown): string | undefined {
   if (typeof value === 'string') return value
   if (value === null || typeof value !== 'object') return scalarText(value)
   if (!isRecord(value)) return undefined
-  const fields = Object.entries(value).map(([key, field]) => {
-    if (isStrings(field)) return `${key}: [${field.map(scalarText).join(', ')}]`
-    return field === null || typeof field !== 'object' ? `${key}: ${scalarText(field)}` : undefined
-  })
+  const fields = Object.entries(value)
+    // By key, so two items that differ only in key order read the same, as `sameValue` compares them.
+    .toSorted(([a], [b]) => (a < b ? -1 : Number(a > b)))
+    .map(([key, field]) => {
+      if (isStrings(field)) return `${key}: [${field.map(scalarText).join(', ')}]`
+      return field === null || typeof field !== 'object' ? `${key}: ${scalarText(field)}` : undefined
+    })
   return fields.every(field => field !== undefined) ? `{ ${fields.join(', ')} }` : undefined
 }
 

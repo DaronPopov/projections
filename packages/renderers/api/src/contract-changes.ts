@@ -3,6 +3,8 @@
 // of an object type it expands to, a generic parameter's constraint, an overload. Each is a field change named in the
 // renderer's own terms, its values short code, never the contract's JSON.
 
+import {sameValue} from '@githubnext/projections-renderer-kit'
+import {align} from './align.js'
 import type {DataChange} from './data-changes.js'
 import {itemTexts} from './item-text.js'
 import {objectMembers, pairObjects} from './object-members.js'
@@ -99,13 +101,13 @@ function unionChanges(scope: string, removed: readonly string[], added: readonly
 
 /** What changed in a type: its text, then (when it resolves to a union) the members that changed. */
 export function typeChanges(scope: string, before: TypeRef, after: TypeRef): DataChange[] {
-  const changes = fact(within(scope, 'type'), before.text, after.text)
+  // A singleton's primitive can change with its text the same (`number` gaining `primitive: number`).
+  const changes = [...fact(within(scope, 'type'), before.text, after.text), ...primitiveChanges(scope, before, after)]
   if (opaque(before) && opaque(after)) return changes
   const was = membersOf(before).map(member => member.text),
     now = membersOf(after).map(member => member.text)
   return [
     ...changes,
-    ...primitiveChanges(scope, before, after),
     ...unionChanges(
       scope,
       was.filter(text => !now.includes(text)),
@@ -165,18 +167,18 @@ function signaturePairChanges(scope: string, before: Signature, after: Signature
   return changes
 }
 
-/** What changed between two lists of signatures, overload by overload when there are several. */
+/**
+ * What changed between two lists of signatures, overload by overload when there are several: the overloads both keep
+ * unchanged are lined up first (`align`), so one inserted early reads as added rather than as every later one changed.
+ * An overload is numbered by its place in the revision that has it (After's when both do).
+ */
 function signatureChanges(before: readonly Signature[], after: readonly Signature[]): DataChange[] {
-  const count = Math.max(before.length, after.length)
-  const changes: DataChange[] = []
-  for (let index = 0; index < count; index++) {
-    const a = before[index],
-      b = after[index]
-    const scope = count > 1 ? `overload ${index + 1} · ` : ''
-    if (a && b) changes.push(...signaturePairChanges(scope, a, b))
-    else changes.push(...fact(`overload ${index + 1}`, a && signatureText(a), b && signatureText(b)))
-  }
-  return changes
+  const several = Math.max(before.length, after.length) > 1
+  return align(before, after, sameValue).flatMap(({before: a, after: b}) => {
+    const number = (b ?? a)?.index ?? 0
+    if (a && b) return signaturePairChanges(several ? `overload ${number + 1} · ` : '', a.item, b.item)
+    return fact(`overload ${number + 1}`, a && signatureText(a.item), b && signatureText(b.item))
+  })
 }
 
 /** The items only one of two lists has, each lost or gained, under `path`. */
