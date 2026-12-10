@@ -250,10 +250,10 @@ while progress continues advancing.
 The timeline API exposes these building blocks:
 
 - `compileTimeline(steps, {lead, tail})` computes
-  `{time, radius, hold, lead, tail}` windows centered around 0.5, attaching
-  reading leads and tails to the steps selected by `lead` and `tail`
-  (`scheduleSteps` passes removing and adding steps). Reversing a sequence
-  mirrors its timeline.
+  `{time, radius, hold, lead, tail, slots}` windows centered around 0.5, giving
+  each step its `slots` (`MountOptions.stepSlots`: 0 takes no time at all, more
+  moves longer), attaching reading leads and tails to the steps selected by
+  `lead` and `tail` (`scheduleSteps` passes removing and adding steps).
 - `scheduleSteps(model, direction)` returns the forward schedule, or for
   `explicit` reverse order when `direction === -1`, places `reverseSteps` so the
   first reverse step runs first when leaving progress 1.

@@ -486,6 +486,62 @@ test('compiled windows with reading leads never overlap, keep one hold between t
   }
 })
 
+const near = (a, b) => Math.abs(a - b) < 1e-12
+
+test('a step of 0 slots takes no time: the other steps are placed, held and paced exactly as without it', () => {
+  const step = (index, extra = {}) => ({index, kind: 'restructure', entities: [], relationships: [], ...extra})
+  for (const empty of [0, 1, 3]) {
+    // An empty removal: it would read, move and hold, were it not 0 slots.
+    const steps = [step(0), step(1), step(2)]
+    steps.splice(empty, 0, step(9, {kind: 'remove', removes: true, slots: 0}))
+    const without = steps.filter(candidate => candidate.slots !== 0)
+    for (const order of [
+      {steps, reverse: 'mirror'},
+      {steps, reverse: 'explicit', reverseSteps: steps.toReversed()},
+    ]) {
+      for (const direction of [1, -1]) {
+        const schedule = scheduleSteps(order, direction)
+        const reference = scheduleSteps(
+          {...order, steps: without, ...(order.reverseSteps ? {reverseSteps: without.toReversed()} : {})},
+          direction,
+        )
+        const zero = schedule.find(candidate => candidate.index === 9)
+        assert.deepEqual([zero.radius, zero.hold, zero.lead, zero.tail, zero.slots], [0, 0, 0, 0, 0])
+        for (const [index, placed] of schedule.filter(candidate => candidate.index !== 9).entries()) {
+          const expected = reference[index]
+          assert.ok(near(placed.time, expected.time) && near(placed.radius, expected.radius) && near(placed.hold, expected.hold))
+        }
+        // No step end, hold or slot of its own, so the host spends no time on it.
+        assert.deepEqual(stepEnds(schedule, direction), stepEnds(reference, direction))
+        assert.deepEqual(
+          stepHolds(schedule).map(hold => [hold.start, hold.end].map(value => Math.round(value * 1e9))),
+          stepHolds(reference).map(hold => [hold.start, hold.end].map(value => Math.round(value * 1e9))),
+        )
+        assert.equal(timelineSlots(schedule), 3)
+        // It flips at one progress, where its neighbours' hold is, so nothing it would move is ever half way.
+        assert.ok([0, 0.25, 0.5, 0.75, 1].every(t => [0, 1].includes(stepProgress(zero, t))))
+        assert.ok(stepHolds(schedule).some(hold => hold.start <= zero.time + 1e-12 && zero.time <= hold.end + 1e-12))
+      }
+    }
+  }
+  const nothing = scheduleSteps({steps: [step(0, {slots: 0})], reverse: 'mirror'})
+  assert.deepEqual([stepEnds(nothing), timelineSlots(nothing)], [[], 0])
+})
+
+test('a step of more slots moves for longer, keeping every hold and counting its slots for the pace', () => {
+  const steps = [{index: 0}, {index: 1, slots: 2}, {index: 2}]
+  const schedule = compileTimeline(steps)
+  const plain = compileTimeline(steps.map(({index}) => ({index})))
+  assert.ok(near(2 * schedule[1].radius, 2 * plain[1].radius + schedule[1].hold / stepHoldShare))
+  for (const index of [1, 2]) {
+    const gap = schedule[index].time - schedule[index].radius - (schedule[index - 1].time + schedule[index - 1].radius)
+    assert.ok(near(gap, schedule[index].hold))
+  }
+  assert.ok(schedule[0].time - schedule[0].radius >= 0 && schedule[2].time + schedule[2].radius <= 1)
+  assert.equal(timelineSlots(schedule), 4)
+  // Fractions below one slot count as one.
+  assert.equal(timelineSlots(compileTimeline([{index: 0, slots: 0.4}])), 1)
+})
 test('present lists a row only where it exists, while current keeps a fading row drawn on both sides', async () => {
   const {before, after} = build(star)(1, 1)
   const model = comparisonModel(before, after, await compare(before, after))

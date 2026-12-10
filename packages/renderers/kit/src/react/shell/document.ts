@@ -1,11 +1,12 @@
 // The document a kit renderer presents and where its transition stands: the comparison model, the step schedule and
 // each change's emphasis.
 import {useEffect, useMemo, useState} from 'react'
-import type {InitPayload, ProgressPayload} from '@githubnext/projections-renderer-sdk/protocol'
+import type {ControlValue, InitPayload, ProgressPayload} from '@githubnext/projections-renderer-sdk/protocol'
 import {isDiff} from '@githubnext/projections-renderer-sdk/react'
 import {stepEmphasis, stepSigns, type EmphasisOf} from '../../emphasis.js'
 import {createModel, type ComparisonModel} from '../../model.js'
 import {DirectionLatch, scheduleSteps, stepEnds, timelineSlots, type ScheduledStep} from '../../timeline.js'
+import type {StepSlotsOf} from './props.js'
 
 /** A document's comparison model (or why it couldn't be built), with its own direction latch (see `DirectionLatch`). */
 export interface DocumentModel {
@@ -43,9 +44,27 @@ export interface Timeline {
   sign: EmphasisOf
 }
 
+/** The model's presentation order with each step's slots (`StepSlotsOf`) applied. */
+function withSlots(
+  model: ComparisonModel,
+  slotsOf: StepSlotsOf,
+  controls: Record<string, ControlValue>,
+): Pick<ComparisonModel, 'steps' | 'reverse' | 'reverseSteps'> {
+  const apply = (steps: ComparisonModel['steps'], travel: 1 | -1) => {
+    const slots = slotsOf(steps, {model, controls, travel})
+    return steps.map((step, index) => (slots[index] === undefined ? step : {...step, slots: slots[index]}))
+  }
+  return {
+    steps: apply(model.steps, 1),
+    reverse: model.reverse,
+    ...(model.reverseSteps ? {reverseSteps: apply(model.reverseSteps, -1)} : {}),
+  }
+}
+
 /**
  * Where the document's transition stands, its steps for the direction it is presented in, and each change's emphasis.
- * With `automatic` steps, reports the end of each scheduled step to the host.
+ * With `automatic` steps, reports the end of each scheduled step to the host. `slots` gives each step's slots
+ * (`MountOptions.stepSlots`), given the control values.
  */
 export function useTimeline(
   init: InitPayload | undefined,
@@ -53,6 +72,7 @@ export function useTimeline(
   host: {progress: ProgressPayload; pane: 'before' | 'after' | undefined},
   automatic: boolean,
   reportSteps: (ends: readonly number[], slots?: number) => void,
+  slots?: {of: StepSlotsOf; controls: Record<string, ControlValue>},
 ): Timeline {
   const comparing = init?.mode === 'comparison'
   const diff = isDiff(init)
@@ -61,8 +81,9 @@ export function useTimeline(
   const resolved = model && !(model.model instanceof Error) ? model.model : undefined
   // Diff mode has no timeline: one static comparison, every change emphasized at once.
   const schedule = useMemo(
-    () => (resolved && comparing && !diff ? scheduleSteps(resolved, direction) : []),
-    [resolved, comparing, diff, direction],
+    () =>
+      resolved && comparing && !diff ? scheduleSteps(slots ? withSlots(resolved, slots.of, slots.controls) : resolved, direction) : [],
+    [resolved, comparing, diff, direction, slots],
   )
   const highlighting = comparing ? position.highlighting : 0
   // A held pane marks its side's changes; the diff, which has no panes, marks every change.

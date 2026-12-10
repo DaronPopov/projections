@@ -585,16 +585,19 @@ Every scope with its display label, in menu order.
 ### `compileTimeline`
 
 ```ts
-compileTimeline<T>(steps: Array<T>, options?: { lead?: (step: T) => boolean; tail?: (step: T) => boolean }): Array<T & { hold: number; lead: number; radius: number; tail: number; time: number }>
+compileTimeline<T>(steps: Array<T>, options?: { lead?: (step: T) => boolean; tail?: (step: T) => boolean }): Array<T & { hold: number; lead: number; radius: number; slots: number; tail: number; time: number }>
 ```
 
 Turns ordered steps into windows on [0, 1], separated by holds. Comparisons
 carry order and grouping only; this presentation timing is the renderer's.
-Each step's slot is `gap` wide: its motion window takes `1 - stepHoldShare`
-of the slot and the rest is a hold shared with its neighbour, so no step
+Each step's slot is `gap` wide (`slots` of them for a step that sets
+`PresentedStep.slots`): its motion window takes the slot less `stepHoldShare`
+of a gap, and the rest is a hold shared with its neighbour, so no step
 begins before the previous one has finished and settled. A step `lead`
 accepts gets a reading lead of `readingShare` slots before its motion, and
-one `tail` accepts a reading tail as long after it. Positions depend only
+one `tail` accepts a reading tail as long after it. A step of 0 slots takes
+no time: it has no window, hold or reading, and sits where its neighbours
+meet, so the others are placed exactly as without it. Positions depend only
 on the sequence and are centred on the midpoint, so reversing a sequence
 mirrors its timeline exactly.
 
@@ -1166,6 +1169,7 @@ own label.
 | `kind` | `kind: StepKind` | The kind the step animates as, inferred from its entity rows. |
 | `relationships` | `relationships: Array<string>` | Presented relationship row IDs that change in this step. |
 | `removes` | `removes?: boolean` | Whether the step removes an entity or relationship (absent: whether `kind` is `remove`). |
+| `slots` | `slots?: number` | How many step slots of playback the step takes (absent: 1). A renderer sets it, never a comparison: 0 for a step that changes nothing the renderer draws, which then takes no time (no window, hold, reading or step end), or more than 1 for a step whose motion needs longer. Values between 0 and 1 count as 1. |
 | `summary` | `summary?: string` | The comparator's one-line description of the step, for captions; absent when it gave none. |
 
 ### `presentOrder`
@@ -1403,6 +1407,7 @@ to leave is emphasized and read before it goes.
 | `radius` | `radius: number` | Half-width of the step's window, its reading lead and tail included. |
 | `relationships` | `relationships: Array<string>` | Presented relationship row IDs that change in this step. |
 | `removes` | `removes?: boolean` | Whether the step removes an entity or relationship (absent: whether `kind` is `remove`). |
+| `slots` | `slots?: number` | How many step slots of playback the step takes (absent: 1). A renderer sets it, never a comparison: 0 for a step that changes nothing the renderer draws, which then takes no time (no window, hold, reading or step end), or more than 1 for a step whose motion needs longer. Values between 0 and 1 count as 1. |
 | `summary` | `summary?: string` | The comparator's one-line description of the step, for captions; absent when it gave none. |
 | `tail` | `tail?: number` | Length of the still part at the end of the step's window (highest progress): an explicit reverse step played backward reads what it takes away (the forward additions) there. 0 or absent otherwise. |
 | `time` | `time: number` | Centre of the step's window, in [0, 1]. |
@@ -1535,7 +1540,7 @@ stepEnds(schedule: Array<Pick<ScheduledStep, "hold" | "radius" | "time">>, direc
 Progress values where a host may hold between steps: for each step, the
 middle of the hold that follows it in the direction of travel (forward,
 after its window; backward, before it), so seeking there always shows a
-settled frame. Endpoints are omitted because hosts always stop there.
+settled frame. Endpoints, and steps of 0 slots, are omitted.
 Report them with `client.steps`.
 
 ### `stepHolds`
@@ -1752,13 +1757,13 @@ The total of `values`, or `undefined` when any is missing or the sum isn't finit
 ### `timelineSlots`
 
 ```ts
-timelineSlots(schedule: Array<Pick<ScheduledStep, "hold" | "lead" | "tail">>): number
+timelineSlots(schedule: Array<Pick<ScheduledStep, "hold" | "lead" | "tail"> & { slots?: number }>): number
 ```
 
-How many step slots a schedule spans: one per step, plus its reading parts.
-Report it with the step ends (`client.steps(ends, slots)`) so the host's
-default pace gives every slot the same time, and reading never speeds up
-the motion around it.
+How many step slots a schedule spans: each step's (`PresentedStep.slots`, one
+when absent), plus its reading parts. Report it with the step ends
+(`client.steps(ends, slots)`) so the host's default pace gives every slot the
+same time, and reading never speeds up the motion around it.
 
 ### `unit`
 

@@ -904,16 +904,19 @@ same extraction and every row is unchanged.
 ### `compileTimeline`
 
 ```ts
-compileTimeline<T>(steps: Array<T>, options?: { lead?: (step: T) => boolean; tail?: (step: T) => boolean }): Array<T & { hold: number; lead: number; radius: number; tail: number; time: number }>
+compileTimeline<T>(steps: Array<T>, options?: { lead?: (step: T) => boolean; tail?: (step: T) => boolean }): Array<T & { hold: number; lead: number; radius: number; slots: number; tail: number; time: number }>
 ```
 
 Turns ordered steps into windows on [0, 1], separated by holds. Comparisons
 carry order and grouping only; this presentation timing is the renderer's.
-Each step's slot is `gap` wide: its motion window takes `1 - stepHoldShare`
-of the slot and the rest is a hold shared with its neighbour, so no step
+Each step's slot is `gap` wide (`slots` of them for a step that sets
+`PresentedStep.slots`): its motion window takes the slot less `stepHoldShare`
+of a gap, and the rest is a hold shared with its neighbour, so no step
 begins before the previous one has finished and settled. A step `lead`
 accepts gets a reading lead of `readingShare` slots before its motion, and
-one `tail` accepts a reading tail as long after it. Positions depend only
+one `tail` accepts a reading tail as long after it. A step of 0 slots takes
+no time: it has no window, hold or reading, and sits where its neighbours
+meet, so the others are placed exactly as without it. Positions depend only
 on the sequence and are centred on the midpoint, so reversing a sequence
 mirrors its timeline exactly.
 
@@ -4034,6 +4037,7 @@ to leave is emphasized and read before it goes.
 | `radius` | `radius: number` | Half-width of the step's window, its reading lead and tail included. |
 | `relationships` | `relationships: Array<string>` | Presented relationship row IDs that change in this step. |
 | `removes` | `removes?: boolean` | Whether the step removes an entity or relationship (absent: whether `kind` is `remove`). |
+| `slots` | `slots?: number` | How many step slots of playback the step takes (absent: 1). A renderer sets it, never a comparison: 0 for a step that changes nothing the renderer draws, which then takes no time (no window, hold, reading or step end), or more than 1 for a step whose motion needs longer. Values between 0 and 1 count as 1. |
 | `summary` | `summary?: string` | The comparator's one-line description of the step, for captions; absent when it gave none. |
 | `tail` | `tail?: number` | Length of the still part at the end of the step's window (highest progress): an explicit reverse step played backward reads what it takes away (the forward additions) there. 0 or absent otherwise. |
 | `time` | `time: number` | Centre of the step's window, in [0, 1]. |
@@ -4494,7 +4498,7 @@ stepEnds(schedule: Array<Pick<ScheduledStep, "hold" | "radius" | "time">>, direc
 Progress values where a host may hold between steps: for each step, the
 middle of the hold that follows it in the direction of travel (forward,
 after its window; backward, before it), so seeking there always shows a
-settled frame. Endpoints are omitted because hosts always stop there.
+settled frame. Endpoints, and steps of 0 slots, are omitted.
 Report them with `client.steps`.
 
 ### `stepHolds`
@@ -4915,13 +4919,13 @@ direction on both sides.
 ### `timelineSlots`
 
 ```ts
-timelineSlots(schedule: Array<Pick<ScheduledStep, "hold" | "lead" | "tail">>): number
+timelineSlots(schedule: Array<Pick<ScheduledStep, "hold" | "lead" | "tail"> & { slots?: number }>): number
 ```
 
-How many step slots a schedule spans: one per step, plus its reading parts.
-Report it with the step ends (`client.steps(ends, slots)`) so the host's
-default pace gives every slot the same time, and reading never speeds up
-the motion around it.
+How many step slots a schedule spans: each step's (`PresentedStep.slots`, one
+when absent), plus its reading parts. Report it with the step ends
+(`client.steps(ends, slots)`) so the host's default pace gives every slot the
+same time, and reading never speeds up the motion around it.
 
 ### `token`
 
@@ -6231,6 +6235,7 @@ How `mountRenderer` connects a renderer component to its host.
 | `nounsOf` | `nounsOf?: SummaryNounsOf` | The renderer's words for the summary bar computed from the document (`SummaryNounsOf`), in place of `nouns` once the document is read. The shell computes them from the whole model whether the renderer's picture or `NoChanges` is drawn, so the summary's words don't depend on either; `declareNouns` still replaces them from the picture. |
 | `scope` | `scope?: { context?: (all: ComparisonModel, changes: ReadonlySet<string>, renderer: string) => Iterable<string>; layout: "subset"; parts?: ScopedParts } \| { layout: "fold" }` | How the Changes scope reaches the renderer. `fold` (the default): `model` holds every item and the renderer folds what `scope` leaves out, as a list does. `subset`: `model` holds only what the scope shows (`scopedModel`), with the shown entities' `parts` left out, kept whole or folded, so a canvas lays out only that; `scope.all` holds every item. The kit adds, as context, each changed entity's owner (the one entity every relationship into it comes from, whatever its kind: a changed flag's command) and the containers of everything shown (`placingContext`), so no change floats without the item it belongs to. A subset renderer that needs more to place a change than its relationships' endpoints, owners and containers (a package's path from the workspace, a selector's probe and hook) returns those items' row IDs from `context`, given every item, the changes in scope and its renderer name; they show as context. The kit tells the host what it adds (`RendererClient.scope`), so the host doesn't count it among what the Changes scope hides. Passing it declares the `changesScope` capability; a renderer that folds `RendererProps.scope` without it (`useFolds`, `DataTable`) declares `capabilities: {changesScope: true}`. Without either, the host opens comparisons on All and offers no Changes scope. |
 | `steps` | `steps?: "manual" \| "schedule"` | `schedule` (default) reports the end of each scheduled step to the host; `manual` leaves it to the component through `reportSteps`. |
+| `stepSlots` | `stepSlots?: StepSlotsOf` | How many step slots of playback each comparison step takes (`StepSlotsOf`, `PresentedStep.slots`): 0 for a step that changes nothing the renderer draws, such as one whose rows it folds into another step's change, which then takes no time (no window, hold or step end), or more than 1 for a step whose motion needs longer. The shell applies it before scheduling, so the step ends and slots it reports, the emphasis and `RendererProps.schedule` all follow it. Omit it for one slot per step. |
 | `subjectNoun` | `subjectNoun?: string` | What the projection describes, as a lowercase noun ("workflow", "schema", "API"), for the state of a revision that doesn't have it (`AbsentDomain`): "Workflow not added yet", and of the Changes scope of a comparison without changes (`NoChanges`): "No workflow changes". Without it, "Not added yet" and "No changes". |
 | `uncheckedSurfaces` | `uncheckedSurfaces?: Readonly<Record<string, string>>` | The renderer's reviewed exceptions to the `unchecked-surfaces` check, in one place: each CSS selector names something it draws outside the kit's marked primitives (a line, band or status of its own) and maps to why. The check reports what they match as exempt, with the reason, rather than failing. Prefer the kit's primitives. |
 
@@ -6520,6 +6525,16 @@ and its natural width, for measuring the room a pill needs (the wider of its
 content and `.pk-status-tab`). It fades with `emphasis` and is absent at 0.
 The pill's accessible name carries the status, so the tab is hidden from
 assistive technology.
+
+### `StepSlotsOf`
+
+```ts
+type StepSlotsOf = (steps: Array<PresentedStep>, context: { controls: Record<string, ControlValue>; model: ComparisonModel; travel: -1 | 1 }) => Array<number | undefined>
+```
+
+How many step slots of playback each step takes in a renderer (`MountOptions.stepSlots`), in the order given: `steps`
+are the forward steps (`travel` 1) or an explicit reverse order's (`travel` -1), `model` the model the renderer
+presents and `controls` the value of every declared control. An entry left out keeps the step at one slot.
 
 ### `SvgChangeStatus`
 
@@ -7152,7 +7167,7 @@ other change, so an item that varied only within tolerance stays unchanged.
 ### `ViewOptions`
 
 ```ts
-type ViewOptions = { absent?: "renderer" | "shell"; controls?: readonly RendererControl[]; details?: DetailsOf; facts?: SummaryFacts; interactions?: false; nouns?: SummaryNouns; nounsOf?: SummaryNounsOf; scope?: { context?: (all: ComparisonModel<Extraction>, changes: ReadonlySet<string>, renderer: string) => Iterable<string>; layout: "subset"; parts?: ScopedParts; } | { layout: "fold"; }; steps?: "manual" | "schedule"; subjectNoun?: string; uncheckedSurfaces?: Readonly<Record<string, string>>; }
+type ViewOptions = { absent?: "renderer" | "shell"; controls?: readonly RendererControl[]; details?: DetailsOf; facts?: SummaryFacts; interactions?: false; nouns?: SummaryNouns; nounsOf?: SummaryNounsOf; scope?: { context?: (all: ComparisonModel<Extraction>, changes: ReadonlySet<string>, renderer: string) => Iterable<string>; layout: "subset"; parts?: ScopedParts; } | { layout: "fold"; }; stepSlots?: StepSlotsOf; steps?: "manual" | "schedule"; subjectNoun?: string; uncheckedSurfaces?: Readonly<Record<string, string>>; }
 ```
 
 What a view module may export as `options` beside its `View`, for the entry `rendererConfig({view})` generates: the

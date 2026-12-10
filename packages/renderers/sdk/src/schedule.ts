@@ -56,40 +56,54 @@ function unit(value: number): number {
   return Math.max(0, Math.min(1, value))
 }
 
+/** A step's slots (`PresentedStep.slots`): 0, or at least 1; 1 when absent or not a finite number. */
+function slotsOf(step: unknown): number {
+  const slots = typeof step === 'object' && step !== null && 'slots' in step ? step.slots : undefined
+  if (typeof slots !== 'number' || !Number.isFinite(slots)) return 1
+  return slots <= 0 ? 0 : Math.max(1, slots)
+}
+
 /**
  * Turns ordered steps into windows on [0, 1], separated by holds. Comparisons
  * carry order and grouping only; this presentation timing is the renderer's.
- * Each step's slot is `gap` wide: its motion window takes `1 - stepHoldShare`
- * of the slot and the rest is a hold shared with its neighbour, so no step
+ * Each step's slot is `gap` wide (`slots` of them for a step that sets
+ * `PresentedStep.slots`): its motion window takes the slot less `stepHoldShare`
+ * of a gap, and the rest is a hold shared with its neighbour, so no step
  * begins before the previous one has finished and settled. A step `lead`
  * accepts gets a reading lead of `readingShare` slots before its motion, and
- * one `tail` accepts a reading tail as long after it. Positions depend only
+ * one `tail` accepts a reading tail as long after it. A step of 0 slots takes
+ * no time: it has no window, hold or reading, and sits where its neighbours
+ * meet, so the others are placed exactly as without it. Positions depend only
  * on the sequence and are centred on the midpoint, so reversing a sequence
  * mirrors its timeline exactly.
  */
 export function compileTimeline<T>(
   steps: readonly T[],
   options: {lead?: (step: T) => boolean; tail?: (step: T) => boolean} = {},
-): (T & {time: number; radius: number; hold: number; lead: number; tail: number})[] {
-  const last = steps.length - 1
-  const reads = steps.map(step => ({lead: options.lead?.(step) ? readingShare : 0, tail: options.tail?.(step) ? readingShare : 0}))
-  const total = reads.reduce((sum, read) => sum + read.lead + read.tail, 0)
-  const span = last + total
+): (T & {time: number; radius: number; hold: number; lead: number; tail: number; slots: number})[] {
+  const placed = steps.map(step => {
+    const slots = slotsOf(step)
+    const lead = slots > 0 && options.lead?.(step) ? readingShare : 0
+    const tail = slots > 0 && options.tail?.(step) ? readingShare : 0
+    return {step, slots, lead, tail, length: slots + lead + tail}
+  })
+  const total = placed.reduce((sum, item) => sum + item.length, 0)
+  const timed = placed.filter(item => item.slots > 0)
+  // From the first timed step's centre to the last's, in slots, their reading included.
+  const span = timed.length > 0 ? total - ((timed[0]?.slots ?? 0) + (timed.at(-1)?.slots ?? 0)) / 2 : 0
   const gap = Math.min(STEP_GAP, span > 0 ? (1 - 2 * EDGE_HEADROOM) / span : STEP_GAP)
-  const motion = gap * (1 - stepHoldShare)
   let before = 0
-  return steps.map((step, index) => {
-    const {lead, tail} = reads[index]!
-    // Reading before this step pushes it later, reading after it earlier; with none, centres are `gap` apart.
-    const shift = (gap * (before - (total - before - lead - tail))) / 2
-    before += lead + tail
+  return placed.map(({step, slots, lead, tail, length}) => {
+    const centre = before + length / 2
+    before += length
     return {
       ...step,
-      time: timelineMiddle - (last * gap) / 2 + index * gap + shift,
-      radius: (motion + gap * (lead + tail)) / 2,
-      hold: gap * stepHoldShare,
+      time: timelineMiddle + gap * (centre - total / 2),
+      radius: slots > 0 ? (gap * (slots - stepHoldShare) + gap * (lead + tail)) / 2 : 0,
+      hold: slots > 0 ? gap * stepHoldShare : 0,
       lead: gap * lead,
       tail: gap * tail,
+      slots,
     }
   })
 }
@@ -98,16 +112,20 @@ const removes = (step: PresentedStep) => step.removes ?? step.kind === 'remove'
 const adds = (step: PresentedStep) => step.adds ?? step.kind === 'add'
 
 /**
- * How many step slots a schedule spans: one per step, plus its reading parts.
- * Report it with the step ends (`client.steps(ends, slots)`) so the host's
- * default pace gives every slot the same time, and reading never speeds up
- * the motion around it.
+ * How many step slots a schedule spans: each step's (`PresentedStep.slots`, one
+ * when absent), plus its reading parts. Report it with the step ends
+ * (`client.steps(ends, slots)`) so the host's default pace gives every slot the
+ * same time, and reading never speeds up the motion around it.
  */
-export function timelineSlots(schedule: readonly Pick<ScheduledStep, 'hold' | 'lead' | 'tail'>[]): number {
-  const gap = (schedule[0]?.hold ?? 0) / stepHoldShare
+export function timelineSlots(schedule: readonly (Pick<ScheduledStep, 'hold' | 'lead' | 'tail'> & {slots?: number})[]): number {
+  const gap = (schedule.find(step => step.hold > 0)?.hold ?? 0) / stepHoldShare
   const reading = gap > 0 ? schedule.reduce((sum, step) => sum + ((step.lead ?? 0) + (step.tail ?? 0)) / gap, 0) : 0
-  return Math.round((schedule.length + reading) * 1e6) / 1e6
+  const slots = schedule.reduce((sum, step) => sum + (step.slots ?? 1), 0)
+  return Math.round((slots + reading) * 1e6) / 1e6
 }
+
+/** Whether a scheduled step takes time: one of 0 slots has neither window nor hold. */
+const timed = (step: Pick<ScheduledStep, 'radius' | 'hold'>) => step.radius > 0 || step.hold > 0
 
 /**
  * The steps placed on the progress axis, in ascending time. Playing forward,
@@ -158,11 +176,12 @@ export function emphasisRise(step: Timed | undefined, progress: number): number 
  * Progress values where a host may hold between steps: for each step, the
  * middle of the hold that follows it in the direction of travel (forward,
  * after its window; backward, before it), so seeking there always shows a
- * settled frame. Endpoints are omitted because hosts always stop there.
+ * settled frame. Endpoints, and steps of 0 slots, are omitted.
  * Report them with `client.steps`.
  */
 export function stepEnds(schedule: readonly Pick<ScheduledStep, 'time' | 'radius' | 'hold'>[], direction: 1 | -1 = 1): number[] {
   const ends = schedule
+    .filter(timed)
     .map(step => (direction === 1 ? step.time + step.radius + step.hold / 2 : step.time - step.radius - step.hold / 2))
     .map(value => Math.round(value * 1e9) / 1e9)
     .filter(value => value > 0 && value < 1)
@@ -175,7 +194,7 @@ export function stepEnds(schedule: readonly Pick<ScheduledStep, 'time' | 'radius
  * the schedule moves inside them.
  */
 export function stepHolds(schedule: readonly Pick<ScheduledStep, 'time' | 'radius'>[]): {start: number; end: number}[] {
-  const bounds = [0, ...schedule.flatMap(step => [step.time - step.radius, step.time + step.radius]), 1]
+  const bounds = [0, ...schedule.flatMap(step => (step.radius > 0 ? [step.time - step.radius, step.time + step.radius] : [])), 1]
   const holds: {start: number; end: number}[] = []
   for (let index = 0; index < bounds.length; index += 2) {
     if (bounds[index + 1]! > bounds[index]!) holds.push({start: bounds[index]!, end: bounds[index + 1]!})

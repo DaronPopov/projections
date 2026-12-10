@@ -163,6 +163,7 @@ export function KitRenderer({component: Renderer, options}: {component: Componen
   const stageMaxHeight = tokens?.['stage-max-height']
   const stageCover = useStageCoverOf(tokens?.['stage-cover'])
   const automatic = (options.steps ?? 'schedule') === 'schedule'
+  const stepSlots = useMemo(() => (options.stepSlots ? {of: options.stepSlots, controls} : undefined), [options.stepSlots, controls])
   const filter = useHostFilter(renderer.filter)
   const {scope, document} = useScopeView(resolved, filter, model, options.scope, init?.projection.renderer)
   useScopeContextReport(client, resolved, options.scope, init?.projection.renderer)
@@ -172,6 +173,7 @@ export function KitRenderer({component: Renderer, options}: {component: Componen
     {progress: renderer.progress, pane},
     automatic,
     reportSteps,
+    stepSlots,
   )
   // A held pane is a static comparison of its own revision: the kit's change marks draw it so (`HeldPane`).
   const held = comparing && !diff ? pane : undefined

@@ -31,6 +31,12 @@ export interface PresentedStep {
   removes?: boolean
   /** Whether the step adds an entity or relationship (absent: whether `kind` is `add`). */
   adds?: boolean
+  /**
+   * How many step slots of playback the step takes (absent: 1). A renderer sets it, never a comparison: 0 for a step
+   * that changes nothing the renderer draws, which then takes no time (no window, hold, reading or step end), or more
+   * than 1 for a step whose motion needs longer. Values between 0 and 1 count as 1.
+   */
+  slots?: number
 }
 
 /** The comparison's presentation order in presented-row space. */
