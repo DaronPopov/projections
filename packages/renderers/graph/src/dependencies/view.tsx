@@ -109,9 +109,9 @@ export function DependencyGraph(props: RendererProps) {
       expanded: open,
     }
   }
-  // A package with dependents the view doesn't draw as cards (folded into a summary, or left out of the Changes scope)
-  // says how many on its kind line. The count is of what this view shows, so it is context, not the package's change
-  // (see `KindLineText.context`). A dependent drawn as a card is never counted.
+  // A package with dependents the view doesn't visibly connect to it (folded into a summary, left out of the Changes
+  // scope, or drawn without the edge, as All's primary paths leave out) says how many on its kind line. The count is of
+  // what this view shows, so it is context, not the package's change (see `KindLineText.context`).
   // A summary card counting a changed package that direct dependencies left out of the Changes scope also reach says
   // how many: `stringio: +15 dependents`.
   const kindLine = useMemo(

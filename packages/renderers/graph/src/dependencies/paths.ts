@@ -6,7 +6,8 @@ import type {Paths} from './model.js'
 
 /**
  * The edges drawn between shown rows: every one, or with `primary` paths each package's primary path and every edge
- * added or removed. Also each shown row's neighbours, every edge included.
+ * added or removed. Also each shown row's neighbours, every edge included, and its dependents whose edges to it are drawn
+ * (`connected`).
  */
 export function shownEdges({edges, endpoints, sideEndpoints, roots, rootSet}: DependencyGraph, visible: ReadonlySet<string>, paths: Paths) {
   const between = (row: EntityChange<Relationship>) => endpoints(row).every(({from, to}) => visible.has(from) && visible.has(to))
@@ -56,25 +57,32 @@ export function shownEdges({edges, endpoints, sideEndpoints, roots, rootSet}: De
   const orphaned = (row: EntityChange<Relationship>) =>
     (['before', 'after'] as const).some(side => sideEndpoints(row, side).some(({from}) => !linked[side].has(from)))
   const shown = paths === 'all' ? onShownPath : edges.filter(row => between(row) && (onPath(row) || orphaned(row)))
-  return {shown, neighbors}
+  const connected = new Map<string, Set<string>>()
+  for (const row of shown) for (const {from, to} of endpoints(row)) connected.set(to, (connected.get(to) ?? new Set()).add(from))
+  return {shown, neighbors, connected}
 }
 
 /**
- * Each shown row's dependents, in either revision of `graph`, that the view doesn't draw as a card (`visible`, or the
- * card a row is drawn on, `cardOf`): those folded into a summary card, and those a Changes scope leaves out when
- * `graph` is the whole comparison. In ID order; rows with none are left out. A dependent drawn as a card is never
- * counted, whether or not its edge is drawn.
+ * Each shown row's dependents, in either revision of `graph`, that the view doesn't visibly connect to it: whose card
+ * isn't drawn (`visible`, or the card a row is drawn on, `cardOf`), being folded into a summary card or, when `graph` is
+ * the whole comparison, left out by a Changes scope; or whose edge to it isn't drawn (`connected`, from `shownEdges`),
+ * as primary paths leave out. A project folded onto the card of the framework it targets is connected to it. In ID
+ * order; rows with none are left out.
  */
 export function hiddenDependents(
   {edges, endpoints}: DependencyGraph,
   visible: ReadonlySet<string>,
   cardOf: ReadonlyMap<string, string>,
+  connected: ReadonlyMap<string, ReadonlySet<string>>,
 ): Map<string, string[]> {
-  const drawn = (id: string) => visible.has(cardOf.get(id) ?? id)
+  const linked = (from: string, to: string) => {
+    const card = cardOf.get(from) ?? from
+    return card === to || connected.get(to)?.has(card) === true
+  }
   const hidden = new Map<string, Set<string>>()
   for (const row of edges) {
     for (const {from, to} of endpoints(row)) {
-      if (visible.has(to) && !drawn(from)) hidden.set(to, (hidden.get(to) ?? new Set()).add(from))
+      if (visible.has(to) && !linked(from, to)) hidden.set(to, (hidden.get(to) ?? new Set()).add(from))
     }
   }
   return new Map([...hidden].toSorted(([a], [b]) => compareIds(a, b)).map(([id, from]) => [id, [...from].toSorted(compareIds)]))

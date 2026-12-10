@@ -219,10 +219,11 @@ the structure that explains a change and summarizes the rest:
   package's own card shows its new version, so no change is hidden. The
   host-drawn **Every dependency** toggle draws them all again. The Changes scope
   draws every edge between two cards it draws: it already chose which packages
-  to draw. A package's kind line counts its dependents that aren't drawn as
-  cards, folded into a summary card or left out of the Changes scope ("Package ·
-  +3 dependents"). A dependent drawn as a card is never counted, whether or not
-  its edge is drawn.
+  to draw. A package's kind line counts its dependents that aren't visibly
+  connected to it ("Package · +3 dependents"): those not drawn as cards (folded
+  into a summary card, or left out of the Changes scope) and, in All, those
+  drawn as cards whose edges primary paths leave out. A dependent whose edge is
+  drawn is never counted.
 - **Focus:** selecting a package brings forward everything that depends on it
   and everything it depends on, drawn edge or not, and recedes the rest; the
   footer says how many ("3 packages depend on debug; it depends on 1 package").

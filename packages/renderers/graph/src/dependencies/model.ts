@@ -50,8 +50,9 @@ export interface DependencyView {
    */
   held: ReadonlyMap<string, number>
   /**
-   * Each shown package's dependents that the view doesn't draw as cards (`hiddenDependents`): those folded into a
-   * summary card, and under the Changes scope those it leaves out. Its card counts them (`+2 dependents`).
+   * Each shown package's dependents that the view doesn't visibly connect to it (`hiddenDependents`): those folded into
+   * a summary card, under the Changes scope those it leaves out, and in All those drawn as cards whose edges primary
+   * paths leave out. Its card counts them (`+2 dependents`).
    */
   hiddenDependents: ReadonlyMap<string, readonly string[]>
   /**
@@ -101,7 +102,7 @@ export function dependencyView(
   // A view of everything shows every direct dependency: only a scope of `whole` leaves some out.
   const scoped = whole !== input
   // Both ends drawn, the edge is drawn: a Changes scope draws every edge between its cards.
-  const {shown, neighbors} = shownEdges(graph, visible, scoped ? 'all' : paths)
+  const {shown, neighbors, connected} = shownEdges(graph, visible, scoped ? 'all' : paths)
   // An unchanged card that presents a changed package (a version bump it pulls in) carries that change: it is drawn
   // with the change's step and status, but holds it (see `held`) rather than being modified itself.
   const marked = new Set(
@@ -118,7 +119,7 @@ export function dependencyView(
   }
   const reach = scoped ? foldedReach(whole, graph, presented, summaryOf, visible) : new Map()
   // Read on the whole comparison, so a Changes scope counts the dependents it leaves out.
-  const dependents = hiddenDependents(scoped ? dependencyGraph(whole) : graph, visible, folded.projects)
+  const dependents = hiddenDependents(scoped ? dependencyGraph(whole) : graph, visible, folded.projects, connected)
   const collapsed = {
     visible,
     presented,
