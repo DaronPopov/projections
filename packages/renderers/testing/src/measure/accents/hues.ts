@@ -1,7 +1,7 @@
 // The hue families of the theme's change and accent colors, and the hued paints of an element (probe call `accents`).
 import type {AccentFamily} from '../../types.js'
 import {normalizeColors, px} from '../paint.js'
-import {leastChroma, hueTolerance} from '../../constants.js'
+import {leastChroma, hueTolerance, paintedAlpha} from '../../constants.js'
 
 type Rgba = [number, number, number, number]
 /** One hued paint: its family and the property that paints it. */
@@ -39,6 +39,12 @@ function hue(color: Rgba): number | undefined {
   if (chroma * a < leastChroma) return undefined
   const h = max === r ? ((g - b) / chroma) % 6 : max === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4
   return (h * 60 + 360) % 360
+}
+
+/** Whether a color paints anything: it parses and isn't (nearly) transparent. */
+export function isPainted(color: string): boolean {
+  const value = rgba(normalizeColors(color))
+  return value !== undefined && value[3] > paintedAlpha
 }
 
 const hueDistance = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b))
@@ -83,7 +89,7 @@ function ownText(element: Element): string {
 }
 
 /** Each color a value names (a gradient's stops, a shadow's color), spelled as `normalizeColors` spells them. */
-function colorsIn(value: string): string[] {
+export function colorsIn(value: string): string[] {
   return [...normalizeColors(value).matchAll(/rgba?\([^)]*\)|#[0-9a-f]{6,8}\b/giu)].map(match => match[0])
 }
 

@@ -99,7 +99,7 @@ export const checkTitles: Record<CheckId, string> = {
   'stage-surface': 'Content on the stage surface',
   'type-scale': 'Text on the type scale',
   spacing: 'Spacing, radii and borders on the scale',
-  'nested-accents': 'No change colors inside change colors',
+  'nested-accents': 'Change hues never stack',
   'dashes-removed': 'Dashes mean removed',
   'frame-edges': 'Rounded edges drawn over what fills their corners',
   'region-insets': 'Room between a change region and its lines',
@@ -189,7 +189,14 @@ export const checkDescriptions: Record<CheckId, string> = {
   'dashes-removed':
     'A dashed line or edge marks a removed item only: every SVG stroke whose dashes are longer than 2px, and every dashed border or outline, is drawn on or inside something marked removed (`data-change="removed"`, or a `removed` class) or in the removed hue. Dotted lines (dashes of 2px or less) may mean anything else: a grouping, a view, a fold. Focus rings are exempt. Checked in the extraction, the diff and the animation after each step.',
   'nested-accents':
-    "Change and accent colors never nest: an element that contains changed elements stays neutral, and only the innermost changed elements are drawn in a change color (added, removed, modified, moved) or the accent. No element whose background (its color or a gradient's), border or box shadow, its own or its ::before's or ::after's (an SVG shape's fill or outline), is one of those hues contains, or has drawn over it inside its box, another element painted in one, including text and lines. Checked in the diff and after the animation's steps, with the host's highlighting on.",
+    'Change hues never stack: no change color (added, removed, modified, moved) or the accent is drawn directly on a ' +
+    'background of another. Every element that paints one, in its background, border, shadow, text, fill or line, sits ' +
+    "on a neutral surface or on its own hue: the nearest painted background beneath it (an HTML ancestor's background or " +
+    "gradient, its own or its ::before's or ::after's, or for its text its own; for SVG, the last filled shape drawn " +
+    "before it that holds it) is neutral or the same hue. An edge is never a background, so a modified card's amber edge " +
+    'may hold a neutral body with red and green values in it, and its amber status sits on its light amber band; but red ' +
+    'or green on that band, or on an amber fill, fails. A categorical background is neutral here. Checked in the diff ' +
+    "and after the animation's steps, with the host's highlighting on.",
   'frame-edges':
     "A box with rounded corners and an edge (a border, or an outline inside it) whose painted contents reach a corner draws its edge over them: as the kit's frame (`pk-frame`, or a `Group`, which draws its border again above its contents), or as an outline its contents sit under. Where a fill's curve meets the edge's, whichever is painted last dilutes the other's antialiased pixels, so an edge painted first comes out thinner around the curve than along its sides, even where the fill follows the inner radius. A kit frame's `::after` is that edge: a renderer's rule may recolor it, but one that draws there (content, a fill, a size) fails, as its drawing loses to the kit's or moves the edge." +
     "Its sides hold too: in a rounded frame its rows draw (a data table's, each row its stretch of the edge), a row across the frame that draws no edge where at least two others do breaks the edge off beside it, and a bordered box inside a frame whose border runs against the frame's on the same side reads with it as one thick line: set it in from the edge.",

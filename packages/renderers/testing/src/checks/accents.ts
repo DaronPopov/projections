@@ -1,4 +1,4 @@
-// The check that change and accent colors never nest: only the innermost changed element is colored.
+// The check that change hues never stack: no change or accent color is drawn directly on a background of another.
 import type {ComparisonMode} from '@githubnext/projections-renderer-sdk/protocol'
 import type {AccentPaint, NestedAccent, StageSubject} from '../types.js'
 import type {CheckDriver} from './catalog.js'
@@ -42,11 +42,10 @@ export async function presentations(
 const named = (paint: AccentPaint) => `${paint.element} (${paint.family} ${paint.property})`
 
 /**
- * Whether a nesting breaks the rule: a different hue inside a change color, or the same hue painted by another
- * entity. An item's own emphasis in its own hue (its status text, icon, or marks within its line) is one accent.
+ * Whether a paint breaks the rule: a hue drawn directly on a background of another. A hue on its own tint (a modified
+ * card's amber status on its light amber band, a pill's word on its fill) is one.
  */
-const nests = ({outer, inner}: NestedAccent) =>
-  inner.family !== outer.family || (inner.entity !== undefined && inner.entity !== outer.entity)
+const nests = ({outer, inner}: NestedAccent) => inner.family !== outer.family
 
 export const accentChecks: Pick<Checks, 'nested-accents'> = {
   async 'nested-accents'(driver, subject, {modes}) {
@@ -55,7 +54,7 @@ export const accentChecks: Pick<Checks, 'nested-accents'> = {
       await load()
       await driver.measure('settle')
       for (const {outer, inner} of (await driver.measure<NestedAccent[]>('accents')).filter(nests)) {
-        const line = `${where}: ${named(inner)} is drawn inside ${named(outer)}`
+        const line = `${where}: ${named(inner)} is drawn on ${named(outer)}`
         const key = `${where}|${line.replaceAll(/\[data-entity-id="[^"]*"\]/gu, '')}`
         const found = failures.get(key)
         if (found) found.count += 1

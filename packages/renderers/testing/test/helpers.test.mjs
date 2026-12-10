@@ -1048,7 +1048,7 @@ test("subject-icons reads every view, and the probe's subjects are the SDK's", a
   assert.match(misplaced.details[2], /shows the table icon in a row, cell, chip, value or status/u)
 })
 
-test('nested-accents fails a change color inside another, and lets an item keep its own emphasis', async () => {
+test('nested-accents fails a change hue drawn on another, and lets a hue sit on its own tint', async () => {
   const paint = (painted, family, property, entity) => ({element: painted, family, property, ...(entity ? {entity} : {})})
   const accentDriver = nestings => ({
     async load() {
@@ -1061,9 +1061,10 @@ test('nested-accents fails a change color inside another, and lets an item keep 
   })
   const card = paint('li.card[data-entity-id="a"]', 'modified', 'background-color', 'a')
   const own = [
-    // Its status word and icon in its own hue, and a same-hue mark of its own entity.
+    // Its status word and icon in its own hue, and another item's mark in that hue: a hue on its own tint.
     {outer: card, inner: paint('span.status', 'modified', 'color', 'a')},
     {outer: card, inner: paint('span.icon', 'modified', 'background-color', 'a')},
+    {outer: card, inner: paint('span.name', 'modified', 'color', 'b')},
   ]
   const [passing] = await runChecks(accentDriver(own), subject, {checks: ['nested-accents']})
   assert.equal(passing.status, 'pass', passing.details.join('\n'))
@@ -1072,19 +1073,16 @@ test('nested-accents fails a change color inside another, and lets an item keep 
       ...own,
       {outer: card, inner: paint('ins.pill', 'added', 'background-color', 'a')},
       {outer: card, inner: paint('del.pill', 'removed', 'color')},
-      // Another entity's surface or text in the same hue nests too.
-      {outer: card, inner: paint('span.row[data-entity-id="b"]', 'modified', 'background-color', 'b')},
-      {outer: card, inner: paint('span.name', 'modified', 'color', 'b')},
+      {outer: card, inner: paint('span.renamed', 'moved', 'color', 'a')},
     ]),
     subject,
     {checks: ['nested-accents']},
   )
   assert.equal(failing.status, 'fail')
   assert.deepEqual(failing.details, [
-    'In the diff: ins.pill (added background-color) is drawn inside li.card[data-entity-id="a"] (modified background-color)',
-    'In the diff: del.pill (removed color) is drawn inside li.card[data-entity-id="a"] (modified background-color)',
-    'In the diff: span.row[data-entity-id="b"] (modified background-color) is drawn inside li.card[data-entity-id="a"] (modified background-color)',
-    'In the diff: span.name (modified color) is drawn inside li.card[data-entity-id="a"] (modified background-color)',
+    'In the diff: ins.pill (added background-color) is drawn on li.card[data-entity-id="a"] (modified background-color)',
+    'In the diff: del.pill (removed color) is drawn on li.card[data-entity-id="a"] (modified background-color)',
+    'In the diff: span.renamed (moved color) is drawn on li.card[data-entity-id="a"] (modified background-color)',
   ])
 })
 

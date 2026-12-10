@@ -34,3 +34,38 @@
   > .node-footer-band {
   fill: var(--recessed);
 }
+/*
+ * Except a modified item: change hues never stack, so it keeps its own hue where nothing is drawn on it. Its edge, the
+ * rule above its status band and the band itself stay amber (the band the light amber, `--amber-soft`, under its amber
+ * status words), and its body is neutral, so the red and green of what changed inside it sit on a neutral surface. A
+ * group or boundary around changed items, and an item changed two ways (`pk-mixed-change`, whose status words differ in
+ * hue), stay neutral.
+ */
+.pk
+  :is([data-change='modified'], [data-status='modified']):not(.pk-group, .graph-group, .pk-mixed-change):is(
+    :has(:is([data-change]:not(.pk-status-tab), .pk-svg-was, .pk-svg-now, .pk-svg-own)),
+    .pk-holds-changes
+  ) {
+  --pk-region-edge: var(--amber-border);
+  --change: var(--amber-border);
+  --pk-band-fill: var(--amber-soft);
+  --pk-band-edge: var(--amber-border);
+}
+.pk
+  :is(.graph-node:has(:is([data-change], .pk-svg-was, .pk-svg-now, .pk-svg-own)), .pk-holds-changes):not(
+    .graph-group,
+    .pk-group,
+    .pk-mixed-change
+  )
+  > :is(.node-emphasis.modified, .node-footer-rule.modified) {
+  stroke: var(--amber-border);
+}
+.pk
+  :is(.graph-node:has(:is([data-change], .pk-svg-was, .pk-svg-now, .pk-svg-own)), .pk-holds-changes):not(
+    .graph-group,
+    .pk-group,
+    .pk-mixed-change
+  )
+  > .node-footer-band.modified {
+  fill: var(--amber-soft);
+}

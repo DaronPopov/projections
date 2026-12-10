@@ -396,6 +396,20 @@
   --pk-band-edge: var(--border-emphasis);
   --pk-band-dash: 100%;
 }
+/*
+ * Except a modified card (nesting.css): its edge, the rule above its status band and the band stay in its hue, the band
+ * the light amber, and its body neutral.
+ */
+.pk
+  .pk-entity-card:is([data-change='modified'], [data-status='modified']):not(.pk-mixed-change):is(
+    .pk-holds-changes,
+    :has(:is([data-change]:not(.pk-status-tab), .pk-svg-was, .pk-svg-now, .pk-svg-own))
+  ) {
+  --pk-region-edge: var(--amber-border);
+  --change: var(--amber-border);
+  --pk-band-fill: var(--amber-soft);
+  --pk-band-edge: var(--amber-border);
+}
 .pk .pk-entity-card > .pk-entity-card-foot {
   margin-top: auto;
   padding-top: var(--pk-card-inset-block);

@@ -90,9 +90,8 @@ globalThis.showProseDiff = (pane, width) => {
   })
 }
 
-// As the nested-accents check reads them: a different hue inside a change color, or the same hue another item paints.
-const nests = ({outer, inner}: ReturnType<typeof nestedAccents>[number]) =>
-  inner.family !== outer.family || (inner.entity !== undefined && inner.entity !== outer.entity)
+// As the nested-accents check reads them: a change hue drawn directly on a background of another.
+const nests = ({outer, inner}: ReturnType<typeof nestedAccents>[number]) => inner.family !== outer.family
 globalThis.proseChecks = () => ({breaks: wordBreaks(), clipping: clippedContent(), accents: nestedAccents().filter(nests)})
 globalThis.proseMarks = () => paneMarks()
 
