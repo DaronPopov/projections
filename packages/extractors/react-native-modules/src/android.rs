@@ -79,7 +79,13 @@ impl Class {
 }
 
 const LEGACY_MODULE_BASES: [&str; 2] = ["ReactContextBaseJavaModule", "BaseJavaModule"];
-const VIEW_MANAGER_BASES: [&str; 3] = ["SimpleViewManager", "ViewGroupManager", "BaseViewManager"];
+const VIEW_MANAGER_BASES: [&str; 5] = [
+    "SimpleViewManager",
+    "ViewGroupManager",
+    "BaseViewManager",
+    "ReactViewManager",
+    "ReactClippingViewManager",
+];
 const PACKAGE_BASES: [&str; 3] = ["ReactPackage", "BaseReactPackage", "TurboReactPackage"];
 
 #[derive(Debug, Default)]

@@ -79,6 +79,7 @@ with an explicit error, never a fallback.
 | `composer-dependencies` | Nothing: it reads every `composer.json` and the `composer.lock` beside it, with no PHP, Composer or network ([Composer](composer-dependencies/README.md)) |
 | `phoenix-routes`, `ecto-schema` | Nothing: they read the router, schema modules and migrations, with no Elixir, Mix or database ([Phoenix routes](phoenix-routes/README.md), [Ecto schema](ecto-schema/README.md)) |
 | `go-orm-schema` | Nothing: it reads the xorm and GORM models' struct tags from Go source, with no Go toolchain, build or database ([Go ORM schema](go-orm-schema/README.md)) |
+| `react-native-modules` | Nothing: it reads codegen specs, `codegenConfig` and the Objective-C, Swift, Kotlin, Java and C++ sources, with no Node, Gradle, Xcode, CocoaPods or codegen run ([React Native native modules](react-native-modules/README.md)) |
 | `xcode-modules` | Nothing: it reads project files and sources without Xcode ([Xcode modules](xcode-modules/README.md)) |
 | `openrewrite-data-tables` | Nothing: it reads the CSV data tables an OpenRewrite or Moderne run exported, with no JVM and no downloads ([OpenRewrite data tables](openrewrite-data-tables/README.md)) |
 | `scip-file-references` | The project's own SCIP indexer (`scip-typescript`, `rust-analyzer`, `scip-go`, `scip-python`, …) when not reading an existing index ([SCIP](scip-file-references/README.md)) |
@@ -104,6 +105,10 @@ Python, so it needs neither the project's environment nor trust
 ([Django migrations](django-migrations/README.md)). `go-orm-schema` reads the
 struct tags of the models a Go application registers with xorm or GORM, without
 building it or running the ORM ([Go ORM schema](go-orm-schema/README.md)).
+`react-native-modules` reads a React Native repository's codegen specs and links
+each to the native classes that implement it by the names codegen generates,
+without running codegen or building any platform
+([React Native native modules](react-native-modules/README.md)).
 
 The examined project's installed Node packages are resolved from the repository
 checkout, because materialized revisions omit ignored files such as

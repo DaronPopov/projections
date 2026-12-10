@@ -46,6 +46,8 @@ pub fn legacy(sources: &Sources, builder: &mut Builder) {
             modules.entry(name).or_default().android = Some(class);
         }
     }
+    modules.retain(|name, _| !builder.spec_names.contains(name));
+    views.retain(|name, _| !builder.spec_names.contains(name));
     let platforms = expected(sources, None);
     for (name, found) in &modules {
         let bindings = legacy_bindings(sources, found, name);

@@ -99,7 +99,9 @@ static DESCRIPTOR: LazyLock<Regex> =
 static COMPONENT_FUNCTION: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"Class\s*<\s*RCTComponentViewProtocol\s*>\s*(\w+)Cls\s*\(\s*(?:void)?\s*\)\s*\{\s*return\s+\[?\s*(\w+)").unwrap()
 });
-static PROPS_READ: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[Pp]rops\s*(?:\.|->)\s*(\w+)").unwrap());
+/// A prop read from a props value: `newViewProps.progress`, `props->progress`, `std::static_pointer_cast<…>(_props)->progress`.
+static PROPS_READ: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[Pp]rops\s*\)?\s*(?:\.|->)\s*(\w+)").unwrap());
+static DEFINE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"#define\s+(\w+)\s*\(\s*(\w+)\s*\)((?:[^\n]*\\\n)*[^\n]*)").unwrap());
 static EVENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:->|\.)\s*(on[A-Z]\w*)\s*\(").unwrap());
 static EMIT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bemit(On[A-Z]\w*)\b").unwrap());
 static SELECTOR_PART: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(\w+)\s*:").unwrap());
@@ -189,7 +191,8 @@ impl Ios {
             }
             return;
         }
-        let props_read: BTreeSet<String> = PROPS_READ.captures_iter(&text).map(|c| c[1].to_owned()).collect();
+        let mut props_read: BTreeSet<String> = PROPS_READ.captures_iter(&text).map(|c| c[1].to_owned()).collect();
+        props_read.extend(macro_props(&text));
         let events: BTreeSet<String> = EVENT.captures_iter(&text).map(|c| c[1].to_owned()).collect();
         let emits: BTreeSet<String> = EMIT.captures_iter(&text).map(|c| lower_first(&c[1])).collect();
         let mut here = Vec::new();
@@ -303,6 +306,28 @@ impl Ios {
     }
 }
 
+/// The props a file reads through its own macros: a `#define REMAP_PROP(name)` whose body reads `newViewProps.name`
+/// reads each prop it is invoked with (`REMAP_PROP(scrollEnabled)`).
+fn macro_props(text: &str) -> Vec<String> {
+    let mut props = Vec::new();
+    for define in DEFINE.captures_iter(text) {
+        let reads =
+            Regex::new(&format!(r"[Pp]rops\s*(?:\.|->)\s*{}\b", regex::escape(&define[2]))).is_ok_and(|reads| reads.is_match(&define[3]));
+        let Ok(invocation) = Regex::new(&format!(r"\b{}\s*\(\s*(\w+)\s*\)", regex::escape(&define[1]))) else {
+            continue;
+        };
+        if reads {
+            props.extend(
+                invocation
+                    .captures_iter(text)
+                    .map(|c| c[1].to_owned())
+                    .filter(|prop| prop != &define[2]),
+            );
+        }
+    }
+    props
+}
+
 /// The methods `body` (starting at `offset`) exports with the bridge's macros.
 fn read_exported(class: &mut Class, body: &str, offset: usize, lines: &Lines) {
     for export in EXPORT_METHOD.captures_iter(body) {
@@ -354,6 +379,14 @@ mod tests {
         );
         assert_eq!(selector("selection"), "selection");
         assert_eq!(default_module_name("RCTShareSheet"), "ShareSheet");
+    }
+
+    #[test]
+    fn props_read_through_a_macro() {
+        let text = "#define REMAP_PROP(name)                    \\\n    if (oldViewProps.name != newViewProps.name) { \\\n        _view.name = newViewProps.name;           \\\n    }\n\n    REMAP_PROP(scrollEnabled)\n    REMAP_PROP(bounces)\n";
+        assert_eq!(macro_props(text), ["scrollEnabled", "bounces"]);
+        let cast = "switch (std::static_pointer_cast<const RingProps>(_props)->corner) {}";
+        assert_eq!(PROPS_READ.captures(cast).map(|c| c[1].to_owned()).as_deref(), Some("corner"));
     }
 
     #[test]

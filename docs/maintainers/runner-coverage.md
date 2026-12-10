@@ -296,6 +296,17 @@ but missing tools or broken native tests fail explicitly when enabled.
   SQL types, defaults and roles, single and composite indexes and unique keys,
   GORM belongs-to, has-one, has-many and many-to-many, foreign keys inferred
   from `<table>_id` names, and an unresolved model.
+- `react-native-modules`: Golden extractions of a synthetic React Native
+  library at two revisions: TypeScript TurboModule and Fabric component specs
+  under `codegenConfig.jsSrcsDir`, Objective-C++ classes conforming to the
+  generated protocols, Kotlin and Java classes extending the generated specs and
+  registered by a `BaseReactPackage`, a Fabric view's props, events and
+  commands on both platforms, `EventEmitter` events, `getConstants`, a legacy
+  Objective-C and Kotlin module, a legacy Swift module behind
+  `RCT_EXTERN_MODULE`, a pure C++ TurboModule with its iOS provider, and the
+  migration of a legacy module to a TurboModule; a spec bound only through the
+  bridge with a mismatched, unregistered Android name; Flow specs and every
+  language reader in unit tests.
 - `openapi-spec`: Golden extractions of an OpenAPI 3.0 YAML document at two
   revisions and a Swagger 2.0 JSON document: operations by `operationId` (or
   method and path), shared parameters, responses and path items read through

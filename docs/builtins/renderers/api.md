@@ -22,8 +22,10 @@ new parameter, or a widened return type. Because it uses a compact list rather
 than a diagram, it stays readable even across hundreds of changes. It works the
 same way for TypeScript, Rust, Go, Swift, and .NET public APIs, as well as Rails
 and Phoenix routes ([`rails-routes`](../extractors/rails-routes.md),
-[`phoenix-routes`](../extractors/phoenix-routes.md)) and OpenAPI documents
-([`openapi-spec`](../extractors/openapi-spec.md)). Pair it with the
+[`phoenix-routes`](../extractors/phoenix-routes.md)), OpenAPI documents
+([`openapi-spec`](../extractors/openapi-spec.md)) and React Native native
+modules, with each platform's implementation
+([`react-native-modules`](../extractors/react-native-modules.md)). Pair it with the
 [`api-compatibility`](../../../packages/comparators/api-compatibility/README.md)
 comparator file to classify each change using that ecosystem's compatibility
 rules.

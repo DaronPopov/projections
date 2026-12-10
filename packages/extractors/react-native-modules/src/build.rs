@@ -20,6 +20,8 @@ pub struct Builder {
     /// The classes a spec binds, so they aren't listed again as legacy.
     pub bound_ios: BTreeSet<String>,
     pub bound_android: BTreeSet<String>,
+    /// The names specs declare: a legacy class registering one is the old architecture's path to it, not another.
+    pub spec_names: BTreeSet<String>,
     pub duplicates: Vec<String>,
 }
 
@@ -120,6 +122,12 @@ pub fn expected(sources: &Sources, only: Option<Only>) -> Vec<Platform> {
 /// The entities and relationships of everything `sources` declares, and the IDs more than one declaration claimed.
 pub fn extraction(sources: &Sources) -> (Vec<Value>, Vec<Value>, Vec<String>) {
     let mut builder = Builder::default();
+    builder.spec_names = sources
+        .modules
+        .iter()
+        .map(|spec| spec.name.clone())
+        .chain(sources.components.iter().map(|spec| spec.name.clone()))
+        .collect();
     for spec in &sources.modules {
         let bindings = sources.module_bindings(spec);
         remember(&mut builder, &bindings);
