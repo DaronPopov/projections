@@ -6,6 +6,9 @@ use std::path::Path;
 const EXTRACTOR: &str = "effect-di";
 const EFFECT: &str = "effect";
 
+/// Bytes of a `package.json` read at most: discovery reads every one in the repository, and a larger one is skipped.
+const MAX_MANIFEST: u64 = 1024 * 1024;
+
 pub(super) fn manifests<'a>(id: &str, root: &Path, matched: Vec<(&'a str, &'a String)>) -> Vec<(&'a str, &'a String)> {
     if id != EXTRACTOR {
         return matched;
@@ -14,8 +17,7 @@ pub(super) fn manifests<'a>(id: &str, root: &Path, matched: Vec<(&'a str, &'a St
     matched
         .into_iter()
         .filter(|(_, file)| {
-            std::fs::read_to_string(project.join(file))
-                .ok()
+            super::files::whole(&project, file, MAX_MANIFEST)
                 .and_then(|text| serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')).ok())
                 .is_some_and(|manifest| {
                     ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]
@@ -111,5 +113,28 @@ mod tests {
                 .iter()
                 .any(|need| need["message"].as_str().unwrap().contains("Effect declarations"))
         );
+    }
+
+    #[test]
+    fn reads_no_manifest_that_is_linked_or_oversized() {
+        let outside = tempfile::tempdir().unwrap();
+        let declares = r#"{"dependencies":{"effect":"^3"}}"#;
+        std::fs::write(outside.path().join("package.json"), declares).unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let large = "large/package.json".to_owned();
+        std::fs::create_dir(tmp.path().join("large")).unwrap();
+        let padding = " ".repeat(usize::try_from(MAX_MANIFEST).unwrap());
+        std::fs::write(tmp.path().join(&large), format!("{declares}{padding}")).unwrap();
+        let mut matched = vec![("**/package.json", &large)];
+        #[cfg(unix)]
+        let (linked, through) = ("linked/package.json".to_owned(), "through/package.json".to_owned());
+        #[cfg(unix)]
+        {
+            std::fs::create_dir(tmp.path().join("linked")).unwrap();
+            std::os::unix::fs::symlink(outside.path().join("package.json"), tmp.path().join(&linked)).unwrap();
+            std::os::unix::fs::symlink(outside.path(), tmp.path().join("through")).unwrap();
+            matched.extend([("**/package.json", &linked), ("**/package.json", &through)]);
+        }
+        assert_eq!(manifests(EXTRACTOR, tmp.path(), matched), vec![]);
     }
 }

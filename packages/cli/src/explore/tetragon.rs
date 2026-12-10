@@ -37,13 +37,7 @@ pub(super) fn holds_policy(text: &str) -> bool {
 /// The start of a regular file, never following a symbolic link: a FIFO or
 /// device in the checkout would block discovery.
 pub(super) fn read(path: &Path) -> Option<String> {
-    use std::io::Read;
-    if !std::fs::symlink_metadata(path).ok()?.file_type().is_file() {
-        return None;
-    }
-    let mut bytes = Vec::new();
-    std::fs::File::open(path).ok()?.take(MAX_READ).read_to_end(&mut bytes).ok()?;
-    Some(String::from_utf8_lossy(&bytes).into_owned())
+    super::files::start(path, MAX_READ)
 }
 
 #[cfg(test)]

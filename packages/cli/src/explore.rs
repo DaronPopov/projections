@@ -22,6 +22,7 @@ mod efcore;
 mod effect;
 mod elixir;
 mod evidence;
+mod files;
 mod go;
 mod go_orm;
 mod hints;
