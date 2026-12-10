@@ -18,6 +18,11 @@ export interface ChangeLine {
    * ones gained or lost marked, `(sort_path) → (sort_path, +id)`, rather than the two values as pills.
    */
   list?: ListChange
+  /**
+   * The items whose change the line says, when they aren't the row's own: a column's key marker stands for a constraint
+   * that has no row, so its lines under the column name it (`changedValueOf`).
+   */
+  of?: readonly string[]
 }
 
 const text = (value: unknown) => (typeof value === 'string' && value.length > 0 ? value : undefined)
@@ -124,8 +129,8 @@ export function keyChanges(row: EntityChange<Entity>): ChangeLine[] {
 export function markerChanges(row: EntityChange<Entity>, title: string): ChangeLine[] {
   return keyChanges(row).map(line =>
     line.key === 'on-delete' || line.key === 'on-update'
-      ? line
-      : {...line, key: `key-${line.key}`, word: `${title} ${line.word.charAt(0).toLowerCase()}${line.word.slice(1)}`},
+      ? {...line, of: [row.id]}
+      : {...line, key: `key-${line.key}`, word: `${title} ${line.word.charAt(0).toLowerCase()}${line.word.slice(1)}`, of: [row.id]},
   )
 }
 
