@@ -321,11 +321,15 @@ the canvas:
 
 In **Diff** mode, a modified card only lists `data` changes that aren't already
 shown inline (size, badges, labels, highlights, and tags display their own
-diffs), summarizing nested object changes in one line (`2 more fields changed`)
-with full details in the host's details panel. A list that changed in one or two
-places shows each place by its path (`payload[5].type: string → number`), and a
-value too long for the card shows only the part that changed, with `…` for the
-rest.
+diffs). A list or object that changed in one or two places shows each place by
+its path with its old and new values (`payload[5].type: string → number`,
+`payload.Payment.API: → int OrderId`); one that changed in more places, or a
+generated value's basis, is named (`capability modules changed`), and beyond two
+such fields the rest are counted in one line (`2 more fields changed`), with
+full details in the host's details panel. A field named like an identifier reads
+as plain words (`testTokens` reads `test tokens`); any other name
+(`payload in Payment.API`) reads as written, its case kept. A value too long for
+the card shows only the part that changed, with `…` for the rest.
 
 - **Color by** adds a colored accent stripe along each card's leading edge based
   on its kind or a field value (booleans show the field name or `not <field>`).

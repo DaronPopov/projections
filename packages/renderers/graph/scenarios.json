@@ -1853,6 +1853,14 @@
     },
     {
       "renderer": "architecture",
+      "id": "event-payloads",
+      "title": "Integration events gain payloads",
+      "description": "A synthetic event catalog whose events record their payload per service, both as one object field (payload) and as string fields named for each service (payload in Payment.API). Each card shows the place in the object that changed with its old and new values, and the field names keep the services' case.",
+      "before": "fixtures/event-payloads-before.json",
+      "after": "fixtures/event-payloads-after.json"
+    },
+    {
+      "renderer": "architecture",
       "id": "aspire-ordering",
       "title": "Aspire: ordering joins the app model",
       "description": "What aspire-app-model reads from a synthetic shop's AppHost: an ordering API and worker arrive with their own database and a RabbitMQ broker, which helper extension methods reference and wait for; the catalog now waits for a migrations container to complete, the basket waits for the cache, and an Azure Container Apps environment is added only when publishing. Every resource sits inside the AppHost's boundary.",

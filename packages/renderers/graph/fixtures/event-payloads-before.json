@@ -1,0 +1,92 @@
+{
+  "protocolVersion": 0,
+  "schema": "graph/v0",
+  "entities": [
+    {
+      "id": "module:Payment.API",
+      "kind": "module",
+      "label": "Payment.API"
+    },
+    {
+      "id": "event:OrderPaymentFailedIntegrationEvent",
+      "kind": "integration-event",
+      "label": "OrderPaymentFailed",
+      "data": {
+        "payload": {
+          "Ordering.API": "",
+          "Payment.API": ""
+        },
+        "payload in Ordering.API": "",
+        "payload in Payment.API": ""
+      }
+    },
+    {
+      "id": "event:OrderPaymentSucceededIntegrationEvent",
+      "kind": "integration-event",
+      "label": "OrderPaymentSucceeded",
+      "data": {
+        "payload": {
+          "Ordering.API": "",
+          "Payment.API": ""
+        },
+        "payload in Ordering.API": "",
+        "payload in Payment.API": ""
+      }
+    },
+    {
+      "id": "module:Ordering.API",
+      "kind": "module",
+      "label": "Ordering.API"
+    },
+    {
+      "id": "event:OrderStatusChangedToPaidIntegrationEvent",
+      "kind": "integration-event",
+      "label": "OrderStatusChangedToPaid",
+      "data": {
+        "payload": {
+          "Ordering.API": "",
+          "Payment.API": ""
+        },
+        "payload in Ordering.API": "",
+        "payload in Payment.API": ""
+      }
+    },
+    {
+      "id": "handler:OrderPaymentSucceededHandler",
+      "kind": "handler",
+      "label": "OrderPaymentSucceededHandler"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "contains:module:Payment.API->event:OrderPaymentFailedIntegrationEvent",
+      "kind": "contains",
+      "from": "module:Payment.API",
+      "to": "event:OrderPaymentFailedIntegrationEvent"
+    },
+    {
+      "id": "contains:module:Payment.API->event:OrderPaymentSucceededIntegrationEvent",
+      "kind": "contains",
+      "from": "module:Payment.API",
+      "to": "event:OrderPaymentSucceededIntegrationEvent"
+    },
+    {
+      "id": "contains:module:Ordering.API->event:OrderStatusChangedToPaidIntegrationEvent",
+      "kind": "contains",
+      "from": "module:Ordering.API",
+      "to": "event:OrderStatusChangedToPaidIntegrationEvent"
+    },
+    {
+      "id": "handles:OrderPaymentSucceededHandler->OrderPaymentSucceeded",
+      "kind": "handles",
+      "from": "handler:OrderPaymentSucceededHandler",
+      "to": "event:OrderPaymentSucceededIntegrationEvent"
+    },
+    {
+      "id": "contains:module:Ordering.API->handler",
+      "kind": "contains",
+      "from": "module:Ordering.API",
+      "to": "handler:OrderPaymentSucceededHandler"
+    }
+  ]
+}
