@@ -455,6 +455,19 @@ export const quarterTurnHandle = (4 / 3) * Math.tan(Math.PI / 8)
  */
 export const routeTolerance = 0.01
 
+// routes/brief.ts
+
+/**
+ * The most of a brief S's sideways shift its straight slant covers, as a share of the shift (see `briefShape`): the
+ * slant covers this share less the shift's share of two full turns, so it shortens to nothing both for a tiny shift
+ * and as the shift nears two full turns, where the S becomes two quarter turns.
+ */
+export const briefSlantShare = 0.5
+/** How many halvings find the largest bend radius a brief S fits its room with (`briefFitting`): well under a hundredth. */
+export const briefFitSteps = 24
+/** How far a cubic's handles reach along its tangents, as a share of its radius, to draw a circular arc of `angle` radians. */
+export const arcHandle = (angle: number) => (4 / 3) * Math.tan(angle / 4)
+
 // routes/tracks.ts
 
 /** Space between the crossing runs of S routes that share a gap and would otherwise lie on one another. */

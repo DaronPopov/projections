@@ -88,6 +88,11 @@ function shapeLines(where: string, link: RouteShape): string[] {
       `${where}, ${link.id} turns at a radius of ${list(link.radii)}: turn at ${standardRadius}px (the kit's \`routeRadius\`), smaller only where a turn meets the next, the route's start or its arrowhead's lead-in`,
     )
   }
+  for (const {shift, extent, slant} of link.swoops ?? []) {
+    lines.push(
+      `${where}, ${link.id} shifts ${shift}px sideways over ${extent}px with a ${slant}px slant: a small shift is a brief S, no longer than two ${standardRadius}px turns with a short slant (\`briefSpline\`)`,
+    )
+  }
   if (link.kinks !== undefined && link.kinks > 0) {
     lines.push(`${where}, ${link.id} has ${link.kinks} corner(s) drawn without a turn: round each with a quarter turn`)
   }

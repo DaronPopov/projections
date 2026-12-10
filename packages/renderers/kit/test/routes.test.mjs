@@ -7,12 +7,15 @@ import {
   arrowHeadLeadIn,
   arrowHeadLength,
   arrowHeadStrokeWidth,
+  briefShape,
+  briefSpline,
   cardBox,
   classifyChange,
   comparisonModel,
   createGraphTransition,
   extractionModel,
   drawnEdge,
+  gappedBend,
   interpolateSpline,
   layoutGraph,
   lineSpline,
@@ -888,11 +891,81 @@ test("a track beyond room for two full turns is kept: the turn toward it meets t
   }
 })
 
-test('every route is straight runs and quarter turns: a short offset turns twice at half of it, never a diagonal swoop', () => {
-  // A tall S with a small offset across: its two turns meet, each half the offset, and no stretch is diagonal.
-  const small = sBend({x: 0, y: 0}, {x: 6, y: 120}, {x: 0, y: 1})
-  assert.deepEqual(draftingIssues(small, routeRadius), [])
-  assert.ok(Math.abs(minimumRadius(small) - 3) < 0.5, `radius ${minimumRadius(small).toFixed(1)}`)
+/** Where a route runs off the line it starts on (x = its start's), along y: the span its S takes. */
+function shiftSpan(route) {
+  const off = sampleSpline(route, 0.25).filter(point => Math.abs(point.x - route[0].x) > 0.01 && Math.abs(point.x - route.at(-1).x) > 0.01)
+  return [Math.min(...off.map(point => point.y)), Math.max(...off.map(point => point.y))]
+}
+
+test('a small shift is a brief S: two bends and a short slant, not two tiny quarter turns', () => {
+  // A shift of 6, far under the 40 two full turns need: bends of the standard radius, a slant between them.
+  const route = sBend({x: 0, y: 0}, {x: 6, y: 120}, {x: 0, y: 1})
+  const turn = sTurn({x: 0, y: 0}, {x: 6, y: 120}, {x: 0, y: 1})
+  assert.ok(turn.brief, 'a brief S')
+  assert.ok(Math.abs(minimumRadius(route) - routeRadius) < 0.5, `radius ${minimumRadius(route).toFixed(1)}`)
+  assert.equal(straightSegments(route).filter(({direction}) => Math.abs(direction.x) > 0.01).length, 1, 'one slant')
+  assert.deepEqual(draftingIssues(route, routeRadius), [])
+  assert.ok(largestKink(route) < 0.5)
+  // Centred in its gap: the shift happens about the middle of the span before the lead-in.
+  const [from, to] = shiftSpan(route)
+  assert.ok(Math.abs((from + to) / 2 - turn.middle) < 0.5, `centred at ${((from + to) / 2).toFixed(1)}, not ${turn.middle.toFixed(1)}`)
+  // A jog in any orthogonal course is drawn the same way, centred on the jog.
+  const course = orthogonalSpline([
+    {x: 0, y: 0},
+    {x: 0, y: 60},
+    {x: 8, y: 60},
+    {x: 8, y: 140},
+  ])
+  const [low, high] = shiftSpan(course)
+  assert.ok(Math.abs((low + high) / 2 - 60) < 0.5 && high - low < 2 * routeRadius, `${low.toFixed(1)}–${high.toFixed(1)}`)
+  assert.deepEqual(draftingIssues(course, routeRadius), [])
+})
+
+test('a brief S stays brief in a tall gap: its length along depends on the shift, never on the room', () => {
+  const spans = [120, 600].map(height => shiftSpan(sBend({x: 0, y: 0}, {x: 4, y: height}, {x: 0, y: 1})))
+  const [short, tall] = spans.map(([from, to]) => to - from)
+  assert.ok(Math.abs(short - tall) < 0.01, `${short.toFixed(2)} and ${tall.toFixed(2)}`)
+  assert.ok(tall < 2 * routeRadius, `${tall.toFixed(1)} along`)
+  // Longer along for a larger shift, and never past two full turns, however near to them.
+  const extents = [1, 4, 12, 24, 39.9].map(shift => briefShape(shift).extent)
+  assert.ok(
+    extents.every((extent, index) => index === 0 || extent > extents[index - 1]),
+    extents.join(', '),
+  )
+  assert.ok(
+    extents.every(extent => extent <= 2 * routeRadius + 0.01),
+    extents.join(', '),
+  )
+  // As the shift nears two full turns, the bends become quarter turns and the slant goes: no jump at the threshold.
+  const nearly = briefShape(2 * routeRadius - 0.02)
+  assert.ok(Math.abs(nearly.angle - Math.PI / 2) < 0.05 && nearly.slant < 0.1, `${nearly.angle}, ${nearly.slant}`)
+})
+
+test('a shift of two full turns or more turns at quarter turns, and a short band tightens a brief S, never stretches it', () => {
+  for (const shift of [2 * routeRadius, 60]) {
+    const route = sBend({x: 0, y: 0}, {x: shift, y: 120}, {x: 0, y: 1})
+    assert.equal(sTurn({x: 0, y: 0}, {x: shift, y: 120}, {x: 0, y: 1}).brief, undefined, `shift ${shift}`)
+    assert.deepEqual(diagonalStraights(route), [], `shift ${shift}`)
+    assert.deepEqual(draftingIssues(route, routeRadius), [], `shift ${shift}`)
+  }
+  // A band of 16 holds no full brief S for a shift of 10 (which needs about 30): its bends tighten to fit inside it.
+  const turn = sTurn({x: 0, y: 0}, {x: 10, y: 120}, {x: 0, y: 1}, {band: [50, 66]})
+  assert.ok(turn.brief && turn.brief.extent <= 16 + 0.01 && turn.radius < routeRadius, JSON.stringify(turn))
+  const [from, to] = shiftSpan(gappedBend({x: 0, y: 0}, {x: 10, y: 120}, {x: 0, y: 1}, 50, 66))
+  assert.ok(from >= 50 - 0.01 && to <= 66 + 0.01, `${from.toFixed(1)}–${to.toFixed(1)}`)
+})
+
+test('the drafting check takes a brief S, but not a long swoop or a straight diagonal', () => {
+  const shape = briefShape(6)
+  const brief = briefSpline({x: 0, y: 0}, {x: 0, y: 1}, {x: 1, y: 0}, shape)
+  assert.deepEqual(draftingIssues(brief, routeRadius), [])
+  // The same bends with a slant stretched down a tall gap: a swoop.
+  const swoop = briefSpline({x: 0, y: 0}, {x: 0, y: 1}, {x: 1, y: 0}, {...shape, slant: 80})
+  assert.notDeepEqual(draftingIssues(swoop, routeRadius), [])
+  assert.notDeepEqual(draftingIssues(lineSpline({x: 0, y: 0}, {x: 6, y: 120}), routeRadius), [])
+})
+
+test('a wide offset in a short gap, and a diagonal leg in a course, are still straight runs and quarter turns', () => {
   // A wide offset in a short gap the whole span: each turn takes the room it has, meeting the start and the lead-in.
   const short = sBend({x: 0, y: 0}, {x: 120, y: 40}, {x: 0, y: 1})
   assert.deepEqual(draftingIssues(short, routeRadius), [])

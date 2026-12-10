@@ -69,6 +69,18 @@ export const routeShapeLimits = {
   tolerance: 0.05,
   /** How far a quarter circle's cubic handles reach along its tangents, as a share of its radius. */
   quarterHandle: (4 / 3) * Math.tan(Math.PI / 8),
+  /** How far a circular arc's cubic handles reach along its tangents, as a share of its radius, for `angle` radians. */
+  arcHandle: (angle: number) => (4 / 3) * Math.tan(angle / 4),
+  /**
+   * The longest straight slant of a brief S (the kit's `briefSpline`, whose slant is at most about a third of a
+   * standard turn's radius): a longer one is a swoop.
+   */
+  briefSlant: 10,
+  /**
+   * How far a brief S's bends may differ from each other, or from a circular arc, as a share: the rounding of path data
+   * weighs more on a bend that turns only a few degrees.
+   */
+  briefLeeway: 0.1,
   /** Reported lengths and angles are rounded to this fraction of a unit. */
   precision: 10,
 }

@@ -64,8 +64,8 @@ export function linkPath(link: FrameLink, outset = 0): string {
 }
 
 /**
- * A gap too short along the axis for an S's turns (see `sTurn`): still square, its jog halfway across the gap and its
- * turns as round as the gap allows, never a diagonal line.
+ * A gap too short along the axis for an S's turns (see `sTurn`): its jog halfway across the gap, its turns as round as
+ * the gap allows (a brief S for a small jog), never a diagonal line.
  */
 function squareStep(from: Point, to: Point, lead: boolean): Spline {
   const middle = (from.x + to.x) / 2

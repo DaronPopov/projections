@@ -1,5 +1,5 @@
 // Geometric quality measures for relationship routes (chains of cubic Béziers).
-import {sampleSpline} from '../dist/index.js'
+import {routeRadius, sampleSpline} from '../dist/index.js'
 
 function derivatives(p0, p1, p2, p3, t) {
   const s = 1 - t
@@ -74,12 +74,20 @@ export function straightSegments(route) {
 /**
  * Straight segments that are neither horizontal nor vertical (within 0.5°), and
  * visibly so: one that strays less than a tenth of a pixel off the axis (a
- * sliver of an S across a sub-pixel offset) draws as a straight line.
+ * sliver of an S across a sub-pixel offset) draws as a straight line. A brief
+ * S's slant (`briefStretches`) is the one diagonal the kit draws, so it isn't
+ * one of these.
  */
 export function diagonalStraights(route) {
   const tolerance = Math.sin((0.5 * Math.PI) / 180)
+  const parts = stretches(route)
+  const at = point => `${point.x},${point.y}`
+  const slants = new Set(
+    [...briefStretches(parts, routeRadius)].flatMap(index => (parts[index].kind === 'straight' ? [at(parts[index].from)] : [])),
+  )
   return straightSegments(route).filter(
-    ({direction, length}) =>
+    ({from, direction, length}) =>
+      !slants.has(at(from)) &&
       Math.abs(direction.x) > tolerance &&
       Math.abs(direction.y) > tolerance &&
       length * Math.min(Math.abs(direction.x), Math.abs(direction.y)) >= 0.1,
@@ -125,23 +133,69 @@ export function stretches(route) {
     const d0 = {x: p1.x - p0.x, y: p1.y - p0.y},
       d1 = {x: p3.x - p2.x, y: p3.y - p2.y}
     const turn = Math.acos(Math.max(-1, Math.min(1, (d0.x * d1.x + d0.y * d1.y) / (Math.hypot(d0.x, d0.y) * Math.hypot(d1.x, d1.y)))))
-    result.push({kind: 'arc', from: p0, to: p3, radius: chord / (2 * Math.sin(turn / 2)), degrees: (turn * 180) / Math.PI})
+    const unit = d => ({x: d.x / Math.hypot(d.x, d.y), y: d.y / Math.hypot(d.x, d.y)})
+    result.push({
+      kind: 'arc',
+      from: p0,
+      to: p3,
+      radius: chord / (2 * Math.sin(turn / 2)),
+      degrees: (turn * 180) / Math.PI,
+      leaving: unit(d0),
+      arriving: unit(d1),
+      handles: [Math.hypot(d0.x, d0.y), Math.hypot(d1.x, d1.y)],
+    })
   }
   return result
+}
+
+/** Whether a direction runs across or along the page. */
+const square = d => Math.min(Math.abs(d.x), Math.abs(d.y)) < 0.01
+
+/** Whether an arc is a circular arc of its radius: its handles reach their share of it for its angle. */
+const circular = arc =>
+  arc.handles.every(handle => Math.abs(handle - (4 / 3) * Math.tan((arc.degrees * Math.PI) / 720) * arc.radius) < 0.05)
+
+/**
+ * The indices of the stretches that make up brief S's (the kit's `briefSpline`): a jog of less than two full turns
+ * drawn as a bend leaving square to the page, a short straight slant, and a bend of the same radius and angle back to
+ * the same direction, no more than two full turns of `radius` long along the route and at most `slant` of slant.
+ */
+export function briefStretches(parts, radius, slant = radius / 2) {
+  const brief = new Set()
+  for (let index = 0; index < parts.length; index++) {
+    const first = parts[index]
+    if (first?.kind !== 'arc' || first.degrees >= 89.5 || !square(first.leaving) || !circular(first)) continue
+    const middle = parts[index + 1]
+    const hasSlant = middle?.kind === 'straight' && !middle.aligned
+    const second = parts[index + (hasSlant ? 2 : 1)]
+    if (second?.kind !== 'arc' || !circular(second)) continue
+    const slantLength = hasSlant ? Math.hypot(middle.to.x - middle.from.x, middle.to.y - middle.from.y) : 0
+    const back = first.leaving.x * second.arriving.x + first.leaving.y * second.arriving.y
+    const along = Math.abs((second.to.x - first.from.x) * first.leaving.x + (second.to.y - first.from.y) * first.leaving.y)
+    const across = Math.abs((second.to.x - first.from.x) * first.leaving.y - (second.to.y - first.from.y) * first.leaving.x)
+    const matched = Math.abs(second.degrees - first.degrees) < 0.5 && Math.abs(second.radius - first.radius) < 0.5
+    const bounded = first.radius <= radius + 0.5 && slantLength <= slant && along <= 2 * radius + 0.5 && across < 2 * radius
+    if (!matched || back < 0.9999 || !bounded) continue
+    for (let at = index; at <= index + (hasSlant ? 2 : 1); at++) brief.add(at)
+  }
+  return brief
 }
 
 /**
  * How a route breaks the drafting rules: a straight stretch that isn't
  * axis-aligned, an arc that isn't a quarter circle, or one smaller than
- * `radius` that doesn't use up a leg beside it (the kit's only exception, see
- * `turnRadii`): it must meet another turn directly, the route's start, or the
- * final straight run of at most `lead` into the arrowhead.
+ * `radius` that doesn't use up a leg beside it (see `turnRadii`): it must meet
+ * another turn directly, the route's start, or the final straight run of at
+ * most `lead` into the arrowhead. The one exception to square runs and quarter
+ * turns is a brief S (`briefStretches`).
  */
 export function draftingIssues(route, radius, lead = 17.5) {
   const issues = []
   const parts = stretches(route)
+  const brief = briefStretches(parts, radius)
   const length = part => Math.hypot(part.to.x - part.from.x, part.to.y - part.from.y)
   for (const [index, part] of parts.entries()) {
+    if (brief.has(index)) continue
     if (part.kind === 'straight') {
       if (!part.aligned) issues.push('diagonal straight')
       continue

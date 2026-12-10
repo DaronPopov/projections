@@ -3,10 +3,14 @@
  * vertical), joined by quarter-circle turns of `routeRadius`. A turn is smaller only where a leg beside it is too short
  * to hold it, and then it uses that leg up: it meets the next turn (half a leg two turns share, or more when the other
  * turn needs less), the route's start (all of the first leg), or the arrowhead's lead-in (all of the last leg but the
- * lead-in). No stretch is diagonal and no turn is wider than `routeRadius` or shallower than a quarter.
+ * lead-in). No turn is wider than `routeRadius`. The one exception to square runs and quarter turns is a jog that
+ * shifts the route sideways by less than two full turns need: a brief S (`briefSpline`), two bends of one radius joined
+ * by a short slant, at most two full turns long along the route.
  */
 import type {Point} from '../edge-arrows.js'
 import {joinSplines, lineSpline, type Spline} from '../splines.js'
+import {briefFitting, briefSpline, isBriefShift, type BriefShape} from './brief.js'
+import {add} from './vector.js'
 import {quarterTurnHandle, routeRadius, routeTolerance} from '../constants.js'
 
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
@@ -111,12 +115,66 @@ export function turnRadii(points: readonly Point[], lead = 0): number[] {
   return radii
 }
 
+/** How an orthogonal route draws one jog as a brief S (see `briefJog`): where it starts and ends, and its shape. */
+interface Jog {
+  from: Point
+  to: Point
+  axis: Point
+  side: Point
+  shape: BriefShape
+}
+
+/** The unit vector from `a` toward `b`. */
+function unit(a: Point, b: Point): Point {
+  const length = distance(a, b) || 1
+  return {x: (b.x - a.x) / length, y: (b.y - a.y) / length}
+}
+
+/**
+ * The brief S that draws the jog at corners `index` and `index + 1`, or undefined where they aren't a brief jog: the
+ * route runs one way into the first corner and on the same way out of the second, having shifted sideways by less
+ * than two full turns need (`isBriefShift`). It is centred on the jog where the room each side allows (from `cursor`,
+ * where the route's drawing has reached, to where the turn after the jog, or the lead-in, begins; and at most `room`
+ * long), shifted along it where one side is short, its bends tightening only where both together are.
+ */
+function briefJog(
+  points: readonly Point[],
+  index: number,
+  radii: readonly number[],
+  cursor: Point,
+  lead: number,
+  room: number,
+): Jog | undefined {
+  const last = points.length - 1
+  const previous = points[index - 1],
+    corner = points[index],
+    next = points[index + 1],
+    after = points[index + 2]
+  if (!previous || !corner || !next || !after || index + 1 >= last) return undefined
+  const shift = distance(corner, next)
+  const axis = unit(previous, corner),
+    onward = unit(next, after)
+  if (!isBriefShift(shift) || axis.x * onward.x + axis.y * onward.y < 1 - routeTolerance) return undefined
+  const before = distance(cursor, corner),
+    beyond = distance(next, after) - (index + 2 === last ? lead : (radii[index + 2] ?? 0))
+  const shape = briefFitting(shift, Math.min(room, before + beyond))
+  if (!shape) return undefined
+  // Centred on the jog, moved along it only as far as one side's room needs.
+  const back = Math.max(shape.extent - beyond, Math.min(before, shape.extent / 2))
+  return {from: toward(corner, previous, back), to: add(next, axis, shape.extent - back), axis, side: unit(corner, next), shape}
+}
+
 /**
  * An orthogonal route through `polyline` as one chain of cubics: straight runs and quarter-circle turns of
  * `turnRadii`, its last leg running straight for at least `lead` into its end (the arrowhead's lead-in). Legs that
- * aren't horizontal or vertical are first made so (`orthogonalize`).
+ * aren't horizontal or vertical are first made so (`orthogonalize`). A jog that shifts the route sideways by less than
+ * two full turns need is a brief S (`briefSpline`), at most `briefRoom` long along the route, rather than two tiny
+ * quarter turns.
  */
-export function orthogonalSpline(polyline: readonly Point[], {lead = 0}: {lead?: number} = {}): Spline {
+export function orthogonalSpline(
+  polyline: readonly Point[],
+  {lead = 0, briefRoom = Infinity}: {lead?: number; briefRoom?: number} = {},
+): Spline {
   const points = orthogonalize(polyline)
   const [first] = points
   const end = points.at(-1)
@@ -125,19 +183,31 @@ export function orthogonalSpline(polyline: readonly Point[], {lead = 0}: {lead?:
   const radii = turnRadii(points, lead)
   let spline: Spline = [first]
   let cursor = first
-  points.forEach((corner, index) => {
-    const previous = points[index - 1],
+  const runTo = (point: Point) => {
+    if (distance(cursor, point) > routeTolerance) spline = joinSplines(spline, lineSpline(cursor, point))
+  }
+  for (let index = 1; index < points.length - 1; index++) {
+    const jog = briefJog(points, index, radii, cursor, lead, briefRoom)
+    if (jog) {
+      runTo(jog.from)
+      spline = joinSplines(spline, briefSpline(jog.from, jog.axis, jog.side, jog.shape))
+      cursor = spline.at(-1) ?? jog.to
+      index++
+      continue
+    }
+    const corner = points[index],
+      previous = points[index - 1],
       next = points[index + 1],
       radius = radii[index] ?? 0
-    if (!previous || !next) return
+    if (!corner || !previous || !next) continue
     const enter = toward(corner, previous, radius),
       leave = toward(corner, next, radius)
-    if (distance(cursor, enter) > routeTolerance) spline = joinSplines(spline, lineSpline(cursor, enter))
+    runTo(enter)
     if (radius > routeTolerance) {
       const handle = radius * quarterTurnHandle
       spline = joinSplines(spline, [enter, toward(enter, corner, handle), toward(leave, corner, handle), leave])
     }
     cursor = leave
-  })
+  }
   return distance(cursor, end) > routeTolerance || spline.length === 1 ? joinSplines(spline, lineSpline(cursor, end)) : spline
 }

@@ -270,9 +270,9 @@ Build the bundle before the tests. The checks:
   units. Checked in the diff and at the end of the animation; skipped for a
   renderer that routes no links.
 - `link-shape`: Every routed link's path data is horizontal and vertical runs
-  joined by quarter turns of 20 px (the kit's `routeRadius`), smaller only where
-  a turn meets the next, the route's start or its lead-in. Where `link-craft` is
-  checked.
+  joined by 20 px quarter turns (`routeRadius`), smaller only where a turn meets
+  the next, the start or the lead-in; a shift under two turns is a brief S, no
+  longer than two turns. Where `link-craft` is checked.
 - `touching`: No two boxed values in a unit (chips, pills and tags: a box about
   a line tall around text, with an edge on all four sides or a rounded fill) sit
   less than 1.5 px apart or overlap. The two pills of a value change and word

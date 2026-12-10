@@ -1623,6 +1623,28 @@ test('a route is read from its path data: square runs and standard quarter turns
   assert.equal(routeShapeOf('kink', 'M0,0 L0,40 L60,40 L60,100')?.kinks, 2)
 })
 
+test('a small shift drawn as a brief S passes link-shape; stretched into a long swoop, it fails', async () => {
+  const {routeShapeOf} = await import('../dist/src/measure/route-shape.js')
+  // A brief S as the kit draws one (`briefSpline`): down, a bend of 20 turning 30°, a straight slant, a bend back down.
+  const briefPath = slant => {
+    const angle = Math.PI / 6
+    const handle = (4 / 3) * Math.tan(angle / 4) * 20
+    const [sin, cos] = [Math.sin(angle), Math.cos(angle)]
+    const [bx, by] = [20 * (1 - cos), 40 + 20 * sin]
+    const [cx, cy] = [bx + slant * sin, by + slant * cos]
+    const [dx, dy] = [cx + 20 * (1 - cos), cy + 20 * sin]
+    const f = value => value.toFixed(2)
+    return (
+      `M0,0 L0,40 C0,${f(40 + handle)} ${f(bx - handle * sin)},${f(by - handle * cos)} ${f(bx)},${f(by)}` +
+      ` L${f(cx)},${f(cy)} C${f(cx + handle * sin)},${f(cy + handle * cos)} ${f(dx)},${f(dy - handle)} ${f(dx)},${f(dy)} L${f(dx)},200`
+    )
+  }
+  assert.equal(routeShapeOf('brief', briefPath(4)), undefined)
+  const swoop = routeShapeOf('swoop', briefPath(60))
+  assert.equal(swoop?.swoops?.length, 1)
+  assert.ok(swoop.swoops[0].extent > 40, JSON.stringify(swoop))
+})
+
 test('link-shape reports links that are not straight runs joined by standard turns, and skips a renderer that routes none', async () => {
   const routesDriver = measurement => ({
     async load() {

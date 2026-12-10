@@ -350,13 +350,25 @@ split into two square ones (`orthogonalize`). A turn is smaller only where a leg
 beside it is too short to hold it, and then it uses that leg up (`turnRadii`):
 it meets the next turn directly (half a shared leg, or what the other turn
 leaves), the route's start (all of the first leg), or the arrowhead's straight
-lead-in (all of the last leg but the lead-in). So when the lateral offset of an
-S is smaller than two radii, the run across disappears and its two quarter turns
-meet, each half the offset; and an S whose band is shorter than two turns is
-drawn only when the band is the whole span, its turns taking the room they have.
-No route is ever a diagonal swoop or a turn of any other radius or angle.
-(`sTurn` computes an S's geometry without rendering it.) The renderer checks'
-`link-shape` reads every drawn route's path data and fails any that breaks this.
+lead-in (all of the last leg but the lead-in). An S whose band is shorter than
+two turns is drawn only when the band is the whole span, its turns taking the
+room they have.
+
+The one exception is a small sideways shift: a jog (an S, or any two turns that
+shift a route sideways and carry on the same way) of less than two radii is a
+**brief S** (`briefShape`, `briefSpline`) rather than two tiny quarter turns:
+two bends of `routeRadius`, each turning less than a quarter, joined by a short
+straight slant. Its length along the route depends on the shift alone, at most
+two full turns (40), so a small shift in a tall gap stays brief instead of
+swooping across it; it is centred on the jog (an S's middle), moved along only
+where one side lacks room, and its bends tighten only where the room on both
+sides together is short (`briefFitting`), down to two quarter turns of half the
+shift. As the shift nears two radii the slant shortens to nothing and the bends
+become the two quarter turns a larger shift draws, so nothing jumps at the
+threshold. No route is ever a long diagonal swoop, a straight diagonal or a turn
+of any other radius. (`sTurn` computes an S's geometry without rendering it.)
+The renderer checks' `link-shape` reads every drawn route's path data and fails
+any that breaks this.
 
 A route prefers to turn in the gap immediately after its source (its band to the
 next layer) so edges leaving the same card in the same direction share a single

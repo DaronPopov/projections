@@ -6,15 +6,17 @@
  * perpendicular to its face, ending with the arrowhead's lead-in. No straight
  * stretch is ever diagonal, every join is tangent-continuous, and a route has
  * one inflection. It is drawn as every route is (`orthogonalSpline`): its
- * turns take `routeRadius`, and a sideways offset under two radii has no run,
- * its two quarter turns (each half the offset) meeting directly, so the S is
- * always two standard turns, never a diagonal swoop.
+ * turns take `routeRadius`, and a sideways offset under two radii is a brief
+ * S (`briefShape`) instead: two bends joined by a short slant, centred in its
+ * band and never longer along the axis than two full turns, so it never
+ * stretches into a diagonal swoop however tall the gap.
  */
 
 // One clean S: its geometry (`sTurn`) and its drawing (`sBend`, `gappedBend`), and tidying short slivers.
 import {arrowHeadReach} from '../arrowhead.js'
 import type {Point} from '../edge-arrows.js'
 import {joinSplines, lineSpline, type Spline} from '../splines.js'
+import {briefFitting, type BriefShape} from './brief.js'
 import {orthogonalSpline, turnRadii} from './orthogonal.js'
 import {add, dot, frame} from './vector.js'
 import {routeRadius, routeTail, routeTolerance, shortestStretch, smallestTurn} from '../constants.js'
@@ -88,24 +90,30 @@ export interface Turn {
   /** The smaller of its two turns' radii (see `radii`). */
   radius: number
   /**
-   * Its two turns' radii, in order: `routeRadius`, or half the offset across when that is less than two radii (the
-   * turns meet), or, only where the band is the whole span, as much as the span holds (a turn meets the route's start
-   * or its lead-in).
+   * Its two turns' radii, in order: `routeRadius`; for an offset across under two radii, its brief S's bend radius
+   * (`brief`), or, where the band can't hold that S, half the offset (two quarter turns meeting); or, only where the
+   * band is the whole span, as much as the span holds (a turn meets the route's start or its lead-in).
    */
   radii: readonly [number, number]
-  /** How far each turn bends, in radians: always a quarter (π/2), however small the offset. */
+  /** How far each turn bends, in radians: a quarter (π/2), or less for a brief S. */
   angle: number
   /** Signed distance across the axis from start to finish. */
   across: number
   /** Where the turns are confined, as distances from `start`. */
   band: readonly [number, number]
+  /**
+   * The brief S drawn for an offset across under two radii (see `briefShape`), centred on `middle` inside `band`; its
+   * bends' radius is `radius`. Absent for two quarter turns.
+   */
+  brief?: BriefShape
 }
 
 /**
  * The geometry `sBend` draws, without drawing it: null for a straight route, which is any `end` on the axis line ahead
  * of `start`, however close (it needs no turn, so no room for one); undefined when `end` is off the line and the band
- * can't hold the S's two quarter turns. Each turn takes `routeRadius`, or half the offset across when that is less
- * than two radii, so the turns meet with no run between them; the S's middle keeps both turns inside the band. A band's
+ * can't hold the S's two quarter turns. Each turn takes `routeRadius`; an offset across under two radii is a brief S
+ * (`brief`) centred on the middle inside the band, or, where the band is too short for one, two quarter turns of half
+ * the offset that meet with no run between them; the S's middle keeps both turns inside the band. A band's
  * tail (any start within `routeTail`, unless the S is `joined`) and its room before the lead-in (a band that ends there,
  * with a `lead`) give way where the turns or a track need them: the turn there takes the room it has, meeting the
  * route's start or its lead-in, never less than `smallestTurn`. A band too short for two full turns holds the S only
@@ -136,6 +144,11 @@ export function sTurn(start: Point, end: Point, axis: Point, options: RouteOptio
   const lowest = softStart ? margin : low + wanted,
     highest = softEnd ? high - margin : high - wanted
   const middle = Math.max(lowest, Math.min(highest, (low + high) / 2 + (options.track ?? 0)))
+  // A brief shift: a brief S centred on the middle, kept inside the band (its bends tightening where the band is short).
+  const brief = briefFitting(across, 2 * Math.min(middle - low, high - middle))
+  if (brief) {
+    return {middle, radius: brief.radius, radii: [brief.radius, brief.radius], angle: brief.angle, across, band: [low, high], brief}
+  }
   const [, first = 0, second = 0] = turnRadii(
     [
       {x: 0, y: 0},
@@ -151,8 +164,9 @@ export function sTurn(start: Point, end: Point, axis: Point, options: RouteOptio
 /**
  * The S from `start` to `end`, leaving and arriving along `axis` (a unit
  * vector: down for a top-to-bottom graph, right for left to right): a stub,
- * two quarter turns with the run across between them (see `sTurn`), and a
- * stub into the lead-in, drawn as every route is (`orthogonalSpline`).
+ * two quarter turns with the run across between them, or a brief S for a
+ * small offset (see `sTurn`), and a stub into the lead-in, drawn as every
+ * route is (`orthogonalSpline`).
  * Straight when `end` is on the axis line ahead of `start`, however close;
  * undefined when it is off that line and the band can't hold the turns.
  */
@@ -170,7 +184,7 @@ export function sBend(start: Point, end: Point, axis: Point, options: RouteOptio
   const f = frame(axis)
   const along = f.along(start) + turn.middle
   const corners = [f.point(along, f.across(start)), f.point(along, f.across(start) + turn.across)]
-  return tidyRoute(orthogonalSpline([start, ...corners, end], {lead: lead ? arrowHeadReach : 0}))
+  return tidyRoute(orthogonalSpline([start, ...corners, end], {lead: lead ? arrowHeadReach : 0, briefRoom: turn.brief?.extent ?? 0}))
 }
 
 /**

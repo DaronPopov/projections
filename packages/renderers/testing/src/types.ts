@@ -264,6 +264,11 @@ export interface RouteShape {
   curves?: {degrees: number; radius: number}[]
   /** Each quarter turn's radius that is neither the standard one nor a smaller one using up a short leg. */
   radii?: number[]
+  /**
+   * Each S that shifts sideways by less than two standard turns with bends and a slant, but stretches further along
+   * than a brief S may (two standard turns), slants longer, or bends wider: how far it shifts, reaches and slants.
+   */
+  swoops?: {shift: number; extent: number; slant: number}[]
   /** How many corners are drawn without a turn: two straight runs meeting at an angle. */
   kinks?: number
 }
