@@ -29,6 +29,7 @@ export function domainTypeChecks(db: T.DatabaseExtraction, metrics: T.MetricsExt
       const _type: string = entity.data.type
       const _databaseType: string | null | undefined = entity.data.databaseType
       const _nullable: boolean | undefined = entity.data.nullable
+      const _list: boolean | undefined = entity.data.list
     }
     if (T.isKind(entity, 'table')) {
       // @ts-expect-error A kind the schema doesn't type has no typed fields.

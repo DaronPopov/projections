@@ -173,6 +173,7 @@ export const dataRules = [
         description: "The column's native database type with its arguments, such as `varchar(200)`; null or absent when unknown.",
       },
       nullable: {type: 'boolean', description: 'Whether the column accepts null.'},
+      list: {type: 'boolean', description: "Whether the column holds a list of `type` values, such as Prisma's `String[]`."},
       primaryKey: {type: 'boolean', description: "Whether the column is (part of) its table's primary key."},
     },
   },

@@ -48,9 +48,10 @@ Built-in extractors that use it by default:
 - **Tables** appear as cards with the table name at the top, led by a muted
   table icon, and one row per column underneath. Each column shows the most
   specific type available (its native database type like `varchar(200)` when the
-  extractor provides it), followed by `?` if nullable, with the underlying
-  declared type in a tooltip. Primary keys sort first, then foreign keys, then
-  the remaining columns alphabetically.
+  extractor provides it), followed by `[]` if it holds a list (as in Prisma's
+  `String[]`) and `?` if nullable, with the underlying declared type in a
+  tooltip. Primary keys sort first, then foreign keys, then the remaining
+  columns alphabetically.
 - **Keys.** Single-column primary and foreign keys appear inline as `PK` or `FK`
   markers on their column. Composite primary keys, unique keys, indexes, and
   check constraints appear as rows beneath the columns, showing their kind

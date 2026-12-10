@@ -44,11 +44,12 @@ viewers display it in place of `data.type`, making changes such as
 `varchar(120)` to `varchar(200)` immediately visible. Omit `data.databaseType`
 or set it to `null` when it isn't known.
 
-Database columns can also set boolean `data.nullable` and `data.primaryKey`
-fields. Meanwhile, `constraint` and `primary-key` entities can name their table
-and columns by label (`data.table`, `data.columns`), and `foreign-key` or
-`relation` relationships between tables can list their columns (`data.columns`,
-`data.principalColumns`).
+Database columns can also set boolean `data.nullable`, `data.list` (the column
+holds a list of its type's values, like Prisma's `String[]`) and
+`data.primaryKey` fields. Meanwhile, `constraint` and `primary-key` entities can
+name their table and columns by label (`data.table`, `data.columns`), and
+`foreign-key` or `relation` relationships between tables can list their columns
+(`data.columns`, `data.principalColumns`).
 
 Domain schemas only type the `data` fields that viewers depend on; everything
 else in `data` is free-form. The engine validates every typed field and

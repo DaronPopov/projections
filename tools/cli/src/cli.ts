@@ -280,6 +280,19 @@ cli.command('build', {
   run: c => guard(async () => settle(await buildReport(root, {...c.options, target: c.args.target}, progress(c.agent)))),
 })
 
+const metric = z.object({covered: z.number(), total: z.number(), pct: z.number()})
+const metrics = {lines: metric, branches: metric, functions: metric}
+const least = z.array(z.object({file: z.string(), ...metrics}))
+const workspaceCoverage = z.object({
+  workspace: z.string(),
+  ...metrics,
+  files: z.number(),
+  unloaded: z.number(),
+  html: z.string(),
+  lcov: z.string(),
+  least,
+})
+
 cli.command('test', {
   description:
     'Run workspace unit tests and Rust tests, summarising failures, first building what each workspace tests that is out of date. Browser suites run only with --browser: one project, at most 2 workers',
@@ -297,9 +310,11 @@ cli.command('test', {
         "Only tests whose name matches (node's --test-name-pattern, cargo test's filter, Playwright's --grep); needs a target or --affected",
       ),
     limit: z.number().default(8).describe('Most failures listed per run'),
+    coverage: z.boolean().default(false).describe("Node tests' line, branch and function coverage into coverage/ (no target: renderers)"),
   }),
   examples: [
     {options: {affected: true}, description: 'Test the current change'},
+    {options: {coverage: true}, description: 'The coverage of every renderer workspace'},
     {args: {target: 'packages/renderers/graph'}, description: 'One workspace'},
     {args: {target: 'packages/engine'}, options: {rust: true}, description: 'One crate'},
     {args: {target: 'packages/renderers/graph'}, options: {filter: 'layout'}, description: 'The tests whose name matches'},
@@ -318,6 +333,7 @@ cli.command('test', {
         problems: z.array(problem).optional(),
         moreProblems: z.number().optional(),
         tail: z.array(z.string()).optional(),
+        coverage: workspaceCoverage.optional(),
       }),
     ),
     notes: z.array(z.string()),

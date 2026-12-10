@@ -143,6 +143,7 @@ pub const DATA_RULES: &[DataRule] = &[
             field("type", Text, true),
             field("databaseType", NullableString, false),
             field("nullable", Boolean, false),
+            field("list", Boolean, false),
             field("primaryKey", Boolean, false),
         ],
     },

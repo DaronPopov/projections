@@ -12,6 +12,13 @@
       "after": "fixtures/prisma-shop-after.json"
     },
     {
+      "id": "prisma-lists",
+      "title": "Prisma: list columns",
+      "description": "Prisma list columns read by prisma-schema: webhook events stay an enum list (WebhookEvent[]), webhook headers become a list (String to String[]) and retries stop being one (Int[] to Int), and teams trade an optional domain for a list of domains stored as varchar(253)[]. Each list reads as the schema writes it, and a column that becomes or stops being a list reads as a type change.",
+      "before": "fixtures/prisma-lists-before.json",
+      "after": "fixtures/prisma-lists-after.json"
+    },
+    {
       "id": "payments",
       "title": "Prisma: an existing column becomes a foreign key",
       "description": "A payments worker arrives: Payment.orderId, already a column, now references Order, and its unique constraint goes. The orderId row reads as modified with a note saying it is now a foreign key, not as an added column.",

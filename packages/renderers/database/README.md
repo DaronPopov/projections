@@ -15,7 +15,7 @@ renderer names `database` and `schema` (the prototype's name).
 |---|---|---|
 | `table` | A card, its name led by the `table` icon | |
 | `view` | A card with a dashed border, labeled *view*, its name led by the `table` icon (a view is queried as one) | |
-| `column` | A row of the table that `contains` it (any relationship from a table to a column) | `type` (required), `databaseType`, `nullable` |
+| `column` | A row of the table that `contains` it (any relationship from a table to a column) | `type` (required), `databaseType`, `nullable`, `list` |
 | `enum` | A card, labeled *enum*, its name led by the `symbol` icon (an enum is a type), with a row per value; a column typed by it (any relationship from the column to the enum) links to it with a dotted line | `values` (strings or `{name}`) |
 | `primary-key`, `index`, EF Core's `unique-key` and `check-constraint`, or `constraint` with `data.type` (`primary-key`, `foreign-key`, `unique`, `index`, `check`) | Part of its table (below) | `columns` or Prisma's `fields` (column names), optional `table` |
 | anything else | A tag under the cards | |
@@ -36,11 +36,13 @@ are tags: centered, in balanced lines.
 
 A column shows the most specific type it states: its native database type
 (`databaseType`, such as `varchar(200)`) when the extractor knows it, otherwise
-`type`, with `?` when nullable; the declared type behind a native one (Django's
-`CharField`) is in its tooltip. Types are identifiers, in the theme's monospace
-font. So a change like `varchar(120)` to `varchar(200)` reads as a type change,
-and a changed column's status word for assistive technology and its tooltip add
-it (`Modified, type varchar(120) to varchar(200)`).
+`type`, with `[]` when it holds a list (`data.list`, Prisma's `String[]`) and
+`?` when nullable; the declared type behind a native one (Django's `CharField`)
+is in its tooltip. Types are identifiers, in the theme's monospace font. So a
+change like `varchar(120)` to `varchar(200)` reads as a type change, a column
+that becomes or stops being a list reads as a type change too (`String` to
+`String[]`), and a changed column's status word for assistive technology and its
+tooltip add it (`Modified, type varchar(120) to varchar(200)`).
 
 Foreign keys are `foreign-key` or `relation` relationships, either column to
 column, or table to table with `data.columns` and `data.principalColumns`
@@ -186,12 +188,15 @@ with highlighting off the diff draws plainly in the same boxes.
 
 `fixtures/prisma-shop-{before,after}.json`,
 `fixtures/prisma-partners-{before,after}.json` (a partner program of 14 tables
-retired at once), `fixtures/django-library-{before,after}.json` and
+retired at once), `fixtures/prisma-lists-{before,after}.json` (list columns, two
+of which become or stop being lists),
+`fixtures/django-library-{before,after}.json` and
 `fixtures/django-migrations-{before,after}.json` are real extractions by
 `prisma-schema`, `django-schema` and `django-migrations` of the small projects
 in `fixtures/prisma-shop/`, `fixtures/prisma-partners/`,
-`fixtures/django-library/` and `fixtures/django-migrations/` (a Django app's
-committed migrations), regenerated with
+`fixtures/prisma-lists/`, `fixtures/django-library/` and
+`fixtures/django-migrations/` (a Django app's committed migrations), regenerated
+with
 `node packages/renderers/database/fixtures/make-schemas.mjs --python <python with Django>`.
 `fixtures/ecto-storefront-{before,after}.json` are `ecto-schema`'s extractions
 of its own `tests/fixtures/storefront/{v1,v2}`; its tests check them and

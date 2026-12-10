@@ -10,6 +10,7 @@ import {pathToFileURL} from 'node:url'
 import type {Change, CiPlan, Execution} from './ci-plan.ts'
 import type {CiRules} from './ci-rules.ts'
 import {git} from './repo.ts'
+import {rendererCoverageMinutes} from '../constants.ts'
 
 /**
  * Runner-minutes per check: medians of the last 8 full runs on main and of pull request runs (narrowed harness jobs,
@@ -33,6 +34,7 @@ export const PRICES = {
     package: 12.7,
     'release-config': 0.4,
     coverage: 1.3,
+    'renderer-coverage': rendererCoverageMinutes,
     'actions-lock': 0.2,
     // Checks a replayed base may still have: public-product on Linux and windows-integration before #183 split them.
     'public-product (ubuntu-latest)': 36.8,

@@ -1,0 +1,316 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "function",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "cardToken",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "string",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "string"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "amountCents",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "number",
+                    "union": [
+                      {
+                        "primitive": "number",
+                        "text": "number"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "idempotencyKey",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "string",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "string"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "signal",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "AbortSignal",
+                    "union": [
+                      {
+                        "text": "AbortSignal"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Promise<string>",
+                "union": [
+                  {
+                    "text": "Promise<string>"
+                  }
+                ]
+              }
+            }
+          ],
+          "term": "function",
+          "visibility": "public"
+        },
+        "package": "@shop/payments",
+        "signature": "charge(cardToken: string, amountCents: number, idempotencyKey: string, signal?: AbortSignal): Promise<string>",
+        "subpath": "."
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "location": {
+            "column": 1,
+            "line": 36
+          },
+          "source": "packages/payments/src/gateway.ts"
+        }
+      ],
+      "id": "ts-api:%40shop%2Fpayments:.:charge",
+      "kind": "export",
+      "label": "charge"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "function",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "error",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "unknown",
+                    "union": [
+                      {
+                        "text": "unknown"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "string | undefined",
+                "union": [
+                  {
+                    "primitive": "string",
+                    "text": "string"
+                  },
+                  {
+                    "primitive": "undefined",
+                    "text": "undefined"
+                  }
+                ]
+              }
+            }
+          ],
+          "term": "function",
+          "visibility": "public"
+        },
+        "package": "@shop/payments",
+        "signature": "failureCode(error: unknown): string | undefined",
+        "subpath": "."
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "location": {
+            "column": 1,
+            "line": 56
+          },
+          "source": "packages/payments/src/gateway.ts"
+        }
+      ],
+      "id": "ts-api:%40shop%2Fpayments:.:failureCode",
+      "kind": "export",
+      "label": "failureCode"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "function",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "error",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "unknown",
+                    "union": [
+                      {
+                        "text": "unknown"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "boolean",
+                "union": [
+                  {
+                    "primitive": "boolean",
+                    "text": "false"
+                  },
+                  {
+                    "primitive": "boolean",
+                    "text": "true"
+                  }
+                ]
+              }
+            }
+          ],
+          "term": "function",
+          "visibility": "public"
+        },
+        "package": "@shop/payments",
+        "signature": "isRetryable(error: unknown): boolean",
+        "subpath": "."
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "location": {
+            "column": 1,
+            "line": 51
+          },
+          "source": "packages/payments/src/gateway.ts"
+        }
+      ],
+      "id": "ts-api:%40shop%2Fpayments:.:isRetryable",
+      "kind": "export",
+      "label": "isRetryable"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "function",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "chargeId",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "string",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "string"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "idempotencyKey",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "string",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "string"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "signal",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "AbortSignal",
+                    "union": [
+                      {
+                        "text": "AbortSignal"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Promise<void>",
+                "union": [
+                  {
+                    "text": "Promise<void>"
+                  }
+                ]
+              }
+            }
+          ],
+          "term": "function",
+          "visibility": "public"
+        },
+        "package": "@shop/payments",
+        "signature": "refund(chargeId: string, idempotencyKey: string, signal?: AbortSignal): Promise<void>",
+        "subpath": "."
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "location": {
+            "column": 1,
+            "line": 46
+          },
+          "source": "packages/payments/src/gateway.ts"
+        }
+      ],
+      "id": "ts-api:%40shop%2Fpayments:.:refund",
+      "kind": "export",
+      "label": "refund"
+    }
+  ],
+  "metadata": {
+    "analysis": "TypeScript checker public exports; implementation bodies and private members excluded",
+    "ecosystem": "typescript",
+    "limitations": [
+      "Format conditions (`import`, `require`) are combined; conflicting surfaces require explicit subpath entrypoints. Other conditions reaching different sources are their own entries.",
+      "Declaration merging and structural types use checker-visible public shape."
+    ]
+  },
+  "protocolVersion": 0,
+  "relationships": [],
+  "schema": "api/v0"
+}

@@ -59,8 +59,9 @@ declarations come next, with a code icon, titled **Components** when they are
 all an OpenAPI document's schemas, parameters and responses and **Declarations**
 otherwise. **Security schemes** (a key) come last. A nested declaration stays in
 its outermost container's section, so a schema's properties stay with the
-schema. The header also shows how many declarations the section has. A view with
-only one kind of declaration, such as a library's public API, has one section.
+schema. The header also shows how many declarations the section lists: in the
+diff that includes removed ones, so it matches the rows. A view with only one
+kind of declaration, such as a library's public API, has one section.
 
 Within a section, each declaration gets one row, sorted by ID. The left side
 shows the declaration's label in bold, with its qualified name underneath when

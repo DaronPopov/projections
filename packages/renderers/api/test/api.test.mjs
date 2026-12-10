@@ -755,6 +755,21 @@ test('declarations are drawn in sections by the kind of their outermost containe
   )
 })
 
+test("a section's header counts the declarations it lists: both revisions' in the diff, its own in a pane", async () => {
+  // The default comparison removes `legacy` and adds `added`: four declarations a side, five in the diff.
+  const model = await comparison()
+  const count = markup => /<span class="pk-group-meta pk-label">([^<]+)<\/span>/u.exec(markup)?.[1]
+  const rows = markup => Object.keys(rowsOf(markup)).length
+  const diff = render(props(model, {diff: true}))
+  assert.equal(count(diff), '5')
+  assert.equal(rows(diff), 5)
+  for (const progress of [0, 1]) {
+    const pane = render(props(model, {progress}))
+    assert.equal(count(pane), '4')
+    assert.equal(rows(pane), 4)
+  }
+})
+
 test('a section is titled by everything it holds, not only what Breaking only leaves of it', async () => {
   const settable = api([
     declaration('type:Card', 'class Card', 'class'),

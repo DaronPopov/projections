@@ -1,0 +1,52 @@
+name: Renderer coverage
+description: >-
+  Line, branch and function coverage of the renderer workspaces' Node tests (`tools test --coverage`,
+  docs/maintainers/test-coverage.md), report only: the table goes to the run's summary and the lcov and HTML reports to
+  the renderer-coverage artifact
+inputs:
+  workspace:
+    description: Workspace path relative to the repository checkout
+    default: '.'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v6.5.0
+      with:
+        node-version-file: ${{ inputs.workspace }}/.node-version
+        cache: npm
+        cache-dependency-path: ${{ inputs.workspace }}/package-lock.json
+    # The tests read the Wasm Engine's build; the toolchain rust-toolchain.toml pins builds it. As in the check action,
+    # only pushes to main save the cache.
+    - uses: Swatinem/rust-cache@v2.9.3
+      with:
+        workspaces: ${{ inputs.workspace }} -> target
+        key: build
+        save-if: ${{ github.ref == 'refs/heads/main' }}
+    # No threshold applies yet, and the Node suites in public-product gate the tests themselves, so a failure here (a
+    # failed test, whose coverage still counts what ran) is reported, never the job's failure. V8's coverage makes the
+    # tests two to three times slower.
+    - name: Coverage
+      continue-on-error: true
+      shell: bash
+      working-directory: ${{ inputs.workspace }}
+      run: |
+        rustc --version
+        npm ci --no-audit --no-fund
+        npm run --silent tools -- test --coverage
+    - name: Summary
+      if: always()
+      shell: bash
+      working-directory: ${{ inputs.workspace }}
+      run: |
+        if [ -f coverage/summary.md ]; then
+          cat coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+        else
+          echo "No coverage was measured: see the Coverage step's log." >> "$GITHUB_STEP_SUMMARY"
+        fi
+    - if: always()
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: renderer-coverage
+        path: ${{ inputs.workspace }}/coverage/
+        if-no-files-found: ignore
+        retention-days: 14

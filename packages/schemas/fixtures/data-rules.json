@@ -264,6 +264,7 @@
         {"name":"type","type":"text","required":true},
         {"name":"databaseType","type":"nullable-string","required":false},
         {"name":"nullable","type":"boolean","required":false},
+        {"name":"list","type":"boolean","required":false},
         {"name":"primaryKey","type":"boolean","required":false}
       ]
     },

@@ -285,8 +285,9 @@ export function ApiView(props: RendererProps<typeof accepts>) {
     const entities = model.entities
       .filter(row => (diff || row[side]) && sectionOf(row) === id)
       .flatMap(row => (diff ? (row.after ?? row.before) : row[side]) ?? [])
-    // As the summary bar counts them: the declarations of the revision shown (After in the diff).
-    const count = listed.filter(row => row[side]).length
+    // What it lists, folded or not, so the count matches its rows: a pane's revision's declarations, or in the diff
+    // both revisions', a removed declaration too.
+    const count = listed.length
     // The definition's noun for what it lists, when it has one: the section's title already says the rest.
     const named = noun(listed, count)
     const meta = `${count.toLocaleString(props.locale)}${/^declarations?$/u.test(named) ? '' : ` ${named}`}`

@@ -60,8 +60,8 @@ Domain schemas add structural rules for their item kinds:
 - Metrics require a numeric `data.value` and accept an optional string
   `data.unit`.
 - API declarations require string signatures.
-- Database columns require a nonempty type and accept an optional boolean
-  nullable flag.
+- Database columns require a nonempty type and accept optional boolean nullable
+  and list flags.
 - Timeline events require a finite time and accept an optional nonnegative
   duration.
 

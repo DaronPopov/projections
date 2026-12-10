@@ -3,10 +3,11 @@ import {openStage} from '@githubnext/projections-renderer-testing/playwright'
 import {harnessInspector} from '@githubnext/projections-renderer-harness/playwright'
 
 /**
- * Compact examples open whole in a short, wide stage, as a slide in a carousel of examples shows them: 1056 by 520
- * (a 520 px stage is the shortest such a host draws a live slide in; it scales a shorter one down as a picture). A
- * slide can't be scrolled, so nothing in the renderer's document may scroll vertically there, in the diff or at either
- * end (Before and After). `opens-fitted` lets a large view open at the text floor and scroll; these scenarios promise more, so a card
+ * Compact examples open whole in a short, wide stage that fills its frame: 1056 by 520, about a carousel slide's at a
+ * 1280 px window. A host that draws a slide in a fixed stage like this one can't scroll it, so nothing in the
+ * renderer's document may scroll vertically here, in the diff or at either end (Before and After). (A host may instead
+ * size a slide's frame to its content and scale it down to fit, as the hosted site's carousel does; then no height
+ * scrolls.) `opens-fitted` lets a large view open at the text floor and scroll; these scenarios promise more, so a card
  * that grows (a matrix laid out down the side instead of across, say) fails here rather than on a host's homepage.
  */
 const cases = ['github-actions/delivery', 'github-actions/build', 'dependency-injection/orders']

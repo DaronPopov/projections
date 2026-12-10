@@ -1,0 +1,795 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nativeType": null,
+        "nullable": true,
+        "table": "table:/Team",
+        "type": "String",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 18
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2FTeam/domain",
+      "kind": "column",
+      "label": "domain"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": {
+          "args": [],
+          "name": "autoincrement"
+        },
+        "hasDefault": true,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Team",
+        "type": "Int",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 16
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2FTeam/id",
+      "kind": "column",
+      "label": "id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Team",
+        "type": "String",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 17
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2FTeam/name",
+      "kind": "column",
+      "label": "name"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": {
+          "args": [],
+          "name": "now"
+        },
+        "hasDefault": true,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Webhook",
+        "type": "DateTime",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 30
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2FWebhook/createdAt",
+      "kind": "column",
+      "label": "createdAt"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": true,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Webhook",
+        "type": "enum:WebhookEvent",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 26
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2FWebhook/events",
+      "kind": "column",
+      "label": "events"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Webhook",
+        "type": "String",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 28
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2FWebhook/headers",
+      "kind": "column",
+      "label": "headers"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": {
+          "args": [],
+          "name": "autoincrement"
+        },
+        "hasDefault": true,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Webhook",
+        "type": "Int",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 23
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2FWebhook/id",
+      "kind": "column",
+      "label": "id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": true,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Webhook",
+        "type": "Int",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 29
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2FWebhook/retries",
+      "kind": "column",
+      "label": "retries"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nativeType": null,
+        "nullable": true,
+        "table": "table:/Webhook",
+        "type": "String",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 27
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2FWebhook/secret",
+      "kind": "column",
+      "label": "secret"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Webhook",
+        "type": "Int",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 24
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2FWebhook/teamId",
+      "kind": "column",
+      "label": "teamId"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseType": null,
+        "default": null,
+        "hasDefault": false,
+        "list": false,
+        "nativeType": null,
+        "nullable": false,
+        "table": "table:/Webhook",
+        "type": "String",
+        "updatedAt": false
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 25
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "column:table%3A%2FWebhook/url",
+      "kind": "column",
+      "label": "url"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseName": null,
+        "fields": [
+          {
+            "name": "id"
+          }
+        ],
+        "table": "table:/Team",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 16
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "constraint:table%3A%2FTeam/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "columns": [
+          "teamId"
+        ],
+        "onDelete": "Cascade",
+        "onUpdate": null,
+        "references": [
+          "id"
+        ],
+        "table": "table:/Webhook",
+        "target": "table:/Team",
+        "type": "foreign-key"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 31
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "constraint:table%3A%2FWebhook/foreign-key/%5B%22teamId%22%5D/table%3A%2FTeam",
+      "kind": "constraint",
+      "label": "foreign-key (teamId)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "databaseName": null,
+        "fields": [
+          {
+            "name": "id"
+          }
+        ],
+        "table": "table:/Webhook",
+        "type": "primary-key"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 23
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "constraint:table%3A%2FWebhook/primary-key/%5B%22id%22%5D",
+      "kind": "constraint",
+      "label": "primary-key (id)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "values": [
+          "DOCUMENT_CREATED",
+          "DOCUMENT_SIGNED"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 10
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "enum:WebhookEvent",
+      "kind": "enum",
+      "label": "WebhookEvent"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "namespace": null,
+        "provider": "postgresql"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 15
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "table:/Team",
+      "kind": "table",
+      "label": "Team"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "namespace": null,
+        "provider": "postgresql"
+      },
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 22
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "id": "table:/Webhook",
+      "kind": "table",
+      "label": "Webhook"
+    }
+  ],
+  "metadata": {
+    "authority": "Prisma schema language, parsed by Projections",
+    "framework": "prisma",
+    "limitations": [
+      "Desired Prisma model, not a live database or migration history; no database connection, generation or Prisma installation is involved.",
+      "Ignored (@ignore, @@ignore) and Unsupported fields are not columns; composite types are not relational columns.",
+      "Implicit many-to-many relations are relationships, not invented physical join tables.",
+      "Unnamed constraint identities use ordered database columns, not connector-generated SQL names; relationMode, mapped foreign-key names and implicit referential-action defaults are not inferred.",
+      "Connector-specific capability checks (supported native types, index types and arguments per database) are left to Prisma."
+    ],
+    "sources": [
+      "prisma/schema.prisma"
+    ]
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 16
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "constraint:table%3A%2FTeam/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253A%252FTeam%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253A%252FTeam%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3A%2FTeam/id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 31
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "constraint:table%3A%2FWebhook/foreign-key/%5B%22teamId%22%5D/table%3A%2FTeam",
+      "id": "constrains:constraint%3Atable%253A%252FWebhook%2Fforeign-key%2F%255B%2522teamId%2522%255D%2Ftable%253A%252FTeam/column%3Atable%253A%252FWebhook%2FteamId/",
+      "kind": "constrains",
+      "to": "column:table%3A%2FWebhook/teamId"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 23
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "constraint:table%3A%2FWebhook/primary-key/%5B%22id%22%5D",
+      "id": "constrains:constraint%3Atable%253A%252FWebhook%2Fprimary-key%2F%255B%2522id%2522%255D/column%3Atable%253A%252FWebhook%2Fid/",
+      "kind": "constrains",
+      "to": "column:table%3A%2FWebhook/id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 18
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/Team",
+      "id": "contains:table%3A%2FTeam/column%3Atable%253A%252FTeam%2Fdomain/",
+      "kind": "contains",
+      "to": "column:table%3A%2FTeam/domain"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 16
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/Team",
+      "id": "contains:table%3A%2FTeam/column%3Atable%253A%252FTeam%2Fid/",
+      "kind": "contains",
+      "to": "column:table%3A%2FTeam/id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 17
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/Team",
+      "id": "contains:table%3A%2FTeam/column%3Atable%253A%252FTeam%2Fname/",
+      "kind": "contains",
+      "to": "column:table%3A%2FTeam/name"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 16
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/Team",
+      "id": "contains:table%3A%2FTeam/constraint%3Atable%253A%252FTeam%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2FTeam/primary-key/%5B%22id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 30
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/Webhook",
+      "id": "contains:table%3A%2FWebhook/column%3Atable%253A%252FWebhook%2FcreatedAt/",
+      "kind": "contains",
+      "to": "column:table%3A%2FWebhook/createdAt"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 26
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/Webhook",
+      "id": "contains:table%3A%2FWebhook/column%3Atable%253A%252FWebhook%2Fevents/",
+      "kind": "contains",
+      "to": "column:table%3A%2FWebhook/events"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 28
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/Webhook",
+      "id": "contains:table%3A%2FWebhook/column%3Atable%253A%252FWebhook%2Fheaders/",
+      "kind": "contains",
+      "to": "column:table%3A%2FWebhook/headers"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 23
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/Webhook",
+      "id": "contains:table%3A%2FWebhook/column%3Atable%253A%252FWebhook%2Fid/",
+      "kind": "contains",
+      "to": "column:table%3A%2FWebhook/id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 29
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/Webhook",
+      "id": "contains:table%3A%2FWebhook/column%3Atable%253A%252FWebhook%2Fretries/",
+      "kind": "contains",
+      "to": "column:table%3A%2FWebhook/retries"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 27
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/Webhook",
+      "id": "contains:table%3A%2FWebhook/column%3Atable%253A%252FWebhook%2Fsecret/",
+      "kind": "contains",
+      "to": "column:table%3A%2FWebhook/secret"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 24
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/Webhook",
+      "id": "contains:table%3A%2FWebhook/column%3Atable%253A%252FWebhook%2FteamId/",
+      "kind": "contains",
+      "to": "column:table%3A%2FWebhook/teamId"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 25
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/Webhook",
+      "id": "contains:table%3A%2FWebhook/column%3Atable%253A%252FWebhook%2Furl/",
+      "kind": "contains",
+      "to": "column:table%3A%2FWebhook/url"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 31
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/Webhook",
+      "id": "contains:table%3A%2FWebhook/constraint%3Atable%253A%252FWebhook%2Fforeign-key%2F%255B%2522teamId%2522%255D%2Ftable%253A%252FTeam/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2FWebhook/foreign-key/%5B%22teamId%22%5D/table%3A%2FTeam"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 23
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "table:/Webhook",
+      "id": "contains:table%3A%2FWebhook/constraint%3Atable%253A%252FWebhook%2Fprimary-key%2F%255B%2522id%2522%255D/",
+      "kind": "contains",
+      "to": "constraint:table%3A%2FWebhook/primary-key/%5B%22id%22%5D"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 26
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "column:table%3A%2FWebhook/events",
+      "id": "enum-type:column%3Atable%253A%252FWebhook%2Fevents/enum%3AWebhookEvent/",
+      "kind": "enum-type",
+      "to": "enum:WebhookEvent"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 31
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "column:table%3A%2FWebhook/teamId",
+      "id": "foreign-key:column%3Atable%253A%252FWebhook%2FteamId/column%3Atable%253A%252FTeam%2Fid/constraint%3Atable%253A%252FWebhook%2Fforeign-key%2F%255B%2522teamId%2522%255D%2Ftable%253A%252FTeam",
+      "kind": "foreign-key",
+      "to": "column:table%3A%2FTeam/id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "evidence": [
+        {
+          "kind": "prisma-schema",
+          "location": {
+            "line": 31
+          },
+          "source": "prisma/schema.prisma"
+        }
+      ],
+      "from": "constraint:table%3A%2FWebhook/foreign-key/%5B%22teamId%22%5D/table%3A%2FTeam",
+      "id": "references:constraint%3Atable%253A%252FWebhook%2Fforeign-key%2F%255B%2522teamId%2522%255D%2Ftable%253A%252FTeam/table%3A%2FTeam/",
+      "kind": "references",
+      "to": "table:/Team"
+    }
+  ],
+  "schema": "database/v0"
+}

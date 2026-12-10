@@ -17,11 +17,12 @@ holds, by the kind of each declaration's outermost container (`contains`):
 `unresolved`; then every other declaration (`symbol`), titled **Components**
 when they are all OpenAPI `schema`, `property`, `value`, `parameter` and
 `response` entities and **Declarations** otherwise; then **Security schemes**
-(`credential`) for `security-scheme`. Each header counts its declarations in the
-revision shown (After in the diff), with the definition's noun for them when it
-has one. A section exists only when it has declarations. The Changes scope folds
-within a section, never across two, and the 500-row limit and the compact
-density apply to the whole list.
+(`credential`) for `security-scheme`. Each header counts the declarations it
+lists, folded or not: a pane's revision's, or in the diff both revisions' (a
+removed declaration too), with the definition's noun for them when it has one. A
+section exists only when it has declarations. The Changes scope folds within a
+section, never across two, and the 500-row limit and the compact density apply
+to the whole list.
 
 ## Extraction shape
 
