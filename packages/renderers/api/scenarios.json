@@ -185,6 +185,13 @@
       "after": "fixtures/union-members-after.json"
     },
     {
+      "id": "contract-only-changes",
+      "title": "Aliases change under unchanged signatures",
+      "description": "A TypeScript package whose Platform alias gains \"workerd\", whose unexported GuardOptions retypes hash and gains realm in both of its object members, and whose Port alias gains 8080, so platform, env, guard and Server.port keep their signature text while their contract changes; Server also gains a merged declaration. Each row lists what changed under its signature (a union member gained, a property's old and new text), and the merged declaration is named, never drawn as JSON.",
+      "before": "fixtures/contract-only-before.json",
+      "after": "fixtures/contract-only-after.json"
+    },
+    {
       "id": "long-names",
       "title": "Long names with no parameters",
       "description": "A client's methods whose names are one long camelCase word and which take no parameters, so nothing in their signatures breaks before the name: send keeps its first letters, and broadcastReconnectNotification arrives whole.",

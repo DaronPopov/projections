@@ -881,6 +881,64 @@ test('a modified declaration shows what changed besides its signature', async ()
   assert.doesNotMatch(rowsOf(render(props(unchanged, {diff: true}))).search, /api-data-changes/u)
 })
 
+test("a contract change under an unchanged signature lists what changed in the renderer's terms, never JSON", async () => {
+  const [a, b] = [fixture('contract-only-before'), fixture('contract-only-after')]
+  const pair = id => [a, b].map(extraction => extraction.entities.find(entity => entity.id === id))
+  const changesOf = id => dataChanges(...pair(id))
+  const id = name => `ts-api:%40acme%2Fedge:.:${name}`
+  // An alias the signature names gains a union member: in a parameter's type, and in what a function returns.
+  assert.deepEqual(changesOf(id('env')), [{path: 'parameter platform · union member', before: undefined, after: '"workerd"'}])
+  assert.deepEqual(changesOf(id('platform')), [{path: 'returns · union member', before: undefined, after: '"workerd"'}])
+  // An unexported options type changes in both of its object members: each property's change is listed once.
+  assert.deepEqual(changesOf(id('guard')), [
+    {path: 'parameter options · hash', before: 'hash?: Function', after: 'hash?: HashFunction'},
+    {path: 'parameter options · realm', before: undefined, after: 'realm?: string'},
+  ])
+  // A property's type, and a contract value with no readable form, named rather than drawn.
+  assert.deepEqual(changesOf('ts-api%3A%2540acme%252Fedge%3A.%3AServer:instance:port'), [
+    {path: 'union member', before: undefined, after: '8080'},
+  ])
+  assert.deepEqual(changesOf(id('Server')), [{path: 'contract', before: undefined, after: undefined, details: ['native.merged']}])
+  const rows = rowsOf(render(props(await comparison(a, b), {diff: true})))
+  for (const name of ['env', 'platform', 'guard', 'Server']) {
+    const text = plain(rows[id(name)])
+    assert.doesNotMatch(text, /\[\{|\{"/u, `${name} draws no JSON: ${text}`)
+  }
+  assert.match(plain(rows[id('guard')]), /parameter options · hash.*hash\?: Function.*hash\?: HashFunction/u)
+  assert.match(plain(rows[id('Server')]), /contract.*details changed: native\.merged/u)
+})
+
+test("contract facts read as a parameter's optionality, passing, variadic flag and default, and as overloads", () => {
+  const type = text => ({text, union: [{text}]})
+  const parameter = (name, extra = {}) => ({name, type: type('T'), optional: false, variadic: false, passing: 'value', ...extra})
+  const fn = signatures => ({
+    id: 'f',
+    kind: 'function',
+    label: 'f',
+    data: {signature: 'f(…)', contract: {declaration: 'function', term: 'function', visibility: 'public', signatures}},
+  })
+  const was = fn([{parameters: [parameter('a'), parameter('b')], returns: type('void')}])
+  const now = fn([
+    {
+      parameters: [parameter('a', {optional: true, passing: 'ref', default: '1'}), parameter('b', {variadic: true})],
+      returns: type('void'),
+      typeParameters: [{name: 'T', constraints: ['Base']}],
+    },
+  ])
+  assert.deepEqual(
+    dataChanges(was, now).map(change => `${change.path}: ${change.before} → ${change.after}`),
+    [
+      'type parameter T: undefined → T extends Base',
+      'parameter a · optionality: required → optional',
+      'parameter a · passing: value → ref',
+      'parameter a · default: undefined → 1',
+      'parameter b · variadic: single → variadic',
+    ],
+  )
+  const overloads = fn([...now.data.contract.signatures, {parameters: [], returns: type('void')}])
+  assert.deepEqual(dataChanges(now, overloads), [{path: 'overload 2', before: undefined, after: '() → void'}])
+})
+
 test("a changed field's value is code in monospace, but for the fields that hold words", async () => {
   const session = (options, reason) => ({
     id: 'live_session:account',

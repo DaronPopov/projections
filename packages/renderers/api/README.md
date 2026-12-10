@@ -66,7 +66,19 @@ pop rows in and out.
     a signature of overloads is compared overload by overload, each matched to
     its most similar, so only the overloads that changed are marked;
   - a relabelled declaration shows its previous label struck out before its
-    current one, and a changed ID shows `old → new`.
+    current one, and a changed ID shows `old → new`;
+  - anything else that changed is listed under the signature, each field's old
+    value struck out before its new one. When the signature text is the same but
+    its `data.contract` changed (an alias it names gains a union member, an
+    unexported options type it names changes a property), the contract's
+    structured facts are told apart in the renderer's own terms: a parameter's
+    optionality, variadic flag, passing or default (`parameter a · optionality`
+    `required → optional`), a union member gained or lost
+    (`parameter platform · union member` `"workerd"`), an object type's changed
+    property (`parameter options · hash` `hash?: Function` →
+    `hash?: HashFunction`), a generic parameter, a supertype or an overload. A
+    contract value with no readable form is named instead
+    (`contract details changed: native.merged`), never drawn as JSON.
 
   Unchanged declarations are drawn exactly as in an unchanged comparison, with
   an empty footer. Every row of a comparison reserves its footer, so status

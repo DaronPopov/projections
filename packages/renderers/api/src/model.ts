@@ -1,9 +1,11 @@
 import type {Entity, Extraction} from '@githubnext/projections-schemas'
-import {compareIds, sameValue, type ComparisonModel, type Folded} from '@githubnext/projections-renderer-kit'
+import {compareIds, type ComparisonModel, type Folded} from '@githubnext/projections-renderer-kit'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import type {RendererKind} from '@githubnext/projections-renderer-sdk/protocol'
 import type {Side} from './signature.js'
+import {isRecord} from './contract-shapes.js'
 export {declarationLimit, compactRows} from './constants.js'
+export {dataChanges, type DataChange} from './data-changes.js'
 
 /** Declarations one revision exports, in its own ID order, so each side lists exactly what its extraction alone would. */
 export function revisionRows(model: ComparisonModel, side: Side): EntityChange<Entity>[] {
@@ -108,15 +110,6 @@ export function declarationNoun(entities: readonly Entity[], kinds: Record<strin
   return count === 1 ? named.singular : named.plural
 }
 
-/** One `data` value that differs between two versions of a declaration, nested objects named by dotted path. */
-export interface DataChange {
-  path: string
-  before: unknown
-  after: unknown
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
-
 /**
  * One of a declaration's attributes (`data.attributes`): what its contract says beside its signature, a name and a
  * value (`security` `petstore_auth(read:pets)`). A quiet one (a type's `format` or `pattern`) is drawn with less
@@ -161,30 +154,6 @@ export function attributeChanges(before: Entity | undefined, after: Entity | und
   const names = new Set(now.map(attribute => attribute.name))
   for (const {name, value, quiet} of was.values()) {
     if (!names.has(name)) changes.push({name, quiet, status: after ? 'removed' : 'unchanged', before: value})
-  }
-  return changes
-}
-
-/**
- * What changed in a modified declaration's `data` besides its signature and attributes, which the row draws itself: every other field
- * (a `description`), and the `contract` facts too when the signature is the same, since then nothing else shows the
- * change (an attribute added, `contract.attributes`). Nested objects are compared field by field, in path order.
- */
-export function dataChanges(before: Entity, after: Entity): DataChange[] {
-  const signatureChanged = !sameValue(before.data?.signature, after.data?.signature)
-  const changes: DataChange[] = []
-  const walk = (path: string, a: unknown, b: unknown) => {
-    if (sameValue(a, b)) return
-    if (isRecord(a) && isRecord(b)) {
-      for (const key of [...new Set([...Object.keys(a), ...Object.keys(b)])].toSorted()) walk(`${path}.${key}`, a[key], b[key])
-    } else changes.push({path, before: a, after: b})
-  }
-  const a = before.data ?? {},
-    b = after.data ?? {}
-  for (const key of [...new Set([...Object.keys(a), ...Object.keys(b)])].toSorted()) {
-    // The row draws its signature and its attributes itself.
-    if (key === 'signature' || key === 'attributes' || (key === 'contract' && signatureChanged)) continue
-    walk(key, a[key], b[key])
   }
   return changes
 }

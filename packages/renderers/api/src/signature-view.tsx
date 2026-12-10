@@ -193,8 +193,9 @@ function FieldChange({before, after, code}: {before: string | undefined; after: 
 /**
  * What else changed in a changed declaration, under its signature: each changed `data` field (`dataChanges`) as its
  * path and its old value struck through before the new one, so a change the signature doesn't show (a description, an
- * attribute) is still visible. Its colours follow the row's `emphasis`; an unchanged row (whose values may differ within
- * a volatile tolerance) lists nothing.
+ * attribute, a union its parameter's alias names gaining a member) is still visible. Contract fields that can't be shown
+ * as values are named in one `contract` fact (`details changed: supertypes`). Its colours follow the row's `emphasis`;
+ * an unchanged row (whose values may differ within a volatile tolerance) lists nothing.
  */
 export function DataChanges({row, emphasis}: {row: EntityChange<Entity>; emphasis: number}) {
   const {before, after, status} = row
@@ -205,8 +206,13 @@ export function DataChanges({row, emphasis}: {row: EntityChange<Entity>; emphasi
     <>
       <Facts labelFont="code" label="Other changes" className="api-data-changes">
         {changes.slice(0, more > 1 ? dataChangeLimit : changes.length).map(change => (
-          <Fact key={change.path} label={change.path} emphasis={emphasis}>
-            <FieldChange code={fieldIsCode(change.path)} before={valueText(change.before)} after={valueText(change.after)} />
+          // A path can name several changes (two union members gained), each listed once.
+          <Fact key={JSON.stringify([change.path, change.before, change.after, change.details])} label={change.path} emphasis={emphasis}>
+            {change.details ? (
+              <Text variant="meta">details changed: {change.details.join(', ')}</Text>
+            ) : (
+              <FieldChange code={fieldIsCode(change.path)} before={valueText(change.before)} after={valueText(change.after)} />
+            )}
           </Fact>
         ))}
       </Facts>

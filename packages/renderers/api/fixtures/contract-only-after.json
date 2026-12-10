@@ -1,0 +1,401 @@
+{
+  "protocolVersion": 0,
+  "schema": "api/v0",
+  "metadata": {
+    "analysis": "Synthetic: TypeScript checker public exports, the shape typescript-public-api writes",
+    "ecosystem": "typescript"
+  },
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "alias",
+          "term": "type",
+          "type": {
+            "text": "\"bun\" | \"deno\" | \"node\" | \"workerd\"",
+            "union": [
+              {
+                "primitive": "string",
+                "text": "\"bun\""
+              },
+              {
+                "primitive": "string",
+                "text": "\"deno\""
+              },
+              {
+                "primitive": "string",
+                "text": "\"node\""
+              },
+              {
+                "primitive": "string",
+                "text": "\"workerd\""
+              }
+            ]
+          },
+          "visibility": "public"
+        },
+        "package": "@acme/edge",
+        "signature": "type Platform = \"bun\" | \"deno\" | \"node\" | \"workerd\"",
+        "subpath": "."
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "location": {
+            "column": 1,
+            "line": 3
+          },
+          "source": "index.ts"
+        }
+      ],
+      "id": "ts-api:%40acme%2Fedge:.:Platform",
+      "kind": "type",
+      "label": "Platform"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "function",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "Platform",
+                "union": [
+                  {
+                    "primitive": "string",
+                    "text": "\"bun\""
+                  },
+                  {
+                    "primitive": "string",
+                    "text": "\"deno\""
+                  },
+                  {
+                    "primitive": "string",
+                    "text": "\"node\""
+                  },
+                  {
+                    "primitive": "string",
+                    "text": "\"workerd\""
+                  }
+                ]
+              }
+            }
+          ],
+          "term": "function",
+          "visibility": "public"
+        },
+        "package": "@acme/edge",
+        "signature": "platform(): Platform",
+        "subpath": "."
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "location": {
+            "column": 1,
+            "line": 5
+          },
+          "source": "index.ts"
+        }
+      ],
+      "id": "ts-api:%40acme%2Fedge:.:platform",
+      "kind": "export",
+      "label": "platform"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "function",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "c",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Context",
+                    "union": [
+                      {
+                        "text": "Context"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "platform",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "Platform | undefined",
+                    "union": [
+                      {
+                        "primitive": "string",
+                        "text": "\"bun\""
+                      },
+                      {
+                        "primitive": "string",
+                        "text": "\"deno\""
+                      },
+                      {
+                        "primitive": "string",
+                        "text": "\"node\""
+                      },
+                      {
+                        "primitive": "string",
+                        "text": "\"workerd\""
+                      },
+                      {
+                        "primitive": "undefined",
+                        "text": "undefined"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Record<string, string>",
+                "union": [
+                  {
+                    "text": "Record<string, string>"
+                  }
+                ]
+              }
+            }
+          ],
+          "term": "function",
+          "visibility": "public"
+        },
+        "package": "@acme/edge",
+        "signature": "env(c: Context, platform?: Platform): Record<string, string>",
+        "subpath": "."
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "location": {
+            "column": 1,
+            "line": 9
+          },
+          "source": "index.ts"
+        }
+      ],
+      "id": "ts-api:%40acme%2Fedge:.:env",
+      "kind": "export",
+      "label": "env"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "function",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "options",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "GuardOptions",
+                    "union": [
+                      {
+                        "text": "{ hash?: HashFunction; password: string; realm?: string; username: string }"
+                      },
+                      {
+                        "text": "{ hash?: HashFunction; realm?: string; verify: (username: string, password: string) => Promise<boolean> | boolean }"
+                      }
+                    ]
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "users",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Array<{ password: string; username: string }>",
+                    "union": [
+                      {
+                        "text": "Array<{ password: string; username: string }>"
+                      }
+                    ]
+                  },
+                  "variadic": true
+                }
+              ],
+              "returns": {
+                "text": "Handler",
+                "union": [
+                  {
+                    "text": "Handler"
+                  }
+                ]
+              }
+            }
+          ],
+          "term": "function",
+          "visibility": "public"
+        },
+        "package": "@acme/edge",
+        "signature": "guard(options: GuardOptions, ...users: Array<{ password: string; username: string }>): Handler",
+        "subpath": "."
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "location": {
+            "column": 1,
+            "line": 14
+          },
+          "source": "index.ts"
+        }
+      ],
+      "id": "ts-api:%40acme%2Fedge:.:guard",
+      "kind": "export",
+      "label": "guard"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "interface",
+          "term": "interface",
+          "visibility": "public",
+          "native": {
+            "merged": [
+              {
+                "kind": "namespace",
+                "source": "server.ts"
+              },
+              {
+                "kind": "namespace",
+                "source": "server-node.ts"
+              }
+            ]
+          }
+        },
+        "package": "@acme/edge",
+        "signature": "interface Server",
+        "subpath": "."
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "location": {
+            "column": 1,
+            "line": 20
+          },
+          "source": "index.ts"
+        }
+      ],
+      "id": "ts-api:%40acme%2Fedge:.:Server",
+      "kind": "export",
+      "label": "Server"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "Port",
+            "union": [
+              {
+                "primitive": "number",
+                "text": "80"
+              },
+              {
+                "primitive": "number",
+                "text": "443"
+              },
+              {
+                "primitive": "number",
+                "text": "8080"
+              }
+            ]
+          },
+          "visibility": "public"
+        },
+        "package": "@acme/edge",
+        "signature": "\"port\": Port",
+        "subpath": "."
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "location": {
+            "column": 1,
+            "line": 21
+          },
+          "source": "index.ts"
+        }
+      ],
+      "id": "ts-api%3A%2540acme%252Fedge%3A.%3AServer:instance:port",
+      "kind": "member",
+      "label": "port"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "term": "method",
+          "visibility": "public",
+          "signatures": [
+            {
+              "parameters": [],
+              "returns": {
+                "text": "Promise<void>",
+                "union": [
+                  {
+                    "text": "Promise<void>"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "package": "@acme/edge",
+        "signature": "\"close\"(): Promise<void>",
+        "subpath": "."
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "location": {
+            "column": 1,
+            "line": 22
+          },
+          "source": "index.ts"
+        }
+      ],
+      "id": "ts-api%3A%2540acme%252Fedge%3A.%3AServer:instance:close",
+      "kind": "member",
+      "label": "close"
+    }
+  ],
+  "relationships": [
+    {
+      "data": {},
+      "from": "ts-api:%40acme%2Fedge:.:Server",
+      "id": "contains:ts-api:%40acme%2Fedge:.:Server:port",
+      "kind": "contains",
+      "to": "ts-api%3A%2540acme%252Fedge%3A.%3AServer:instance:port"
+    },
+    {
+      "data": {},
+      "from": "ts-api:%40acme%2Fedge:.:Server",
+      "id": "contains:ts-api:%40acme%2Fedge:.:Server:close",
+      "kind": "contains",
+      "to": "ts-api%3A%2540acme%252Fedge%3A.%3AServer:instance:close"
+    }
+  ]
+}
