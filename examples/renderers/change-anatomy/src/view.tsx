@@ -17,7 +17,7 @@ import {
 import type {SummaryFactItem} from '@githubnext/projections-sdk/kit'
 import type {Entity} from '@githubnext/projections-sdk/schemas'
 import {batchesOf, batchWords, classificationsOf, unchangedOf, type Batch, type Category, type Cluster, type Site} from './batches.js'
-import {BATCH_GAP, OPEN_CLUSTER_SITES, RENAMES_GAP} from './constants.js'
+import {BATCH_GAP, DIFF_SHOWN_LINES, OPEN_CLUSTER_SITES, RENAMES_GAP} from './constants.js'
 import {hunks, lineDiff, type DiffPart} from './diff.js'
 import './styles.css'
 
@@ -183,20 +183,39 @@ function SiteRow({site, props}: SiteProps) {
 
 /** A real edit's code, its changed lines marked as deleted and inserted, with the unchanged runs between them folded. */
 function CodeDiff({before, after}: {before: string; after: string}) {
-  const lines = useMemo(() => lineDiff(before, after), [before, after])
-  if (!lines) {
+  const [whole, setWhole] = useState(false)
+  const parts = useMemo(() => {
+    const lines = lineDiff(before, after)
+    return lines ? hunks(lines) : undefined
+  }, [before, after])
+  if (!parts) {
     return (
       <Text tone="muted" size="xs">
         Too large to diff here; open the file.
       </Text>
     )
   }
+  const shown = whole ? parts : parts.slice(0, DIFF_SHOWN_LINES)
+  const hidden = parts.length - shown.length
   return (
-    <pre className="anatomy-diff">
-      {hunks(lines).map(part => (
-        <DiffPartLine key={part.at} part={part} />
-      ))}
-    </pre>
+    <div>
+      <pre className="anatomy-diff">
+        {shown.map(part => (
+          <DiffPartLine key={part.at} part={part} />
+        ))}
+      </pre>
+      {hidden > 0 ? (
+        <button
+          type="button"
+          className="anatomy-batch-toggle"
+          onClick={() => {
+            setWhole(true)
+          }}
+        >
+          {`Show ${hidden} more ${hidden === 1 ? 'line' : 'lines'}`}
+        </button>
+      ) : null}
+    </div>
   )
 }
 

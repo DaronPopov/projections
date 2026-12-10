@@ -12,3 +12,6 @@ export const BATCH_GAP = 4
 
 /** The space between the renames a site follows, a step of the spacing scale. */
 export const RENAMES_GAP = 3
+
+/** Lines of a real edit's diff shown before the rest folds behind a button, so long edits don't bury the batches below. */
+export const DIFF_SHOWN_LINES = 16
