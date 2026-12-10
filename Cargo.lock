@@ -1869,6 +1869,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "projections-extractor-php-support"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "serde_json",
+]
+
+[[package]]
 name = "projections-extractor-prisma-schema"
 version = "0.4.0"
 dependencies = [
