@@ -179,9 +179,11 @@ function shortCommit(value: string | undefined): string | undefined {
 /**
  * Diff mode: what changed in a package whose card shows no new version, such as a Git dependency's revision (abbreviated
  * as Git abbreviates it), on its card, and what changed about a workspace member or project itself (`rootChanges`). A version change is its card's detail (`1.8.1 → 1.9.1`), and the fields that follow
- * it (a resolved URL, an integrity hash) would only repeat it.
+ * it (a resolved URL, an integrity hash) would only repeat it. A summary card has no fields: it says what it counts in
+ * its label, in words (`8 → 10 more packages`), and its `count` is the fold's own bookkeeping, not a field of a package.
  */
-function packageFields(row: EntityChange<Entity>) {
+export function packageFields(row: EntityChange<Entity>) {
+  if (isTransitiveSummary(row.id)) return undefined
   // A workspace member or project says what changed about it itself (`rootChanges`).
   const entity = row.after ?? row.before
   if (entity && isRootEntity(entity)) return rootChanges(row)

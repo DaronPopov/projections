@@ -8,6 +8,7 @@ import {
   createGraphTransition,
   followContext,
   extractionModel,
+  fieldLines,
   isChanged,
   sampleSpline,
   scheduleSteps,
@@ -18,7 +19,7 @@ import {compareVersions, shownVersionOf, versionStatus} from '../node_modules/.c
 import {dependencyFacts} from '../node_modules/.cache/test/dependencies/facts.js'
 import {dependencyView} from '../node_modules/.cache/test/dependencies/model.js'
 import {dependencyContext} from '../node_modules/.cache/test/dependencies/scope.js'
-import {reachNote} from '../node_modules/.cache/test/dependencies/view.js'
+import {packageFields, reachNote} from '../node_modules/.cache/test/dependencies/view.js'
 
 const engine = createNativeEngine()
 const fixture = name => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'))
@@ -977,4 +978,28 @@ test("a fold's note names its changed package when the name fits, and counts alo
   assert.equal(reachNote({labels: ['stringio'], dependents}, 'en'), 'stringio: +2 dependents')
   assert.equal(reachNote({labels: ['@opentelemetry/instrumentation-http'], dependents}, 'en'), '+2 dependents')
   assert.equal(reachNote({labels: ['stringio', 'msgpack'], dependents}, 'en'), '+2 dependents')
+})
+
+test('a summary card whose count changes says so in its label, in words, never as a raw count field', async () => {
+  const {scenarios} = JSON.parse(readFileSync(new URL('../scenarios.json', import.meta.url), 'utf8'))
+  const name = path => path.replace(/^fixtures\//u, '').replace(/\.json$/u, '')
+  let seen = 0
+  for (const scenario of scenarios.filter(
+    item => item.renderer === 'dependencies' && typeof item.before === 'string' && typeof item.after === 'string',
+  )) {
+    const model = await compare(fixture(name(scenario.before)), fixture(name(scenario.after)))
+    const view = dependencyView(model, scheduleSteps(model), new Set())
+    for (const summary of summaries(view)) {
+      if (!summary.before || !summary.after || summary.before.data.count === summary.after.data.count) continue
+      seen++
+      assert.match(summary.after.label, /^\d+ more packages?$/u, summary.id)
+      // Its data differs only in the count, which the kit would list as a field (`count 8 → 10`) but the card doesn't.
+      assert.deepEqual(
+        fieldLines(summary).map(line => line.key),
+        ['count'],
+      )
+      assert.equal(packageFields(summary), undefined, `${scenario.id}: ${summary.id} lists no fields`)
+    }
+  }
+  assert.ok(seen > 0, 'a scenario has a summary card whose count changes')
 })
