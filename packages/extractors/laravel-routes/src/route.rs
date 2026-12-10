@@ -128,6 +128,8 @@ impl Route {
             verbs,
             path: format!("/{joined}"),
             action,
+            // `RouteGroup::merge` puts the group's `as` in the route's action, which `getName()` returns: a route without
+            // a name of its own in `Route::name('admin.')` is named `admin.`, as `route:list` shows it.
             name: (!group.name.is_empty()).then(|| group.name.clone()),
             middleware: group.middleware.clone(),
             without_middleware: group.without_middleware.clone(),
@@ -184,7 +186,7 @@ pub struct Middleware {
 
 #[cfg(test)]
 mod tests {
-    use super::{Group, join_paths};
+    use super::{Action, Group, Route, join_paths};
 
     #[test]
     fn groups_nest_as_laravel_merges_them() {
@@ -209,5 +211,12 @@ mod tests {
         assert_eq!(merged.name, "admin.users.");
         assert_eq!(merged.middleware, ["web", "auth"]);
         assert_eq!(merged.namespace.as_deref(), Some("App\\Http\\Controllers\\Admin"));
+        // A route's name is the group's prefix and its own, or the prefix alone when it names none.
+        let mut named = Route::new(vec!["GET".into()], "/users", Action::Closure, &merged, "routes/web.php", 1);
+        let unnamed = named.clone();
+        named.add_name("index");
+        assert_eq!(named.name.as_deref(), Some("admin.users.index"));
+        assert_eq!(unnamed.name.as_deref(), Some("admin.users."));
+        assert_eq!(unnamed.path, "/admin/users/users");
     }
 }
