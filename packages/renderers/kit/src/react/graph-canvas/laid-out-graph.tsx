@@ -103,7 +103,8 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
   // Opened on one item, until the person moves the view, only what the view shows whole is drawn, and the relationships
   // between what it draws: a line whose other end is out of view is just a line.
   const item = request?.id
-  const view = useOpenedView(scroller, item !== undefined && !moved, bounds, scale)
+  const onItem = item !== undefined && !moved
+  const view = useOpenedView(scroller, onItem, bounds, scale)
   const inView = shownIn({nodes, edges, junctions: frame.junctions}, view, scale, item)
   const draw = drawing(props, diff, emphasisInset(borders), borders.normal, selectable)
   const caption = props.focus ? props.focus.label : ''
@@ -198,7 +199,9 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
         )}
       </div>
       {/* Under the drawing, which starts at the frame's top as every renderer's content does. */}
-      {view ? (
+      {/* Opened on one item, the notice is drawn from the first paint, before the view is measured, so the band it takes
+          never shrinks the stage the item was framed in. */}
+      {onItem ? (
         <OpenedNotice
           shown={inView.nodes.length}
           relationships={inView.edges.length}

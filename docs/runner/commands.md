@@ -415,10 +415,7 @@ as wide as the content at its own size, up to 4000 CSS pixels (and 8192 device
 pixels), and wider content is scaled down to fit rather than cut off. Below 60%
 of its size (body text under the 8 pixels a renderer ever opens at), a warning
 names the projection and suggests `--entity` or `--focus` to narrow the view.
-`--frames` keeps 1280, and `--entity` frames its item in 1280 by `--height`:
-a graph draws the item and the entities nearest it that the frame holds at a
-readable size, only the relationships whose two ends it shows, and a notice
-counting both.
+`--frames` keeps 1280, and `--entity` frames its item in 1280 by `--height`.
 
 On `show`, `--from FILE` renders a saved extraction or comparison without
 running any extractor; `--definition`, `--trust`, and the container options

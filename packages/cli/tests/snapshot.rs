@@ -705,16 +705,21 @@ fn a_wide_card_widens_to_its_content_unless_the_width_is_given() {
         framed == 1280 && !notes.contains("warning:") && !notes.contains("--entity"),
         "{framed} px: {notes}"
     );
-    // Its stages' cards (the summary bar below them is as wide as the image), a few, at a readable size, one of them
-    // the stage it opens on, at the image's middle.
+    // Its stages' cards (the summary bar and the notice below them are as wide as the image), a few, at a readable
+    // size, one of them the stage it opens on, at the image's middle, and none cut off at its edges: a card the frame
+    // would cut isn't drawn, nor the line to it.
     let stages: Vec<_> = drawn
         .iter()
         .map(|(bounds, _)| *bounds)
-        .filter(|[left, right, top, bottom]| bottom - top >= 40 && right - left < framed / 2)
+        .filter(|[left, right, top, bottom]| bottom - top >= 30 && right - left < framed / 2)
         .collect();
     assert!(
         (3..=12).contains(&stages.len()) && stages.iter().any(|[left, right, _, _]| (*left..=*right).contains(&(framed / 2))),
         "a few stages at a readable size, one in the middle: {drawn:?}"
+    );
+    assert!(
+        stages.iter().all(|[left, right, _, _]| *left > 1 && *right < framed - 2),
+        "no stage cut off at the image's edges: {stages:?}"
     );
 }
 

@@ -4111,6 +4111,7 @@ The zoom `useStageZoom` applies: draw the content at `scale`.
 | Member | Signature | Description |
 |---|---|---|
 | `keep` | `keep: () => void` | Keeps the view where the caller just scrolled it, as though the person had: later changes of scale keep its middle. |
+| `moved` | `moved: boolean` | Whether the person has zoomed or panned since the view opened: until then it shows the opening view. |
 | `scale` | `scale: number` | The drawn scale: the fitted scale times the zoom; 0 until the stage has been measured. |
 | `zoom` | `zoom: number` | The zoom multiple of the fitted scale (1 is fitted); a scroll container carries it as `data-zoom`. |
 
