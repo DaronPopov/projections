@@ -332,7 +332,18 @@ pub fn collect(cx: &Context) -> Result<Value> {
         }
     }
     // A revision before the application had migrations has no tables.
-    cx.subject_matches_any(&["**/database/migrations/*.php", "**/database/schema/*-schema.sql"], &listed)?;
+    let anchors: Vec<String> = match inputs.get("application") {
+        Some(_) => {
+            let root = roots.first().map_or("", String::as_str);
+            vec![
+                format!("{root}database/migrations/*.php"),
+                format!("{root}database/schema/*-schema.sql"),
+            ]
+        }
+        None => vec!["**/database/migrations/*.php".into(), "**/database/schema/*-schema.sql".into()],
+    };
+    let anchors: Vec<&str> = anchors.iter().map(String::as_str).collect();
+    cx.subject_matches_any(&anchors, &listed)?;
     let (extraction, diagnostics) = extract(&applications);
     for diagnostic in diagnostics {
         cx.diagnose(&diagnostic);

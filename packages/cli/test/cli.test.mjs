@@ -178,6 +178,8 @@ test('extractor list/init work without execution; invalid flags, duplicate outpu
       'rails-routes',
       'ecto-schema',
       'phoenix-routes',
+      'laravel-schema',
+      'laravel-routes',
       'go-orm-schema',
       'openapi-spec',
       'renderer-scenarios',

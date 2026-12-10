@@ -51,6 +51,8 @@ fn cases() -> Vec<(&'static str, Value, &'static str)> {
         ("rails-routes", json!({}), "absent"),
         ("ecto-schema", json!({}), "absent"),
         ("phoenix-routes", json!({}), "absent"),
+        ("laravel-schema", json!({}), "absent"),
+        ("laravel-routes", json!({}), "absent"),
         ("go-orm-schema", json!({}), "absent"),
         ("renderer-scenarios", json!({}), "present"),
         ("scip-file-references", json!({"index": "index.scip"}), "absent"),

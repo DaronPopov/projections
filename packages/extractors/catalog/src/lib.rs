@@ -136,6 +136,8 @@ registry!(
     projections_extractor_rails_routes => STATIC_TIMEOUT_MS,
     projections_extractor_ecto_schema => STATIC_TIMEOUT_MS,
     projections_extractor_phoenix_routes => STATIC_TIMEOUT_MS,
+    projections_extractor_laravel_schema => STATIC_TIMEOUT_MS,
+    projections_extractor_laravel_routes => STATIC_TIMEOUT_MS,
     projections_extractor_go_orm_schema => STATIC_TIMEOUT_MS,
     projections_extractor_openapi_spec => STATIC_TIMEOUT_MS,
     projections_extractor_renderer_scenarios => STATIC_TIMEOUT_MS,
@@ -435,6 +437,13 @@ pub fn declares_jpa_entity(path: &str, source: &str) -> bool {
 /// settings.
 pub fn django_app_labels(files: &[String], read: impl Fn(&str) -> Option<String>) -> Vec<String> {
     projections_extractor_django_migrations::app_labels(files, read)
+}
+
+/// The directories (`""` or ending in `/`) of the Laravel applications among `files`: each whose composer.json requires
+/// laravel/framework and that has `artisan`, route files or migrations, outside vendored, test and fixture directories,
+/// as `laravel-schema` and `laravel-routes` find them. Explore proposes those extractors only for files in one.
+pub fn laravel_applications(files: &[String], read: impl Fn(&str) -> Option<String>) -> Vec<String> {
+    projections_extractor_php_support::laravel::applications(files, &read)
 }
 
 /// Whether `jpa-schema` discovers `path` when its inputs don't select sources, so explore needn't read it otherwise.

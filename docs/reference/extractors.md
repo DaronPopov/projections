@@ -57,6 +57,8 @@ timeout that applies.
 | [`rails-routes`](#rails-routes) | `api/v0` | `api` | No (`none`) |
 | [`ecto-schema`](#ecto-schema) | `database/v0` | `database` | No (`none`) |
 | [`phoenix-routes`](#phoenix-routes) | `api/v0` | `api` | No (`none`) |
+| [`laravel-schema`](#laravel-schema) | `database/v0` | `database` | No (`none`) |
+| [`laravel-routes`](#laravel-routes) | `api/v0` | `api` | No (`none`) |
 | [`go-orm-schema`](#go-orm-schema) | `database/v0` | `database` | No (`none`) |
 | [`openapi-spec`](#openapi-spec) | `api/v0` | `api` | No (`none`) |
 | [`renderer-scenarios`](#renderer-scenarios) | `graph/v0` | `gallery` | No (`none`) |
@@ -1289,6 +1291,56 @@ A definition to start from:
   "id": "phoenix-routes",
   "renderer": "api",
   "title": "Phoenix routes"
+}
+```
+
+## `laravel-schema`
+
+**Laravel schema.** The tables a Laravel application's migrations build: columns, keys, indexes and foreign keys. See [its page](../builtins/extractors/laravel-schema.md).
+
+- Schema: `database/v0`
+- Default renderer: `database`
+- Needs `--trust`: No (`none`)
+- Default timeout: 30 seconds (`execution.timeoutMs` 30000)
+
+| Input | Meaning |
+|---|---|
+| `application` | The Laravel application's directory; otherwise every application whose composer.json requires laravel/framework. |
+| `dump` | The schema dump to start from; default the application's database/schema/<connection>-schema.sql. |
+| `paths` | More migration directories, as a service provider's loadMigrationsFrom adds them. |
+
+A definition to start from:
+
+```json
+{
+  "extractor": "laravel-schema",
+  "id": "laravel-schema",
+  "renderer": "database",
+  "title": "Laravel schema"
+}
+```
+
+## `laravel-routes`
+
+**Laravel routes.** A Laravel application's routes: each route's verbs, path, controller action, name and middleware. See [its page](../builtins/extractors/laravel-routes.md).
+
+- Schema: `api/v0`
+- Default renderer: `api`
+- Needs `--trust`: No (`none`)
+- Default timeout: 30 seconds (`execution.timeoutMs` 30000)
+
+| Input | Meaning |
+|---|---|
+| `application` | The Laravel application's directory; otherwise every application whose composer.json requires laravel/framework. |
+
+A definition to start from:
+
+```json
+{
+  "extractor": "laravel-routes",
+  "id": "laravel-routes",
+  "renderer": "api",
+  "title": "Laravel routes"
 }
 ```
 

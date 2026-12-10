@@ -25,6 +25,8 @@ projections-extractor-github-agentic-workflows = { path = "../github-agentic-wor
 projections-extractor-go-dependencies = { path = "../go-dependencies" }
 projections-extractor-go-public-api = { path = "../go-public-api" }
 projections-extractor-jpa-schema = { path = "../jpa-schema" }
+projections-extractor-laravel-routes = { path = "../laravel-routes" }
+projections-extractor-laravel-schema = { path = "../laravel-schema" }
 projections-extractor-scip-file-references = { path = "../scip-file-references" }
 projections-extractor-spring-di = { path = "../spring-di" }
 projections-extractor-mix-dependencies = { path = "../mix-dependencies" }
@@ -34,6 +36,7 @@ projections-extractor-nuget-dependencies = { path = "../nuget-dependencies" }
 projections-extractor-openrewrite-data-tables = { path = "../openrewrite-data-tables" }
 projections-extractor-openapi-spec = { path = "../openapi-spec" }
 projections-extractor-phoenix-routes = { path = "../phoenix-routes" }
+projections-extractor-php-support = { path = "../php-support" }
 projections-extractor-prisma-schema = { path = "../prisma-schema" }
 projections-extractor-python-dependencies = { path = "../python-dependencies" }
 projections-extractor-python-public-api = { path = "../python-public-api" }

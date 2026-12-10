@@ -20,6 +20,7 @@ with its code, README, fixtures and any ecosystem helper together:
 | `go-support/` | The shared Go helper and toolchain runner for Go extractors ([Go support](go-support/README.md)) |
 | `ruby-support/` | The reader for declarative Ruby and ActiveSupport's inflections that `rails-schema` and `rails-routes` share ([Ruby support](ruby-support/README.md)) |
 | `elixir-support/` | The reader for Elixir source that `phoenix-routes` and `ecto-schema` share ([Elixir support](elixir-support/README.md)) |
+| `php-support/` | The reader for PHP source and the Laravel application discovery that `laravel-schema` and `laravel-routes` share ([PHP support](php-support/README.md)) |
 | `swift-support/` | The Swift lexer, package manifest readers and `Package.resolved` shared by the Swift extractors ([Swift support](swift-support/README.md)) |
 
 Built-in extractors are deterministic: the same revision produces the same
@@ -77,6 +78,7 @@ with an explicit error, never a fallback.
 | `bundler-dependencies`, `go-dependencies`, `mix-dependencies` | Nothing: they read `Gemfile.lock`, `go.mod`, or `mix.lock` and `mix.exs`, with no Ruby, Go or Elixir and no network ([Bundler](bundler-dependencies/README.md), [Go](go-dependencies/README.md), [Mix](mix-dependencies/README.md)) |
 | `composer-dependencies` | Nothing: it reads every `composer.json` and the `composer.lock` beside it, with no PHP, Composer or network ([Composer](composer-dependencies/README.md)) |
 | `phoenix-routes`, `ecto-schema` | Nothing: they read the router, schema modules and migrations, with no Elixir, Mix or database ([Phoenix routes](phoenix-routes/README.md), [Ecto schema](ecto-schema/README.md)) |
+| `laravel-routes`, `laravel-schema` | Nothing: they read the route files, routing registration, migrations and schema dump, with no PHP, Composer or database ([Laravel routes](laravel-routes/README.md), [Laravel schema](laravel-schema/README.md)) |
 | `go-orm-schema` | Nothing: it reads the xorm and GORM models' struct tags from Go source, with no Go toolchain, build or database ([Go ORM schema](go-orm-schema/README.md)) |
 | `xcode-modules` | Nothing: it reads project files and sources without Xcode ([Xcode modules](xcode-modules/README.md)) |
 | `openrewrite-data-tables` | Nothing: it reads the CSV data tables an OpenRewrite or Moderne run exported, with no JVM and no downloads ([OpenRewrite data tables](openrewrite-data-tables/README.md)) |
@@ -97,7 +99,10 @@ extracted without its gems ([Rails schema](rails-schema/README.md),
 a Phoenix router and Ecto schema modules and migrations the same way, instead of
 compiling the application with its dependencies
 ([Phoenix routes](phoenix-routes/README.md),
-[Ecto schema](ecto-schema/README.md)). `django-migrations` likewise reads a
+[Ecto schema](ecto-schema/README.md)), and `laravel-routes` and `laravel-schema`
+a Laravel application's route files and migrations, without PHP or Composer
+([Laravel routes](laravel-routes/README.md),
+[Laravel schema](laravel-schema/README.md)). `django-migrations` likewise reads a
 Django project's committed migrations itself, replaying their operations without
 Python, so it needs neither the project's environment nor trust
 ([Django migrations](django-migrations/README.md)). `go-orm-schema` reads the

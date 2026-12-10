@@ -26,6 +26,7 @@ mod go_orm;
 mod hints;
 mod ids;
 mod jpa;
+mod laravel;
 mod lockfiles;
 mod named;
 mod needs;
@@ -215,6 +216,7 @@ pub fn explored(runner: &Runner, root: &Path, ids: &[String]) -> Result<Explored
         let matched = jpa::entities(descriptor["id"].as_str().unwrap_or_default(), root, matched);
         let matched = elixir::sources(descriptor["id"].as_str().unwrap_or_default(), root, matched);
         let matched = go_orm::sources(descriptor["id"].as_str().unwrap_or_default(), root, matched);
+        let matched = laravel::sources(descriptor["id"].as_str().unwrap_or_default(), root, &files, matched);
         let matched = spring::applications(descriptor["id"].as_str().unwrap_or_default(), root, detectable, matched);
         let Some((pattern, _)) = matched.first() else {
             continue;

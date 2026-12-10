@@ -134,6 +134,10 @@ pub fn collect(cx: &Context) -> Result<Value> {
         }
         None => laravel::applications(files, &read),
     };
+    let anchor = match definition["inputs"].get("application") {
+        Some(_) => format!("{}routes/*.php", roots.first().map_or("", String::as_str)),
+        None => "**/routes/*.php".to_owned(),
+    };
     let roots: Vec<String> = roots.into_iter().filter(|root| has_routes(files, root)).collect();
     let listed: Vec<String> = files
         .iter()
@@ -145,7 +149,7 @@ pub fn collect(cx: &Context) -> Result<Value> {
         .cloned()
         .collect();
     // A revision before the application had routes has none.
-    cx.subject_matches("**/routes/*.php", &listed)?;
+    cx.subject_matches(&anchor, &listed)?;
     let applications: Vec<Application> = roots.iter().map(|root| read_application(root, files, &read)).collect();
     let mut entities = Vec::new();
     let mut unresolved = 0;

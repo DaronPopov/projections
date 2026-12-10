@@ -14,7 +14,7 @@ holds, by the kind of each declaration's outermost container (`contains`):
 **Routes** (`route`) for `openapi-spec`'s `operation` and `webhook` and
 `rails-routes`' `route`, `mount`, `scope` and `unresolved`, and
 `phoenix-routes`' `route`, `forward`, `pipeline`, `live_session` and
-`unresolved`; then every other declaration (`symbol`), titled **Components**
+`unresolved`, and `laravel-routes`' `route`, `middleware` and `unresolved`; then every other declaration (`symbol`), titled **Components**
 when they are all OpenAPI `schema`, `property`, `value`, `parameter` and
 `response` entities and **Declarations** otherwise; then **Security schemes**
 (`credential`) for `security-scheme`. Each header counts the declarations it
@@ -119,7 +119,9 @@ Phoenix scenario's `fixtures/phoenix-{before,after}.json` are `phoenix-routes`'s
 extractions of its own `tests/fixtures/storefront/{v1,v2}`; its tests check them
 and
 `PROJECTIONS_UPDATE_GOLDEN=1 cargo test -p projections-extractor-phoenix-routes`
-regenerates them.
+regenerates them. The Laravel scenario's `fixtures/laravel-{before,after}.json`
+are `laravel-routes`'s extractions of its `tests/fixtures/helpdesk/{v1,v2}`,
+regenerated the same way with `-p projections-extractor-laravel-routes`.
 
 ## Accessibility
 
