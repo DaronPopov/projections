@@ -51,25 +51,29 @@ lines, the card notes that the full value is in the detail panel.
 **Edge labels.** Relationships carry no labels by default: what one is is
 usually implied by the cards it joins, its color or the one kind the drawing
 has. The kit labels them by one rule, `kindsAmbiguous`: only where relationships
-of more than one kind join two cards one way, in either revision (an Aspire
-front end that both references and waits for its API), whose arrows alone would
-say nothing of which is which. Such a pair is drawn as one arrow, running midway
-between their routes, with one pill naming each kind once
+of more than one kind join two cards one way (an Aspire front end that both
+references and waits for its API), whose arrows alone would say nothing of which
+is which. It counts the kinds as drawn: the diff draws both revisions, and an
+animated comparison only what is shown in the frame, so a wait that arrives
+later labels its pair as it arrives, and a pair joined by one kind at an end has
+no label there. Such a pair is drawn as one arrow, running between their routes
+(weighted by how present each is), with one pill naming each kind once
 (`references · waits for`), each in its relationship's change hue in the diff
-(`edgeLabels`). The words are the kind's `label` in the `relationshipKinds` of a
-vocabulary the extraction declares (`declaredKindLabels`, from
-`@githubnext/projections-schemas`), never words made from the kind's identifier;
-a pair a kind of which no vocabulary names keeps an arrow each and no label.
-`placeEdgeLabels` puts the pill on its route's longest straight run
-(`straightRuns`), sliding along it and then trying shorter runs, or, on a route
-with no straight run long enough (an S-bend), along its curve from the middle
-out. A pill keeps `edgeLabelMetrics.gap` from every card and every other pill,
-covers no other relationship's line and never crosses a boundary's outline. Its
-text is measured as drawn. A pill is never shrunk: with no room it is left out,
-a note under the drawing counting it and its arrow's tooltip naming its kinds.
-While animated, a label with no room at either end of the transition is left out
-throughout, so it doesn't appear and vanish as cards reflow. The pill sits on
-the stage's color, so its line breaks around it, and fades with its arrow.
+(`edgeLabels`). The pill is as present as the least present of them, so it fades
+in and out with the ambiguity. The words are the kind's `label` in the
+`relationshipKinds` of a vocabulary the extraction declares
+(`declaredKindLabels`, from `@githubnext/projections-schemas`), never words made
+from the kind's identifier; a pair a kind of which no vocabulary names keeps an
+arrow each and no label. `placeEdgeLabels` puts the pill on its route's longest
+straight run (`straightRuns`), sliding along it and then trying shorter runs,
+then points along its curve from the middle out, each far enough from the
+route's ends along its way there. A pill keeps `edgeLabelMetrics.gap` from every
+card and every other pill, covers no other relationship's line and never crosses
+a boundary's outline. Its text is measured as drawn. A pill is never shrunk:
+with no room it is left out, a note under the drawing counting it and its
+arrow's tooltip naming its kinds. While animated, a label with no room at either
+end of the transition is left out throughout, so it doesn't appear and vanish as
+cards reflow. The pill sits on the stage's color, so its line breaks around it.
 Placement is in layout units, so a phone-width frame draws the same labels,
 scaled with the drawing.
 

@@ -8,7 +8,6 @@ import {
   type LabelBox,
   type PlacedEdgeLabel,
 } from '../../graph-canvas/edge-label-placement.js'
-import {kindsBetween} from '../../graph-canvas/relationship-fields.js'
 import {cardBox, drawnEdge, edgeEnd} from '../../graph-canvas/edges.js'
 import {cardBorderOutset, type BorderWidths} from '../../border.js'
 import {interpolateSpline, type Spline} from '../../splines.js'
@@ -22,12 +21,8 @@ export interface LabelledLinks {
   links: DrawnLink[]
   placed: PlacedEdgeLabel[]
   hidden: EdgeLabel[]
-}
-
-/** The average of routes, so relationships merged into one route run between where each ran. */
-function middleRoute(routes: readonly Spline[]): Spline | undefined {
-  const [first, ...rest] = routes
-  return first && rest.reduce((route, next, index) => interpolateSpline(route, next, 1 / (index + 2)), first)
+  /** Each label's opacity, by its key: its least present relationship's, so it fades in and out with the ambiguity. */
+  opacities: ReadonlyMap<string, number>
 }
 
 /** A box from its centre and size, as a node or tray gives it. */
@@ -37,6 +32,7 @@ function centredBox(item: {x: number; y: number; width: number; height: number})
 
 /** What `labelLinks` reads of the canvas. */
 export interface LabelContext {
+  /** Whether the diff is drawn, whose labels take their relationships' change hues. */
   comparing: boolean
   model: Pick<ComparisonModel, 'relationships' | 'entityRow' | 'before' | 'after'>
   nodes: readonly TransitionNode[]
@@ -49,14 +45,44 @@ export interface LabelContext {
 }
 
 /**
- * The links labelled by the kit's rule (`edgeLabels`, then `placeEdgeLabels` against the shown cards, trays and
- * boundary outlines): each labelled pair is drawn as one route, its carrier's (`EdgeLabel.key`), running midway between
- * theirs and named for all of them. With no pair to label, the links are drawn as they are.
+ * The kinds of the relationships drawn in a frame between each pair of cards (as `JSON.stringify([from, to])`): those
+ * shown at all, so a pair is labelled only while its kinds are drawn together (a wait that arrives later labels its pair
+ * as it arrives, and none at the end it is absent from).
+ */
+function drawnKindsBetween(links: readonly DrawnLink[]): Map<string, Set<string>> {
+  const kinds = new Map<string, Set<string>>()
+  for (const {edge, relationship} of links) {
+    const pair = JSON.stringify([edge.fromId, edge.toId])
+    kinds.set(pair, (kinds.get(pair) ?? new Set()).add(relationship.kind))
+  }
+  return kinds
+}
+
+/**
+ * Routes averaged, each weighted by how present its relationship is: relationships merged into one route run between
+ * where each ran, and one arriving or leaving draws the route toward its own as it does, never with a jump.
+ */
+function weightedRoute(routes: readonly {points: Spline; weight: number}[]): Spline | undefined {
+  let route: Spline | undefined
+  let total = 0
+  for (const {points, weight} of routes) {
+    total += weight
+    route = route === undefined ? points : interpolateSpline(route, points, total > 0 ? weight / total : 0)
+  }
+  return route
+}
+
+/**
+ * The links labelled by the kit's rule (`edgeLabels` on the links shown, then `placeEdgeLabels` against the shown
+ * cards, trays and boundary outlines): each labelled pair is drawn as one route, its carrier's (`EdgeLabel.key`),
+ * running between theirs and named for all of them. A label is as present as the least present relationship it names
+ * (`LabelledLinks.opacities`). With no pair to label, the links are drawn as they are.
  */
 export function labelLinks(links: readonly DrawnLink[], context: LabelContext): LabelledLinks {
   const {model, nodeById, blockOf} = context
-  const between = kindsBetween(model)
-  const edges: LabelledEdge[] = links.map(({edge, relationship, change}) => ({
+  const shownLinks = links.filter(link => link.edge.opacity > 0)
+  const between = drawnKindsBetween(shownLinks)
+  const edges: LabelledEdge[] = shownLinks.map(({edge, relationship, change}) => ({
     key: edge.key,
     fromId: edge.fromId,
     toId: edge.toId,
@@ -65,23 +91,24 @@ export function labelLinks(links: readonly DrawnLink[], context: LabelContext): 
   }))
   const {labels, merged} = edgeLabels(edges, {
     comparing: context.comparing,
-    kindsBetween: (from, to) => between.get(JSON.stringify([from, to])) ?? 0,
+    kindsBetween: (from, to) => between.get(JSON.stringify([from, to]))?.size ?? 0,
     kindLabel: declaredKindLabels(model),
   })
-  if (!labels.length) return {links: [...links], placed: [], hidden: []}
+  if (!labels.length) return {links: [...links], placed: [], hidden: [], opacities: new Map()}
   const byKey = new Map(links.map(link => [link.edge.key, link]))
-  const routesOf = (keys: readonly string[]): Spline[] =>
-    keys.flatMap(member => {
-      const points = byKey.get(member)?.edge.points
-      return points ? [points] : []
-    })
-  // A label's carrier runs midway between the routes it stands for.
+  const opacityOf = (key: string) => byKey.get(key)?.edge.opacity ?? 0
+  // A label's carrier runs between the routes it stands for.
   const carriers = new Map(
     labels.flatMap(label => {
       const link = byKey.get(label.key)
       const from = link && nodeById.get(link.edge.fromId)
       const to = link && nodeById.get(link.edge.toId)
-      const points = middleRoute(routesOf(label.members))
+      const points = weightedRoute(
+        label.members.flatMap(member => {
+          const found = byKey.get(member)?.edge.points
+          return found ? [{points: found, weight: opacityOf(member)}] : []
+        }),
+      )
       if (!link || !from || !to || !points) return []
       const ends = [edgeEnd(from, blockOf.get(from.id)), edgeEnd(to, blockOf.get(to.id))] as const
       // Its tooltip and accessible name name every relationship it draws.
@@ -89,6 +116,7 @@ export function labelLinks(links: readonly DrawnLink[], context: LabelContext): 
       return [[label.key, {...link, name, arrow: drawnEdge({points}, ...ends, cardBorderOutset(context.borders))}] as const]
     }),
   )
+  const opacities = new Map(labels.map(label => [label.key, Math.min(...label.members.map(opacityOf))]))
   const drawn = links.filter(link => !merged.has(link.edge.key)).map(link => carriers.get(link.edge.key) ?? link)
   const shown = context.nodes.filter(node => node.opacity > 0)
   const routes = new Map(drawn.map(link => [link.edge.key, link.arrow.shaft]))
@@ -105,7 +133,7 @@ export function labelLinks(links: readonly DrawnLink[], context: LabelContext): 
       ...(context.hidden ? {hidden: context.hidden} : {}),
     },
   )
-  return {links: drawn, placed, hidden}
+  return {links: drawn, placed, hidden, opacities}
 }
 
 /**

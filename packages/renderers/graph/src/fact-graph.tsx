@@ -31,7 +31,7 @@ export function FactGraph(
   const model = document ?? canvas.model
   const fields = useMemo(() => factFields(model), [model])
   const kinds = useMemo(() => drawnKinds(model, rendererName), [model, rendererName])
-  // Two cards linked by relationships of different kinds draw them in their kinds' colors from the start.
+  // Two cards linked by relationships of different kinds the canvas can't label draw them in their kinds' colors from the start.
   const parallel = useMemo(() => parallelKinds(model, kinds), [model, kinds])
   const declared = useMemo(
     () => [...graphCanvasControls, ...(extraControls ?? []), ...factControls(fields, kinds, parallel)],

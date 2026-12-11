@@ -46,7 +46,7 @@ export function EdgeLabelNote({hidden}: {hidden: readonly EdgeLabel[]}) {
   const count = hidden.length
   if (!count) return null
   return (
-    <div className="pk-edge-label-note" role="note">
+    <div className="pk-edge-label-note" role="note" data-edge-labels-hidden={hidden.map(label => label.key).join(' ')}>
       {`${count} edge ${count === 1 ? 'label' : 'labels'} had no room: hover an edge for its kinds.`}
     </div>
   )

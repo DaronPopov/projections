@@ -47,11 +47,15 @@ export function straightRuns(route: Spline): StraightRun[] {
   return runs.toSorted((a, b) => b.length - a.length)
 }
 
+/** How far a box centred on a route reaches along it, running `direction` (a unit vector): half its extent that way. */
+function reachAlong(direction: Point, size: {width: number; height: number}): number {
+  return (Math.abs(direction.x) * size.width + Math.abs(direction.y) * size.height) / 2
+}
+
 /** The centres a box may take on a straight run: from its middle sliding outward, clear of its ends. */
 function runCentres(run: StraightRun, size: {width: number; height: number}): Point[] {
   const {endClearance, slide} = edgeLabelMetrics
-  const extent = Math.abs(run.direction.x) * size.width + Math.abs(run.direction.y) * size.height
-  const play = (run.length - extent) / 2 - endClearance
+  const play = run.length / 2 - reachAlong(run.direction, size) - endClearance
   if (play < 0) return []
   const middle = run.length / 2
   const offsets = [0]
@@ -60,8 +64,9 @@ function runCentres(run: StraightRun, size: {width: number; height: number}): Po
 }
 
 /**
- * The centres a box may take on a route with no straight run long enough (an S-bend): points along it, from its middle
- * outward, at least the box's half-diagonal and `edgeLabelMetrics.endClearance` from its ends.
+ * The centres a box may take along a route's curve: points along it, from its middle outward, each far enough from the
+ * route's ends that the box, reaching along the route's way there, keeps `edgeLabelMetrics.endClearance` from them (so
+ * a wide pill fits on a short route running across it).
  */
 function curveCentres(route: Spline, size: {width: number; height: number}): Point[] {
   const {endClearance, slide} = edgeLabelMetrics
@@ -73,19 +78,23 @@ function curveCentres(route: Spline, size: {width: number; height: number}): Poi
     along.push((along.at(-1) ?? 0) + (a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 0))
   }
   const total = along.at(-1) ?? 0
-  const reach = Math.hypot(size.width, size.height) / 2 + endClearance
+  const way = (index: number): Point => {
+    const a = points[Math.max(0, index - 1)],
+      b = points[Math.min(points.length - 1, index + 1)]
+    const length = a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 0
+    return a && b && length > layoutEpsilon ? {x: (b.x - a.x) / length, y: (b.y - a.y) / length} : {x: 0, y: 0}
+  }
   return points
-    .map((point, index) => ({point, at: along[index] ?? 0}))
-    .filter(({at}) => at >= reach && at <= total - reach)
+    .map((point, index) => ({point, at: along[index] ?? 0, reach: reachAlong(way(index), size) + endClearance}))
+    .filter(({at, reach}) => at >= reach && at <= total - reach)
     .toSorted((a, b) => Math.abs(a.at - total / 2) - Math.abs(b.at - total / 2))
     .map(({point}) => point)
 }
 
 /**
- * The centres a box may take on a route: its straight runs first, longest first, from each one's middle outward; then,
- * on a route with no straight run long enough, points along its curve from its middle outward.
+ * The centres a box may take on a route: its straight runs first, longest first, from each one's middle outward; then
+ * points along its curve from its middle outward (an S-bend's, or where every straight place is taken).
  */
 export function centres(route: Spline, size: {width: number; height: number}): Point[] {
-  const straight = straightRuns(route).flatMap(run => runCentres(run, size))
-  return straight.length ? straight : curveCentres(route, size)
+  return [...straightRuns(route).flatMap(run => runCentres(run, size)), ...curveCentres(route, size)]
 }

@@ -42,11 +42,11 @@ published as the `relationshipKind` definition of the vocabulary's JSON Schema
 
 Most relationships carry no label: what a relationship is is usually clear from
 the cards it joins. The kit's graph canvas labels relationships only where two
-cards are joined by more than one kind, one way, in either revision
-(`kindsAmbiguous`): a front end that both references and waits for its API. It
-draws those as one arrow with one label naming each kind
-(`references · waits for`), from the labels the extraction's vocabularies
-declare, never from words made from a kind's identifier.
+cards are joined by more than one kind, one way, as drawn (`kindsAmbiguous`): a
+front end that both references and waits for its API. It draws those as one
+arrow with one label naming each kind (`references · waits for`), from the
+labels the extraction's vocabularies declare, never from words made from a
+kind's identifier.
 
 ## Identity
 

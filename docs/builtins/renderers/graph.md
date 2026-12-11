@@ -252,7 +252,7 @@ The host provides these controls; set their starting values by ID in
 | `graph`, `graph-horizontal`, `dag`, `architecture` | Tags (offered with Badges) | `tags` | `none`, or a field (`/data/runs`) | `none` |
 | `graph`, `graph-horizontal`, `dag`, `architecture` | Color by | `colorBy` | `none`, `kind`, or a field of strings, numbers or booleans (`/data/scope`) | `none` |
 | `graph`, `graph-horizontal`, `dag`, `architecture` | Relationships (offered when two or more relationship kinds are drawn) | `relationships` | `all`, or one relationship kind (`depends-on`) | `all` |
-| `graph`, `graph-horizontal`, `dag`, `architecture` | Relationship colors (offered when two or more relationship kinds are drawn) | `relationshipColors` | `true`, `false` | `true` when two cards are linked by relationships of different kinds, otherwise `false` |
+| `graph`, `graph-horizontal`, `dag`, `architecture` | Relationship colors (offered when two or more relationship kinds are drawn) | `relationshipColors` | `true`, `false` | `true` when two cards are linked by relationships of different kinds that no declared vocabulary labels, otherwise `false` |
 | `infrastructure` | Dependents | `dependents` | `true`, `false` | `true` |
 | `dependencies` | All packages | `transitive` | `true`, `false` | `false` |
 | `dependencies` | Every dependency | `paths` | `true`, `false` | `false` |
@@ -340,7 +340,8 @@ the words the extraction's vocabulary declares.
   always keeping containment boundaries), which helps untangle dense graphs.
 - **Relationship colors** gives each relationship kind its own distinct color.
   It starts on when two cards are linked by relationships of different kinds,
-  which would otherwise look the same.
+  which would otherwise look the same, unless the extraction's vocabulary labels
+  them: then they are drawn as one labelled arrow instead.
 
 Colors come from the theme's categorical palette—never from change colors—and
 card values never collide with relationship colors. If every value in a field is

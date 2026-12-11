@@ -35,7 +35,7 @@ test('an ambiguous pair is one route with one label naming each kind, and every 
     ['muted', 'muted', 'modified'],
     'each kind in its own change hue, the separator muted',
   )
-  // Outside a comparison every kind is muted.
+  // Outside the diff every kind is muted: animated, the arrows' emphasis says what changed.
   assert.ok(edgeLabels(edges, {...context, comparing: false}).labels[0].parts.every(part => part.tone === 'muted'))
 })
 
@@ -103,4 +103,21 @@ test('a label on an S-bend sits on its curve, and never covers another line or c
   const outline = {x: 20, y: -50, width: 200, height: 220}
   const kept = placeEdgeLabels(request, {cards: [], lines: new Map([['a', bend]]), outlines: [outline]}).placed
   for (const one of kept) assert.ok(one.box.x >= outline.x || one.box.x + one.box.width <= outline.x, 'it straddles the outline')
+})
+
+test('a wide label fits on a short route running across it, keeping clear of its ends only along the route', () => {
+  // A route between two layers of cards 100 units apart, with a small jog (no straight run), and a pill wider than the
+  // route is long.
+  const jog = [
+    {x: 0, y: 0},
+    {x: 0, y: 50},
+    {x: 6, y: 50},
+    {x: 6, y: 100},
+  ]
+  const request = [{label: label('a', 'references · waits for'), route: jog}]
+  const cards = [card(-50, -40), card(-44, 100)]
+  const {placed, hidden} = placeEdgeLabels(request, {cards, lines: new Map([['a', jog]])})
+  assert.deepEqual(hidden, [])
+  assert.ok(placed[0].box.width > 100, 'the pill is wider than the route is long')
+  assert.ok(!cards.some(box => overlaps(placed[0].box, box)), 'it overlaps a card')
 })

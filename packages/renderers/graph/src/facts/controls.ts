@@ -1,6 +1,6 @@
 // The card fact controls a document offers, and which relationships the **Relationships** control draws.
 import type {Relationship} from '@githubnext/projections-schemas'
-import type {ComparisonModel} from '@githubnext/projections-renderer-kit'
+import {declaredKindLabels, kindsAmbiguous, type ComparisonModel} from '@githubnext/projections-renderer-kit'
 import type {RendererControl} from '@githubnext/projections-renderer-sdk/protocol'
 import {fieldLimit, fieldPointer, type FactFields} from './fields.js'
 
@@ -24,20 +24,24 @@ export function drawnKinds(model: ComparisonModel, rendererName: string): string
 }
 
 /**
- * Whether two cards are linked one way by relationships of more than one of the drawn `kinds`, in either revision:
- * drawn alike, the two arrows would say nothing of which is which, so the **Relationship colors** control starts on.
+ * Whether two cards are linked one way by relationships of more than one of the drawn `kinds`, in either revision, that
+ * the canvas can't label: drawn alike, the two arrows would say nothing of which is which, so the **Relationship
+ * colors** control starts on. A pair whose every kind a declared vocabulary names is drawn as one arrow labelled with
+ * them (the kit's `kindsAmbiguous` rule), which says it instead.
  */
 export function parallelKinds(model: ComparisonModel, kinds: readonly string[]): boolean {
   const drawn = new Set(kinds)
+  const named = declaredKindLabels(model)
   for (const side of ['before', 'after'] as const) {
-    const pairs = new Map<string, string>()
+    const pairs = new Map<string, Set<string>>()
     for (const row of model.relationships) {
       const relationship = row[side]
       if (!relationship || !drawn.has(relationship.kind)) continue
       const pair = JSON.stringify([relationship.from, relationship.to])
-      const kind = pairs.get(pair)
-      if (kind === undefined) pairs.set(pair, relationship.kind)
-      else if (kind !== relationship.kind) return true
+      pairs.set(pair, (pairs.get(pair) ?? new Set()).add(relationship.kind))
+    }
+    for (const found of pairs.values()) {
+      if (kindsAmbiguous(found.size) && [...found].some(kind => named(kind) === undefined)) return true
     }
   }
   return false

@@ -107,7 +107,8 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
   const blockOf = new Map(frame.blocks.flatMap(block => block.members.map(id => [id, block] as const)))
   // Edge labels (`kindsAmbiguous`): each pair two kinds of relationship join is drawn as one route, with one label.
   const labelled = useMemo(() => ambiguousPairs(props.model), [props.model])
-  const labelContext = {comparing, model: props.model, borders}
+  // Labels take change hues only in the diff: animated, their arrows' emphasis says what changed, and is gone at the ends.
+  const labelContext = {comparing: diff, model: props.model, borders}
   // While animated, a label with no room at either end is left out throughout (the diff is one layout).
   const hidden = labelled && !diff ? transitionHidden(transition, {...labelContext, drawing: draw, labelsIn}) : undefined
   const labels = labelLinks(drawnLinks(edges, nodeById, draw, labelsIn, borders, blockOf), {
@@ -119,7 +120,6 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
     hidden,
   })
   const links = labels.links
-  const linkByKey = new Map(links.map(link => [link.edge.key, link]))
   const hot = new Set([pointed, focused].filter(key => key !== null))
   // Sets a key while it is entered and clears it when the same one is left.
   const track = (set: typeof setPointed, key: string) => (entered: boolean) =>
@@ -205,7 +205,7 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
                 receded: linkRecedes(link, draw),
               }))}
             />
-            <EdgeLabelLayer placed={labels.placed} opacityOf={key => linkByKey.get(key)?.edge.opacity ?? 0} />
+            <EdgeLabelLayer placed={labels.placed} opacityOf={key => labels.opacities.get(key) ?? 0} />
           </svg>
         )}
       </div>

@@ -5,9 +5,10 @@ import {ambiguousKinds} from '../constants.js'
 
 /**
  * The edge label rule: two cards' relationships are labelled only when relationships of more than one kind join them
- * one way, in either revision (an Aspire front end that both references and waits for its API). Their arrows alone
- * would say nothing of which is which; every other relationship's kind is implied by the drawing (its cards, its
- * color, the one kind the drawing has), so it carries no label.
+ * one way (an Aspire front end that both references and waits for its API), as drawn: in the diff, in either
+ * revision; animated, while both are drawn. Their arrows alone would say nothing of which is which; every other
+ * relationship's kind is implied by the drawing (its cards, its color, the one kind the drawing has), so it carries no
+ * label.
  */
 export function kindsAmbiguous(kindsBetween: number): boolean {
   return kindsBetween >= ambiguousKinds
@@ -50,9 +51,9 @@ export interface LabelledEdge {
 
 /** What `edgeLabels` knows of the drawing. */
 export interface EdgeLabelContext {
-  /** Whether a comparison is drawn: only then does a kind's label take its relationship's change hue. */
+  /** Whether the diff is drawn: only then does a kind's label take its relationship's change hue. */
   comparing: boolean
-  /** How many kinds join two cards one way, in either revision. */
+  /** How many kinds join two cards one way, as drawn. */
   kindsBetween: (fromId: string, toId: string) => number
   /** A kind's declared label (`declaredKindLabels`). */
   kindLabel: (kind: string) => string | undefined

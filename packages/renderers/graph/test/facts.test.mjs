@@ -210,6 +210,17 @@ test('relationships of different kinds between two cards start in their colors, 
   // Different kinds between different cards, or opposite ways, are told apart by their ends.
   const apart = await modelOf([link('api', 'queue', 'calls'), link('queue', 'api', 'publishes'), link('api', 'db', 'publishes')])
   assert.equal(colorsDefault(apart, drawnKinds(apart, 'graph')), false)
+  // Kinds a declared vocabulary names are drawn as one labelled arrow instead, which tells them apart.
+  const declared = {
+    ...parallel,
+    before: {...parallel.before, vocabularies: ['aspire/v0']},
+    after: {...parallel.after, vocabularies: ['aspire/v0']},
+  }
+  assert.equal(parallelKinds(declared, ['calls', 'publishes']), true, 'calls and publishes have no declared label')
+  const aspire = await modelOf([link('api', 'queue', 'references'), link('api', 'queue', 'waits-for')])
+  const named = {...aspire, before: {...aspire.before, vocabularies: ['aspire/v0']}, after: {...aspire.after, vocabularies: ['aspire/v0']}}
+  assert.equal(parallelKinds(aspire, ['references', 'waits-for']), true)
+  assert.equal(parallelKinds(named, ['references', 'waits-for']), false)
 })
 
 test('highlights come first and tags last, each in its own tone', () => {
