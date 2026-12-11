@@ -1,6 +1,6 @@
 // How far a kit card's content sits from its top and bottom edges (probe call `cardInsets`).
 import type {CardInsets} from '../types.js'
-import {cardInsetSteps, lineEdgeSlack} from '../constants.js'
+import {cardInsetSteps, lineEdgeReach, lineEdgeSlack} from '../constants.js'
 import {colorAlpha, describe, visible, visuallyHidden} from './paint.js'
 
 /** The kit's cards (`EntityCard`): flex columns, so each child keeps its own margins and the children stack in order. */
@@ -67,21 +67,22 @@ const within = (value: number, low: number, high: number) => value >= low - line
  * (its edges `block`, `lineEdges`), whose line height is `lineHeight`. A line box reaches past its runs by less than a
  * line height (by its half-leading, or as far as a taller run on it reaches), and a run reaches past a trimmed line (a
  * label's) by no more than its own height, so where the block's edge lies between a line height above the run's top and
- * its bottom, or between its top and a line height below its bottom, the run is on the block's first (or last) line
- * and the block's edge is that line's. Anywhere else the run's content area is grown to the line's height about its middle, as
- * a run in the block's own font sits. A run in another font sits on the line's baseline instead, not its middle: code in
- * a line of words, set in a monospace face whose ascent is taller than its descent in proportion to the words' (as a
- * platform's font metrics may give it), has its content area high in the line, and may make the line taller than its
- * line height; grown about its middle it would end above the line's real bottom, as room under a card's last line
- * that is the line's own. A block taller than its lines (a stretched grid item) by less than a line height has its
- * blank foot taken as its last line's.
+ * its bottom, or between its top and a line height below its bottom, the run is on the block's first (or last) line,
+ * and the block's edge is that line's if it is within half a line height (`lineEdgeReach`) of where the line's box would
+ * end grown about the run: a block held taller than its line (a `min-height`) keeps its blank foot. Anywhere else the
+ * run's content area is grown to the line's height about its middle, as a run in the block's own font sits. A run in
+ * another font sits on the line's baseline instead, not its middle: code in a line of words, set in a monospace face
+ * whose ascent is taller than its descent in proportion to the words' (as a platform's font metrics may give it), has
+ * its content area high in the line, and may make the line taller than its line height; grown about its middle it
+ * would end above the line's real bottom, as room under a card's last line that is the line's own.
  */
 function lineBox(rect: DOMRect, lineHeight: number, block: Extent): Extent {
   const leading = (lineHeight - rect.height) / 2
-  return {
-    top: within(block.top, rect.top - lineHeight, rect.bottom) ? block.top : rect.top - leading,
-    bottom: within(block.bottom, rect.top, rect.bottom + lineHeight) ? block.bottom : rect.bottom + leading,
-  }
+  const grown = {top: rect.top - leading, bottom: rect.bottom + leading}
+  const reach = lineHeight * lineEdgeReach
+  const top = within(block.top, rect.top - lineHeight, rect.bottom) && Math.abs(block.top - grown.top) <= reach
+  const bottom = within(block.bottom, rect.top, rect.bottom + lineHeight) && Math.abs(block.bottom - grown.bottom) <= reach
+  return {top: top ? block.top : grown.top, bottom: bottom ? block.bottom : grown.bottom}
 }
 
 /**

@@ -137,3 +137,13 @@ for (const [width, fonts] of [
     expect(await target.evaluate(() => globalThis.offCentre())).toEqual([])
   })
 }
+
+test('a card ending in a block held taller than its line is measured with blank room at its foot', async ({page: target}) => {
+  await target.setContent(await insetsPage())
+  await target.evaluate(() => globalThis.showBlankFoot())
+  await target.evaluate(() => document.fonts.ready)
+  const [inset] = await target.evaluate(() => globalThis.cardInsets())
+  expect(inset, 'one card').toBeDefined()
+  // Its line is 20px in a block at least 32px tall: 12px more below it than the card's own inset.
+  expect((inset?.bottom ?? 0) - (inset?.top ?? 0)).toBeGreaterThan(2)
+})

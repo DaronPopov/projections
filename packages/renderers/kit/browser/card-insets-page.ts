@@ -21,6 +21,7 @@ declare global {
   var cardInsets: () => CardInsets[]
   var showCardInsets: (comparing: boolean) => void
   var showNameCards: () => void
+  var showBlankFoot: () => void
   var offCentre: () => ReturnType<typeof offCentreLabels>
 }
 
@@ -165,3 +166,26 @@ globalThis.showNameCards = () =>
     ),
   )
 globalThis.offCentre = () => offCentreLabels()
+
+/**
+ * A card ending in a renderer's own block held taller than its one line (a 20px line in a block at least 32px tall), so
+ * blank room sits under its line at the card's foot: the probe must still see it.
+ */
+globalThis.showBlankFoot = () =>
+  flushSync(() =>
+    root.render(
+      h(
+        'div',
+        {className: 'pk'},
+        h(
+          ContentView,
+          null,
+          h(
+            Stack,
+            null,
+            card('blank-foot', h('p', {style: {margin: 0, paddingInline: 12, minHeight: 32, lineHeight: '20px'}}, 'A note'), undefined),
+          ),
+        ),
+      ),
+    ),
+  )

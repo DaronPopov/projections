@@ -34,6 +34,13 @@ export const cardInsetSteps = 10
  * that line's edge (`cardInsets`): the layout rounds text boxes and block edges to its own units, a fraction of a pixel.
  */
 export const lineEdgeSlack = 0.25
+/**
+ * The furthest a block's edge may be from where a first or last line's box would end, grown about its text, and still be
+ * taken as that line's edge (`cardInsets`), as a fraction of the line height: far enough for text set off its line's
+ * middle by its face's metrics, not so far that a block held taller than its line (a `min-height`) has its blank foot
+ * taken as its line's.
+ */
+export const lineEdgeReach = 0.5
 
 // checks/frame/opening.ts
 
