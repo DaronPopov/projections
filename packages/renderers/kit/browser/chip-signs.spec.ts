@@ -147,7 +147,12 @@ function pageDriver(target: Page, scene: ChipScene['scene']): CheckDriver {
   let subject: Extract<StageSubject, {mode: 'comparison'}>
   let diff = false
   const draw = async (progress: number, highlighting: number | 'auto' | 'off' | undefined) => {
-    const value = highlighting === 'off' ? 0 : typeof highlighting === 'number' ? highlighting : diff ? 1 : diffEmphasis(progress)
+    const highlightingValue = () => {
+      if (highlighting === 'off') return 0
+      if (typeof highlighting === 'number') return highlighting
+      return diff ? 1 : diffEmphasis(progress)
+    }
+    const value = highlightingValue()
     await show(target, {
       scene,
       before: subject.before,

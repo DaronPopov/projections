@@ -420,7 +420,8 @@ export function useTableProps(props: TablePropsSource, id = 'sort') {
     const t = unitProgress(progress)
     return (row: TableRow<unknown>) => {
       const step = stepOf.get(row.id)
-      return step ? stepProgress(step, t) : t < 1 ? 0 : 1
+      if (step) return stepProgress(step, t)
+      return t < 1 ? 0 : 1
     }
   }, [schedule, stepOf, progress])
   return {

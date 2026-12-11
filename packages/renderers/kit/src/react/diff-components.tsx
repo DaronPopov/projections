@@ -3,6 +3,7 @@ import {changedValue, identifier as identifierAttributes} from '@githubnext/proj
 import {statusLabels, type ChangeClassification, type Pane} from '../emphasis.js'
 import {formatValue, listMembers, type ListMembers} from '../diff/lines.js'
 import {cutChange} from '../cut.js'
+import {presenceStatus} from '../policy/presence.js'
 import {cutBoth, MemberChange, scalarList, type Scalar} from './value-change-parts.js'
 import {breakable} from './breakable.js'
 import {CodeValue} from './code-value.js'
@@ -23,7 +24,7 @@ const present = (value: ReactNode) => value !== undefined && value !== null && v
 function paneValue(before: ReactNode, after: ReactNode, pane: Pane): {value: ReactNode; change: ChangeClassification} | undefined {
   const value = pane === 'before' ? before : after
   if (!present(value)) return undefined
-  return {value, change: present(before) && present(after) ? 'modified' : pane === 'before' ? 'removed' : 'added'}
+  return {value, change: presenceStatus(present(before), present(after), true)}
 }
 
 /**
@@ -85,8 +86,10 @@ export function ValueChange({
   // Lists read as their members, comma-separated; as JSON where that would read the same for different members (`1`, `'1'`).
   const listed = (value: readonly Scalar[]) => value.map(item => formatValue(item)).join(', ')
   const ambiguous = lists && listed(before) === listed(after) && JSON.stringify(before) !== JSON.stringify(after)
-  const asRead = (value: ReactNode | readonly Scalar[]): ReactNode =>
-    scalarList(value) ? (ambiguous ? JSON.stringify(value) : listed(value)) : value
+  const asRead = (value: ReactNode | readonly Scalar[]): ReactNode => {
+    if (!scalarList(value)) return value
+    return ambiguous ? JSON.stringify(value) : listed(value)
+  }
   const [was, now] = cutBoth(asRead(before), asRead(after), limit)
   const has = present
   const label = isCode ? identifierAttributes : {}

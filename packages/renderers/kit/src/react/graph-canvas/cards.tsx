@@ -12,7 +12,7 @@ import {
 import type {Entity} from '@githubnext/projections-schemas'
 import type {TransitionNode} from '../../graph-transition.js'
 import {entityKindLine, kindText, noteParts, type KindLineText} from '../../card-text.js'
-import type {DiffCardText} from '../../diff-card/metrics.js'
+import type {DiffCardLine, DiffCardSpan, DiffCardText} from '../../diff-card/metrics.js'
 import {crossfaded} from '@githubnext/projections-renderer-sdk/crossover'
 
 export function displayed(node: TransitionNode): Entity {
@@ -24,6 +24,10 @@ const kindAttributes = {[kindAttribute]: ''} as const
 const kindNoteAttributes = {[kindNoteAttribute]: ''} as const
 /** A note that describes the view around the card rather than the card (see `KindLineText.context`). */
 const contextNoteAttributes = {...kindNoteAttributes, [contextAttribute]: ''} as const
+/** A kind line's note span's attributes: a note about the view around the card is a context note. */
+const kindNoteOf = (span: Pick<DiffCardSpan, 'context'>) => (span.context ? contextNoteAttributes : kindNoteAttributes)
+/** A changed value's attributes, naming the value it is part of where its line says which. */
+const changedValueFor = (line: Pick<DiffCardLine, 'of'>) => (line.of ? changedValueOf(line.of) : changedValue)
 
 /**
  * A card's kind line: the renderer's (a resource type, say) or the entity kind, as it fits, then its note, whose first
@@ -84,12 +88,8 @@ export function DiffCardLines({card, top, left}: {card: DiffCardText; top: numbe
               <tspan
                 key={at}
                 className={tones[span.tone]}
-                {...(span.tone === 'note' && line.className === 'node-kind'
-                  ? span.context
-                    ? contextNoteAttributes
-                    : kindNoteAttributes
-                  : {})}
-                {...(span.tone === 'was' || span.tone === 'now' ? (line.of ? changedValueOf(line.of) : changedValue) : {})}
+                {...(span.tone === 'note' && line.className === 'node-kind' ? kindNoteOf(span) : {})}
+                {...(span.tone === 'was' || span.tone === 'now' ? changedValueFor(line) : {})}
               >
                 {span.text}
               </tspan>

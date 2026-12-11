@@ -39,7 +39,11 @@ export function Text({
   tone?: Tone | 'muted' | 'subtle'
   as?: ElementType
 }) {
-  const color = tone === 'muted' ? token.color('fg-muted') : tone === 'subtle' ? token.color('fg-subtle') : undefined
+  const colorOf = () => {
+    if (tone === 'muted') return token.color('fg-muted')
+    return tone === 'subtle' ? token.color('fg-subtle') : undefined
+  }
+  const color = colorOf()
   // Without a role, plain text is the body size at normal weight, as before roles.
   const fontSize = size ?? (variant === undefined ? 'md' : undefined)
   const fontWeight = weight ?? (variant === undefined ? 'normal' : undefined)

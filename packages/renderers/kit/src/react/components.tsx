@@ -300,7 +300,11 @@ export function SvgChangeStatus({
   )
   const spans = words.map(text => svgIcon + svgIconGap + width(text))
   const total = line(words)
-  const start = anchor === 'end' ? x - total : anchor === 'middle' ? x - total / 2 : x
+  const startOf = () => {
+    if (anchor === 'end') return x - total
+    return anchor === 'middle' ? x - total / 2 : x
+  }
+  const start = startOf()
   // Each part's left edge, its icon then its word, one after another.
   const lefts: number[] = []
   let cursor = start

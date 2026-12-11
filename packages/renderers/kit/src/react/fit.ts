@@ -2,6 +2,7 @@ import {useLayoutEffect, useRef, useState, type RefObject} from 'react'
 import {rendererLimits} from '@githubnext/projections-renderer-sdk/protocol'
 import {fitPadding, fitPaddingDown, fitScale, type Fit, type FitOptions} from '../fit.js'
 import {openingZoom} from '../zoom.js'
+import {stageFit} from './stage-fit.js'
 import {useContentAspect, useFrameFill, useFrameSizing, usePaintHold, useStageHeightCap} from './shell/frame.js'
 import {arrivalTimeout, pixelTolerance} from '../constants.js'
 
@@ -93,21 +94,7 @@ export function useFitScale(
     },
     [],
   )
-  let fit =
-    !measured || !size || size.width <= 0 || size.height <= 0
-      ? undefined
-      : // A stage with no width (a hidden frame) has nothing to fit to: content keeps its own size until it is shown.
-        measured.width <= 0
-        ? {scale: maxScale, widthFirst: maxScale}
-        : // A host that gives the frame the height it reports will make room for the content at its width's fit: fit to
-          // that from the first paint, not to the height the frame has before the host answers.
-          sizing === 'content'
-          ? fitScale(size, {width: measured.width, height: rendererLimits.maxHeight}, {padding, maxScale})
-          : // A stage with no height yet (an offscreen frame laid out before its pane, whose resize arrives only once
-            // it is shown) fits the width, never collapsing the content to nothing.
-            measured.height <= down
-            ? (({widthFirst}) => ({scale: widthFirst, widthFirst}))(fitScale(size, measured, {padding, maxScale}))
-            : fitScale(size, measured, {padding, maxScale})
+  let fit = stageFit(size, measured, sizing === 'content', down, {padding, maxScale})
   // Content scaled down to the width already spans the stage, so it gets exactly its height, never a margin above it.
   const least = fit && fit.widthFirst < maxScale ? 0 : minHeight
   // A view that opens at the text floor rather than the width's fit takes the content's height at that floor.

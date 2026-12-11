@@ -93,9 +93,21 @@ export function cardLinesLayout(node: TransitionNode, entity: Entity, drawing: D
   // fit, the rest (`Inferred`) is shown as it would be without it, and it is left out.
   const context = contextLength(kindLine)
   const rest = context ? fullNote.slice(context + noteSeparator.length) : fullNote
-  const fitted = (text: string) => (text.length <= noteRoom ? text : noteRoom >= minimumNote ? cutText(text, noteRoom) : '')
-  const note = !kindWhole ? '' : fullNote.length <= noteRoom ? fullNote : fitted(rest || fullNote)
-  const noteContext = note === fullNote ? context : rest ? 0 : note.length
+  // A note fits whole, else cut to its room where that leaves enough of it to read, else is left out.
+  const fitted = (text: string) => {
+    if (text.length <= noteRoom) return text
+    return noteRoom >= minimumNote ? cutText(text, noteRoom) : ''
+  }
+  const noteOf = () => {
+    if (!kindWhole) return ''
+    return fullNote.length <= noteRoom ? fullNote : fitted(rest || fullNote)
+  }
+  const note = noteOf()
+  const noteContextOf = () => {
+    if (note === fullNote) return context
+    return rest ? 0 : note.length
+  }
+  const noteContext = noteContextOf()
   // Text longer than the card holds ends in an ellipsis, and the card's tooltip has it whole. A file has no kind line,
   // so its detail sits at the right of its path, which leaves it room.
   const besideLabel = fileNode && detailWidth ? cardTextMetrics.detailGap + detailWidth : 0

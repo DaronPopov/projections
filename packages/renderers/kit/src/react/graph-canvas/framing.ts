@@ -219,7 +219,11 @@ function focusOpening({
   // Asked for, the area is fitted (at most at full size, and not below the floor unless `fit`). Diff mode's own focus
   // fits its changes too where that keeps text at the floor, else stays at the floor; in a content-sized frame, which
   // takes the content's height at the floor, it stays there.
-  const scale = Math.max(fit, request?.fit ? fitted : request || !sized ? Math.max(fitted, floor) : floor)
+  const requested = () => {
+    if (request?.fit) return fitted
+    return request || !sized ? Math.max(fitted, floor) : floor
+  }
+  const scale = Math.max(fit, requested())
   const fits = fitted >= scale * (1 - layoutEpsilon)
   const centred: ScrollStart = ({scale: viewScale, width, height}) => ({
     left: (box.x + box.width / 2 - content.x) * viewScale + drawn.x - width / 2,
@@ -301,11 +305,12 @@ function uncutStart(
         .filter(value => Math.abs(value - from) <= slack + layoutEpsilon)
         .map(value => Math.min(range[1], Math.max(range[0], value)))
       const cut = (start: number, end: number, edge: number) => start < edge - pixelTolerance && edge + pixelTolerance < end
-      const cuts = (value: number) =>
-        cards.reduce(
-          (cost, [start, end, weight]) => cost + (cut(start, end, value) ? 2 * weight : cut(start, end, value + width) ? weight : 0),
-          0,
-        )
+      // A card cut at the view's leading edge costs twice its weight; one cut at its trailing edge, its weight.
+      const cutCost = (start: number, end: number, weight: number, value: number) => {
+        if (cut(start, end, value)) return 2 * weight
+        return cut(start, end, value + width) ? weight : 0
+      }
+      const cuts = (value: number) => cards.reduce((cost, [start, end, weight]) => cost + cutCost(start, end, weight, value), 0)
       // A changed card the opening shows whole, clear of the host's bands, stays so: no edge is worth losing a change.
       const [near, far] = axis.position === 'y' ? [bands.top / scale, bands.bottom / scale] : [0, 0]
       const shows = (value: number, card: ContentBox) =>

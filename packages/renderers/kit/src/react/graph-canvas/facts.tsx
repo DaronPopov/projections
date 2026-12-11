@@ -67,9 +67,11 @@ export function CardBadges({node, drawing}: {node: TransitionNode; drawing: Draw
       now = new Set(after!.map(badgeText))
     // Only a modified card marks its badges: an added or removed card's change is the whole card.
     const marked = Boolean(node.before && node.after)
-    return group(unionBadges(before!, after!), value =>
-      marked && !was.has(badgeText(value)) ? 'added' : marked && !now.has(badgeText(value)) ? 'removed' : undefined,
-    )
+    return group(unionBadges(before!, after!), value => {
+      if (!marked) return undefined
+      if (!was.has(badgeText(value))) return 'added'
+      return now.has(badgeText(value)) ? undefined : 'removed'
+    })
   }
   const same = before!.length === after!.length && before!.every((value, index) => badgeText(value) === badgeText(after![index]!))
   if (same || !node.before || !node.after) return group(node.after ? after! : before!, () => undefined)

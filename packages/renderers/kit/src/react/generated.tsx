@@ -9,9 +9,27 @@ import {
   keyed,
   wordDiff,
   type BasisValue,
+  type WordRun,
 } from '@githubnext/projections-renderer-sdk/presentation'
 import {Prose} from './components.js'
 import {Icon} from './icons.js'
+
+/** A word diff's run as the passage draws it: shared text plain, removed text struck through, added text inserted. */
+function wordRun(key: string, run: WordRun): ReactNode {
+  if (run.op === 'same') return <span key={key}>{run.text}</span>
+  if (run.op === 'removed') {
+    return (
+      <del key={key} className="pk-generated-removed">
+        {run.text}
+      </del>
+    )
+  }
+  return (
+    <ins key={key} className="pk-generated-added">
+      {run.text}
+    </ins>
+  )
+}
 
 /**
  * The quiet mark beside every generated field's name: the `generated` icon and the word "Generated", muted, so a
@@ -159,19 +177,7 @@ export function GeneratedText({
           first={pair}
           second={
             <div className="pk-generated-passage pk-generated-diff" data-word-diff="">
-              {keyed(runs, run => `${run.op}:${run.text}`).map(([key, run]) =>
-                run.op === 'same' ? (
-                  <span key={key}>{run.text}</span>
-                ) : run.op === 'removed' ? (
-                  <del key={key} className="pk-generated-removed">
-                    {run.text}
-                  </del>
-                ) : (
-                  <ins key={key} className="pk-generated-added">
-                    {run.text}
-                  </ins>
-                ),
-              )}
+              {keyed(runs, run => `${run.op}:${run.text}`).map(([key, run]) => wordRun(key, run))}
             </div>
           }
         />

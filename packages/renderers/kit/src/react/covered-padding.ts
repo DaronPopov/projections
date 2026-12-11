@@ -83,10 +83,11 @@ export function useScrolledPadding<P extends FitPadding>(
   const own = padding.top ?? padding.y
   const scrolled = Boolean(cover?.length) && fitScale > 0 && drawnScale > fitScale * 1.001
   const inset = {top: insetTop ?? 0, bottom: insetBottom ?? 0}
-  const {top, y: bottom} = !scrolled
-    ? {top: own, y: padding.y}
-    : height
-      ? scrolledPadding({own: {top: own, y: padding.y}, inset, height: height.content * drawnScale, view: height.view})
-      : {top: Math.max(own, inset.top), y: Math.max(padding.y, inset.bottom)}
+  const paddingOf = () => {
+    if (!scrolled) return {top: own, y: padding.y}
+    if (height) return scrolledPadding({own: {top: own, y: padding.y}, inset, height: height.content * drawnScale, view: height.view})
+    return {top: Math.max(own, inset.top), y: Math.max(padding.y, inset.bottom)}
+  }
+  const {top, y: bottom} = paddingOf()
   return useMemo(() => (top === own && bottom === padding.y ? padding : {...padding, top, y: bottom}), [padding, top, own, bottom])
 }

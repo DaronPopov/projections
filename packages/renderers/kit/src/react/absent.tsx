@@ -12,6 +12,12 @@ const baseName = (path: string) =>
     .split(/[\\/]/u)
     .at(-1) ?? path
 
+/** What comes before the name at `index` of `count` in a list read as words: nothing, a comma, or `and` before the last. */
+function separatorBefore(index: number, count: number): string {
+  if (index === 0) return ''
+  return index === count - 1 ? ' and ' : ', '
+}
+
 /**
  * The state of a pane whose revision doesn't have what the projection describes (`SubjectPresence`), in place of an
  * empty state that would say it is empty. `side` is the pane's revision (`before` or `after`; undefined for one
@@ -37,20 +43,18 @@ export function AbsentDomain({
   // It says what is absent in place of a picture: it draws nothing.
   useDrawnPart(nothingDrawn)
   const Noun = noun ? `${noun.charAt(0).toUpperCase()}${noun.slice(1)}` : undefined
-  const transition =
-    side === 'before' && presence.change === 'added' ? 'adds' : side === 'after' && presence.change === 'removed' ? 'removes' : undefined
-  const title =
-    transition === 'adds'
-      ? Noun
-        ? `${Noun} not added yet`
-        : 'Not added yet'
-      : transition === 'removes'
-        ? Noun
-          ? `${Noun} removed`
-          : 'Removed'
-        : noun
-          ? `No ${noun} at this revision`
-          : 'Not in this revision'
+  // Whether the comparison adds what this side lacks (Before's pane) or removes it (After's), else neither.
+  const transitionOf = () => {
+    if (side === 'before' && presence.change === 'added') return 'adds'
+    return side === 'after' && presence.change === 'removed' ? 'removes' : undefined
+  }
+  const transition = transitionOf()
+  const titleOf = () => {
+    if (transition === 'adds') return Noun ? `${Noun} not added yet` : 'Not added yet'
+    if (transition === 'removes') return Noun ? `${Noun} removed` : 'Removed'
+    return noun ? `No ${noun} at this revision` : 'Not in this revision'
+  }
+  const title = titleOf()
   // Only what this revision lacks: the other side may lack other inputs.
   const missing = presence.missing[side ?? 'after'] ?? []
   const named = missing.slice(0, absentNamed).map(path => ({
@@ -65,7 +69,7 @@ export function AbsentDomain({
   // Each name after the first follows its separator: `a, b and c`.
   const listed = named.map(({key, content}, index) => (
     <Fragment key={key}>
-      {index === 0 ? '' : index === named.length - 1 ? ' and ' : ', '}
+      {separatorBefore(index, named.length)}
       {content}
     </Fragment>
   ))

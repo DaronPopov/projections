@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs'
 import {expect, test, type Locator} from '@playwright/test'
 import {compareWithComparator, extraction, openRenderer} from '@githubnext/projections-renderer-harness/playwright'
+import {compareIds} from '@githubnext/projections-renderer-kit'
 
 const declaration = (id: string, signature: string, kind = 'function') => ({id, kind, label: id, data: {signature}})
 const before = extraction('api/v0', [
@@ -25,7 +26,7 @@ function signatureOf(entity: (typeof before)['entities'][number]): string {
   return signature
 }
 const signatures = (document: typeof before) =>
-  document.entities.map(entity => [entity.id, signatureOf(entity)] as const).toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  document.entities.map(entity => [entity.id, signatureOf(entity)] as const).toSorted(([a], [b]) => compareIds(a, b))
 
 /** Each row as a sighted reader sees it: the status in its footer and its signature lines, with the runs marked in them. */
 function rows(root: Locator) {
