@@ -102,6 +102,46 @@ test("a modified relationship's changes show on the card it points to, a label r
   )
 })
 
+test('relationships of different kinds between the same two cards name their kind', () => {
+  const entity = id => ({id, kind: 'project', label: id})
+  const relationship = (kind, data) => ({id: `${kind}:web->api`, kind, from: 'web', to: 'api', data})
+  const modified = kind => ({
+    id: `${kind}:web->api`,
+    status: 'modified',
+    before: relationship(kind, {}),
+    after: relationship(kind, {conditional: true}),
+  })
+  const rows = new Map([
+    ['web', 'web'],
+    ['api', 'api'],
+    ['db', 'db'],
+  ])
+  const model = {
+    entities: ['web', 'api', 'db'].map(id => ({id, status: 'unchanged', before: entity(id), after: entity(id)})),
+    relationships: [
+      modified('references'),
+      modified('waits-for'),
+      {
+        ...modified('references'),
+        id: 'references:api->db',
+        before: {...relationship('references', {}), from: 'api', to: 'db'},
+        after: {...relationship('references', {conditional: true}), from: 'api', to: 'db'},
+      },
+    ],
+    entityRow: {before: rows, after: rows},
+  }
+  const lines = relationshipFieldLines(model)
+  assert.deepEqual(
+    lines.get('api')?.map(line => line.key),
+    ['← web (references) conditional', '← web (waits-for) conditional'],
+  )
+  // One kind between two cards needs none.
+  assert.deepEqual(
+    lines.get('db')?.map(line => line.key),
+    ['← api conditional'],
+  )
+})
+
 test("a relationship's change that the card's detail already shows marks the detail rather than repeating it", () => {
   const package_ = version => ({id: 'react', kind: 'package', label: 'react', data: {version}})
   const card = diffCardText({

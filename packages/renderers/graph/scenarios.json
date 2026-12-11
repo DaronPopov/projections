@@ -1853,6 +1853,14 @@
     },
     {
       "renderer": "architecture",
+      "id": "aspire-frontend",
+      "title": "Aspire: the front end becomes optional",
+      "description": "What aspire-app-model reads from a synthetic AppHost when its web front end moves under a configuration switch: the front end, and both its reference to the API and its wait for it, become conditional. Each of the two relationships between the same two resources is listed on the API's card under its own kind.",
+      "before": "fixtures/aspire-frontend-before.json",
+      "after": "fixtures/aspire-frontend-after.json"
+    },
+    {
+      "renderer": "architecture",
       "id": "aspire-ordering",
       "title": "Aspire: ordering joins the app model",
       "description": "What aspire-app-model reads from a synthetic shop's AppHost: an ordering API and worker arrive with their own database and a RabbitMQ broker, which helper extension methods reference and wait for; the catalog now waits for a migrations container to complete, the basket waits for the cache, and an Azure Container Apps environment is added only when publishing. Every resource sits inside the AppHost's boundary.",
