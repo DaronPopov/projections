@@ -14,6 +14,8 @@
 //! `TOKEN/control/…`, which answer as the view tools do.
 
 pub mod address;
+mod managed;
+pub use managed::managed;
 pub mod client;
 pub mod documents;
 mod named;
@@ -82,6 +84,8 @@ const MAX_RESPONSE_BYTES: usize = crate::artifact::MAX_RESPONSE_BYTES;
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(2);
 
 pub struct ViewerOptions {
+    /// Parent control is available exclusively on inherited standard input.
+    pub managed: bool,
     /// 0 for any free port.
     pub port: u16,
     /// Stop after this long with no page and no control call.
@@ -122,6 +126,7 @@ pub fn start_kept(service: Arc<Service>, root: &Path, start: Start) -> Result<Vi
         .or_else(|| kept.as_ref().map(|address| address.token.clone()))
         .unwrap_or_else(address::new_token);
     let options = |port: u16| ViewerOptions {
+        managed: false,
         port,
         idle: start.idle,
         definition_revision: start.definition_revision.clone(),
@@ -161,6 +166,7 @@ pub fn start_kept(service: Arc<Service>, root: &Path, start: Start) -> Result<Vi
 }
 
 struct Shared {
+    managed: bool,
     service: Arc<Service>,
     token: String,
     port: u16,
@@ -189,7 +195,15 @@ impl Shared {
 
     /// The viewer an input's `viewer` names, the default one without it.
     fn view(&self, input: &Value) -> Result<Arc<NamedView>, String> {
-        self.views.get(input["viewer"].as_str())
+        self.browser_view(input["viewer"].as_str())
+    }
+
+    fn browser_view(&self, name: Option<&str>) -> Result<Arc<NamedView>, String> {
+        if self.managed {
+            self.views.existing(name)
+        } else {
+            self.views.get(name)
+        }
     }
 }
 
@@ -212,6 +226,7 @@ impl Viewer {
         let mut instance = [0u8; 8];
         rand::rng().fill_bytes(&mut instance);
         let shared = Arc::new(Shared {
+            managed: options.managed,
             service,
             token: token.clone(),
             port,
@@ -265,7 +280,7 @@ impl Viewer {
 
     /// Shows a projection in the viewer the input names, as `open_projection` asks; returns the new state.
     pub async fn show(&self, input: &Value) -> Result<ViewState, String> {
-        let view = self.shared.view(input)?;
+        let view = self.shared.views.get(input["viewer"].as_str())?;
         show(&self.shared, &view, input, Chooser::Agent).await
     }
 

@@ -129,7 +129,20 @@ pub(super) async fn route(State(shared): State<Arc<Shared>>, request: Request) -
     }
 }
 
+pub(super) fn managed_request(request: &Request, path: &str, port: u16) -> bool {
+    if request.method() == Method::GET {
+        return path == "/" || path == "/view/state" || (!path.starts_with("/control") && !path.starts_with("/view/"));
+    }
+    request.method() == Method::POST
+        && path == "/view/report"
+        && request.headers().get(header::ORIGIN).and_then(|origin| origin.to_str().ok())
+            == Some(format!("http://127.0.0.1:{port}").as_str())
+}
+
 async fn handle(shared: &Arc<Shared>, request: Request, path: &str) -> Result<Response, Failure> {
+    if shared.managed && !managed_request(&request, path, shared.port) {
+        return Err((StatusCode::FORBIDDEN, "Parent control is private".to_owned()));
+    }
     let method = request.method().clone();
     if let Some(name) = path.strip_prefix("/control/tool/")
         && method == Method::POST
@@ -202,7 +215,7 @@ async fn endpoint(shared: &Arc<Shared>, request: Request, method: &Method, path:
         }
         (Method::GET, "/view/state") => {
             let query = query_map(request.uri().query().unwrap_or_default());
-            let view = shared.views.get(query.get("viewer").map(String::as_str)).map_err(refused)?;
+            let view = shared.browser_view(query.get("viewer").map(String::as_str)).map_err(refused)?;
             page_state(shared, &view, &query).await
         }
         (Method::POST, "/view/report") => {
@@ -265,7 +278,7 @@ fn refused(message: String) -> Failure {
 /// The viewer a request's `?viewer=` names, the default one without it.
 fn query_view(shared: &Shared, request: &Request) -> Result<Arc<super::NamedView>, Failure> {
     let query = query_map(request.uri().query().unwrap_or_default());
-    shared.views.get(query.get("viewer").map(String::as_str)).map_err(refused)
+    shared.browser_view(query.get("viewer").map(String::as_str)).map_err(refused)
 }
 
 /// `POST control/tool/NAME`: answers a tool as `projections mcp` does, with this viewer.

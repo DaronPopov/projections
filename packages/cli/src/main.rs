@@ -105,6 +105,8 @@ enum Commands {
     Mcp(Mcp),
     /// Serve a projection viewer page on loopback that a coding agent drives and a person watches
     View(View),
+    #[command(hide = true)]
+    ManagedViewer,
     /// Add the viewer to the GitHub Copilot app as a canvas, for this repository
     #[command(subcommand)]
     Canvas(Canvas),
@@ -302,6 +304,7 @@ async fn run(directory: &Path, command: Commands) -> Result<()> {
         Commands::List(args) => commands::list(directory, args),
         Commands::Serve(args) => commands::serve(directory, args).await,
         Commands::Mcp(args) => commands::mcp(directory, args).await,
+        Commands::ManagedViewer => projections_cli::view::managed(directory).await,
         Commands::View(args) => commands::view(directory, args).await,
         Commands::Canvas(command) => commands::canvas(directory, command),
         Commands::Explore(args) => commands::explore(directory, args).await,

@@ -132,6 +132,28 @@ impl NamedViews {
         Ok(view)
     }
 
+    pub(super) fn existing(&self, name: Option<&str>) -> Result<Arc<NamedView>, String> {
+        let name = viewer_name(name)?;
+        self.views
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .get(&name)
+            .cloned()
+            .ok_or_else(|| "Unknown managed viewer".to_owned())
+    }
+
+    pub(super) fn remove(&self, name: &str) -> Result<(), String> {
+        let name = viewer_name(Some(name))?;
+        if name == DEFAULT_VIEWER {
+            return Err("The canvas cannot be removed".to_owned());
+        }
+        if let Some(view) = self.views.lock().unwrap_or_else(|error| error.into_inner()).remove(&name) {
+            view.replace_document(None);
+            view.state.send_replace(ViewState::default());
+        }
+        Ok(())
+    }
+
     pub fn default_view(&self) -> Arc<NamedView> {
         self.views.lock().unwrap_or_else(|e| e.into_inner())[DEFAULT_VIEWER].clone()
     }
