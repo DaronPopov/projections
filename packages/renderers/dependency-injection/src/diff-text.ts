@@ -1,5 +1,5 @@
 import {diffCardMetrics, wrapText} from '@githubnext/projections-renderer-kit'
-import {fitRounding} from './constants.js'
+import {fitRounding, headerLift} from './constants.js'
 import {dependencyLines, facetLines} from './flow.js'
 import {
   diLineHeight,
@@ -100,10 +100,10 @@ export function diCardText(input: DiCardTextInput): DiCardText {
     const values = wrapText(after, charsIn(lineRoom, code ? monoAdvance : sansAdvance))
     for (const text of values) push('lifetime', [{text, code}], 'start', next(), group('lifetime', values.length))
   }
-  const split = y + (labelBaseline - kindBaseline) / 2 - 3
+  const split = y + (labelBaseline - kindBaseline) / 2 - headerLift
   const registration = beside
     ? {x: diMetrics.width - registrationWidth(lifetimeWidth), y: 0, width: registrationWidth(lifetimeWidth), height: split}
-    : {x: 0, y: kindEnd + diLineHeight / 2 - 3, width: diMetrics.width, height: split - (kindEnd + diLineHeight / 2 - 3)}
+    : {x: 0, y: kindEnd + diLineHeight / 2 - headerLift, width: diMetrics.width, height: split - (kindEnd + diLineHeight / 2 - headerLift)}
 
   // The implementation, with the key or note at the right of its first line when it fits there.
   const chars = charsIn(lineRoom, monoAdvance)

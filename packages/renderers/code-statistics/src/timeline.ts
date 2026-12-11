@@ -1,4 +1,5 @@
 import {ease, easeWithin, stepProgress, unitProgress, type ComparisonModel, type ScheduledStep} from '@githubnext/projections-renderer-kit'
+import {arrivalWindows, departureWindows} from './constants.js'
 
 export {codeStatisticsMeasures, defaultCodeStatisticsOptions} from '@githubnext/projections-renderer-sdk/presentation'
 export type {CodeStatisticsMeasure, CodeStatisticsOptions} from '@githubnext/projections-renderer-sdk/presentation'
@@ -38,9 +39,22 @@ export function statisticsMotion(
     // A row no step changes (or an extraction) is the same on both sides.
     const local = step ? stepProgress(step, t) : 0
     if (!row || (row.before && row.after)) return {size: 1, opacity: 1, mix: ease(local), local}
-    // The fade starts only once the slot is 95% open (and the slot closes once the fade is 95% done).
-    if (row.after) return {size: easeWithin(local, 0, 0.55), opacity: easeWithin(local, 0.45, 0.7), mix: easeWithin(local, 0.7, 1), local}
-    return {size: 1 - easeWithin(local, 0.45, 1), opacity: 1 - easeWithin(local, 0.3, 0.55), mix: easeWithin(local, 0, 0.3), local}
+    const arrive = arrivalWindows,
+      leave = departureWindows
+    if (row.after) {
+      return {
+        size: easeWithin(local, ...arrive.size),
+        opacity: easeWithin(local, ...arrive.opacity),
+        mix: easeWithin(local, ...arrive.mix),
+        local,
+      }
+    }
+    return {
+      size: 1 - easeWithin(local, ...leave.size),
+      opacity: 1 - easeWithin(local, ...leave.opacity),
+      mix: easeWithin(local, ...leave.mix),
+      local,
+    }
   }
 }
 

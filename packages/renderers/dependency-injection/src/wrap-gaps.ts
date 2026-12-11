@@ -3,6 +3,7 @@ import {corridorWidth, routeRadius, trackSpacing} from '@githubnext/projections-
 import {diMetrics} from './geometry.js'
 import type {DiPosition} from './layout.js'
 import {arrivalPorts, departurePorts, type PortedArrow} from './ports.js'
+import {bundlesPerGap} from './constants.js'
 
 /** An arrow the layout makes room for: its key, the units it joins and its change, which decide its ports. */
 export interface DiArrow {
@@ -170,7 +171,7 @@ export function rowGapGrowth(positions: ReadonlyMap<string, DiPosition>, courses
       turns.filter(item => item.gap === gap),
       (p, q) => p.bundle === q.bundle || Math.min(p.high, q.high) - Math.max(p.low, q.low) > 2,
     )
-    extra[gap] = Math.max(0, Math.max(...groups.map(group => new Set(group.map(item => item.bundle)).size)) - 3) * trackSpacing
+    extra[gap] = Math.max(0, Math.max(...groups.map(group => new Set(group.map(item => item.bundle)).size)) - bundlesPerGap) * trackSpacing
   }
   return Array.from({length: Math.max(0, ...[...positions.values()].map(position => position.depth + 1))}, (_, gap) => extra[gap] ?? 0)
 }

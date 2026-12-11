@@ -35,7 +35,7 @@ import type {DiLinkFrame} from './transition.js'
 import {advance, rightX, textGap, textX} from './geometry.js'
 import {lifetimeBlocks, lifetimeMark, type LifetimePattern} from './lifetime-mark.js'
 import {arrivalPorts, departurePorts} from './ports.js'
-import {diPadding} from './constants.js'
+import {diPadding, blockKeyDecimals, trackTolerance} from './constants.js'
 export {diPadding} from './constants.js'
 
 export {
@@ -249,7 +249,7 @@ export function routeLinks(
     turns.flatMap(turn => {
       const track = tracks.get(turn.key)?.[turn.index] ?? 0
       const slack = (turn.band[1] - turn.band[0]) / 2 - routeRadius
-      return departure.has(turn.key) && Math.abs(track) > slack + 0.01 ? [fromOf.get(turn.key)] : []
+      return departure.has(turn.key) && Math.abs(track) > slack + trackTolerance ? [fromOf.get(turn.key)] : []
     }),
   )
   if (cramped.size) ({route, tracks, lanes} = laidOut(new Map([...departure].filter(([key]) => !cramped.has(fromOf.get(key))))))
@@ -479,7 +479,7 @@ export function LifetimeMark({
     <g className={`di-lifetime ${lifetime}`} aria-hidden="true">
       {lifetimeBlocks(pattern, length).map(({y, height}) => (
         <rect
-          key={y.toFixed(3)}
+          key={y.toFixed(blockKeyDecimals)}
           x={lifetimeMark.x - lifetimeMark.width / 2}
           y={top + y}
           width={lifetimeMark.width}

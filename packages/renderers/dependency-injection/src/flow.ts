@@ -1,5 +1,5 @@
 import {wrapText} from '@githubnext/projections-renderer-kit'
-import {fitRounding} from './constants.js'
+import {fitRounding, freeLineDivisor} from './constants.js'
 import {
   lineRoom,
   monoAdvance,
@@ -36,7 +36,7 @@ export function flowRuns<P>(runs: readonly {part: P; text: string; advance: numb
         x += text.length * run.advance
         break
       }
-      if (x > 0 && (!run.wrap || text.trimEnd().length <= full || free < full / 3)) {
+      if (x > 0 && (!run.wrap || text.trimEnd().length <= full || free < full / freeLineDivisor)) {
         lines.push([])
         x = 0
         continue

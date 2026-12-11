@@ -64,7 +64,7 @@ import {frameRouting} from './module-frames.js'
 import {useOpenModules} from './open-modules.js'
 import {ListingCard} from './listing-card.js'
 import type {accepts} from './accepts.js'
-import {emptyStage} from './constants.js'
+import {besideName, emptyStage, nameRise} from './constants.js'
 
 export {diLegend} from './card.js'
 export {diUnitLimit} from './constants.js'
@@ -170,10 +170,10 @@ function OneRegistrationCard({
   const sides = [frame.before ?? frame.after!, frame.after ?? frame.before!] as const
   // A key or a note (a module, a bean name) beside the implementation gives way to the name: it is cut short first.
   const longest = Math.max(...sides.map(side => side.implementation.length))
-  const besideName = (most: number) =>
-    Math.max(6, Math.min(most, Math.floor((rightX - textX - textGap - longest * advance.implementation) / advance.key)))
-  const key = unit.key ? truncate(unit.key, besideName(10)) : undefined
-  const named = !key && unit.note ? truncate(unit.note, besideName(16)) : undefined
+  const besideRoom = (most: number) =>
+    Math.max(besideName.least, Math.min(most, Math.floor((rightX - textX - textGap - longest * advance.implementation) / advance.key)))
+  const key = unit.key ? truncate(unit.key, besideRoom(besideName.key)) : undefined
+  const named = !key && unit.note ? truncate(unit.note, besideRoom(besideName.note)) : undefined
   const note = key ? `key ${key}` : (named ?? '')
   const lifetimes = sides.map(side => lifetimeLabelOf(side, side.lifetime)) as [string, string]
   const widest = lifetimes[0].length >= lifetimes[1].length ? lifetimes[0] : lifetimes[1]
@@ -291,7 +291,7 @@ function OneRegistrationCard({
       <Crossfade
         values={[sides[0].implementation, sides[1].implementation]}
         local={frame.local}
-        rise={8}
+        rise={nameRise}
         render={(name, rise, opacity) => (
           <text
             key={name}

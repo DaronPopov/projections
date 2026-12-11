@@ -61,6 +61,7 @@ import {diffDrawn} from './drawn.js'
 import {keyed} from '@githubnext/projections-renderer-sdk/presentation'
 import {listingWords, type RegistrationRow} from './registrations.js'
 import {ListingDiffCard} from './listing-card.js'
+import {compositionMargin, emptyComposition} from './constants.js'
 
 const linkNouns: Record<DiDependencyChange['kind'], [string, string]> = {
   dependency: ['dependency', 'dependencies'],
@@ -455,14 +456,14 @@ export function DiffView({model, emphasis, selectedId, hoveredId, onSelect, repo
   const selectedUnits = new Set(units.filter(unit => selectedId !== null && unitParts(unit.unit).includes(selectedId)).map(unit => unit.id))
   const bounds = useMemo(() => {
     const all = [...boxes.values(), ...frames]
-    if (!all.length) return {x: 0, y: 0, width: 960, height: 420}
-    const x = Math.min(...all.map(box => box.x)) - 28
-    const y = Math.min(...all.map(box => box.y)) - 28
+    if (!all.length) return emptyComposition
+    const x = Math.min(...all.map(box => box.x)) - compositionMargin
+    const y = Math.min(...all.map(box => box.y)) - compositionMargin
     return {
       x,
       y,
-      width: Math.max(...all.map(box => box.x + box.width)) + 28 - x,
-      height: Math.max(...all.map(box => box.y + box.height)) + 28 - y,
+      width: Math.max(...all.map(box => box.x + box.width)) + compositionMargin - x,
+      height: Math.max(...all.map(box => box.y + box.height)) + compositionMargin - y,
     }
   }, [boxes, frames])
   // Opens fitted, everything in view, unless that would draw its text below the kit's opening floor: then it opens at

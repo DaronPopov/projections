@@ -4,6 +4,7 @@ import {blockTiers} from './module-tiers.js'
 import {isFoldId} from './modules.js'
 import type {DiModel} from './model.js'
 import {arrowCourses, rowGapGrowth, wrappedGap, type DiArrow} from './wrap-gaps.js'
+import {gapWideningPasses} from './constants.js'
 
 /**
  * Each node's layer: below every node with an edge into it, as near the top as that allows (its longest path from a node
@@ -178,7 +179,7 @@ export function layoutDiModel(
   let positions = place(gaps)
   if (!wraps.some(rows => rows.length > 1)) return positions
   const same = (a: readonly number[], b: readonly number[]) => a.every((gap, index) => gap === b[index])
-  for (let pass = 0; pass < 4; pass++) {
+  for (let pass = 0; pass < gapWideningPasses; pass++) {
     const wider = widen(gaps, positions)
     if (same(wider, gaps)) break
     gaps = wider

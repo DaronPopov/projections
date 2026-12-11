@@ -4,6 +4,7 @@ import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentati
 import {statusParts} from '@githubnext/projections-renderer-kit'
 import {signed} from './timeline.js'
 import type {Series} from './series.js'
+import {labelColumns} from './constants.js'
 
 type StatisticsColumns = CSSProperties &
   Record<
@@ -32,7 +33,7 @@ export function statisticsColumns({
   diff: boolean
   highlighting: number
 }): StatisticsColumns {
-  const labelColumns = Math.min(18, Math.max(6, ...labels.map(name => Array.from(name).length))) + 1
+  const labelWidth = Math.min(labelColumns.most, Math.max(labelColumns.least, ...labels.map(name => Array.from(name).length))) + 1
   const countColumns = Math.max(1, ...shown.flatMap(item => [item.before, item.after].map(amount => count(amount).length)))
   const deltaColumns = Math.max(0, ...shown.map(item => (item.before === item.after ? 0 : signed(item.after - item.before, number).length)))
   const wasColumns = Math.max(
@@ -47,7 +48,7 @@ export function statisticsColumns({
     return deltaColumns ? `calc(${countColumns + deltaColumns}ch + var(--projections-space-2))` : `${countColumns}ch`
   }
   return {
-    '--stat-label-columns': `${labelColumns}ch`,
+    '--stat-label-columns': `${labelWidth}ch`,
     '--stat-value-columns': valueColumns(),
     '--stat-delta-width': width(deltaColumns),
     '--stat-was-width': width(wasColumns),

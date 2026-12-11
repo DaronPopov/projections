@@ -146,3 +146,50 @@ export const foldPlace = {tolerance: 1e-6, waits: 3}
 
 /** How near 0 or 1 a crossfade's progress counts as settled at that end, so rounding never leaves a unit a hair short of it. */
 export const endSnap = 1e-9
+
+// geometry.ts, diff-text.ts
+
+/** A card's width and the gap between columns of cards, in card units: wider than a kit card, for type names. */
+export const diCardWidth = 264
+export const diColumnGap = 56
+/** Where a card's text starts, from its left edge: after the lifetime mark. */
+export const textInset = 27
+/** How far above the midline between the kind line and the name the kind line's part of a card ends. */
+export const headerLift = 3
+
+// lifetime-mark.ts
+
+/** The lifetime mark: its centre from the card's left edge, its width, the gap between its blocks, their corner radius and the cap height it starts at. */
+export const lifetimeMarkMetrics = {inset: 14, width: 7, gap: 2.5, radius: 2, capHeight: 9}
+/** The most blocks a mark draws, and the least height (and remaining length) a block is drawn at: rounding below it. */
+export const blockLimit = 16
+export const blockEpsilon = 0.01
+
+// card.tsx
+
+/** How far past its slack a turn's track may sit before the turn is cramped: rounding. */
+export const trackTolerance = 0.01
+/** Decimal places a mark block's key is written to. */
+export const blockKeyDecimals = 3
+
+// flow.ts
+
+/** A run starts a new line when the room left on this one is under a full line divided by this: a third. */
+export const freeLineDivisor = 3
+
+// layout.ts
+
+/** Passes that widen the gaps between wrapped columns before the layout settles for what it has. */
+export const gapWideningPasses = 4
+
+// renderer.tsx
+
+/** Characters a key or note beside the name keeps at least, and at most: a key's, then a note's. */
+export const besideName = {least: 6, key: 10, note: 16}
+/** How far, in card units, a changed implementation's name rises out (and the new one in) as they crossfade. */
+export const nameRise = 8
+
+// wrap-gaps.ts
+
+/** Bundles of arrows a wrapped gap holds side by side at its usual width; each more widens it by a track. */
+export const bundlesPerGap = 3
