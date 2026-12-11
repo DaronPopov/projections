@@ -112,7 +112,9 @@ service before and after a change (whose extractions are the graph renderer's
 `go-request-flows` scenario), a helper shared by several routes that gains a
 write (`shared`, one changed relationship), a flag checked through a wrapper
 (`flags`), and handlers built in one package and registered from another through
-fields, a package variable and constructor results (`held`), and a dispatcher
-and a handler that gains a private helper (`dispatch`). The fixtures `replace`
-the router and client modules with synthetic stand-ins in
-`tests/fixtures/stubs`, so they load offline with an empty module cache.
+fields, a package variable and constructor results, with a cache interface
+implemented by test support, a tool the server never links and a loopback
+sidecar whose package also calls an outside host (`held`), and a dispatcher and
+a handler that gains a private helper (`dispatch`). The fixtures `replace` the
+router and client modules with synthetic stand-ins in `tests/fixtures/stubs`, so
+they load offline with an empty module cache.
