@@ -182,16 +182,22 @@ test("categorical text on its own entity's categorical fill isn't an accent; els
     // Three change rings: one round a file's categorical fill with its name drawn in another layer, one with the same
     // name on nothing of its category, one round a categorical circle outlined in a change hue.
     probe.innerHTML = `
-      <svg width="420" height="140">
+      <svg width="420" height="280">
         <g data-entity-id="probe-file">
           <circle class="probe-fill" cx="70" cy="70" r="56" data-projections-category="probe-language" style="fill: var(--projections-chart-1)" />
           <circle class="probe-own-ring" cx="70" cy="70" r="62" style="fill: none; stroke: var(--projections-color-modified); stroke-width: 3px" />
         </g>
         <circle class="probe-bare-ring" cx="210" cy="70" r="62" style="fill: none; stroke: var(--projections-color-modified); stroke-width: 3px" />
         <circle class="probe-outline-ring" cx="350" cy="70" r="62" style="fill: none; stroke: var(--projections-color-modified); stroke-width: 3px" />
+        <g data-entity-id="probe-hollow"><circle cx="70" cy="210" r="56" data-projections-category="probe-language" style="fill: none; stroke: var(--projections-color-border)" /></g>
+        <circle class="probe-hollow-ring" cx="70" cy="210" r="62" style="fill: none; stroke: var(--projections-color-modified); stroke-width: 3px" />
+        <g data-entity-id="probe-hidden"><circle cx="210" cy="210" r="56" data-projections-category="probe-language" style="fill: var(--projections-chart-1); opacity: 0" /></g>
+        <circle class="probe-hidden-ring" cx="210" cy="210" r="62" style="fill: none; stroke: var(--projections-color-modified); stroke-width: 3px" />
         <circle class="probe-outlined" cx="350" cy="70" r="40" data-projections-category="probe-language" style="fill: var(--projections-chart-1); stroke: var(--projections-color-added); stroke-width: 2px" />
         <g class="probe-labels">
           <text class="probe-own" x="70" y="75" text-anchor="middle" data-projections-category="probe-language" data-projections-category-of="probe-file" style="fill: var(--projections-color-added)">name<tspan class="probe-own-part"> +</tspan></text>
+          <text class="probe-on-hollow" x="70" y="215" text-anchor="middle" data-projections-category="probe-language" data-projections-category-of="probe-hollow" style="fill: var(--projections-color-added)">name</text>
+          <text class="probe-on-hidden" x="210" y="215" text-anchor="middle" data-projections-category="probe-language" data-projections-category-of="probe-hidden" style="fill: var(--projections-color-added)">name</text>
           <text class="probe-apart" x="210" y="75" text-anchor="middle" data-projections-category="probe-language" data-projections-category-of="probe-file" style="fill: var(--projections-color-added)">name<tspan class="probe-apart-part"> +</tspan></text>
         </g>
       </svg>`
@@ -204,6 +210,9 @@ test("categorical text on its own entity's categorical fill isn't an accent; els
       'text.probe-apart in circle.probe-bare-ring',
       'tspan.probe-apart-part in circle.probe-bare-ring',
       'circle.probe-outlined in circle.probe-outline-ring',
+      // A category's element that paints no surface (hollow, or hidden) is nothing for its text to lie on.
+      'text.probe-on-hollow in circle.probe-hollow-ring',
+      'text.probe-on-hidden in circle.probe-hidden-ring',
     ]),
   )
 })

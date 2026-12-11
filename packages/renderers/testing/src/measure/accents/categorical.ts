@@ -2,14 +2,30 @@
 import type {AccentFamily} from '../../types.js'
 import {familyOf, type Paint} from './hues.js'
 import {inside, round} from './shapes.js'
+import {visible} from '../paint.js'
 
 // The SDK's `categoryOfAttribute`, spelled out: the probe imports nothing from the SDK.
 const categoryOfAttribute = 'data-projections-category-of'
 
+/** A color that paints nothing: none, or fully transparent. */
+const clear = (color: string) => color === 'none' || color === 'transparent' || /^rgba\([^)]*,\s*0\)$/u.test(color)
+
+/**
+ * Whether an element paints a surface something can lie on: visible, and filled (an SVG shape's fill, an HTML box's
+ * background). A hollow outline, an unpainted group or a hidden shape doesn't.
+ */
+function paintsSurface(element: Element): boolean {
+  if (!visible(element)) return false
+  const style = getComputedStyle(element)
+  if (element instanceof SVGElement) return element instanceof SVGGeometryElement && !clear(style.fill) && Number(style.fillOpacity) > 0
+  return !clear(style.backgroundColor) || style.backgroundImage !== 'none'
+}
+
 /**
  * Whether categorical SVG text lies on its own entity's categorical fill: text marked `data-projections-category` (the
  * `<text>`, or the one holding a `<tspan>`), whose entity (the one it is drawn in, or the one `categoryOfAttribute`
- * names when it is drawn in another layer) has an element of that same category, not text, whose shape holds it.
+ * names when it is drawn in another layer) has an element of that same category, not text, that paints a surface
+ * (`paintsSurface`) whose shape holds it.
  * Matched by attributes and geometry, never by hue.
  */
 function onOwnCategory(holder: Element, box: DOMRect): boolean {
@@ -18,7 +34,7 @@ function onOwnCategory(holder: Element, box: DOMRect): boolean {
   if (key === null || id === null) return false
   for (const entity of holder.ownerDocument.querySelectorAll(`[data-entity-id="${CSS.escape(id)}"]`)) {
     const fills = [entity, ...entity.querySelectorAll(`[data-projections-category="${CSS.escape(key)}"]`)].filter(
-      fill => fill.getAttribute('data-projections-category') === key && !(fill instanceof SVGTextContentElement),
+      fill => fill.getAttribute('data-projections-category') === key && !(fill instanceof SVGTextContentElement) && paintsSurface(fill),
     )
     if (fills.some(fill => inside(box, fill.getBoundingClientRect(), round(fill), false))) return true
   }

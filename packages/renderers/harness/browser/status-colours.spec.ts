@@ -60,8 +60,14 @@ function statusInks(body: HTMLElement): StatusInk[] {
       entity,
       ...entity.querySelectorAll(`[data-projections-category="${CSS.escape(key)}"]`),
     ])
+    // A surface it can lie on: a visible, filled shape of the category, not a hollow or hidden one.
+    const paints = (fill: Element) => {
+      const style = getComputedStyle(fill)
+      return fill instanceof SVGGeometryElement && style.fill !== 'none' && Number(style.opacity) > 0 && Number(style.fillOpacity) > 0
+    }
     const on = fills.some(
-      fill => fill.getAttribute('data-projections-category') === key && !(fill instanceof SVGTextContentElement) && within(fill),
+      fill =>
+        fill.getAttribute('data-projections-category') === key && !(fill instanceof SVGTextContentElement) && paints(fill) && within(fill),
     )
     return on ? holder : undefined
   }

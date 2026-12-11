@@ -87,15 +87,20 @@ function sizeValues(was: number, now: number, metric: SizeMeasure, locale: strin
  * that differ (`0.0001 → 0.0002`, not `0 → 0`) and keep a non-zero one non-zero (`+0.0001`, not `+0`).
  */
 export function distinctNumbers(values: readonly number[], locale: string): string[] {
-  // Values that differ read differently, and none but zero reads as zero.
-  const distinct = (texts: readonly string[]) =>
-    values.every((value, at) => values.every((other, to) => (value === other) === (texts[at] === texts[to]))) &&
-    texts.every((text, at) => values[at] === 0 || /[1-9]/u.test(text))
+  // Values that differ read differently, and none but zero reads as the locale's zero, signed or not, in its digits.
+  const distinct = (texts: readonly string[], options?: Intl.NumberFormatOptions) => {
+    const zeroes = new Set([0, -0].map(zero => zero.toLocaleString(locale, options)))
+    return (
+      values.every((value, at) => values.every((other, to) => (value === other) === (texts[at] === texts[to]))) &&
+      texts.every((text, at) => values[at] === 0 || !zeroes.has(text))
+    )
+  }
   const written = values.map(value => value.toLocaleString(locale))
   if (distinct(written)) return written
   for (let digits = 1; digits <= maxSignificantDigits; digits++) {
-    const texts = values.map(value => value.toLocaleString(locale, {maximumSignificantDigits: digits}))
-    if (distinct(texts)) return texts
+    const options = {maximumSignificantDigits: digits}
+    const texts = values.map(value => value.toLocaleString(locale, options))
+    if (distinct(texts, options)) return texts
   }
   return written
 }

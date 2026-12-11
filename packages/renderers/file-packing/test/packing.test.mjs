@@ -355,6 +355,10 @@ test('distinctNumbers keeps the digits that tell values apart, and a non-zero on
   assert.deepEqual(distinctNumbers([0.0001, 0.0002], 'en-US'), ['0.0001', '0.0002'])
   assert.deepEqual(distinctNumbers([0.0001], 'en-US'), ['0.0001'])
   assert.deepEqual(distinctNumbers([0, 0.00004], 'en-US'), ['0', '0.00004'])
+  // In a locale with its own digits too: neither reads as its zero, and they differ.
+  const [low, high] = distinctNumbers([0.0001, 0.0002], 'ar-EG')
+  assert.notEqual(low, high)
+  assert.ok(![low, high].includes((0).toLocaleString('ar-EG')), `${low} and ${high} aren't zero`)
 })
 
 test('a status line is measured at its widest: a difference a held pane draws as its side value', () => {

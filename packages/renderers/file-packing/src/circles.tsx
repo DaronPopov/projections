@@ -163,8 +163,8 @@ export interface DrawnFlag {
 
 /**
  * Where a circle's flag dots go: a centred row near the bottom, inside the change ring, as many as fit (the
- * accessible name lists every flag); none on tiny circles. A changed file's dots keep to its fill, `inset` in from its
- * edge past the ring and its gap (`fillInset`), but whether it carries any is the whole circle's size.
+ * accessible name lists every flag); none on tiny circles. They keep `inset` in from its edge, clear of where a change
+ * ring and its gap go (`ringRoom`), but whether it carries any is the whole circle's size.
  */
 export function flagDots(r: number, count: number, inset = 0): {x: number; y: number; r: number}[] {
   if (!count || r < 6) return []
@@ -238,13 +238,18 @@ export interface Drawn {
 }
 
 /**
+ * The room a change ring and its gap take inside a circle's edge (less on a small circle). Every file's flag dots keep
+ * clear of it, changed or not, so they sit in the same place at every step and in every comparison.
+ */
+export const ringRoom = (r: number) => Math.min(offsetRing.width + offsetRing.gap, r * offsetRingShare)
+
+/**
  * How far in from a changed file's edge its fill shows: past the change ring and the gap of ground color drawn over the
  * fill inside it (`gapRing`), so the ring stands apart from the fill (less on a small circle); none for anything else.
  * The fill itself is always the whole circle, so nothing moves or resizes when status appears.
  */
 export function fillInset(r: number, {folder, changed}: {folder: boolean; changed: boolean}): number {
-  if (folder || !changed) return 0
-  return Math.min(offsetRing.width + offsetRing.gap, r * offsetRingShare)
+  return folder || !changed ? 0 : ringRoom(r)
 }
 
 /** The gap of ground color between a changed file's ring and its fill, as a stroke: its radius and width; none when no room. */
@@ -323,7 +328,7 @@ export const Circles = memo(
                   }
                 />
                 {gap && <circle className="fp-gap" r={gap.r} strokeWidth={gap.width} opacity={Math.min(1, emphasis)} />}
-                {!folder && flags.length > 0 && <FlagDots flags={flags} r={r} inset={inset} />}
+                {!folder && flags.length > 0 && <FlagDots flags={flags} r={r} inset={ringRoom(r)} />}
                 {isDrawn(emphasis) && changed && (
                   <circle
                     className={`fp-emphasis ${classifyChange(row)}${holdsChanges ? ' pk-holds-changes' : ''}`}

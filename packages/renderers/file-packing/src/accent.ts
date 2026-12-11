@@ -115,6 +115,9 @@ export interface MutedPaint {
   ink: AccentInk
 }
 
+/** What `mutedPaint` worked out, by theme (the tokens object a view keeps while its theme holds) and paint. */
+const memo = new WeakMap<Readonly<Record<string, string>>, Map<string, MutedPaint | undefined>>()
+
 /**
  * A file's fill and label ink: its language's color muted into the folder surface (`mutedShare`, mixed in OKLab), its
  * name and status in that language's accent (`accentInk`). One surface for every file, the one most stand on, so a
@@ -126,6 +129,17 @@ export function mutedPaint(
   tokens: Readonly<Record<string, string>>,
   share = mutedShare,
 ): MutedPaint | undefined {
+  // The same for every file of a paint in a theme: worked out once each, as a view redraws every step.
+  const known = memo.get(tokens) ?? new Map<string, MutedPaint | undefined>()
+  memo.set(tokens, known)
+  const key = `${paint ?? ''}|${share}`
+  if (known.has(key)) return known.get(key)
+  const muted = mutePaint(paint, tokens, share)
+  known.set(key, muted)
+  return muted
+}
+
+function mutePaint(paint: string | undefined, tokens: Readonly<Record<string, string>>, share: number): MutedPaint | undefined {
   const accent = resolvePaint(paint, tokens)
   const surface = tokens['color-surface-raised']
   if (!accent || !surface || !hex.test(surface)) return undefined
