@@ -77,10 +77,13 @@ pub fn collect(cx: &Context) -> Result<Value> {
     let d = cx.definition();
     let module = module(d)?;
     let empty = || Ok(extraction("api/v0", vec![], vec![], Some(json!({"ecosystem": "go"}))));
-    // A revision without the module (before it was added) has no API.
-    if let Some(module) = &module
-        && !cx.subject_exists(&format!("{module}/go.mod"))?
-    {
+    // A revision without the module (before it was added) has no API: the module's go.mod, or at the root a
+    // go.work, says it is there.
+    let manifest = match &module {
+        Some(module) => format!("{module}/go.mod"),
+        None => "go.mod".to_owned(),
+    };
+    if !cx.subject_exists(&manifest)? && (module.is_some() || !cx.subject_exists("go.work")?) {
         return empty();
     }
     // A path relative to the module, relative to the repository instead.
@@ -245,6 +248,20 @@ mod tests {
     #[test]
     fn without_a_module_the_root_is_loaded() {
         let root = scratch();
+        // A revision before the root module was added has no API, rather than failing to load it.
+        let (extraction, directory) = collect_with(&root, json!({}));
+        assert_eq!(directory, None);
+        let extraction = extraction.unwrap();
+        assert_eq!(extraction["entities"], json!([]));
+        assert_eq!(extraction["presence"], "absent");
+        // A workspace's go.work is enough at the root.
+        fs::write(root.join("go.work"), "go 1.24\n").unwrap();
+        let (extraction, directory) = collect_with(&root, json!({}));
+        assert_eq!(directory.as_deref(), root.to_str());
+        assert_eq!(extraction.unwrap()["presence"], "present");
+        fs::remove_file(root.join("go.work")).unwrap();
+
+        fs::write(root.join("go.mod"), "module example.com/ledger\n").unwrap();
         let (extraction, directory) = collect_with(&root, json!({}));
         assert_eq!(directory.as_deref(), root.to_str());
         let extraction = extraction.unwrap();

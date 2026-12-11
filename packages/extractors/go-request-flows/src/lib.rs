@@ -146,10 +146,13 @@ pub fn collect(cx: &Context) -> Result<Value> {
             Some(json!({"ecosystem": "go", "limitations": LIMITATIONS})),
         ))
     };
-    // A revision without the module (before it was added) has no routes.
-    if let Some(module) = &module
-        && !cx.subject_exists(&format!("{module}/go.mod"))?
-    {
+    // A revision without the module (before it was added) has no routes: the module's go.mod, or at the root a
+    // go.work, says it is there.
+    let manifest = match &module {
+        Some(module) => format!("{module}/go.mod"),
+        None => "go.mod".to_owned(),
+    };
+    if !cx.subject_exists(&manifest)? && (module.is_some() || !cx.subject_exists("go.work")?) {
         return empty();
     }
     // A path relative to the module, relative to the repository instead.
@@ -246,6 +249,8 @@ mod tests {
                 NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
             ));
         fs::create_dir_all(&root).unwrap();
+        // A module at the root, as most repositories have.
+        fs::write(root.join("go.mod"), "module example.com/shop\n").unwrap();
         projections_extractor_sdk::canonical(&root).unwrap()
     }
 
@@ -310,6 +315,20 @@ mod tests {
         let extraction = collect_with(&root, json!({"module": "services/billing"})).unwrap();
         assert_eq!(extraction["entities"], json!([]));
         assert_eq!(extraction["presence"], "absent");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// A comparison whose base revision predates the root go.mod shows the routes as added, rather than failing to load
+    /// a module that isn't there; a workspace's go.work is enough at the root.
+    #[test]
+    fn a_revision_without_the_root_module_has_no_routes() {
+        let root = scratch();
+        fs::remove_file(root.join("go.mod")).unwrap();
+        let extraction = collect_with(&root, json!({})).unwrap();
+        assert_eq!(extraction["entities"], json!([]));
+        assert_eq!(extraction["presence"], "absent");
+        fs::write(root.join("go.work"), "go 1.24\n").unwrap();
+        assert_eq!(collect_with(&root, json!({})).unwrap()["presence"], "present");
         fs::remove_dir_all(&root).unwrap();
     }
 
