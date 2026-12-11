@@ -1,6 +1,7 @@
 // A workflow's data as the extractor writes it (`github-actions-jobs`), read defensively: extraction data is untrusted.
 import type {Entity} from '@githubnext/projections-schemas'
 import {serviceContainers, type ServiceContainer} from './services.js'
+import {shortShaLength} from './constants.js'
 
 /** Which revision a frame shows: `diff` draws both at once; a side-by-side pane or a single extraction shows one. */
 export type Side = 'diff' | 'before' | 'after'
@@ -188,7 +189,7 @@ export function jobData(entity: Entity | undefined): JobData {
 }
 
 /** A ref as a reviewer reads it: a commit SHA shortened to seven characters. */
-export const shortRef = (ref: string) => (/^[0-9a-f]{40}$/iu.test(ref) ? ref.slice(0, 7) : ref)
+export const shortRef = (ref: string) => (/^[0-9a-f]{40}$/iu.test(ref) ? ref.slice(0, shortShaLength) : ref)
 
 /** Two revisions' keys as one order: the side's own first (Before's for the Before pane), else After's. */
 export function orderFor(before: readonly string[], after: readonly string[], side: Side): string[] {

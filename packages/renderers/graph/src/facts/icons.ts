@@ -2,6 +2,7 @@
 import {isCardIconName, type ComparisonModel, type SummaryFactItem} from '@githubnext/projections-renderer-kit'
 import type {ControlValue} from '@githubnext/projections-renderer-sdk/protocol'
 import {pointerField} from './fields.js'
+import {listedIconNames, quotedNameLength} from '../constants.js'
 
 /**
  * The summary bar's warning when the **Icon** control's field names an icon outside `cardIconNames` on some cards:
@@ -22,8 +23,8 @@ export function unknownIconFacts(model: ComparisonModel, icon: ControlValue | un
     for (const name of unknown) names.add(name)
   }
   if (!ids.length) return []
-  const listed = [...names].toSorted().map(name => JSON.stringify(name.slice(0, 40)))
-  const shown = listed.length > 5 ? [...listed.slice(0, 5), `${listed.length - 5} more`] : listed
+  const listed = [...names].toSorted().map(name => JSON.stringify(name.slice(0, quotedNameLength)))
+  const shown = listed.length > listedIconNames ? [...listed.slice(0, listedIconNames), `${listed.length - listedIconNames} more`] : listed
   return [
     {
       type: 'fact',

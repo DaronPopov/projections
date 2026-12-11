@@ -2,7 +2,7 @@
 
 import {membersOf} from './members.js'
 import {tokenize} from './tokenize.js'
-import {tokenBudget} from './constants.js'
+import {tokenBudget, tokenWorkFactor} from './constants.js'
 export {tokenBudget} from './constants.js'
 export {tokenize} from './tokenize.js'
 
@@ -73,7 +73,7 @@ function commonEnds(a: readonly string[], b: readonly string[]): [number, number
 export function tokenSteps(a: readonly string[], b: readonly string[]): TokenStep[] {
   const steps: TokenStep[] = []
   // All the token pairs compared, however the members fall: a bound on the work for the longest texts.
-  let work = tokenBudget * 4
+  let work = tokenBudget * tokenWorkFactor
   const step = (token: string, kind: TokenStep['kind']) => {
     steps.push({token, kind})
   }

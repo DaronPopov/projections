@@ -27,7 +27,7 @@ import {direction} from './direction.js'
 import {useGraph} from './graph.js'
 import {useChooser, useLayouts} from './layouts.js'
 import {comparisonSide} from '@githubnext/projections-renderer-sdk/crossover'
-import {centredAcross} from './constants.js'
+import {centredAcross, openingMargin} from './constants.js'
 import {hiddenNeeds} from './scope.js'
 
 /** What the projection describes, for a revision without it (`AbsentDomain`). */
@@ -100,8 +100,8 @@ export function WorkflowView(props: RendererProps<typeof accepts>) {
     const changed = focused.filter(box => named?.has(box.id))
     const align = orientation === 'horizontal' ? 'top-left' : 'centre'
     return focused.length
-      ? focusStart({cards: focused, changed}, area, drawnPadding, 12, align, orientation)
-      : contentStart(boxes, area, drawnPadding, 12, align)
+      ? focusStart({cards: focused, changed}, area, drawnPadding, openingMargin, align, orientation)
+      : contentStart(boxes, area, drawnPadding, openingMargin, align)
   }, [ready, drawnPadding, model, focus, side, orientation])
   const {zoom, scale} = useStageZoom(scroller, props.onAction, fit.scale, {floor, start})
   if (drawnScale !== scale) setDrawnScale(scale)

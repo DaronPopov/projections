@@ -4,6 +4,8 @@
 
 /** The most cells a matrix draws as grids; past it, its runs are listed (a matrix has at most 256 runs a revision). */
 export const cellLimit = 1024
+/** The most runs a matrix has in a revision, GitHub's limit: what an over-limit matrix is said to exceed when it doesn't say. */
+export const matrixRunLimit = 256
 
 // stage.ts
 
@@ -30,3 +32,23 @@ export const pixelTolerance = 0.5
 
 /** Where a view opens across before it is laid out, as a share of its width: centred. */
 export const centredAcross = 0.5
+
+// arrows.tsx
+
+/** The fewest points a route has where its arrow can end on a card's edge: a start, two bends and an end. */
+export const endedRoutePoints = 4
+
+// layouts.tsx
+
+/** Decimal places the opening floor's scale is reported to, so measurements differing only by float noise agree. */
+export const floorScalePrecision = 1e6
+
+// model.ts
+
+/** Characters of a commit SHA a ref shows, as GitHub abbreviates one. */
+export const shortShaLength = 7
+
+// view.tsx (opening)
+
+/** Room kept clear around the cards a view opens on, CSS px: the kit's default. */
+export const openingMargin = 12

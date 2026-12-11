@@ -29,6 +29,8 @@ export const dataChangeLimit = 6
 
 /** Above this many token pairs two texts are compared as wholes. */
 export const tokenBudget = 250_000
+/** How much work the token diff may do, in token pairs compared, per pair of its budget: a bound for the longest texts. */
+export const tokenWorkFactor = 4
 
 // names.ts
 

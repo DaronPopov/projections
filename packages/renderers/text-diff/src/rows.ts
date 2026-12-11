@@ -1,5 +1,5 @@
 import {diffLines, type Line, type LineDiff} from './diff.js'
-import {wordLimit} from './constants.js'
+import {wordLimit, markedWordShare} from './constants.js'
 
 export type LineKind = 'equal' | 'delete' | 'insert'
 
@@ -67,7 +67,7 @@ export function wordDiff(before: string, after: string): [Word[], Word[]] | unde
   }
   const share = (words: Word[], text: string) =>
     words.filter(word => word.changed).reduce((total, word) => total + word.text.length, 0) / Math.max(1, text.length)
-  if (share(left, before) > 0.6 || share(right, after) > 0.6) return undefined
+  if (share(left, before) > markedWordShare || share(right, after) > markedWordShare) return undefined
   return [left, right]
 }
 

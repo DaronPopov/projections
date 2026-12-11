@@ -37,3 +37,21 @@ export const choiceLength = 64
 export const fieldLimit = 40
 /** Hex digits of a Git commit a package card shows, as Git abbreviates one. */
 export const shortCommitLength = 12
+
+// facts/changes.ts
+
+/** The least number a card's change reads compactly (`12K`): a thousand. */
+export const compactFrom = 1000
+
+// facts/icons.ts
+
+/** The most unknown icon names a notice lists before counting the rest, and how much of each name it quotes. */
+export const listedIconNames = 5
+export const quotedNameLength = 40
+
+// facts/numbers.ts
+
+/** Fraction digits a compact number tries, least first, before it is written out in full. */
+export const compactFractionDigits = [1, 2, 3] as const
+/** Fraction digits a number written out in full keeps at most: every one a double can hold. */
+export const fullFractionDigits = 20

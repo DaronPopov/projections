@@ -1,4 +1,5 @@
 import type {DiffOp} from './diff.js'
+import {frontierSlack} from './constants.js'
 
 /**
  * Shortest edit script between two integer sequences (Myers, 1986), or
@@ -10,7 +11,7 @@ export function myers(a: Int32Array, b: Int32Array, maxDistance: number): DiffOp
     m = b.length
   const limit = Math.min(maxDistance, n + m)
   const offset = limit + 1
-  const v = new Int32Array(2 * limit + 3)
+  const v = new Int32Array(2 * limit + frontierSlack)
   const trace: Int32Array[] = []
   let distance = -1
   for (let d = 0; d <= limit && distance < 0; d++) {

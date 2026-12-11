@@ -14,6 +14,7 @@ import {interpretationIcons, interpretationText, type Item} from './model.js'
 import {warnings} from './prose.js'
 import {emphasisStyle, markOf, runAttributes, type Frame, type Run} from './frame.js'
 import {Prose} from './breaks.js'
+import {effectRowCells} from './constants.js'
 
 /**
  * Quiet column headers, for sighted readers; every row names its own parts. The status column's heading is laid out
@@ -22,7 +23,7 @@ import {Prose} from './breaks.js'
  */
 export function Head({frame, cells, status, as: Tag = 'li'}: {frame: Frame; cells: string[]; status: number; as?: 'div' | 'li'}) {
   const [main, ...rest] = cells
-  const columns = cells.length === 3 ? ['effect', 'side'] : ['side']
+  const columns = cells.length === effectRowCells ? ['effect', 'side'] : ['side']
   return (
     <Tag className="rp-row rp-head" aria-hidden="true">
       {frame.side === 'diff' && <span className="rp-cell rp-sign" />}

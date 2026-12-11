@@ -2861,11 +2861,6 @@
       "count": 1
     }
   },
-  "packages/renderers/api/src/tokens.ts": {
-    "constants/no-bare-numbers": {
-      "count": 1
-    }
-  },
   "packages/renderers/api/src/view.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
@@ -3392,31 +3387,6 @@
       "count": 7
     }
   },
-  "packages/renderers/github-actions/src/arrows.tsx": {
-    "constants/no-bare-numbers": {
-      "count": 1
-    }
-  },
-  "packages/renderers/github-actions/src/layouts.tsx": {
-    "constants/no-bare-numbers": {
-      "count": 2
-    }
-  },
-  "packages/renderers/github-actions/src/model.ts": {
-    "constants/no-bare-numbers": {
-      "count": 1
-    }
-  },
-  "packages/renderers/github-actions/src/panels.ts": {
-    "constants/no-bare-numbers": {
-      "count": 1
-    }
-  },
-  "packages/renderers/github-actions/src/view.tsx": {
-    "constants/no-bare-numbers": {
-      "count": 2
-    }
-  },
   "packages/renderers/graph/browser/architecture.spec.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 18
@@ -3494,11 +3464,6 @@
       "count": 2
     }
   },
-  "packages/renderers/graph/src/facts/changes.ts": {
-    "constants/no-bare-numbers": {
-      "count": 1
-    }
-  },
   "packages/renderers/graph/src/facts/controls.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
@@ -3507,16 +3472,6 @@
   "packages/renderers/graph/src/facts/fields.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
-    }
-  },
-  "packages/renderers/graph/src/facts/icons.ts": {
-    "constants/no-bare-numbers": {
-      "count": 4
-    }
-  },
-  "packages/renderers/graph/src/facts/numbers.ts": {
-    "constants/no-bare-numbers": {
-      "count": 2
     }
   },
   "packages/renderers/graph/src/facts/palette.ts": {
@@ -4395,9 +4350,6 @@
   "packages/renderers/runtime-policy/src/row.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
-    },
-    "constants/no-bare-numbers": {
-      "count": 1
     }
   },
   "packages/renderers/runtime-policy/src/tables.tsx": {
@@ -5093,17 +5045,11 @@
   "packages/renderers/text-diff/src/myers.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 6
-    },
-    "constants/no-bare-numbers": {
-      "count": 1
     }
   },
   "packages/renderers/text-diff/src/rows.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 11
-    },
-    "constants/no-bare-numbers": {
-      "count": 2
     }
   },
   "packages/renderers/text-diff/src/summary.ts": {

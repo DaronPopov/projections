@@ -11,6 +11,7 @@ import {straighten} from './straighten.js'
 import {changesFirst} from './order.js'
 import type {Orientation} from './direction.js'
 import type {Graph} from './graph.js'
+import {floorScalePrecision} from './constants.js'
 
 /** The ways a workflow can run: left to right first, as github.com draws a run. */
 const orientations: readonly Orientation[] = ['horizontal', 'vertical']
@@ -127,7 +128,7 @@ function DiffMeasure({
       const size = Number.parseFloat(getComputedStyle(text).fontSize)
       if (size > 0) smallest = Math.min(smallest, size)
     }
-    onMeasured(sizes, Number.isFinite(smallest) ? Math.round((openingFloorPx / smallest) * 1e6) / 1e6 : 0)
+    onMeasured(sizes, Number.isFinite(smallest) ? Math.round((openingFloorPx / smallest) * floorScalePrecision) / floorScalePrecision : 0)
   }, [graph, frame, onMeasured])
   // Drawn as the diff draws them, both revisions' values, not as this side's held pane would (`HeldPane`). Measured,
   // not shown, so its cards aren't among what the picture draws (`DrawnContext`).

@@ -15,6 +15,7 @@ import type {Relationship} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {revision, type Side} from './model.js'
 import type {Size, Style} from './stage.js'
+import {endedRoutePoints} from './constants.js'
 
 /**
  * A drawn relationship: its row, and its endpoints as the rows that present them. One the diff shows rewired between
@@ -75,7 +76,7 @@ export function Arrows({
         const route = layout.routes.get(link.key)
         const point = layout.points.get(target)
         const size = sizes.get(target)
-        if (!route || route.length < 4 || !point || !size) return null
+        if (!route || route.length < endedRoutePoints || !point || !size) return null
         const ending = arrowEnding(route, {
           x: point.x - size.width / 2,
           y: point.y - size.height / 2,

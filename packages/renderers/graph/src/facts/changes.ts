@@ -3,6 +3,7 @@ import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {fieldLine, fieldLines, formatValue, leafChanges, type FieldLine} from '@githubnext/projections-renderer-kit'
 import {compactNumbers} from './numbers.js'
+import {compactFrom} from '../constants.js'
 
 const isRecord = (value: unknown) => typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -40,7 +41,7 @@ export function cardChanges(
   const bulky = (line: FieldLine) => [row.before, row.after].some(side => isRecord(side?.data?.[line.key]))
   // A number of a thousand or more reads compactly, as precisely as it takes to tell its two values apart.
   const large = (text: string | undefined): text is string =>
-    text !== undefined && /^-?\d+(?:\.\d+)?$/u.test(text) && Math.abs(Number(text)) >= 1000
+    text !== undefined && /^-?\d+(?:\.\d+)?$/u.test(text) && Math.abs(Number(text)) >= compactFrom
   const numbers = (line: FieldLine) => {
     const compact = compactNumbers([line.before, line.after].filter(large).map(Number), locale)
     const number = (text: string | undefined) => (large(text) ? compact(Number(text)) : text)

@@ -1,7 +1,8 @@
 // Numbers read compactly on cards (`12K`), with enough precision that a changed one never reads the same twice.
+import {compactFractionDigits, fullFractionDigits} from '../constants.js'
 
 /** Compact formats, least precise first; past them a number is written out in full. */
-const compactSteps = [1, 2, 3].map(digits => ({notation: 'compact', maximumFractionDigits: digits}) as const)
+const compactSteps = compactFractionDigits.map(digits => ({notation: 'compact', maximumFractionDigits: digits}) as const)
 
 /**
  * A formatter that reads numbers compactly in `locale` (`1.8T`), with the fewest fraction digits that keep every value
@@ -14,6 +15,6 @@ export function compactNumbers(distinct: readonly number[] = [], locale?: string
     const format = new Intl.NumberFormat(locale, options)
     if (new Set(values.map(value => format.format(value))).size === values.length) return value => format.format(value)
   }
-  const full = new Intl.NumberFormat(locale, {maximumFractionDigits: 20})
+  const full = new Intl.NumberFormat(locale, {maximumFractionDigits: fullFractionDigits})
   return value => full.format(value)
 }
