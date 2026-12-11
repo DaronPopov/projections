@@ -404,3 +404,50 @@ fn native_go_request_flows_in_house_flag_checks_gate_the_callers_that_name_a_fla
         "Flags.Enabled"
     );
 }
+
+/// A dispatcher with more private callees than one component folds in keeps them drawn, and a drawn function lists
+/// what it folds in, so a private helper added to one is a change to its owner.
+#[test]
+fn native_go_request_flows_dispatchers_keep_their_callees_and_owners_list_their_folds() {
+    if !enabled() {
+        return;
+    }
+    let before = extract("dispatch/before");
+    let after = extract("dispatch/after");
+    for job in [
+        "export",
+        "importAll",
+        "reindex",
+        "compact",
+        "backup",
+        "restore",
+        "notify",
+        "prune",
+        "audit",
+    ] {
+        let id = format!("calls:func:example.com/dispatch/jobs.run->func:example.com/dispatch/jobs.{job}");
+        assert!(find(&before, "relationships", &id).is_some(), "{id}");
+    }
+    let status = "func:example.com/dispatch/jobs.status";
+    assert_eq!(
+        find(&before, "entities", status).unwrap()["data"]["folds"],
+        json!(["format", "load"])
+    );
+    assert_eq!(
+        find(&after, "entities", status).unwrap()["data"]["folds"],
+        json!(["format", "load", "retry"])
+    );
+    let changes: Vec<(String, String, Vec<Value>)> = compare(&before, &after)["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|change| {
+            (
+                change["collection"].as_str().unwrap().to_owned(),
+                change["status"].as_str().unwrap().to_owned(),
+                change["after"].as_array().unwrap().clone(),
+            )
+        })
+        .collect();
+    assert_eq!(changes, [("entities".to_owned(), "modified".to_owned(), vec![json!(status)])]);
+}

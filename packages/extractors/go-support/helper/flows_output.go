@@ -87,6 +87,7 @@ func (f *flows) output() (any, error) {
 		}
 	}
 	drawn := f.drawn(roles, literals)
+	folds := f.folds(drawn)
 	component := func(fn *types.Func) string {
 		facts := f.funcs[fn]
 		id := "func:" + fn.FullName()
@@ -97,6 +98,9 @@ func (f *flows) output() (any, error) {
 			kind = "function"
 		}
 		entity := &flowEntity{ID: id, Kind: kind, Label: shortName(fn), Data: map[string]any{"function": fn.FullName()}}
+		if names := folds[fn]; len(names) > 0 {
+			entity.Data["folds"] = names
+		}
 		if facts != nil {
 			entity.Evidence = evidence(facts.file, facts.line)
 		}

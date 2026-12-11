@@ -50,7 +50,10 @@ changed relationship, however many routes reach that function.
   route handlers and middleware, and every function they reach that is called
   from another package or from more than one function, inside a `package`
   boundary. A function with exactly one caller, in its own package, is folded
-  into that caller: a private chain is one component. Whether a function is
+  into that caller: a private chain is one component, unless the caller would
+  fold in more than `maxFoldedCallees` (8), a dispatcher whose callees stay
+  drawn. Each drawn function lists what it folds in, sorted, in `data.folds`, so
+  adding or removing a private helper modifies its owner. Whether a function is
   drawn never depends on what it reaches.
 - **Sinks** (`database`, `cache`, `search`, `storage`, `queue`, `web-service`
   for an HTTP API, `service` for a gRPC one, `cloud-service`, `mail`): where
@@ -105,6 +108,7 @@ service before and after a change (whose extractions are the graph renderer's
 `go-request-flows` scenario), a helper shared by several routes that gains a
 write (`shared`, one changed relationship), a flag checked through a wrapper
 (`flags`), and handlers built in one package and registered from another through
-fields, a package variable and constructor results (`held`). The fixtures
-`replace` the router and client modules with synthetic stand-ins in
+fields, a package variable and constructor results (`held`), and a dispatcher
+and a handler that gains a private helper (`dispatch`). The fixtures `replace`
+the router and client modules with synthetic stand-ins in
 `tests/fixtures/stubs`, so they load offline with an empty module cache.

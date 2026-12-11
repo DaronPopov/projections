@@ -88,11 +88,14 @@ routes that share its leading path segments (`/api/items`). Each package is a
 boundary around its functions that routes reach: the handlers and middleware,
 and every function called from another package or from more than one function. A
 function with exactly one caller in its own package is folded into that caller,
-so a private chain is one card; whether a function is drawn never depends on
-what it reaches. Sinks are cards named by what they reach (`PostgreSQL`,
-`Redis`, `api.payments.example`); arrows into a store are `reads` or `writes` by
-the client method called (`QueryContext` reads, `ExecContext` writes), and into
-an outside service `calls`, each with the sink's kind. Feature flags checked
+so a private chain is one card, unless the caller would fold in more than eight
+(a dispatcher, whose callees stay cards of their own). Each card lists what it
+folds in (`data.folds`), so a private helper added or removed shows as a change
+to the card that owns it. Whether a function is drawn never depends on what it
+reaches. Sinks are cards named by what they reach (`PostgreSQL`, `Redis`,
+`api.payments.example`); arrows into a store are `reads` or `writes` by the
+client method called (`QueryContext` reads, `ExecContext` writes), and into an
+outside service `calls`, each with the sink's kind. Feature flags checked
 through LaunchDarkly, OpenFeature, Unleash, GrowthBook, Split, ConfigCat,
 Flagsmith or PostHog are `flag` cards, with a `gated-by` arrow from the function
 whose call names the flag's key, also through the module's own wrapper.
