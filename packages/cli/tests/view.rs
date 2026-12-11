@@ -93,6 +93,7 @@ impl Fixture {
         let viewer = Viewer::start(
             service.clone(),
             ViewerOptions {
+                managed: false,
                 port: 0,
                 idle: None,
                 definition_revision: None,
