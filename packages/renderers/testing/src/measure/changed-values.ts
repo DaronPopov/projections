@@ -79,9 +79,12 @@ export function changedValues(ids: readonly string[]): {id: string; drawn: boole
     if (!visible(unit) || hiddenWithin(unit, document.body)) continue
     // A bare mark, with no text of its own (a dot, a circle whose name is drawn apart), has no room for values, unless
     // its status is drawn: room to say it changed is room to say what changed.
-    if (unit.textContent.trim() === '' && !stated.has(unit.getAttribute('data-entity-id') ?? '')) continue
+    // its status is drawn: room to say it changed is room to say what changed. A card presenting one item alone is that
+    // item's mark, so a status naming the item counts for it.
     const aliases = aliasesOf(unit)
-    const presents = [unit.getAttribute('data-entity-id') ?? '', ...(aliases.length === 1 ? aliases : [])].filter(id => wanted.has(id))
+    const marks = [unit.getAttribute('data-entity-id') ?? '', ...(aliases.length === 1 ? aliases : [])]
+    if (unit.textContent.trim() === '' && !marks.some(id => stated.has(id))) continue
+    const presents = marks.filter(id => wanted.has(id))
     if (!presents.length) continue
     const own = unit.getAttribute('data-entity-id') ?? ''
     for (const id of presents) {

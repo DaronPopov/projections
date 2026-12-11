@@ -174,10 +174,13 @@ export function sizeWords(
 /**
  * A circle's change in words, for its tooltip and accessible name: a file's size change (`+340 B (was 2.1 KB)`); a
  * weighted hierarchy's item's every change (`hidden → pre-release, + Secret`), as its weight is rarely what changed.
+ * A file whose size didn't change in what its circles are sized by says the change its status line names instead (its
+ * bytes when its lines are the same: `32,387 → 32,397 B`), as that line is hidden from assistive technology.
  */
 export function changeWords(sizes: SizeWords, changes: ChangeWordings, mode: CategoryMode): string | undefined {
-  if (mode === 'kind' && changes.full.length) return changes.full.map(changeText).join(', ')
-  return sizes.change
+  const named = changes.full.length ? changes.full.map(changeText).join(', ') : undefined
+  if (mode === 'kind' && named) return named
+  return sizes.change ?? named
 }
 
 /** Everything one circle is drawn with that doesn't depend on hover or focus. */

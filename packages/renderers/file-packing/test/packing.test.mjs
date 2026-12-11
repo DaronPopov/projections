@@ -29,7 +29,7 @@ import {createPackingTransition, diffPacking} from '../node_modules/.cache/test/
 import {sideSnapshot} from '../node_modules/.cache/test/snapshots.js'
 import {depthControl, folderControls} from '../node_modules/.cache/test/controls.js'
 import {placeLabels, statusWords} from '../node_modules/.cache/test/labels.js'
-import {changeText, circleChanges} from '../node_modules/.cache/test/changes.js'
+import {changeText, circleChanges, distinctNumbers, widestText} from '../node_modules/.cache/test/changes.js'
 
 const engine = createNativeEngine()
 const fixture = name => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'))
@@ -333,6 +333,36 @@ test("a modified file's status line names how its size changed, and a settings k
       compact: ['weight +1'],
     },
   )
+  // A tiny weight keeps the digits that tell its values and its difference apart.
+  const tiny = {status: 'modified', before: {...flagged.before, data: {value: 0.0001}}, after: {...flagged.after, data: {value: 0.0002}}}
+  assert.deepEqual(
+    wordings('k', 'bytes', 'kind', () => tiny),
+    {full: ['weight 0.0001 → 0.0002'], compact: ['weight +0.0001']},
+  )
+  // A renamed item says its old and new name, rather than `Modified` alone.
+  const renamed = {status: 'modified', before: {id: 'k', kind: 'setting', label: 'old'}, after: {id: 'k', kind: 'setting', label: 'new'}}
+  assert.deepEqual(
+    wordings('k', 'bytes', 'kind', () => renamed),
+    {full: ['name old → new'], compact: []},
+  )
+  // Sized by lines that didn't change, a file's accessible name says the byte change its status line names.
+  const spec = circleChanges(inTree('file:host/browser/host.spec.ts'), {measure: 'lines', mode: 'files', locale: 'en-US', name: key => key})
+  assert.equal(changeWords({now: '583', change: undefined}, spec, 'files'), '32,387 → 32,397 B')
+})
+
+test('distinctNumbers keeps the digits that tell values apart, and a non-zero one non-zero', () => {
+  assert.deepEqual(distinctNumbers([1, 2], 'en-US'), ['1', '2'])
+  assert.deepEqual(distinctNumbers([0.0001, 0.0002], 'en-US'), ['0.0001', '0.0002'])
+  assert.deepEqual(distinctNumbers([0.0001], 'en-US'), ['0.0001'])
+  assert.deepEqual(distinctNumbers([0, 0.00004], 'en-US'), ['0', '0.00004'])
+})
+
+test('a status line is measured at its widest: a difference a held pane draws as its side value', () => {
+  const values = {type: 'value', before: '1,000,000,000', after: '1,000,000,001', unit: 'B'}
+  const delta = {type: 'delta', delta: '+1 B', values}
+  assert.equal(widestText(delta), '1,000,000,000 B')
+  const row = {id: 'f', status: 'modified', before: {id: 'f', kind: 'file', label: 'f'}, after: {id: 'f', kind: 'file', label: 'f'}}
+  assert.deepEqual(statusWords(row, [delta]), ['1,000,000,000 B'])
 })
 
 /**

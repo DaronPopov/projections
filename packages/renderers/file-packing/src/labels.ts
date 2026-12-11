@@ -2,7 +2,7 @@ import type {Entity} from '@githubnext/projections-schemas'
 import {isChanged, statusParts} from '@githubnext/projections-renderer-kit'
 import type {Circle} from './transition.js'
 import {arcEndReach, edgeInset, halfwayIn, labelEpsilon, labelHalfLine, shortestFolderName, statusLineRadius} from './constants.js'
-import {changeText, noChanges, type ChangePart, type ChangeWordings} from './changes.js'
+import {noChanges, widestText, type ChangePart, type ChangeWordings} from './changes.js'
 import {crossfaded} from '@githubnext/projections-renderer-sdk/crossover'
 
 /** Truncates text to `room` characters with an ellipsis, or nothing when fewer than three fit. */
@@ -50,10 +50,11 @@ function namedGlyphY(r: number, font: number): number {
 
 /**
  * The words a status line draws after each status part's glyph: its word (`Added`), or for a modified item what
- * changed in it (`61 → 70 lines`), when `changes` names any, in place of `Modified`.
+ * changed in it (`61 → 70 lines`), when `changes` names any, in place of `Modified`. Each change is measured at its
+ * widest (`widestText`): a difference a held pane draws as its side's value, so a line placed fits there too.
  */
 export function statusWords(row: Circle['row'], changes: readonly ChangePart[]): string[] {
-  return statusParts(row).map(part => (part.status === 'modified' && changes.length ? changes.map(changeText).join(' ') : part.label))
+  return statusParts(row).map(part => (part.status === 'modified' && changes.length ? changes.map(widestText).join(' ') : part.label))
 }
 
 /** Width of a status line in CSS px, estimated from the label size (sans, about 0.56 em per character). */

@@ -164,3 +164,11 @@ export const lmsToLinear = [
 export const hexDigits = 2
 /** The cube of OKLab's LMS response, and its root. */
 export const lmsPower = 3
+
+// changes.ts
+
+/**
+ * Most significant digits a weight is written with to tell its old and new values, and a non-zero difference, apart
+ * (`0.0001 → 0.0002`): `toLocaleString`'s own limit.
+ */
+export const maxSignificantDigits = 21

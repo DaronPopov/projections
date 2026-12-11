@@ -2,6 +2,7 @@
 import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {flagsOf, formatDelta, formatSize, type CategoryMode, type SizeMeasure} from './files.js'
+import {maxSignificantDigits} from './constants.js'
 
 /** A value's old and new text, with what it is (`weight`) or its unit (`lines`) when the values don't say. */
 export interface ValueChangePart {
@@ -81,13 +82,38 @@ function sizeValues(was: number, now: number, metric: SizeMeasure, locale: strin
   return {type: 'value', before: exact(was), after: exact(now), unit: 'B'}
 }
 
+/**
+ * Numbers as `toLocaleString` writes them, with as few significant digits past its default as tell apart the ones
+ * that differ (`0.0001 → 0.0002`, not `0 → 0`) and keep a non-zero one non-zero (`+0.0001`, not `+0`).
+ */
+export function distinctNumbers(values: readonly number[], locale: string): string[] {
+  // Values that differ read differently, and none but zero reads as zero.
+  const distinct = (texts: readonly string[]) =>
+    values.every((value, at) => values.every((other, to) => (value === other) === (texts[at] === texts[to]))) &&
+    texts.every((text, at) => values[at] === 0 || /[1-9]/u.test(text))
+  const written = values.map(value => value.toLocaleString(locale))
+  if (distinct(written)) return written
+  for (let digits = 1; digits <= maxSignificantDigits; digits++) {
+    const texts = values.map(value => value.toLocaleString(locale, {maximumSignificantDigits: digits}))
+    if (distinct(texts)) return texts
+  }
+  return written
+}
+
 /** A weighted hierarchy's item's weight change (`data.value`, `weight 1 → 2`, or `weight +1`). */
 function weightChange(before: Entity, after: Entity, {locale}: ChangeContext): SizeChange | undefined {
   const [was, now] = [count(before.data?.value), count(after.data?.value)]
   if (was === undefined || now === undefined || was === now) return undefined
   const sign = now > was ? '+' : '−'
-  const values: ValueChangePart = {type: 'value', key: 'weight', before: was.toLocaleString(locale), after: now.toLocaleString(locale)}
-  return {full: values, compact: {type: 'delta', key: 'weight', delta: `${sign}${Math.abs(now - was).toLocaleString(locale)}`, values}}
+  const [old, current] = distinctNumbers([was, now], locale)
+  const [difference] = distinctNumbers([Math.abs(now - was)], locale)
+  const values: ValueChangePart = {type: 'value', key: 'weight', before: old ?? '', after: current ?? ''}
+  return {full: values, compact: {type: 'delta', key: 'weight', delta: `${sign}${difference ?? ''}`, values}}
+}
+
+/** A renamed item's old and new name (`name Old → New`), when its identity is the same. */
+function labelChange(before: Entity, after: Entity): ChangePart | undefined {
+  return before.label === after.label ? undefined : {type: 'value', key: 'name', before: before.label, after: after.label}
 }
 
 /** A kind change, by the kinds' legend names: what the circle's color says. */
@@ -114,7 +140,7 @@ export const noChanges: ChangeWordings = {full: [], compact: []}
 
 /**
  * What changed in a modified circle's item, as its status line names it in place of `Modified`: its size, then its
- * kind and the flags it gained and lost (`full`); or its size's difference alone (`compact`). Empty for anything
+ * name, kind and the flags it gained and lost (`full`); or its size's difference alone (`compact`). Empty for anything
  * else, or when none of them changed.
  */
 export function circleChanges(row: EntityChange<Entity>, context: ChangeContext): ChangeWordings {
@@ -122,8 +148,22 @@ export function circleChanges(row: EntityChange<Entity>, context: ChangeContext)
   if (row.status !== 'modified' || !before || !after) return noChanges
   const size = context.mode === 'files' ? fileSizeChange(before, after, context) : weightChange(before, after, context)
   const kind = kindChange(before, after, context)
-  const full = [...(size ? [size.full] : []), ...(kind ? [kind] : []), ...flagChanges(before, after, context)]
+  const label = labelChange(before, after)
+  const full = [...(size ? [size.full] : []), ...(label ? [label] : []), ...(kind ? [kind] : []), ...flagChanges(before, after, context)]
   return {full, compact: size ? [size.compact] : []}
+}
+
+/**
+ * The widest a change part is drawn: as `changeText` reads, or for a difference, the value a pane showing one side
+ * draws in its place (`ChangeSpans`), when that is longer. What a status line is measured by, so it fits in every view.
+ */
+export function widestText(part: ChangePart): string {
+  if (part.type !== 'delta') return changeText(part)
+  const unit = part.values.unit ? ` ${part.values.unit}` : ''
+  const key = part.key ? `${part.key} ` : ''
+  return [changeText(part), `${key}${part.values.before}${unit}`, `${key}${part.values.after}${unit}`].reduce((a, b) =>
+    b.length > a.length ? b : a,
+  )
 }
 
 /** A change part as plain text, for measuring and for keys: `61 → 70 lines`, `+9 lines`, `+ Pre-release`. */
