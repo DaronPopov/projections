@@ -1,0 +1,7 @@
+{
+  "id": "cargo-dependencies",
+  "title": "Cargo dependencies",
+  "description": "The Cargo workspace's crates and the packages they resolve, with every dependency: what the crate table in its rules.yaml judges.",
+  "extractor": "cargo-dependencies",
+  "renderer": "graph"
+}

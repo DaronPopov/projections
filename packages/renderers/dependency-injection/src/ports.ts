@@ -1,6 +1,6 @@
 // Where arrows down to cards below leave and arrive: shared by the router (`routeLinks`) and the layout's estimates of
 // the room those arrows need (`wrap-gaps.ts`), so both place every arrow alike.
-import {spreadPorts} from '@githubnext/projections-renderer-kit'
+import {spreadPorts, trackSpacing} from '@githubnext/projections-renderer-kit'
 
 /** A downward arrow, as its ports are placed: its key, its cards, their centres across and how it is drawn. */
 export interface PortedArrow {
@@ -47,22 +47,40 @@ export function departurePorts(arrows: readonly PortedArrow[], widthOf: (id: str
 
 /**
  * Where arrows arrive on the top of the card they reach: spread evenly over a band centred on it (the kit's
- * `spreadPorts`), in the order they come from (`startOf`, where each leaves).
+ * `spreadPorts`), in the order they come from (`startOf`, where each leaves). On a card `from` gives a left edge for
+ * (one under its frame's label, `frameHeadings`), over the part of its top right of that edge instead, when there is
+ * room for them there.
  */
 export function arrivalPorts(
   arrows: readonly PortedArrow[],
   widthOf: (id: string) => number,
   startOf: (arrow: PortedArrow) => number,
+  from: ReadonlyMap<string, number> = new Map(),
 ): Map<string, number> {
   const arrivals = new Map<string, PortedArrow[]>()
   for (const arrow of arrows) arrivals.set(arrow.toId, [...(arrivals.get(arrow.toId) ?? []), arrow])
   const arrival = new Map<string, number>()
   for (const [id, list] of arrivals) {
     const ordered = list.toSorted((a, b) => startOf(a) - startOf(b) || (a.key < b.key ? -1 : 1))
-    const offsets = spreadPorts(ordered.length, widthOf(id))
+    const [width, centre] = arrivalBand(ordered, widthOf(id), from.get(id))
+    const offsets = spreadPorts(ordered.length, width)
     ordered.forEach((arrow, index) => {
-      arrival.set(arrow.key, arrow.to.x + (offsets[index] ?? 0))
+      arrival.set(arrow.key, centre(arrow) + (offsets[index] ?? 0))
     })
   }
   return arrival
+}
+
+/**
+ * The band arrows arrive over on a card `width` wide: the whole top, centred on the card, or the part right of `left`
+ * when that has room for their ports a track apart (the kit's `trackSpacing`).
+ */
+function arrivalBand(arrows: readonly PortedArrow[], width: number, left: number | undefined): [number, (arrow: PortedArrow) => number] {
+  const whole: [number, (arrow: PortedArrow) => number] = [width, arrow => arrow.to.x]
+  const first = arrows[0]
+  if (left === undefined || !first) return whole
+  const right = first.to.x + width / 2
+  const room = right - left
+  if (room < arrows.length * trackSpacing) return whole
+  return [room, () => left + room / 2]
 }

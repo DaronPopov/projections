@@ -90,6 +90,13 @@
       "description": "Seventeen command handlers, each injecting a shared context, and some a clock or an event publisher, make one layer wider than twelve cards, which wraps into rows of six. A handler arrives and another's lifetime changes from scoped to transient.",
       "before": "test/fixtures/wide-before.json",
       "after": "test/fixtures/wide-after.json"
+    },
+    {
+      "id": "grouped-modules",
+      "title": "A large NestJS container grouped by module",
+      "description": "Two hundred providers in eight NestJS modules, three of them changed: the four modules near a change are drawn open in frames, each with its changes, the providers they link to and one card folding the rest, and the four untouched modules fold whole. Every arrow points down and none crosses the frame of a module it doesn't join.",
+      "before": "test/fixtures/grouped-modules-before.json",
+      "after": "test/fixtures/grouped-modules-after.json"
     }
   ]
 }

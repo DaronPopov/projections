@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../../packages/schemas/schemas/comparator-tests/v0.json
 #
-# What self-topology.comparator.yaml is for, as cases: `projections check -p self-topology`
+# What comparator.yaml is for, as cases: `projections check -p self-topology`
 # runs them.
 format: projections.comparator-tests
 version: 0

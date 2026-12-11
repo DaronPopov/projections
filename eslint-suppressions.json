@@ -3341,7 +3341,7 @@
   },
   "packages/renderers/dependency-injection/src/layout.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 31
+      "count": 27
     },
     "constants/no-bare-numbers": {
       "count": 1
@@ -3360,7 +3360,7 @@
       "count": 2
     },
     "constants/no-bare-numbers": {
-      "count": 11
+      "count": 4
     },
     "no-nested-ternary": {
       "count": 4
@@ -3385,9 +3385,6 @@
     }
   },
   "packages/renderers/dependency-injection/src/union.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
     "no-nested-ternary": {
       "count": 1
     }

@@ -30,6 +30,7 @@ const opensAcrossFrom: Record<string, StageWidth | 'pans'> = {
   'agentic-workflows/docs-bot-matrix': 1280,
   'code-statistics/gateway-table': 1280,
   'code-statistics/long-cell': 1280,
+  'dependency-injection/grouped-modules': 'pans',
   'dependency-injection/long-names': 1280,
   'dependency-injection/nestjs-orders': 1280,
   'dependency-injection/orders': 1280,
