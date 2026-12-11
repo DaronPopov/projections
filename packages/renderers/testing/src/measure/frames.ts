@@ -2,7 +2,9 @@
 import type {CoveredFrame} from '../types.js'
 import {cornerNames, cornerOverlaid, cornerPoint, cornerRadii, type Corner} from './frames/overlays.js'
 import {colorAlpha, describe, px, visible} from './paint.js'
-import {drawsSide, mergedEdges, undrawnSides, type Side} from './frames/sides.js'
+import {drawsSide, undrawnSides, type Side} from './frames/sides.js'
+import {mergedEdges} from './frames/merged.js'
+import {unpaddedText} from './frames/padding.js'
 
 const transparent = (color: string) => colorAlpha(color) <= 0.01
 
@@ -84,5 +86,5 @@ export function coveredFrames(root: Element = document.body): CoveredFrame[] {
       break
     }
   }
-  return [...found, ...undrawnSides(root), ...mergedEdges(root)]
+  return [...found, ...undrawnSides(root), ...mergedEdges(root), ...unpaddedText(root)]
 }

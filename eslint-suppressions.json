@@ -5307,7 +5307,7 @@
   },
   "packages/renderers/testing/src/measure/frames/sides.ts": {
     "constants/no-bare-numbers": {
-      "count": 16
+      "count": 13
     }
   },
   "packages/renderers/testing/src/measure/growing.ts": {

@@ -106,6 +106,54 @@
 .pk .pk-group > .pk-stack > :is(.pk-entity-card, .pk-group):last-child {
   margin-bottom: var(--projections-space-3);
 }
+/*
+ * Bare content in a group, straight in its body or stacked there, keeps the same inset: anything that is neither a
+ * frame (a card, a group), nor a band that runs edge to edge by design (a table, a fold), nor set in already (a card
+ * grid, a padded body, a stack, whose items these rules place). Flush, a matrix's labels and cells would touch the
+ * group's edge. Its margins collapse with a card's beside it, to one inset. A group whose body is the renderer's own
+ * rows, which pad their cells and run edge to edge as a table's do, says so (`Group` `flush`, `pk-group-flush`).
+ */
+.pk
+  .pk-group:not(.pk-group-flush)
+  > :not(.pk-group-header, .pk-entity-card, .pk-group, .pk-table-frame, .pk-fold, .pk-card-grid, .pk-group-body, .pk-stack) {
+  margin: var(--projections-space-3);
+}
+.pk
+  .pk-group:not(.pk-group-flush)
+  > .pk-stack
+  > :not(.pk-entity-card, .pk-group, .pk-table-frame, .pk-fold, .pk-card-grid, .pk-group-body) {
+  margin-inline: var(--projections-space-3);
+}
+.pk
+  .pk-group:not(.pk-group-flush)
+  > .pk-stack
+  > :not(.pk-entity-card, .pk-group, .pk-table-frame, .pk-fold, .pk-card-grid, .pk-group-body):first-child {
+  margin-top: var(--projections-space-3);
+}
+.pk
+  .pk-group:not(.pk-group-flush)
+  > .pk-stack
+  > :not(.pk-entity-card, .pk-group, .pk-table-frame, .pk-fold, .pk-card-grid, .pk-group-body):last-child {
+  margin-bottom: var(--projections-space-3);
+}
+/*
+ * Inline content straight in the body (words in `Text` or `Code`, an inline `ValueList`) is a block there: an inline
+ * box's margins set in neither its lines after the first nor anything above and below it. In a stack it is a flex item,
+ * a block already. Text nodes of the body's own are `Group`'s to wrap (`GroupBody`). The kit's atomic inline boxes (a
+ * `ValueChange`, a `Chip`, a `Tag`) keep their own flex layout: an atomic box takes its margins whole as it is.
+ */
+.pk
+  .pk-group:not(.pk-group-flush)
+  > :is(a, abbr, b, cite, code, em, i, kbd, mark, q, s, samp, small, span, strong, sub, sup, time, u, var):not(
+    .pk-value-change,
+    .pk-chip,
+    .pk-tag
+  ) {
+  display: block;
+}
+.pk .pk-group:not(.pk-group-flush) > .pk-value-list[data-layout='inline'] {
+  display: block;
+}
 .pk .pk-content-view > .pk-group + .pk-group {
   margin-top: var(--projections-space-3);
 }

@@ -475,10 +475,14 @@ export interface CoveredFrame {
   rule?: string
   /**
    * The side where `fill` leaves a gap in the edge the box's other rows draw (`gap`), or draws its own edge against the
-   * box's (without `gap`).
+   * box's (without `gap`), or where `text` touches the box's inside.
    */
-  side?: 'left' | 'right'
+  side?: 'left' | 'right' | 'bottom'
   gap?: boolean
+  /** Text drawn against the box's inside with no padding between (`unpaddedText`), quoted. */
+  text?: string
+  /** How far `text` is from the box's inside on `side`, CSS px. */
+  inset?: number
 }
 
 /** A change region whose text of several lines is drawn against its edge (probe call `insets`). */

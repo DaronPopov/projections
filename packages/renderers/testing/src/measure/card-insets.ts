@@ -1,6 +1,6 @@
 // How far a kit card's content sits from its top and bottom edges (probe call `cardInsets`).
 import type {CardInsets} from '../types.js'
-import {cardInsetSteps} from '../constants.js'
+import {cardInsetSteps, uniformLineSlack} from '../constants.js'
 import {colorAlpha, describe, visible, visuallyHidden} from './paint.js'
 
 /** The kit's cards (`EntityCard`): flex columns, so each child keeps its own margins and the children stack in order. */
@@ -20,15 +20,59 @@ interface Extent {
   bottom: number
 }
 
-/**
- * The element whose line boxes a run of text sits in: the nearest that isn't inline, as an inline element (inline code,
- * set to `line-height: 0` so it never grows its line) takes the line its block lays out.
- */
-function lineOwner(element: Element): Element {
+/** The nearest element from `element` up that isn't inline: the block whose lines an inline element's text is set in. */
+function blockOf(element: Element): Element {
   for (let owner: Element | null = element; owner; owner = owner.parentElement) {
     if (!getComputedStyle(owner).display.startsWith('inline')) return owner
   }
   return element
+}
+
+/**
+ * The atomic inline box a block sits in (`inline-flex`, `inline-block`), through inline elements only: a box set on its
+ * parent's line, whatever lines it lays out inside.
+ */
+function atomicAround(block: Element): Element | undefined {
+  for (let around = block.parentElement; around; around = around.parentElement) {
+    const {display} = getComputedStyle(around)
+    if (!display.startsWith('inline')) return undefined
+    if (display !== 'inline') return around
+  }
+  return undefined
+}
+
+/**
+ * The element whose line boxes a run of text sits in: the nearest that isn't inline, as an inline element (inline code,
+ * set to `line-height: 0` so it never grows its line) takes the line its block lays out. A block inside an atomic inline
+ * box (a word set whole, `BreakableText`, whose text is a block of the font's own height) sits on the line around that
+ * box, which is the one that reaches the card's edge.
+ */
+function lineOwner(element: Element): Element {
+  let owner = blockOf(element)
+  for (let atomic = atomicAround(owner); atomic?.parentElement; atomic = atomicAround(owner)) owner = blockOf(atomic.parentElement)
+  return owner
+}
+
+/**
+ * The line box a fragment of text sits in. Where its block's lines are all its line height (its content box a whole
+ * number of them), the line is read from the block: the fragment's middle says which, as a glyph's box sits where its
+ * font's metrics put it, not centred in its line. Elsewhere (lines of mixed heights, or `line-height: normal`), the
+ * fragment's box grown to its line's height, the same either side.
+ */
+function lineBox(rect: DOMRect, owner: Element, scale: number): Extent {
+  const style = getComputedStyle(owner)
+  const lineHeight = style.lineHeight === 'normal' ? rect.height : px(style.lineHeight) * scale
+  const box = owner.getBoundingClientRect()
+  const contentTop = box.top + (px(style.borderTopWidth) + px(style.paddingTop)) * scale
+  const contentHeight =
+    box.height - (px(style.borderTopWidth) + px(style.paddingTop) + px(style.borderBottomWidth) + px(style.paddingBottom)) * scale
+  const lines = Math.round(contentHeight / lineHeight)
+  if (style.lineHeight !== 'normal' && lines >= 1 && Math.abs(contentHeight - lines * lineHeight) <= uniformLineSlack * scale) {
+    const index = Math.min(lines - 1, Math.max(0, Math.floor((rect.top + rect.height / 2 - contentTop) / lineHeight)))
+    return {top: contentTop + index * lineHeight, bottom: contentTop + (index + 1) * lineHeight}
+  }
+  const leading = (lineHeight - rect.height) / 2
+  return {top: rect.top - leading, bottom: rect.bottom + leading}
 }
 
 /**
@@ -46,11 +90,7 @@ function lineBoxes(card: Element, scale: number, foot: Element | null): Extent[]
     const range = document.createRange()
     range.selectNodeContents(node)
     for (const rect of range.getClientRects()) {
-      if (!rect.height) continue
-      const line = getComputedStyle(lineOwner(parent)).lineHeight
-      const lineHeight = line === 'normal' ? rect.height : px(line) * scale
-      const leading = (lineHeight - rect.height) / 2
-      boxes.push({top: rect.top - leading, bottom: rect.bottom + leading})
+      if (rect.height) boxes.push(lineBox(rect, lineOwner(parent), scale))
     }
   }
   return boxes
@@ -96,16 +136,18 @@ function paintedBoxes(card: Element, foot: Element | null): Extent[] {
 }
 
 /** How much taller than its children a row of cards stretched a card, CSS px: free room no child or gap takes. */
-function stretchedBy(card: HTMLElement): number {
+function stretchedBy(card: HTMLElement, scale: number): number {
   const style = getComputedStyle(card)
-  const inner = card.clientHeight - px(style.paddingTop) - px(style.paddingBottom)
+  // Fractional heights: `offsetHeight` and `clientHeight` round, a half pixel off for a 33.5px button.
+  const height = (element: Element) => element.getBoundingClientRect().height / scale
+  const inner = height(card) - px(style.borderTopWidth) - px(style.borderBottomWidth) - px(style.paddingTop) - px(style.paddingBottom)
   const children = [...card.children].filter(child => {
     const own = getComputedStyle(child)
     return own.display !== 'none' && own.position !== 'absolute' && own.position !== 'fixed'
   })
   const taken = children.reduce((sum, child) => {
     const own = getComputedStyle(child)
-    return sum + (child instanceof HTMLElement ? child.offsetHeight : 0) + px(own.marginTop) + px(own.marginBottom)
+    return sum + height(child) + px(own.marginTop) + px(own.marginBottom)
   }, 0)
   const gaps = Math.max(0, children.length - 1) * px(style.rowGap)
   return Math.max(0, inner - taken - gaps)
@@ -140,7 +182,7 @@ export function cardInsets(): CardInsets[] {
     const top = Math.min(...drawn.map(extent => extent.top))
     const bottom = Math.max(...drawn.map(extent => extent.bottom))
     const round = (value: number) => Math.round(value * cardInsetSteps) / cardInsetSteps
-    const below = (bodyEnd(card, foot, scale) - bottom) / scale - (foot ? 0 : stretchedBy(card))
+    const below = (bodyEnd(card, foot, scale) - bottom) / scale - (foot ? 0 : stretchedBy(card, scale))
     return [{card: describe(card), top: round((top - innerTop) / scale), bottom: round(below)}]
   })
 }

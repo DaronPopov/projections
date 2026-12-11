@@ -29,6 +29,27 @@ export const coveredQuoted = 40
 export const cardInsetSlack = 2
 /** Steps per CSS px `cardInsets` rounds its insets to: tenths of a pixel. */
 export const cardInsetSteps = 10
+/** CSS px a block's content height may be off a whole number of its lines and still count as lines of one height. */
+export const uniformLineSlack = 0.5
+
+// measure/frames/merged.ts
+
+/** The smallest box, CSS px either way, whose edge can lie against its frame's: smaller is an icon or a mark. */
+export const mergedEdgeLeast = 8
+/** Closer than this, CSS px, a box's edge lies against its frame's inside, and they read as one line. */
+export const mergedEdgeReach = 1
+
+// measure/frames/padding.ts
+
+/**
+ * Closer than this, CSS px, a line of text touches the side of the box that frames it (a group, a card): nothing pads
+ * it. The kit sets content in by a space step or more, so a pixel of rounding never reaches it.
+ */
+export const framePaddingFloor = 2
+/** How many characters of a text touching its frame a report quotes. */
+export const framePaddingQuote = 40
+/** Steps per CSS px a report rounds that text's inset to: tenths of a pixel. */
+export const framePaddingSteps = 10
 
 // checks/frame/opening.ts
 

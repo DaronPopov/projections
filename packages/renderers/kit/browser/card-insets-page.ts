@@ -9,7 +9,15 @@ import {Chip} from '../src/react/chip.js'
 import {Chips} from '../src/react/chips.js'
 import {Fact, Facts, ValueList} from '../src/react/facts.js'
 import {Field, Fields} from '../src/react/fields.js'
-import {CardGrid, ContentView, EntityCard, RelationshipItem, RelationshipList, Stack} from '../src/react/layout-components.js'
+import {
+  CardGrid,
+  ContentView,
+  EntityCard,
+  type EntityCardProps,
+  RelationshipItem,
+  RelationshipList,
+  Stack,
+} from '../src/react/layout-components.js'
 import {Comparing} from '../src/react/shell/frame.js'
 import {Text} from '../src/react/type.js'
 import '../react.css'
@@ -20,8 +28,8 @@ declare global {
 }
 
 const noop = () => undefined
-const card = (id: string, children: ReactNode, change: {status: 'unchanged' | 'modified'} | undefined) =>
-  h(EntityCard, {key: id, id, label: id, kind: 'Clause', selected: false, onSelect: noop, ...(change ? {change} : {}), children})
+const card = (id: string, children: ReactNode, change: {status: 'unchanged' | 'modified'} | undefined, own: Own = {}) =>
+  h(EntityCard, {key: id, id, label: id, kind: 'Clause', selected: false, onSelect: noop, ...own, ...(change ? {change} : {}), children})
 const relationship = (id: string, children: ReactNode) => h(RelationshipItem, {key: id, id, selected: false, onSelect: noop, children})
 
 // A renderer's own note under a card's facts, in no kit class, as GitHub Actions counts the needs its Changes scope
@@ -31,11 +39,38 @@ const note = [
   h('p', {key: 'note', style: {marginTop: 8, paddingInline: 12, fontSize: 12}}, '+ 13 more needs, jobs not shown'),
 ]
 
-const bodies: [string, ReactNode?][] = [
+/** A card's own props beyond its body: a code title or subtitle, under no kind word. */
+type Own = Partial<Pick<EntityCardProps, 'label' | 'titleFont' | 'kind' | 'subtitle' | 'subtitleFont'>>
+
+const bodies: [string, ReactNode?, Own?][] = [
   ['no-body'],
   ['facts', h(Facts, {children: h(Fact, {label: 'Not covered', children: 'credentials or secret stores'})})],
   ['fields', h(Fields, {children: h(Field, {name: 'timeout', children: '30m'})})],
   ['value-list', h(ValueList, {label: 'Parameters', layout: 'stack', items: [{key: 'a', label: 'address review feedback'}]})],
+  // A command's JSON fields under its summary, as code its items select (gh's --json fields, projections.trials#392).
+  [
+    'code-values',
+    h(ValueList, {label: 'JSON fields', code: true, onSelect: noop, items: [{key: 'hosts', label: 'hosts', entityId: 'field:hosts'}]}),
+    {
+      label: 'status',
+      titleFont: 'code',
+      kind: undefined,
+      subtitle: 'Display active account and authentication state on each known GitHub host',
+    },
+  ],
+  // A code title alone, and one under a code subtitle that wraps (a plugin API's methods, projections.trials#411).
+  ['code-title', undefined, {label: 'registerValueTransformer', titleFont: 'code', kind: undefined}],
+  [
+    'code-subtitle',
+    undefined,
+    {
+      label: 'addToSerializer',
+      titleFont: 'code',
+      kind: undefined,
+      subtitle: '(serializer, attr, block = nil, respect_plugin_enabled: true, include_condition: nil)',
+      subtitleFont: 'code',
+    },
+  ],
   ['chips', h(Chips, {label: 'Tools', children: h(Chip, {label: 'git'})})],
   ['relationships', h(RelationshipList, {label: 'Uses', children: relationship('uses:a', 'a plain relationship')})],
   [
@@ -61,7 +96,7 @@ const container = document.getElementById('root')
 if (!container) throw new Error('The page has no #root')
 const root = createRoot(container)
 globalThis.showCardInsets = comparing => {
-  const cards = bodies.map(([id, body]) => card(id, body, {status: comparing ? 'modified' : 'unchanged'}))
+  const cards = bodies.map(([id, body, own]) => card(id, body, {status: comparing ? 'modified' : 'unchanged'}, own))
   // An unchanged card in the diff is given no change, so it reserves no band and ends at its body.
   if (comparing) cards.push(card('note-hugging', note, undefined))
   flushSync(() =>
