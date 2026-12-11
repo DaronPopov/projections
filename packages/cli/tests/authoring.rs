@@ -2131,11 +2131,17 @@ fn adopt_leaves_out_a_candidate_whose_every_extraction_fails_and_adopts_the_othe
         !stderr.contains("typescript-public-api depends on the environment"),
         "not swept: {stderr}"
     );
+    let written = "Would create .github/projections/typescript-public-api/projection.json";
     let preview = succeed(cli(root, &["adopt", "typescript-public-api", "--bookmarks", "0", "--dry-run"]));
-    assert!(
-        preview.contains("Would create .github/projections/typescript-public-api/projection.json"),
-        "{preview}"
-    );
+    assert!(preview.contains(written), "{preview}");
+    // Swept anyway by name, it is found blocked; without bookmarks, it is still written to configure.
+    fs::write(root.join("index.ts"), "export const x = 2;\n").unwrap();
+    git(root, &["commit", "--quiet", "-am", "Change"]);
+    let swept = cli(root, &["explore", "--sweep", "--json", "-p", "typescript-public-api"]);
+    let swept: Value = serde_json::from_slice(&swept.stdout).unwrap();
+    assert_eq!(swept["projections"][0]["status"], "blocked", "{swept}");
+    let preview = succeed(cli(root, &["adopt", "typescript-public-api", "--bookmarks", "0", "--dry-run"]));
+    assert!(preview.contains(written), "{preview}");
 }
 
 #[test]

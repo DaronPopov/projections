@@ -2712,6 +2712,39 @@ fn what_the_run_borrowed_is_said_once_after_the_reason() {
 }
 
 #[test]
+fn a_blocked_verdict_holds_only_in_the_trust_and_prepare_steps_it_was_found_in() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path();
+    let git = repository(root);
+    let definition = json!({"id": "deps", "extractor": "cargo-dependencies", "renderer": "dependencies"});
+    let environment = |trust: bool| {
+        crate::runtime::Runner::new(root.to_path_buf(), trust)
+            .verdict_environment(&definition)
+            .unwrap()
+    };
+    let untrusted = environment(false);
+    assert_eq!(untrusted, environment(false));
+    // Trusted, each revision installs its own packages rather than borrowing the working tree's.
+    assert_ne!(untrusted, environment(true));
+    // A prepare step it runs is part of it, and so is what that step reads from the environment.
+    std::fs::create_dir_all(root.join(".github/projections")).unwrap();
+    let step = |run: &str| {
+        std::fs::write(
+            root.join(".github/projections/environment.json"),
+            json!({"format": "projections.environment", "version": 0, "prepare": [{"id": "fetch", "run": [run], "key": ["Cargo.lock"], "environment": ["DEPS_TOKEN"]}]})
+                .to_string(),
+        )
+        .unwrap();
+        git(&["add", "."]);
+        git(&["commit", "-q", "-m", "Prepare"]);
+    };
+    step("fetch");
+    let prepared = environment(true);
+    step("fetch-again");
+    assert_ne!(prepared, environment(true));
+}
+
+#[test]
 fn kept_results_remember_blocked_candidates_until_a_sweep_tries_them_again() {
     let failed = |id: &str| json!({"projection": id, "before": "b", "after": "a", "status": "failed", "error": "No `typescript` package"});
     let ran = |id: &str| json!({"projection": id, "before": "b", "after": "a", "status": "unchanged"});

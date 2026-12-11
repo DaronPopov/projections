@@ -145,6 +145,13 @@ pub fn contents(runner: &Runner, root: &Path, files: &[&String]) -> Result<Vec<(
     Ok(files.iter().zip(ids).map(|(file, id)| ((*file).clone(), id.to_owned())).collect())
 }
 
+/// The variables a prepare `step` runs with: the ones every step gets ([`PREPARE_VARIABLES`]) and those it names.
+pub fn step_variables(runner: &Runner, step: &super::Step) -> Result<std::collections::BTreeMap<String, String>> {
+    let mut names: Vec<String> = PREPARE_VARIABLES.iter().map(|name| (*name).to_owned()).collect();
+    names.extend(step.environment.iter().cloned());
+    runner.environment(&names)
+}
+
 /// The files Git lists in the checkout at `root`: regular files and symbolic links, wherever a link points, as a
 /// commit lists them.
 pub fn files(runner: &Runner, root: &Path) -> Result<Vec<String>> {
@@ -301,9 +308,7 @@ pub fn prepare(
             step.id,
             step.directory
         );
-        let mut names: Vec<String> = PREPARE_VARIABLES.iter().map(|name| (*name).to_owned()).collect();
-        names.extend(step.environment.iter().cloned());
-        let variables = runner.environment(&names)?;
+        let variables = step_variables(runner, step)?;
         let log = records.log(&step.id);
         crate::cache::private_directory(&records.directory)?;
         crate::cache::private_directory(log.parent().context("log directory")?)?;

@@ -128,13 +128,8 @@ pub fn adopt(directory: &Path, args: Adopt) -> Result<()> {
         .collect();
     // A candidate explore says fails on every extraction as proposed is left out, as one the latest sweep found blocked
     // is, rather than swept for bookmarks only to fail; without bookmarks, its definition is written to configure.
-    let failing = if args.bookmarks > 0 {
-        sweep::needs::failing(&candidates, &args.projections)
-    } else {
-        Vec::new()
-    };
+    let failing = sweep::needs::leave_out(&candidates, &args.projections, &mut blocked, args.bookmarks > 0);
     let failing_ids: Vec<&String> = failing.iter().map(|(id, _)| id).collect();
-    blocked.retain(|(id, _)| !failing_ids.contains(&id));
     if args.bookmarks > 0 {
         // Unset, the range is the latest sweep's: the very changes it swept, while HEAD hasn't moved.
         let (definitions, _) = runner.discover_all("working-tree")?;

@@ -342,19 +342,25 @@ impl Runner {
     }
 
     /// The environment a sweep's verdict on `definition` (that every extraction of it failed) holds in, as a
-    /// `sha256:` fingerprint: the one its extractor runs in ([`Self::fingerprint`]), the working tree's lockfiles, which
-    /// the persistent cache keys an environmental extraction by as well, and the prepare steps of the environment file
-    /// it runs, in the order they run, so repairing one makes another.
+    /// `sha256:` fingerprint: whether it runs trusted, which decides whether each revision installs its own packages
+    /// or borrows the working tree's; the environment its extractor runs in ([`Self::fingerprint`]); the working tree's
+    /// lockfiles, which the persistent cache keys an environmental extraction by as well; and the prepare steps of the
+    /// environment file it runs, in the order they run, each with the variables it runs with, so repairing one, or
+    /// what it reads from the environment, makes another.
     pub fn verdict_environment(&self, definition: &Value) -> Result<String> {
         let root = self.repository_root()?;
         let lockfiles = self.working_lockfiles()?;
         let contents = crate::environment::contents(self, &root, &lockfiles.iter().collect::<Vec<_>>())?;
         let mut hasher = Sha256::new();
+        hasher.update(if self.trust { "trusted\0" } else { "untrusted\0" });
         hasher.update(self.fingerprint(definition)?.as_bytes());
         hasher.update(json!(contents).to_string().as_bytes());
         if let Some(environment) = self.working_environment()? {
-            // Within one CLI version, which `fingerprint` hashes, a step reads the same way as long as it is the same.
-            hasher.update(format!("{:?}", crate::environment::selected(definition, &environment.prepare)).as_bytes());
+            for step in crate::environment::selected(definition, &environment.prepare) {
+                // Within one CLI version, which `fingerprint` hashes, a step reads the same way as long as it is the same.
+                hasher.update(format!("{step:?}").as_bytes());
+                hasher.update(json!(crate::environment::step_variables(self, step)?).to_string().as_bytes());
+            }
         }
         Ok(format!("sha256:{:x}", hasher.finalize()))
     }
