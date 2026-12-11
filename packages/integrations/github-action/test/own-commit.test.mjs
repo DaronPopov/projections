@@ -139,6 +139,11 @@ function findings(file, text) {
   )
 }
 
+/** The relative modules a script loads: static, re-exported, side-effect and dynamic imports alike. */
+function relativeImports(text) {
+  return [...text.matchAll(/(?:\bfrom|\bimport)\s*(?:\(\s*)?['"](\.{1,2}\/[^'"]+)['"]/gu)].map(match => match[1])
+}
+
 /** action.yml and the scripts its steps run, with every module they import, relative to the repository root. */
 function actionFiles() {
   const files = ['action.yml']
@@ -149,9 +154,7 @@ function actionFiles() {
     if (files.includes(file)) continue
     files.push(file)
     const text = readFileSync(path.join(root, file), 'utf8')
-    for (const [, specifier] of text.matchAll(/(?:\bfrom|\bimport\()\s*['"](\.{1,2}\/[^'"]+)['"]/gu)) {
-      queue.push(path.posix.join(path.posix.dirname(file), specifier))
-    }
+    for (const specifier of relativeImports(text)) queue.push(path.posix.join(path.posix.dirname(file), specifier))
   }
   return files
 }
@@ -165,6 +168,20 @@ test('the guard finds the Action and the scripts it runs', () => {
   ]) {
     assert.ok(files.includes(file), `${file} is not among ${files.join(', ')}`)
   }
+  // A module runs however it is loaded, so every form of import leads the guard to it.
+  assert.deepEqual(
+    relativeImports(
+      [
+        "import {a} from './a.mjs'",
+        "export {b} from '../b.mjs'",
+        "import './c.mjs'",
+        "await import('./d.mjs')",
+        "await import ( './e.mjs' )",
+        "import {spawnSync} from 'node:child_process'",
+      ].join('\n'),
+    ),
+    ['./a.mjs', '../b.mjs', './c.mjs', './d.mjs', './e.mjs'],
+  )
 })
 
 test('the guard catches what would extract, fetch or compare another commit, and lets the checked-out commit through', () => {
