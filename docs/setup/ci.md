@@ -243,8 +243,10 @@ residency (`*.ghe.com`) or GitHub Enterprise Server, the job's token belongs to
 that host, so the Action never sends it to github.com. It also uses no token
 when `token` is empty. Without a token, it downloads the binary, its `.sha256`
 and its attestation bundle (`<asset>.sigstore.json`) from the release on
-github.com, then verifies the bundle offline with
-`gh attestation verify --bundle`, which only reaches Sigstore's trust roots
+github.com, then verifies the bundle with `gh attestation verify --bundle`. The
+verification is pinned to the release's approval workflow and tag, and requires
+githubnext/projections's repository ID, so a renamed repository or one that took
+the name can't pass. It fetches only Sigstore's trust roots, from static CDNs
 (`tuf-repo-cdn.sigstore.dev` and `tuf-repo.github.com`). It makes no GitHub API
 request: `@v0` installs the Action's own version, read from its checkout. Two
 cases do call the public API (`api.github.com`), which limits requests without a

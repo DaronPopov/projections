@@ -11,10 +11,13 @@ import {
   listedReleases,
   majorFromCheckout,
   newestInMajor,
+  projectionsRepositoryId,
   releaseAsset,
   releaseDownloadUrl,
   releaseHost,
+  releaseSignerWorkflow,
   releaseTag,
+  repositoryIdProblem,
   tokenlessReason,
 } from './release.mjs'
 
@@ -70,6 +73,16 @@ async function tokenlessFetch(url, {api = false, missing = false} = {}) {
   if (missing && response.status === 404) return undefined
   const limited = api && (response.status === 403 || response.status === 429) ? ', perhaps its limit on requests without a token' : ''
   throw new Error(`${url} answered HTTP ${response.status}${limited}`)
+}
+/**
+ * The ID of the repository the release must come from: githubnext/projections's is pinned, so the default install asks
+ * no API; another cli-repository's is looked up by its current name, as the offline verification guide does.
+ */
+async function repositoryId(repository) {
+  if (repository.toLowerCase() === 'githubnext/projections') return projectionsRepositoryId
+  console.log(`Looking up ${repository}'s repository ID`)
+  const {id} = await (await tokenlessFetch(`https://api.${releaseHost}/repos/${repository}`, {api: true})).json()
+  return String(id)
 }
 /** The Action's own version, from its checkout's package.json; `undefined` when it can't be read. */
 function actionVersion() {
@@ -206,12 +219,26 @@ if (given) {
         const url = `https://api.${releaseHost}/repos/${repository}/attestations/sha256:${actual}?per_page=${perPage}`
         writeFileSync(bundle, attestationBundles(await (await tokenlessFetch(url, {api: true})).json()))
       }
-      const verified = spawnSync('gh', ['attestation', 'verify', file, '--repo', repository, '--bundle', bundle], {
-        stdio: 'inherit',
-        env: {...process.env, GH_HOST: releaseHost},
-      })
+      // Beyond the repository's name, as with a token: the approved job's workflow signed it, for this tag's release,
+      // and the certificate carries the repository's ID, which no renamed or impostor repository has.
+      const policy = ['--signer-workflow', releaseSignerWorkflow(repository), ...(tag ? ['--source-ref', `refs/tags/${tag}`] : [])]
+      const verified = spawnSync(
+        'gh',
+        ['attestation', 'verify', file, '--repo', repository, ...policy, '--bundle', bundle, '--format', 'json'],
+        {
+          stdio: ['ignore', 'pipe', 'inherit'],
+          encoding: 'utf8',
+          env: {...process.env, GH_HOST: releaseHost},
+        },
+      )
       if (verified.error) throw verified.error
       if (verified.status !== 0) throw new Error(`gh attestation verify --bundle failed with exit status ${verified.status}`)
+      const repositoryIdExpected = await repositoryId(repository)
+      const problem = repositoryIdProblem(JSON.parse(verified.stdout || 'null'), repositoryIdExpected)
+      if (problem) throw new Error(problem)
+      console.log(
+        `Verified ${asset}'s attestation: signed by ${releaseSignerWorkflow(repository)} in repository ${repository} (ID ${repositoryIdExpected})`,
+      )
     })
   } else {
     run('gh', ['attestation', 'verify', file, '--repo', repository])

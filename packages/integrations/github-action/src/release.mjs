@@ -99,6 +99,29 @@ export function majorFromCheckout(major, action, cliRepository) {
   return {tag}
 }
 
+/**
+ * The repository ID of githubnext/projections (`gh api repos/githubnext/projections --jq .id`). A bundle attached to a
+ * release is checked only against the names in its signing certificate, which a renamed repository, or another one that
+ * took its name, would also carry; the certificate's repository ID can't be reused. See
+ * https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/verify-attestations-offline
+ */
+export const projectionsRepositoryId = '1457238537'
+
+/** The workflow whose attestation the release's bundle holds: the approved job (release-approval.yml) signs every asset. */
+export const releaseSignerWorkflow = repository => `${repository}/.github/workflows/release-approval.yml`
+
+/**
+ * Why `gh attestation verify --format json`'s results don't prove the repository with ID `expected` made the asset, or
+ * `undefined` when every verified attestation names it.
+ */
+export function repositoryIdProblem(results, expected) {
+  if (!Array.isArray(results) || !results.length) return 'gh attestation verify reported no verified attestation'
+  const ids = results.map(result => String(result?.verificationResult?.signature?.certificate?.sourceRepositoryIdentifier ?? ''))
+  const wrong = ids.filter(id => id !== expected)
+  if (wrong.length) return `an attestation comes from repository ID ${wrong[0] || '(none)'}, not ${expected}`
+  return undefined
+}
+
 /** The release asset holding `asset`'s attestation bundle, which the release workflow attaches beside it. */
 export const bundleAsset = asset => `${asset}.sigstore.json`
 

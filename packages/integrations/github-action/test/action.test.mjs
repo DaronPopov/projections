@@ -92,7 +92,8 @@ test('a major tag installs its newest stable release, never a prerelease, draft 
 })
 
 test('the install sends its token to github.com only from a job on github.com, decided before any request', async () => {
-  const {attestationBundles, listedReleases, majorFromCheckout, releaseDownloadUrl, tokenlessReason} = await import('../src/release.mjs')
+  const {attestationBundles, listedReleases, majorFromCheckout, releaseDownloadUrl, repositoryIdProblem, tokenlessReason} =
+    await import('../src/release.mjs')
   // On github.com (or outside Actions, where neither URL is set) the token is sent, as before.
   assert.equal(tokenlessReason('job-token', 'https://github.com', 'https://api.github.com'), undefined)
   assert.equal(tokenlessReason('job-token', 'https://GitHub.com/', undefined), undefined)
@@ -125,6 +126,13 @@ test('the install sends its token to github.com only from a job on github.com, d
     `${JSON.stringify(bundle)}\n${JSON.stringify(bundle)}\n`,
   )
   assert.throws(() => attestationBundles({attestations: []}), /no attestation bundle/u)
+  // Every verified attestation must carry the expected repository ID, which a renamed or impostor repository lacks.
+  const signed = id => ({verificationResult: {signature: {certificate: {sourceRepositoryIdentifier: id}}}})
+  assert.equal(repositoryIdProblem([signed('1457238537'), signed('1457238537')], '1457238537'), undefined)
+  assert.match(repositoryIdProblem([signed('1457238537'), signed('42')], '1457238537'), /repository ID 42, not 1457238537/u)
+  assert.match(repositoryIdProblem([{}], '1457238537'), /repository ID \(none\)/u)
+  assert.match(repositoryIdProblem([], '1457238537'), /no verified attestation/u)
+  assert.match(repositoryIdProblem(null, '1457238537'), /no verified attestation/u)
   // @v0 reads the release from the Action's own checkout; anything else asks the releases API, saying why.
   const own = (ref, version, from = 'githubnext/projections') => ({ref, version, repository: from})
   assert.deepEqual(majorFromCheckout('v0', own('v0', '0.4.0'), 'githubnext/projections'), {tag: 'v0.4.0'})
@@ -699,7 +707,10 @@ function installFixture() {
     path.join(bin, 'gh'),
     `#!/bin/sh
 echo "$@ | token=[$GH_TOKEN$GITHUB_TOKEN$GH_ENTERPRISE_TOKEN$GITHUB_ENTERPRISE_TOKEN] host=[$GH_HOST]" >> "${log}"
-case " $* " in *" --bundle "*) exit "\${FAKE_BUNDLE_STATUS:-0}";; esac
+case " $* " in *" --bundle "*)
+  [ "\${FAKE_BUNDLE_STATUS:-0}" = 0 ] && echo '[{"verificationResult":{"signature":{"certificate":{"sourceRepositoryIdentifier":"'"\${FAKE_REPOSITORY_ID:-1457238537}"'"}}}}]'
+  exit "\${FAKE_BUNDLE_STATUS:-0}";;
+esac
 command="$2"; [ "$1" = attestation ] && command=verify
 case " $FAKE_REJECT " in *" $command "*) echo "HTTP 401: Bad credentials (https://api.github.com/repos/githubnext/projections)" >&2; exit 1;; esac
 if [ -n "$FAKE_STATUS" ]; then echo "HTTP $FAKE_STATUS: Not Found (https://api.github.com/repos/githubnext/projections)" >&2; exit 1; fi
@@ -821,7 +832,9 @@ test('install verifies the release checksum before the attestation and refuses a
 test('a job on another GitHub host installs a verified release without sending its token to github.com', ghStandIn, () => {
   const fixture = installFixture()
   const {asset, attestations, cliDirectory, file} = fixture
-  const verify = bundle => `attestation verify ${file} --repo githubnext/projections --bundle ${bundle} | token=[] host=[github.com]`
+  // Pinned to the approved job's workflow and the installed tag's release, beyond the repository's name.
+  const verify = (bundle, tag = 'v0.1.0') =>
+    `attestation verify ${file} --repo githubnext/projections --signer-workflow githubnext/projections/.github/workflows/release-approval.yml --source-ref refs/tags/${tag} --bundle ${bundle} --format json | token=[] host=[github.com]`
   const bundled = verify(path.join(cliDirectory, `${asset}.sigstore.json`))
   const enterprise = {
     GITHUB_SERVER_URL: 'https://octo-corp.ghe.com',
@@ -845,12 +858,16 @@ test('a job on another GitHub host installs a verified release without sending i
   assert.deepEqual(fixture.calls(), [bundled])
   assert.deepEqual(fixture.fetched(), downloads('v0.1.0'))
   assert.ok(fixture.outputs().includes(`cli-version=projections ${cliVersion}\n`))
+  assert.match(
+    installed.stdout,
+    /signed by githubnext\/projections\/\.github\/workflows\/release-approval\.yml in repository githubnext\/projections \(ID 1457238537\)/u,
+  )
 
   // @v0 is the Action's own version: still no API request.
   const major = fixture.install({...enterprise, ACTION_REF: 'v0', GITHUB_ACTION_PATH: fixture.actionPath}, 'v0.2.0')
   assert.equal(major.status, 0, major.stderr)
   assert.match(major.stdout, /v0 is v0\.2\.0, the Action's own version/u)
-  assert.deepEqual(fixture.calls(), [bundled])
+  assert.deepEqual(fixture.calls(), [verify(path.join(cliDirectory, `${asset}.sigstore.json`), 'v0.2.0')])
   assert.deepEqual(fixture.fetched(), downloads('v0.2.0'))
   assert.deepEqual(apiRequests(), [])
 
@@ -880,6 +897,24 @@ test('a job on another GitHub host installs a verified release without sending i
   assert.deepEqual(fixture.calls(), [verify(`${file}.attestations.jsonl`)])
   assert.deepEqual(fixture.fetched(), [...downloads('v0.1.0'), attestations])
 
+  // Another cli-repository's ID is looked up by its current name; its bundle must carry that one.
+  const mirrorRoutes = JSON.parse(JSON.stringify(fixture.routes('v0.1.0')).replaceAll('githubnext/projections', 'octo-org/mirror'))
+  const mirror = {
+    ...enterprise,
+    INPUT_CLI_REPOSITORY: 'octo-org/mirror',
+    FAKE_ROUTES: JSON.stringify({...mirrorRoutes, 'https://api.github.com/repos/octo-org/mirror': {json: {id: 42}}}),
+  }
+  const mirrored = fixture.install({...mirror, FAKE_REPOSITORY_ID: '42'})
+  assert.equal(mirrored.status, 0, mirrored.stderr)
+  assert.match(mirrored.stdout, /Looking up octo-org\/mirror's repository ID/u)
+  assert.match(
+    fixture.calls()[0],
+    /--repo octo-org\/mirror --signer-workflow octo-org\/mirror\/\.github\/workflows\/release-approval\.yml /u,
+  )
+  const impostor = fixture.install(mirror)
+  assert.notEqual(impostor.status, 0)
+  assert.match(impostor.stderr, /repository ID 1457238537, not 42/u)
+
   // An empty token on github.com takes the same route.
   const empty = fixture.install({GH_TOKEN: ''})
   assert.equal(empty.status, 0, empty.stderr)
@@ -906,6 +941,8 @@ test('a job on another GitHub host installs a verified release without sending i
       /sigstore\.json answered HTTP 500/u,
     ],
     [{FAKE_BUNDLE_STATUS: '1'}, /gh attestation verify --bundle failed with exit status 1/u],
+    // A bundle that names githubnext/projections but was signed in another repository (a rename, or one that took the name).
+    [{FAKE_REPOSITORY_ID: '42'}, /an attestation comes from repository ID 42, not 1457238537/u],
   ]) {
     const failed = fixture.install({...enterprise, ...extra})
     assert.notEqual(failed.status, 0)
