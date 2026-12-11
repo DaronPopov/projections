@@ -57,7 +57,8 @@ export function rowPresentation({
   const note = (item: Series) => {
     if (!diff || !item.sameCount) return undefined
     const parts = item.sameCount.map(({key, delta}) => `${signed(delta, number)} ${lineNouns[key][Math.abs(delta) === 1 ? 0 : 1]}`)
-    return parts.length ? parts.join(', ') : grouping === 'language' ? 'edited, same line counts' : 'changed, same count'
+    if (parts.length) return parts.join(', ')
+    return grouping === 'language' ? 'edited, same line counts' : 'changed, same count'
   }
   /**
    * Diff mode's note as old and new values, as the row draws it: each other line kind that changed (`comment lines 10 →
@@ -80,13 +81,22 @@ export function rowPresentation({
     return `${status}${said ? `, ${said}` : ''}`
   }
   /** How strongly diff mode marks a row's change: its own emphasis for a language, the host's highlighting for a line kind. */
-  const regionEmphasis = (item: Series) => (item.change === 'unchanged' ? 0 : item.entity ? statusEmphasis(item) : highlighting)
+  const regionEmphasis = (item: Series) => {
+    if (item.change === 'unchanged') return 0
+    return item.entity ? statusEmphasis(item) : highlighting
+  }
   /** Diff mode's marking of a row (fill and same-hue edge, as strong as its emphasis); nothing outside diff mode. */
   const region = (item: Series) =>
     diff && item.change !== 'unchanged' ? {...changeMark(item.change), style: {'--emphasis': regionEmphasis(item)} as CSSProperties} : {}
   // Diff mode states a line kind's change in words too; elsewhere only languages carry a status.
-  const rowStatus = (item: Series) => (item.entity ? item : diff && item.change !== 'unchanged' ? {status: item.status} : unchanged)
-  const rowStatusEmphasis = (item: Series) => (item.entity ? statusEmphasis(item) : diff ? regionEmphasis(item) : 0)
+  const rowStatus = (item: Series) => {
+    if (item.entity) return item
+    return diff && item.change !== 'unchanged' ? {status: item.status} : unchanged
+  }
+  const rowStatusEmphasis = (item: Series) => {
+    if (item.entity) return statusEmphasis(item)
+    return diff ? regionEmphasis(item) : 0
+  }
   /** A row's accessible counts: the After count, what it was, and the signed change; a removed row only what it was. */
   const counted = (item: Series) => {
     const delta = item.after - item.before

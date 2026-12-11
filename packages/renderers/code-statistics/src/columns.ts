@@ -41,13 +41,14 @@ export function statisticsColumns({
   )
   const nowColumns = Math.max(0, ...shown.map(item => (item.change === 'removed' ? 0 : count(item.after).length)))
   const width = (columns: number) => (columns ? `calc(${columns}ch + var(--projections-space-2))` : '0px')
+  // The values' width: the diff's was, now and change; else the count, with its change beside it when it has one.
+  const valueColumns = () => {
+    if (diff) return `calc(${wasColumns + nowColumns + deltaColumns}ch + 3 * var(--projections-space-2))`
+    return deltaColumns ? `calc(${countColumns + deltaColumns}ch + var(--projections-space-2))` : `${countColumns}ch`
+  }
   return {
     '--stat-label-columns': `${labelColumns}ch`,
-    '--stat-value-columns': diff
-      ? `calc(${wasColumns + nowColumns + deltaColumns}ch + 3 * var(--projections-space-2))`
-      : deltaColumns
-        ? `calc(${countColumns + deltaColumns}ch + var(--projections-space-2))`
-        : `${countColumns}ch`,
+    '--stat-value-columns': valueColumns(),
     '--stat-delta-width': width(deltaColumns),
     '--stat-was-width': width(wasColumns),
     '--stat-now-width': `${nowColumns}ch`,

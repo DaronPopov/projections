@@ -2925,9 +2925,6 @@
   "packages/renderers/code-statistics/src/columns.ts": {
     "constants/no-bare-numbers": {
       "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/code-statistics/src/marks.tsx": {
@@ -2938,17 +2935,11 @@
   "packages/renderers/code-statistics/src/presentation.ts": {
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 4
     }
   },
   "packages/renderers/code-statistics/src/renderer.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 6
     }
   },
   "packages/renderers/code-statistics/src/series.ts": {
@@ -2972,9 +2963,6 @@
   "packages/renderers/code-statistics/src/timeline.ts": {
     "constants/no-bare-numbers": {
       "count": 8
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/database/browser/database.spec.ts": {
@@ -3352,9 +3340,6 @@
     },
     "constants/no-bare-numbers": {
       "count": 7
-    },
-    "no-nested-ternary": {
-      "count": 2
     }
   },
   "packages/renderers/file-packing/src/labels.ts": {
@@ -3370,10 +3355,7 @@
       "count": 4
     },
     "constants/no-bare-numbers": {
-      "count": 17
-    },
-    "no-nested-ternary": {
-      "count": 1
+      "count": 16
     }
   },
   "packages/renderers/file-packing/src/pack/hierarchy.ts": {

@@ -44,8 +44,14 @@ export function statisticsMotion(
   }
 }
 
+/** The sign written before a change: plus for a gain, a minus sign (U+2212) for a loss, none for no change. */
+function signOf(value: number): string {
+  if (value > 0) return '+'
+  return value < 0 ? '−' : ''
+}
+
 export function signed(value: number, format: (value: number) => string = amount => amount.toLocaleString()): string {
-  return `${value > 0 ? '+' : value < 0 ? '−' : ''}${format(Math.abs(value))}`
+  return `${signOf(value)}${format(Math.abs(value))}`
 }
 
 /** One donut slice as an SVG path, drawn as half-turn arcs so a single slice can span a whole turn. */

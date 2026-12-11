@@ -94,7 +94,7 @@ export function arrange(circles: Circle[], aspect: number, gap: number, previous
     circle.x = Math.cos(angle) * spread * (warm ? warmSpread : stretch)
     circle.y = (Math.sin(angle) * spread) / (warm ? 1 / warmSpread : stretch)
   }
-  const iterations = warm ? 60 : aspect === 1 ? 60 : 180
+  const iterations = warm || aspect === 1 ? 60 : 180
   const strength = warm ? 0.4 : 1
   const skew = Math.min(40, Math.max(aspect, 1 / aspect) ** 3)
   const gx = aspect >= 1 ? 0.15 / skew : 0.15,

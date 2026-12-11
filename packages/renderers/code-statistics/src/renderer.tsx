@@ -43,6 +43,25 @@ function metricRows(entities: readonly (Entity | undefined)[]): string {
   return kinds.size === 1 && kind ? humanizeKind(kind).singular : 'item'
 }
 
+/**
+ * What a statistics chart's rows are, what it counts and its legend's title, by what it charts: an extraction's
+ * measurements (rows of its kind, in its unit), languages (in the measure's unit) or line kinds.
+ */
+function chartPresentation(
+  metrics: boolean,
+  byLanguage: boolean,
+  metricRowsOf: () => string,
+  unit: string | undefined,
+  measure: string,
+): {rows: string; noun: string; legendTitle: string} {
+  if (metrics) {
+    const rows = metricRowsOf()
+    return {rows, noun: unit ?? 'value', legendTitle: sentenceCase(humanizeKind(rows).plural)}
+  }
+  if (byLanguage) return {rows: 'language', noun: codeStatisticsMeasures.find(item => item.id === measure)!.unit, legendTitle: 'Languages'}
+  return {rows: 'line kind', noun: 'lines', legendTitle: 'Line kinds'}
+}
+
 export function CodeStatisticsRenderer(props: RendererProps<typeof accepts>) {
   const {model, schedule, progress, highlighting, comparing, selectedId, onSelect, locale} = props
   const diff = props.diff && comparing
@@ -113,8 +132,7 @@ export function CodeStatisticsRenderer(props: RendererProps<typeof accepts>) {
   )
 
   const unit = useMemo(() => sharedUnit(entities), [entities])
-  const rows = metrics ? metricRows(entities) : byLanguage ? 'language' : 'line kind'
-  const noun = metrics ? (unit ?? 'value') : byLanguage ? codeStatisticsMeasures.find(item => item.id === measure)!.unit : 'lines'
+  const {rows, noun, legendTitle} = chartPresentation(metrics, byLanguage, () => metricRows(entities), unit, measure)
   const shown = series.slice(0, statisticsRowLimit)
   // The share chart's colour key, drawn once by the host. Series order and colour depend only on the larger of the two
   // counts, and labels are the latest revision's, so the key never changes while scrubbing.
@@ -126,9 +144,7 @@ export function CodeStatisticsRenderer(props: RendererProps<typeof accepts>) {
           return {label: entity ? entity.label : item.label, ...item.swatch}
         })
       : []
-  const legend: RendererLegend | undefined = legendKey.length
-    ? {title: metrics ? sentenceCase(humanizeKind(rows).plural) : byLanguage ? 'Languages' : 'Line kinds', items: legendKey}
-    : undefined
+  const legend: RendererLegend | undefined = legendKey.length ? {title: legendTitle, items: legendKey} : undefined
   useLegend(props.reportLegend, legend)
   const p = rowPresentation({diff, grouping: rows, noun, highlighting, emphasis: props.emphasis, selectedId, onSelect, number, compact})
   const total = series.reduce((sum, item) => sum + p.value(item), 0)
@@ -151,30 +167,37 @@ export function CodeStatisticsRenderer(props: RendererProps<typeof accepts>) {
   const drawnSeries = shown.filter(item => item.presence > 0)
   useDrawnPart(chart !== 'table' && shown.length > 0 ? drawnSize(drawnSeries) : undefined)
 
+  // What the panel draws: nothing counted, else the table, the bars, or the share chart (the diff's, or a revision's).
+  const chartBody = () => {
+    if (chart === 'table' ? !tracked.length : !shown.length) {
+      return (
+        <EmptyDomain title="Nothing counted at this point">
+          {metrics ? 'This extraction has no measurements to show.' : 'This extraction has no language counts to show.'}
+        </EmptyDomain>
+      )
+    }
+    if (chart === 'table') {
+      return (
+        <StatisticsTable
+          props={props}
+          metrics={metrics}
+          rows={metrics ? rows : 'language'}
+          scope={scope}
+          rowProgress={id => (diff ? 1 : (motions.get(id)?.local ?? 1))}
+        />
+      )
+    }
+    if (chart === 'bars') return <BarsChart shown={shown} scale={scale} p={p} />
+    if (diff) return <DiffShareChart shown={shown} total={total} totalBefore={totalBefore} totalAfter={totalAfter} p={p} />
+    return <ShareChart shown={shown} total={total} patternId={patternId} p={p} />
+  }
+
   return (
     <div className="statistics-view pk-stage" style={columns} data-diff-highlighting={comparing} data-fills={fills ? '' : undefined}>
       <div ref={panel} className="statistics-panel" data-chart={chart} data-projections-content="">
         {/* The host's summary bar states the total, its change and the languages; the chart starts at the top. */}
         {/* The table lists every language whatever the measure counts, so only an extraction without any is empty. */}
-        {(chart === 'table' ? !tracked.length : !shown.length) ? (
-          <EmptyDomain title="Nothing counted at this point">
-            {metrics ? 'This extraction has no measurements to show.' : 'This extraction has no language counts to show.'}
-          </EmptyDomain>
-        ) : chart === 'table' ? (
-          <StatisticsTable
-            props={props}
-            metrics={metrics}
-            rows={metrics ? rows : 'language'}
-            scope={scope}
-            rowProgress={id => (diff ? 1 : (motions.get(id)?.local ?? 1))}
-          />
-        ) : chart === 'bars' ? (
-          <BarsChart shown={shown} scale={scale} p={p} />
-        ) : diff ? (
-          <DiffShareChart shown={shown} total={total} totalBefore={totalBefore} totalAfter={totalAfter} p={p} />
-        ) : (
-          <ShareChart shown={shown} total={total} patternId={patternId} p={p} />
-        )}
+        {chartBody()}
 
         {chart !== 'table' && series.length > shown.length && (
           <StatusNotice>

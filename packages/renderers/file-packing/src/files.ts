@@ -57,8 +57,19 @@ export function flagsOf(entity: Entity | undefined): string[] {
 
 /** The legend title: what colors, dots and sizes mean. */
 export function legendTitle(mode: CategoryMode, measure: SizeMeasure, flags = false): string {
-  const colors = mode === 'files' ? 'Languages and file types' : flags ? 'Kinds, with flags as dots' : 'Kinds'
-  return `${colors}, sized by ${measure === 'lines' ? 'lines' : mode === 'files' ? 'bytes' : 'weight'}`
+  return `${legendColors(mode, flags)}, sized by ${legendSize(mode, measure)}`
+}
+
+/** What a packing's colors mean: a file's language or type, else its kind, with flags as dots when it draws them. */
+function legendColors(mode: CategoryMode, flags: boolean): string {
+  if (mode === 'files') return 'Languages and file types'
+  return flags ? 'Kinds, with flags as dots' : 'Kinds'
+}
+
+/** What a packing's circle sizes mean: lines, else a file's bytes or another kind's weight. */
+function legendSize(mode: CategoryMode, measure: SizeMeasure): string {
+  if (measure === 'lines') return 'lines'
+  return mode === 'files' ? 'bytes' : 'weight'
 }
 
 /**
