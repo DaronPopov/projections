@@ -2,7 +2,7 @@
 // transition has endpoints: a side-by-side or swipe pane is a static comparison of its revision, which marks its side's
 // changes (see `pane-marks`).
 import type {EntitySample, StageSubject} from '../../types.js'
-import {Skip, limit, samples, label, type Checks} from '../support.js'
+import {Passed, Skip, limit, samples, label, type Checks} from '../support.js'
 import {acrossRevisions, difference, looks} from './support.js'
 import {statusWords} from './status.js'
 import {scaleFailures} from './scales.js'
@@ -15,6 +15,7 @@ export const endpointChecks: Pick<Checks, 'neutral-endpoints' | 'quiet-endpoints
     if (subject.mode !== 'comparison') throw new Skip('Single extractions have no endpoints.')
     if (!modes.includes('animated')) throw new Skip(withoutAnimation)
     const failures: string[] = []
+    const exempt = new Set<string>()
     let compared = 0
     // Categorical colours may be ranked over both revisions; what matters is that each keeps one colour.
     const palette = new Map<string, {color: string; at: string}>()
@@ -49,15 +50,17 @@ export const endpointChecks: Pick<Checks, 'neutral-endpoints' | 'quiet-endpoints
         // Read across revisions: a shared scale (checked below) and the union's order aren't emphasis.
         const [drawn, plain] = [acrossRevisions(sample), acrossRevisions(reference)]
         if (looks(drawn) !== looks(plain)) {
-          failures.push(
-            `At ${label(progress)}, "${key}" is emphasized: compared with an unchanged comparison, ${difference(plain, {...drawn, box: reference.box, opacity: reference.opacity})}.`,
-          )
+          const differs = difference(plain, {...drawn, box: reference.box, opacity: reference.opacity})
+          // A unit the renderer draws in a form both revisions share says so, and why: listed, with how it differs.
+          if (sample.unionForm) exempt.add(`Exempt (union form: ${sample.unionForm}) "${key}" at ${label(progress)}: ${differs}.`)
+          else failures.push(`At ${label(progress)}, "${key}" is emphasized: compared with an unchanged comparison, ${differs}.`)
         }
       }
       failures.push(...scaleFailures(scaled, label(progress)))
     }
     if (!compared) throw new Skip('No entity is drawn in both the comparison and an unchanged comparison, so there is nothing to compare.')
-    return failures
+    if (!failures.length && exempt.size) throw new Passed([...exempt].slice(0, limit))
+    return [...failures, ...exempt]
   },
 
   async 'quiet-endpoints'(driver, subject, {modes}) {

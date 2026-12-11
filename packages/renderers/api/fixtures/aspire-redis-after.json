@@ -1,0 +1,1657 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "signature": "assembly Aspire.Hosting.Redis"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 1
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis",
+      "kind": "assembly",
+      "label": "Aspire.Hosting.Redis"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constant",
+          "static": true,
+          "term": "const",
+          "type": {
+            "text": "System.String"
+          },
+          "value": "\"library/redis\"",
+          "visibility": "public"
+        },
+        "signature": "public const System.String Aspire.Hosting.RedisContainerImageTags.Image = \"library/redis\""
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 1
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:F:Aspire.Hosting.RedisContainerImageTags.Image",
+      "kind": "field",
+      "label": "Image"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constant",
+          "static": true,
+          "term": "const",
+          "type": {
+            "text": "System.String"
+          },
+          "value": "\"docker.io\"",
+          "visibility": "public"
+        },
+        "signature": "public const System.String Aspire.Hosting.RedisContainerImageTags.Registry = \"docker.io\""
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 1
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:F:Aspire.Hosting.RedisContainerImageTags.Registry",
+      "kind": "field",
+      "label": "Registry"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constant",
+          "static": true,
+          "term": "const",
+          "type": {
+            "text": "System.String"
+          },
+          "value": "\"8.0\"",
+          "visibility": "public"
+        },
+        "signature": "public const System.String Aspire.Hosting.RedisContainerImageTags.Tag = \"8.0\""
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 1
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:F:Aspire.Hosting.RedisContainerImageTags.Tag",
+      "kind": "field",
+      "label": "Tag"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "name",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.String"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "constructor",
+          "visibility": "public"
+        },
+        "signature": "public Aspire.Hosting.ApplicationModel.RedisResource.RedisResource(System.String name)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 46
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.ApplicationModel.RedisResource.#ctor(System.String)",
+      "kind": "method",
+      "label": ".ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "name",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.String"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "password",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Aspire.Hosting.ApplicationModel.ParameterResource"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "constructor",
+          "visibility": "public"
+        },
+        "signature": "public Aspire.Hosting.ApplicationModel.RedisResource.RedisResource(System.String name, Aspire.Hosting.ApplicationModel.ParameterResource password)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 49
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.ApplicationModel.RedisResource.#ctor(System.String,Aspire.Hosting.ApplicationModel.ParameterResource)",
+      "kind": "method",
+      "label": ".ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "default": "default",
+                  "name": "cancellationToken",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Threading.CancellationToken"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Threading.Tasks.ValueTask<System.String?>"
+              }
+            }
+          ],
+          "term": "method",
+          "visibility": "public"
+        },
+        "signature": "public System.Threading.Tasks.ValueTask<System.String?> Aspire.Hosting.ApplicationModel.RedisResource.GetConnectionStringAsync(System.Threading.CancellationToken cancellationToken = default)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 62
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.ApplicationModel.RedisResource.GetConnectionStringAsync(System.Threading.CancellationToken)",
+      "kind": "method",
+      "label": "GetConnectionStringAsync"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "name",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.String"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "constructor",
+          "visibility": "public"
+        },
+        "signature": "public Aspire.Hosting.Redis.RedisCommanderResource.RedisCommanderResource(System.String name)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 65
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.Redis.RedisCommanderResource.#ctor(System.String)",
+      "kind": "method",
+      "label": ".ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "constructor",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "name",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.String"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "System.Void"
+              }
+            }
+          ],
+          "term": "constructor",
+          "visibility": "public"
+        },
+        "signature": "public Aspire.Hosting.Redis.RedisInsightResource.RedisInsightResource(System.String name)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 72
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.Redis.RedisInsightResource.#ctor(System.String)",
+      "kind": "method",
+      "label": ".ctor"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "builder",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Aspire.Hosting.IDistributedApplicationBuilder"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "name",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.String"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "null",
+                  "name": "port",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Int32?"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+              }
+            }
+          ],
+          "static": true,
+          "term": "extension method",
+          "visibility": "public"
+        },
+        "signature": "public static Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> Aspire.Hosting.RedisBuilderExtensions.AddRedis(Aspire.Hosting.IDistributedApplicationBuilder builder, System.String name, System.Int32? port = null)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 13
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.AddRedis(Aspire.Hosting.IDistributedApplicationBuilder,System.String,System.Int32?)",
+      "kind": "method",
+      "label": "AddRedis"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "builder",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Aspire.Hosting.IDistributedApplicationBuilder"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "name",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.String"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "port",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Int32?"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "null",
+                  "name": "password",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource>?"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+              }
+            }
+          ],
+          "static": true,
+          "term": "extension method",
+          "visibility": "public"
+        },
+        "signature": "public static Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> Aspire.Hosting.RedisBuilderExtensions.AddRedis(Aspire.Hosting.IDistributedApplicationBuilder builder, System.String name, System.Int32? port, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource>? password = null)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 16
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.AddRedis(Aspire.Hosting.IDistributedApplicationBuilder,System.String,System.Int32?,Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.ParameterResource}?)",
+      "kind": "method",
+      "label": "AddRedis"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "builder",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "source",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.String"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "false",
+                  "name": "isReadOnly",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Boolean"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+              }
+            }
+          ],
+          "static": true,
+          "term": "extension method",
+          "visibility": "public"
+        },
+        "signature": "public static Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> Aspire.Hosting.RedisBuilderExtensions.WithDataBindMount(Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> builder, System.String source, System.Boolean isReadOnly = false)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 37
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithDataBindMount(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.String,System.Boolean)",
+      "kind": "method",
+      "label": "WithDataBindMount"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "builder",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "null",
+                  "name": "name",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.String?"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "false",
+                  "name": "isReadOnly",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Boolean"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+              }
+            }
+          ],
+          "static": true,
+          "term": "extension method",
+          "visibility": "public"
+        },
+        "signature": "public static Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> Aspire.Hosting.RedisBuilderExtensions.WithDataVolume(Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> builder, System.String? name = null, System.Boolean isReadOnly = false)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 34
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithDataVolume(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.String?,System.Boolean)",
+      "kind": "method",
+      "label": "WithDataVolume"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "builder",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "port",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Int32?"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+              }
+            }
+          ],
+          "static": true,
+          "term": "extension method",
+          "visibility": "public"
+        },
+        "signature": "public static Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> Aspire.Hosting.RedisBuilderExtensions.WithHostPort(Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> builder, System.Int32? port)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 31
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithHostPort(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.Int32?)",
+      "kind": "method",
+      "label": "WithHostPort"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "builder",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Redis.RedisCommanderResource>"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "port",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Int32?"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Redis.RedisCommanderResource>"
+              }
+            }
+          ],
+          "static": true,
+          "term": "extension method",
+          "visibility": "public"
+        },
+        "signature": "public static Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Redis.RedisCommanderResource> Aspire.Hosting.RedisBuilderExtensions.WithHostPort(Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Redis.RedisCommanderResource> builder, System.Int32? port)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 25
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithHostPort(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.Redis.RedisCommanderResource},System.Int32?)",
+      "kind": "method",
+      "label": "WithHostPort"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "builder",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Redis.RedisInsightResource>"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "port",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Int32?"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Redis.RedisInsightResource>"
+              }
+            }
+          ],
+          "static": true,
+          "term": "extension method",
+          "visibility": "public"
+        },
+        "signature": "public static Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Redis.RedisInsightResource> Aspire.Hosting.RedisBuilderExtensions.WithHostPort(Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Redis.RedisInsightResource> builder, System.Int32? port)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 28
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithHostPort(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.Redis.RedisInsightResource},System.Int32?)",
+      "kind": "method",
+      "label": "WithHostPort"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "builder",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+                  },
+                  "variadic": false
+                },
+                {
+                  "name": "password",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource>?"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+              }
+            }
+          ],
+          "static": true,
+          "term": "extension method",
+          "visibility": "public"
+        },
+        "signature": "public static Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> Aspire.Hosting.RedisBuilderExtensions.WithPassword(Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> builder, Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.ParameterResource>? password)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 43
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithPassword(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.ParameterResource}?)",
+      "kind": "method",
+      "label": "WithPassword"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "builder",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "null",
+                  "name": "interval",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.TimeSpan?"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "1",
+                  "name": "keysChangedThreshold",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Int64"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+              }
+            }
+          ],
+          "static": true,
+          "term": "extension method",
+          "visibility": "public"
+        },
+        "signature": "public static Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> Aspire.Hosting.RedisBuilderExtensions.WithPersistence(Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> builder, System.TimeSpan? interval = null, System.Int64 keysChangedThreshold = 1)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 40
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithPersistence(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.TimeSpan?,System.Int64)",
+      "kind": "method",
+      "label": "WithPersistence"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "builder",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "null",
+                  "name": "configureContainer",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Action<Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Redis.RedisCommanderResource>>?"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "null",
+                  "name": "containerName",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.String?"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+              }
+            }
+          ],
+          "static": true,
+          "term": "extension method",
+          "visibility": "public"
+        },
+        "signature": "public static Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> Aspire.Hosting.RedisBuilderExtensions.WithRedisCommander(Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> builder, System.Action<Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Redis.RedisCommanderResource>>? configureContainer = null, System.String? containerName = null)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 19
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithRedisCommander(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.Action{Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.Redis.RedisCommanderResource}}?,System.String?)",
+      "kind": "method",
+      "label": "WithRedisCommander"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "signatures": [
+            {
+              "parameters": [
+                {
+                  "name": "builder",
+                  "optional": false,
+                  "passing": "value",
+                  "type": {
+                    "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "null",
+                  "name": "configureContainer",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.Action<Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Redis.RedisInsightResource>>?"
+                  },
+                  "variadic": false
+                },
+                {
+                  "default": "null",
+                  "name": "containerName",
+                  "optional": true,
+                  "passing": "value",
+                  "type": {
+                    "text": "System.String?"
+                  },
+                  "variadic": false
+                }
+              ],
+              "returns": {
+                "text": "Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource>"
+              }
+            }
+          ],
+          "static": true,
+          "term": "extension method",
+          "visibility": "public"
+        },
+        "signature": "public static Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> Aspire.Hosting.RedisBuilderExtensions.WithRedisInsight(Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.ApplicationModel.RedisResource> builder, System.Action<Aspire.Hosting.ApplicationModel.IResourceBuilder<Aspire.Hosting.Redis.RedisInsightResource>>? configureContainer = null, System.String? containerName = null)"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 22
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithRedisInsight(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.Action{Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.Redis.RedisInsightResource}}?,System.String?)",
+      "kind": "method",
+      "label": "WithRedisInsight"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "Aspire.Hosting.ApplicationModel.ReferenceExpression"
+          },
+          "visibility": "public"
+        },
+        "signature": "public Aspire.Hosting.ApplicationModel.ReferenceExpression Aspire.Hosting.ApplicationModel.RedisResource.ConnectionStringExpression { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 57
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.ConnectionStringExpression",
+      "kind": "property",
+      "label": "ConnectionStringExpression"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "Aspire.Hosting.ApplicationModel.EndpointReferenceExpression"
+          },
+          "visibility": "public"
+        },
+        "signature": "public Aspire.Hosting.ApplicationModel.EndpointReferenceExpression Aspire.Hosting.ApplicationModel.RedisResource.Host { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 53
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.Host",
+      "kind": "property",
+      "label": "Host"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "Aspire.Hosting.ApplicationModel.ParameterResource?"
+          },
+          "visibility": "public"
+        },
+        "signature": "public Aspire.Hosting.ApplicationModel.ParameterResource? Aspire.Hosting.ApplicationModel.RedisResource.PasswordParameter { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 59
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.PasswordParameter",
+      "kind": "property",
+      "label": "PasswordParameter"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "Aspire.Hosting.ApplicationModel.EndpointReferenceExpression"
+          },
+          "visibility": "public"
+        },
+        "signature": "public Aspire.Hosting.ApplicationModel.EndpointReferenceExpression Aspire.Hosting.ApplicationModel.RedisResource.Port { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 55
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.Port",
+      "kind": "property",
+      "label": "Port"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "Aspire.Hosting.ApplicationModel.EndpointReference"
+          },
+          "visibility": "public"
+        },
+        "signature": "public Aspire.Hosting.ApplicationModel.EndpointReference Aspire.Hosting.ApplicationModel.RedisResource.PrimaryEndpoint { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 51
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.PrimaryEndpoint",
+      "kind": "property",
+      "label": "PrimaryEndpoint"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "Aspire.Hosting.ApplicationModel.EndpointReference"
+          },
+          "visibility": "public"
+        },
+        "signature": "public Aspire.Hosting.ApplicationModel.EndpointReference Aspire.Hosting.Redis.RedisCommanderResource.PrimaryEndpoint { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 67
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.Redis.RedisCommanderResource.PrimaryEndpoint",
+      "kind": "property",
+      "label": "PrimaryEndpoint"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "System.String"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.String Aspire.Hosting.Redis.RedisCommanderResource.PrimaryEndpointName { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 69
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.Redis.RedisCommanderResource.PrimaryEndpointName",
+      "kind": "property",
+      "label": "PrimaryEndpointName"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "Aspire.Hosting.ApplicationModel.EndpointReference"
+          },
+          "visibility": "public"
+        },
+        "signature": "public Aspire.Hosting.ApplicationModel.EndpointReference Aspire.Hosting.Redis.RedisInsightResource.PrimaryEndpoint { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 74
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.Redis.RedisInsightResource.PrimaryEndpoint",
+      "kind": "property",
+      "label": "PrimaryEndpoint"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "access": {
+            "read": "public"
+          },
+          "declaration": "property",
+          "term": "property",
+          "type": {
+            "text": "System.String"
+          },
+          "visibility": "public"
+        },
+        "signature": "public System.String Aspire.Hosting.Redis.RedisInsightResource.PrimaryEndpointName { get; }"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 76
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.Redis.RedisInsightResource.PrimaryEndpointName",
+      "kind": "property",
+      "label": "PrimaryEndpointName"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "sealed": false,
+          "static": false,
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "public class Aspire.Hosting.ApplicationModel.RedisResource"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 1
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource",
+      "kind": "class",
+      "label": "RedisResource"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "sealed": false,
+          "static": false,
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "public class Aspire.Hosting.Redis.RedisCommanderResource"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 1
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisCommanderResource",
+      "kind": "class",
+      "label": "RedisCommanderResource"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "sealed": false,
+          "static": false,
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "public class Aspire.Hosting.Redis.RedisInsightResource"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 1
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisInsightResource",
+      "kind": "class",
+      "label": "RedisInsightResource"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "sealed": true,
+          "static": true,
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "public static class Aspire.Hosting.RedisBuilderExtensions"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 1
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions",
+      "kind": "class",
+      "label": "RedisBuilderExtensions"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "class",
+          "sealed": true,
+          "static": true,
+          "term": "class",
+          "visibility": "public"
+        },
+        "signature": "public static class Aspire.Hosting.RedisContainerImageTags"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "column": 5,
+            "line": 1
+          },
+          "source": "RedisBuilderExtensions.cs"
+        }
+      ],
+      "id": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisContainerImageTags",
+      "kind": "class",
+      "label": "RedisContainerImageTags"
+    }
+  ],
+  "metadata": {
+    "ecosystem": "dotnet",
+    "project": "Aspire.Hosting.Redis.csproj"
+  },
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis\",\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis\",\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisCommanderResource\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisCommanderResource"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis\",\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisInsightResource\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisInsightResource"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis\",\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis\",\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisContainerImageTags\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisContainerImageTags"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.ApplicationModel.RedisResource.#ctor(System.String)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.ApplicationModel.RedisResource.#ctor(System.String)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.ApplicationModel.RedisResource.#ctor(System.String,Aspire.Hosting.ApplicationModel.ParameterResource)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.ApplicationModel.RedisResource.#ctor(System.String,Aspire.Hosting.ApplicationModel.ParameterResource)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.ApplicationModel.RedisResource.GetConnectionStringAsync(System.Threading.CancellationToken)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.ApplicationModel.RedisResource.GetConnectionStringAsync(System.Threading.CancellationToken)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource\",\"api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.ConnectionStringExpression\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.ConnectionStringExpression"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource\",\"api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.Host\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.Host"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource\",\"api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.PasswordParameter\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.PasswordParameter"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource\",\"api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.Port\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.Port"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.ApplicationModel.RedisResource\",\"api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.PrimaryEndpoint\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.ApplicationModel.RedisResource.PrimaryEndpoint"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisCommanderResource",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisCommanderResource\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.Redis.RedisCommanderResource.#ctor(System.String)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.Redis.RedisCommanderResource.#ctor(System.String)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisCommanderResource",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisCommanderResource\",\"api:Aspire.Hosting.Redis:P:Aspire.Hosting.Redis.RedisCommanderResource.PrimaryEndpoint\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.Redis.RedisCommanderResource.PrimaryEndpoint"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisCommanderResource",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisCommanderResource\",\"api:Aspire.Hosting.Redis:P:Aspire.Hosting.Redis.RedisCommanderResource.PrimaryEndpointName\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.Redis.RedisCommanderResource.PrimaryEndpointName"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisInsightResource",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisInsightResource\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.Redis.RedisInsightResource.#ctor(System.String)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.Redis.RedisInsightResource.#ctor(System.String)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisInsightResource",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisInsightResource\",\"api:Aspire.Hosting.Redis:P:Aspire.Hosting.Redis.RedisInsightResource.PrimaryEndpoint\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.Redis.RedisInsightResource.PrimaryEndpoint"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisInsightResource",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.Redis.RedisInsightResource\",\"api:Aspire.Hosting.Redis:P:Aspire.Hosting.Redis.RedisInsightResource.PrimaryEndpointName\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:P:Aspire.Hosting.Redis.RedisInsightResource.PrimaryEndpointName"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.AddRedis(Aspire.Hosting.IDistributedApplicationBuilder,System.String,System.Int32?)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.AddRedis(Aspire.Hosting.IDistributedApplicationBuilder,System.String,System.Int32?)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.AddRedis(Aspire.Hosting.IDistributedApplicationBuilder,System.String,System.Int32?,Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.ParameterResource}?)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.AddRedis(Aspire.Hosting.IDistributedApplicationBuilder,System.String,System.Int32?,Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.ParameterResource}?)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithDataBindMount(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.String,System.Boolean)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithDataBindMount(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.String,System.Boolean)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithDataVolume(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.String?,System.Boolean)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithDataVolume(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.String?,System.Boolean)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithHostPort(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.Int32?)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithHostPort(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.Int32?)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithHostPort(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.Redis.RedisCommanderResource},System.Int32?)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithHostPort(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.Redis.RedisCommanderResource},System.Int32?)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithHostPort(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.Redis.RedisInsightResource},System.Int32?)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithHostPort(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.Redis.RedisInsightResource},System.Int32?)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithPassword(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.ParameterResource}?)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithPassword(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.ParameterResource}?)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithPersistence(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.TimeSpan?,System.Int64)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithPersistence(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.TimeSpan?,System.Int64)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithRedisCommander(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.Action{Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.Redis.RedisCommanderResource}}?,System.String?)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithRedisCommander(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.Action{Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.Redis.RedisCommanderResource}}?,System.String?)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisBuilderExtensions\",\"api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithRedisInsight(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.Action{Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.Redis.RedisInsightResource}}?,System.String?)\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:M:Aspire.Hosting.RedisBuilderExtensions.WithRedisInsight(Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.ApplicationModel.RedisResource},System.Action{Aspire.Hosting.ApplicationModel.IResourceBuilder{Aspire.Hosting.Redis.RedisInsightResource}}?,System.String?)"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisContainerImageTags",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisContainerImageTags\",\"api:Aspire.Hosting.Redis:F:Aspire.Hosting.RedisContainerImageTags.Image\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:F:Aspire.Hosting.RedisContainerImageTags.Image"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisContainerImageTags",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisContainerImageTags\",\"api:Aspire.Hosting.Redis:F:Aspire.Hosting.RedisContainerImageTags.Registry\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:F:Aspire.Hosting.RedisContainerImageTags.Registry"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisContainerImageTags",
+      "id": "edge:contains:[\"api:Aspire.Hosting.Redis:T:Aspire.Hosting.RedisContainerImageTags\",\"api:Aspire.Hosting.Redis:F:Aspire.Hosting.RedisContainerImageTags.Tag\"]",
+      "kind": "contains",
+      "to": "api:Aspire.Hosting.Redis:F:Aspire.Hosting.RedisContainerImageTags.Tag"
+    }
+  ],
+  "schema": "api/v0"
+}

@@ -148,6 +148,8 @@ export interface RegistrationRowText {
   /** The row's band, for its tint and hit area, from its top to its bottom. */
   top: number
   bottom: number
+  /** The room the row takes in the card: from its top to the next row's (the last row's band may reach further). */
+  extent: number
   /** A rule above the row, between it and the row before; none above the first. */
   rule?: number | undefined
   /** The lifetime mark's span, from the name's cap height to the pill line's baseline. */
@@ -251,6 +253,7 @@ export function registrationsText(input: RegistrationsTextInput): RegistrationsT
       status: {y: statusLine},
       top,
       bottom: previous,
+      extent: previous - top,
       rule: index === 0 ? undefined : top,
       mark: markOf(first - lifetimeMark.capHeight, pill),
     }

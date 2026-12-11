@@ -323,7 +323,8 @@ what broke and where), or skipped:
   (`data-projections-wrap`), as the kit's cards do. HTML identifiers: put them
   in the kit's `Identifier` or `BreakableText`, which adds a break opportunity
   where a line may break. The kit's `ValueList` items are checked too, their
-  separators with them: a comma alone on a line breaks before it.
+  separators with them: a comma alone on a line breaks before it. So are its
+  chips' labels, each on its own: a list of chips may wrap between two pills.
 - **Kind labels cut at their end, after their note** — A card's kind label
   (`data-projections-kind`) outranks its note (`data-projections-kind-note`):
   the note gives way first, and a kind still too long is cut at its end, never

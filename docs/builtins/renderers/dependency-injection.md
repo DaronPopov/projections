@@ -78,9 +78,22 @@ wrapped layer's upper rows run down the gaps between the columns, each on a lane
 of its own, and the gaps between rows and columns grow to hold every arrow's run
 apart from the others. The view opens fitted to the viewport unless that would
 shrink the smallest text below 8 px, in which case it opens at 8 px at the top
-center so you can scroll. At most 400 cards are drawn: in a larger comparison,
-the changed registrations come first, then the ones they link to, then the most
-connected of the rest, and only those cards are laid out.
+center so you can scroll.
+
+A comparison of more than 150 registrations is grouped by module: its NestJS
+module, or else the .NET assembly or Java package of its implementation. Each
+module that holds a change is drawn in a dotted frame, with its changed
+registrations, the ones they link to, and one card folding the rest ("21
+unchanged registrations"). A module with nothing near a change folds into a
+single card in its own frame. Select a fold to open its module in place, and its
+frame's label to fold it again. Modules are stacked so every arrow points down,
+from the registrations that inject to the ones injected, and an arrow never
+crosses the frame of a module it doesn't join. Arrows between two folds aren't
+drawn, nor is an unchanged arrow that would point back up into a fold, which
+stands for registrations on both sides of a cycle. When even this would draw
+more than 150 cards (a large refactor), the comparison is drawn whole instead,
+at most 400 cards: the changed registrations come first, then the ones they link
+to, then the most connected of the rest, and only those cards are laid out.
 
 ## Options
 
@@ -111,11 +124,15 @@ Animated, and Swipe. Set `presentation.mode` to open in a different mode.
   (`Lifetime changed`). A card that lists registrations marks each row with its
   own change: an added or removed registration's pill takes its change's colour,
   a removed name is struck through, a changed lifetime shows old → new in the
-  row's pill, and a status line at the row's right says what changed (`Added`);
-  the card says what changed in them (`Registration added`). Rows are matched
-  across revisions by implementation, in order, never by position, so appending
-  or inserting a registration adds one row and leaves the others unchanged.
-  Cards whose dependencies changed list them directly
+  row's pill, and a status line at the row's right says what changed (`Added`,
+  `Lifetime changed`, `Implementation changed`); the card says what changed in
+  them (`Registration added`). Rows are matched across revisions by the
+  comparison's identity, which `dotnet-di` gives a registration by what it binds
+  rather than its place, so appending or inserting a registration adds one row
+  and leaves the others unchanged. In Animated mode the rows below an inserted
+  registration first slide down to make room, then it fades in; a reordered
+  registration fades out, then in at its new place, rather than sliding through
+  the rows between. Cards whose dependencies changed list them directly
   (`− IPricing + IPriceCalculator`) with `Dependencies changed` in the band,
   alongside green added arrows and red dashed removed arrows. Long names wrap
   rather than truncating, expanding the card as needed.
@@ -168,10 +185,13 @@ at runtime" / "alias of").
 - It only shows registrations the extractor actually observes—conditional
   runtime registrations or code paths the extractor doesn't execute won't
   appear.
-- At most 400 cards are drawn, changes first; for larger containers, filter the
-  extraction (for example, with the NestJS and Spring extractors' `include`
-  input) to see the rest.
-- Layout is automatic; cards can't be grouped by module or feature.
+- At most 400 cards are drawn, changes first, when a large comparison's changes
+  are too many to group by module; for larger containers, filter the extraction
+  (for example, with the NestJS and Spring extractors' `include` input) to see
+  the rest.
+- Layout is automatic. Only a comparison of more than 150 registrations is
+  grouped by module, and only by the module, assembly or package its extractor
+  names.
 - It flags that a lifetime changed, but doesn't judge whether that change is
   safe (such as a singleton capturing a scoped service)—use a comparator file
   for those checks.

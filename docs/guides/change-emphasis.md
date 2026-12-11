@@ -166,3 +166,13 @@ when anything holding one moves or resizes, or anything moves up or down.
 When `neutral-endpoints` fails, its message names the property that changed, or
 the part one side draws and the other doesn't. Run just that check while you fix
 it: `projections check -p <id> --scenario <id> --only neutral-endpoints`.
+
+A unit whose whole form is taken over both revisions, so it never changes while
+scrubbing, can't look at an endpoint as that revision alone draws it: the
+dependency-injection renderer's card for a service registered more than once in
+either revision lists its registrations in both, as tall as the taller
+revision's rows. Mark such a unit with the kit's `unionFormMark(reason)`
+(`data-projections-union-form`), and `neutral-endpoints` lists how it differs as
+exempt, with the reason, rather than failing. It exempts the whole unit, so
+prefer a form each revision alone draws alike, and mark only what the transition
+must share.

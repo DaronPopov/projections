@@ -473,13 +473,28 @@ fn native_dotnet_roslyn_service_collection_and_ef_model_integration() {
         .iter()
         .filter(|node| node["kind"] == "registration")
         .collect();
-    assert_eq!(registrations.len(), 12);
+    assert_eq!(registrations.len(), 15);
+    let registration_ids: Vec<_> = registrations.iter().filter_map(|node| node["id"].as_str()).collect();
+    assert!(
+        registration_ids
+            .iter()
+            .any(|id| id.ends_with(":unkeyed:registration:Fixture:Fixture.OtherMessage#2")),
+        "a registration is identified by its binding, and a binding registered again by its occurrence: {registration_ids:?}"
+    );
+    for closed in ["Fixture.Message", "Fixture.OtherMessage"] {
+        assert!(
+            registration_ids
+                .iter()
+                .any(|id| id.contains(":registration:factory:") && id.contains(&format!("::Build<Fixture:{closed}>("))),
+            "a closed generic factory is identified by its type arguments: {registration_ids:?}"
+        );
+    }
     assert_eq!(
         registrations
             .iter()
             .filter(|node| node["data"]["registrationKind"] == "factory")
             .count(),
-        2
+        4
     );
     assert_eq!(
         registrations
@@ -592,6 +607,22 @@ fn native_dotnet_roslyn_service_collection_and_ef_model_integration() {
         relationships("added")
     );
     assert!(modified_entities(&insertion, &audit).is_empty());
+    let inserted = collect("dotnet-di", json!({"factoryMethod":"Services","variant":"inserted"})).unwrap();
+    let registration = compare(&di, &inserted);
+    assert!(
+        modified_entities(&registration, &inserted).is_empty(),
+        "a registration inserted in the middle shifts no other registration's identity"
+    );
+    assert_eq!(
+        registration["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|change| change["collection"] == "entities" && change["status"] == "added")
+            .count(),
+        2,
+        "the inserted registration and its implementation are the only entities added"
+    );
     let asynchronous = collect("dotnet-di", json!({"factoryMethod":"AsyncServices"})).unwrap();
     assert_eq!(canonical(&di), canonical(&asynchronous));
     let parameterless = collect("dotnet-di", json!({"factoryMethod":"ParameterlessServices"})).unwrap();

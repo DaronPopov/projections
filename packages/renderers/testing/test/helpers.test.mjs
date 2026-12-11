@@ -28,7 +28,7 @@ test('connectInspector builds page URLs on the workbench origin', () => {
 })
 
 test('check failures are flattened with their titles; samples round trip', () => {
-  assert.equal(allChecks.length, 52)
+  assert.equal(allChecks.length, 53)
   const failures = checkFailures([
     {id: 'legend', title: checkTitles.legend, status: 'fail', details: ['two legends'], durationMs: 1},
     {id: 'selection', title: checkTitles.selection, status: 'pass', details: [], durationMs: 1},
@@ -1623,6 +1623,10 @@ test('header-counts holds a counted header to the rows it lists in the diff and 
     )[0].status,
     'skip',
   )
+  // A renderer that counts nothing in the diff isn't loaded again for its panes.
+  const none = countDriver(() => [])
+  await runChecks(none, subject, {checks: ['header-counts']})
+  assert.deepEqual(none.loaded.slice(1), ['diff'])
   // A list cut short reads "1 of 2", of the items it names, each one the documents have, its rows among them.
   const cut = {...section(1, 1), label: '1 of 2', total: 2, source: ['a', 'b'], listedIds: ['a']}
   assert.equal(
@@ -1647,6 +1651,44 @@ test('header-counts holds a counted header to the rows it lists in the diff and 
   assert.match(details, /declares a count of "1 of 3" but its label reads "1"/u)
 })
 
+test('scope-hidden fails an item drawn beyond the Changes scope that the renderer does not report, and passes once it does', async () => {
+  // b is unchanged, between two changes, a lone row a list keeps drawn; the Changes scope here shows only the changes.
+  const ids = ['a', 'b', 'c']
+  const comparison = {
+    mode: 'comparison',
+    before: extraction(['b']),
+    after: extraction(ids),
+    comparison: {
+      protocolVersion: 0,
+      changes: ['a', 'c'].map(id => ({id, collection: 'entities', before: [], after: [id], status: 'added', correspondence: 'exact'})),
+      steps: [{changes: ['a', 'c']}],
+    },
+  }
+  const scopeDriver = reported => {
+    const filters = []
+    return {
+      filters,
+      load: async (_, options) => {
+        filters.push(options.filter)
+        return {status: 'ready', capabilities: {changeHighlighting: 'supported', comparisonModes: ['diff'], changesScope: true}}
+      },
+      state: async () => ({status: 'ready', ...(reported ? {scopeContext: reported} : {})}),
+      measure: async call => (call === 'entities' ? ids : undefined),
+      sleep: () => Promise.resolve(),
+    }
+  }
+  const silent = scopeDriver(undefined)
+  const [failing] = await runChecks(silent, comparison, {checks: ['scope-hidden']})
+  assert.equal(failing.status, 'fail')
+  assert.match(failing.details[0], /^In the diff, in the Changes scope, the renderer draws 1 item .* hidden: b\./u)
+  assert.equal(silent.filters.at(-1).changesOnly, true)
+  assert.equal((await runChecks(scopeDriver(['b']), comparison, {checks: ['scope-hidden']}))[0].status, 'pass')
+  assert.equal(
+    (await runChecks(scopeDriver(undefined), {mode: 'extraction', extraction: subject.after}, {checks: ['scope-hidden']}))[0].status,
+    'skip',
+  )
+})
+
 test('a measurement the renderer document never answers leaves its check inconclusive, not failed', async () => {
   const {driver} = fakeDriver(['diff'])
   const unanswered = {
@@ -1666,6 +1708,43 @@ test('a measurement the renderer document never answers leaves its check inconcl
   const [another] = await runChecks({...driver, measure: () => Promise.reject(copied)}, subject, {checks: ['stage-overflow']})
   assert.equal(another.status, 'inconclusive')
   assert.deepEqual(events, ['loaded number', 'start stage-overflow'])
+})
+
+test('neutral-endpoints lists a unit drawn in a form both revisions share as exempt, with its reason, and fails any other', async () => {
+  const sample = (paint, unionForm) => ({
+    key: 'b',
+    id: 'b',
+    box: [0, 0, 10, 10],
+    opacity: 1,
+    paint,
+    text: 'b',
+    parts: [],
+    categories: {},
+    ...(unionForm ? {unionForm} : {}),
+  })
+  // The comparison draws b taller at its endpoints than an unchanged comparison does.
+  const endpointDriver = unionForm => {
+    let unchanged = false
+    return {
+      async load(loaded) {
+        unchanged = loaded.comparison !== subject.comparison
+        return {status: 'ready', steps: [], capabilities: {changeHighlighting: 'supported', comparisonModes: ['animated']}}
+      },
+      async compare() {
+        return {protocolVersion: 0, changes: [], steps: []}
+      },
+      async measure(call) {
+        return call === 'samples' ? [sample(unchanged ? 'rect:short' : 'rect:tall', unionForm)] : undefined
+      },
+      sleep: () => Promise.resolve(),
+    }
+  }
+  const [exempt] = await runChecks(endpointDriver('rows of both revisions'), subject, {checks: ['neutral-endpoints']})
+  assert.equal(exempt.status, 'pass', exempt.details.join('\n'))
+  assert.match(exempt.details[0], /^Exempt \(union form: rows of both revisions\) "b" at Before \(progress 0\): /u)
+  const [emphasized] = await runChecks(endpointDriver(undefined), subject, {checks: ['neutral-endpoints']})
+  assert.equal(emphasized.status, 'fail')
+  assert.match(emphasized.details[0], /"b" is emphasized/u)
 })
 
 test("a built-in renderer's own craft isn't checked against a definition, unless the run names it", () => {

@@ -2875,10 +2875,7 @@
   },
   "packages/renderers/api/src/model.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
-    },
-    "constants/no-bare-numbers": {
-      "count": 1
+      "count": 2
     }
   },
   "packages/renderers/api/src/sections.ts": {
@@ -3032,7 +3029,7 @@
       "count": 2
     },
     "no-nested-ternary": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/database/src/diff-start.ts": {
@@ -3043,9 +3040,6 @@
   "packages/renderers/database/src/diff-states.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 4
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/database/src/diff.ts": {
@@ -3079,7 +3073,7 @@
       "count": 15
     },
     "no-nested-ternary": {
-      "count": 3
+      "count": 1
     }
   },
   "packages/renderers/database/src/interpolate.ts": {
@@ -3175,9 +3169,6 @@
   "packages/renderers/database/src/stages.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 13
-    },
-    "no-nested-ternary": {
-      "count": 2
     }
   },
   "packages/renderers/database/src/table.tsx": {
@@ -3350,7 +3341,7 @@
   },
   "packages/renderers/dependency-injection/src/layout.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 31
+      "count": 27
     },
     "constants/no-bare-numbers": {
       "count": 1
@@ -3369,7 +3360,7 @@
       "count": 2
     },
     "constants/no-bare-numbers": {
-      "count": 11
+      "count": 4
     },
     "no-nested-ternary": {
       "count": 4
@@ -3394,9 +3385,6 @@
     }
   },
   "packages/renderers/dependency-injection/src/union.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
     "no-nested-ternary": {
       "count": 1
     }
@@ -3542,7 +3530,7 @@
   },
   "packages/renderers/github-actions/src/axes.ts": {
     "no-nested-ternary": {
-      "count": 4
+      "count": 3
     }
   },
   "packages/renderers/github-actions/src/graph.ts": {
@@ -3552,7 +3540,7 @@
   },
   "packages/renderers/github-actions/src/grid.ts": {
     "no-nested-ternary": {
-      "count": 3
+      "count": 1
     }
   },
   "packages/renderers/github-actions/src/job.tsx": {
@@ -3650,7 +3638,7 @@
       "count": 3
     },
     "no-nested-ternary": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/graph/src/dependencies/facts.ts": {
@@ -4318,7 +4306,7 @@
   },
   "packages/renderers/kit/src/mass-fold/links.ts": {
     "no-nested-ternary": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/kit/src/motion.ts": {

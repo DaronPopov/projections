@@ -40,6 +40,8 @@ const IDENTITY_VERSIONS: &[(&str, &str)] = &[
     // 0.4.1 (#784): a dependency is its requested type and occurrence (`dependsOn:constructor:com.example.Repository#2`),
     // not its parameter position.
     ("spring-di", "2"),
+    // 0.4.1 (#728): a registration is `<service>:registration:<binding>[#n]`, its position its link's `ordinal`.
+    ("dotnet-di", "2"),
 ];
 
 /// A built-in extractor's identity version (see [`IDENTITY_VERSIONS`]).
@@ -569,6 +571,7 @@ mod tests {
         assert_eq!(identity_version("cargo-dependencies"), "2");
         assert_eq!(identity_version("nestjs-di"), "4");
         assert_eq!(identity_version("spring-di"), "2");
+        assert_eq!(identity_version("dotnet-di"), "2");
         assert_eq!(identity_version("workspace-dependencies"), "1");
     }
 

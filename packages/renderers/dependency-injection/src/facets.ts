@@ -40,9 +40,9 @@ export interface DiFacetChange {
 
 /**
  * What differs between two versions of a unit, as the card shows it. A card that lists registrations
- * (`listsRegistrations`) compares them row by row (`matchRegistrations`): a lifetime changed is one of a registration
- * in both revisions, and a registration added or removed changes no facet, so appending one never reads as swapping
- * the implementation or changing the lifetime the last registration had.
+ * (`listsRegistrations`) compares them row by row (`matchRegistrations`): an implementation or lifetime changed is one
+ * of a registration in both revisions, and a registration added or removed changes no facet, so appending one never
+ * reads as swapping the implementation or changing the lifetime the last registration had.
  */
 export function unitFacets(before: DiUnit, after: DiUnit): DiFacetChange[] {
   const facets: DiFacetChange[] = []
@@ -53,6 +53,7 @@ export function unitFacets(before: DiUnit, after: DiUnit): DiFacetChange[] {
   if (listsRegistrations(before, after)) {
     for (const row of matchRegistrations(before.entries, after.entries)) {
       if (row.status === 'modified' && row.before && row.after) {
+        compare('implementation', row.before.implementation, row.after.implementation, true)
         compare('lifetime', entryLifetime(row.before), entryLifetime(row.after), false)
       }
     }

@@ -74,3 +74,16 @@ export function sharedOrder<T extends {id: string}>(
 
 /** The attribute that marks a list ordered by `sharedOrder` (`data-projections-order`). */
 export const orderAttributes = {'data-projections-order': ''} as const
+
+/** The attribute that marks a unit drawn in a form both revisions share (`unionFormMark`). */
+export const unionFormAttribute = 'data-projections-union-form'
+
+/**
+ * Marks a unit drawn in a form both revisions share, with why: a form laid out over both revisions so it never changes
+ * while scrubbing, such as a card with room for rows only the other revision has. At an endpoint it can't look as that
+ * revision alone draws it, so the `neutral-endpoints` check reports how it differs as exempt, with `reason`, rather
+ * than as change emphasis. Prefer a form one revision alone draws the same; mark only what the transition must share.
+ */
+export function unionFormMark(reason: string): {'data-projections-union-form': string} {
+  return {[unionFormAttribute]: reason}
+}

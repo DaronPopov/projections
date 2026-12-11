@@ -1,6 +1,6 @@
 // The dependency rules tools/scripts/check-boundaries.mjs enforces: the npm workspaces' layer table and the crates'
-// rules. Both are read from the structural rules that hold them, .github/projections/workspace-dependencies.rules.yaml
-// (`tables.layers`) and .github/projections/cargo-dependencies.rules.yaml (`tables.crates`), so this fast local check
+// rules. Both are read from the structural rules that hold them, .github/projections/workspace-dependencies/rules.yaml
+// (`tables.layers`) and .github/projections/cargo-dependencies/rules.yaml (`tables.crates`), so this fast local check
 // and the projection step (docs/guides/structural-verification.md) judge one table. A new workspace, crate or edge is
 // added there.
 import {existsSync, readdirSync, readFileSync} from 'node:fs'
@@ -37,7 +37,7 @@ const workspaces = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).
 const named = column => workspaces.filter(directory => list(column).some(glob => matching(glob, directory)))
 
 /** `[directory glob, production, development]` per row, in the table's order: the first matching row applies. */
-export const layers = table('workspace-dependencies.rules.yaml', 'layers').rows.map(row => [
+export const layers = table('workspace-dependencies/rules.yaml', 'layers').rows.map(row => [
   row.key,
   named(row.production),
   named(row.development),
@@ -59,7 +59,7 @@ function crates() {
     .map(directory => [directory, /^\s*name\s*=\s*"([^"]+)"/mu.exec(readFileSync(join(root, directory, 'Cargo.toml'), 'utf8'))?.[1]])
 }
 
-const crateRows = table('cargo-dependencies.rules.yaml', 'crates').rows
+const crateRows = table('cargo-dependencies/rules.yaml', 'crates').rows
 /** The Projections crates each crate may depend on, by crate directory; `dev` also applies to development dependencies. */
 export const crateRules = crates().flatMap(([directory, name]) => {
   // A crate without a row may depend on no first-party crate, as the structural rule reports it until it has one.

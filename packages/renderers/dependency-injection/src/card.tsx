@@ -151,17 +151,28 @@ export interface CardBox {
  */
 export type LinkRoute = BoxEdge & {crossing?: string[]}
 
+/** A box drawn round some cards (a module's frame): arrows keep out of it unless they start or end at one of them. */
+export interface Enclosure {
+  /** Named in a route's `crossing` when it can't keep out. */
+  id: string
+  box: CardBox
+  members: ReadonlySet<string>
+}
+
 /**
- * Routes every link around every card but its own two. A card with one
- * outgoing (or incoming) link below it keeps that link at its centred port.
- * When no route clears the cards, the link takes the route that overlaps them
- * least, with the cards it crosses in `crossing`.
+ * Routes every link around every card but its own two, and around every enclosure (a module's frame) but those of its
+ * own two cards. A card with one outgoing (or incoming) link below it keeps that link at its centred port. When no
+ * route clears them, the link takes the route that overlaps them least, with the cards and enclosures it crosses in
+ * `crossing`.
  */
 export function routeLinks(
   cards: ReadonlyMap<string, CardBox>,
   links: readonly DiLinkFrame[],
   /** How far each head's tip stays outside its target card (see the kit's `cardBorderOutset`). */
   outset = cardBorderOutset(),
+  enclosures: readonly Enclosure[] = [],
+  /** On a card under its frame's label, where arrows into it may arrive from (see `frameHeadings`). */
+  arrivalsFrom: ReadonlyMap<string, number> = new Map(),
 ): Map<string, LinkRoute> {
   // A card's arrows down to cards below leave from the middle of its bottom, as one trunk, or, drawn differently, from
   // ports of their own (`departurePorts`), and arrive spread evenly over a band centred on the top of the card they
@@ -172,7 +183,7 @@ export function routeLinks(
   const departure = departurePorts(down, widthOf)
   const laidOut = (departs: ReadonlyMap<string, number>) => {
     const startOf = (link: DiLinkFrame): Point => ({x: departs.get(link.key) ?? link.from.x, y: link.from.y})
-    const arrival = arrivalPorts(down, widthOf, link => departs.get(link.key) ?? link.from.x)
+    const arrival = arrivalPorts(down, widthOf, link => departs.get(link.key) ?? link.from.x, arrivalsFrom)
     const portsOf = (link: DiLinkFrame) =>
       downward(link)
         ? {start: startOf(link), end: {x: arrival.get(link.key) ?? link.to.x, y: link.to.y - outset}}
@@ -182,7 +193,11 @@ export function routeLinks(
         to = cards.get(link.toId)!
       const ports = portsOf(link)
       if (ports.end) ports.end = {x: ports.end.x, y: link.to.y}
-      const others = [...cards].filter(([id]) => id !== link.fromId && id !== link.toId)
+      const foreign = enclosures.filter(({members}) => !members.has(link.fromId) && !members.has(link.toId))
+      const others = [
+        ...[...cards].filter(([id]) => id !== link.fromId && id !== link.toId),
+        ...foreign.map(({id, box}) => [id, box] as const),
+      ]
       const routed = routeBoxEdge(
         from,
         to,

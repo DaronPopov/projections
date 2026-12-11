@@ -11,7 +11,7 @@
       ".github/projections/agent-tools/surfaces.mjs"
     ]
   },
-  "comparator": ".github/projections/agent-tools/agent-tools.comparator.yaml",
+  "comparator": ".github/projections/agent-tools/comparator.yaml",
   "renderer": "api",
   "presentation": {
     "mode": "diff"

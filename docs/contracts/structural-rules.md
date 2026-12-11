@@ -277,8 +277,8 @@ An exception names its violation by IDs, and an ID means the same item only for
 one way of writing IDs. Each built-in extractor has an **identity version**,
 recorded as the extraction's `provenance.extractor.version`, that changes
 whenever a release changes how it writes IDs (`nestjs-di` is at 4,
-`cargo-dependencies` and `spring-di` at 2, the others at 1). The rules file
-records the version its exceptions were recorded against:
+`cargo-dependencies`, `dotnet-di` and `spring-di` at 2, the others at 1). The
+rules file records the version its exceptions were recorded against:
 
 ```yaml
 recorded-with: {extractor: cargo-dependencies, version: '2'}
@@ -421,7 +421,7 @@ enforces rules on:
   "projection": "self-topology",
   "revision": "4f1c…",
   "extraction": {"digest": "sha256:…", "inputs": {}, "canonicalInputs": true, "completenessDeclared": false},
-  "rules": {"path": ".github/projections/self-topology.rules.yaml", "digest": "sha256:…"},
+  "rules": {"path": ".github/projections/self-topology/rules.yaml", "digest": "sha256:…"},
   "exceptions": {"current": true, "recordedWith": null, "extractor": null},
   "selectors": {"engine": {"collection": "entities", "description": "…", "matched": 5, "unmatchedGlobs": []}},
   "enforcement": "pass",

@@ -1,10 +1,10 @@
 // The Changes scope as the shell hands it to a renderer: the host's scope with the parts the person opened, and for a
 // canvas (`MountOptions.scope` `subset`) a model of only what it shows.
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
+import {createContext, use, useCallback, useId, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import type {RendererClient} from '@githubnext/projections-renderer-sdk/client'
 import type {FilterPayload} from '@githubnext/projections-renderer-sdk/protocol'
 import type {ComparisonModel} from '../../model.js'
-import {changesScope, isFold, scopedModel, type ScopeView} from '../../scope.js'
+import {changesScope, isFold, scopedModel, type ChangesScope, type ScopeView} from '../../scope.js'
 import {drawnBeyondScope, subsetContext} from '../../scope-context.js'
 import type {DocumentModel} from './document.js'
 import type {MountOptions} from './props.js'
@@ -74,18 +74,41 @@ export function useScopeView(
   return {scope, document: shownDocument}
 }
 
+/** Takes the items one list draws beyond the Changes scope (`useScopeKept`), `undefined` once it no longer draws them. */
+export type ScopeKeptReporter = (part: string, ids: readonly string[] | undefined) => void
+
+/** The shell's reporter of what lists draw beyond the Changes scope; absent outside a kit renderer. */
+export const ScopeKeptContext = createContext<ScopeKeptReporter | undefined>(undefined)
+
 /**
- * Tells the host what a `subset` renderer draws beyond the host's Changes scope (`drawnBeyondScope` of the whole scope,
- * whichever scope shows now), so the host doesn't count it as hidden; any other renderer draws nothing beyond it. Each
- * client reports once, then only changes: a renderer reconnecting on the same channel replaces what it reported before,
- * even with nothing.
+ * Reports the items this list draws that the Changes scope leaves out (`keptBeyondScope` of the entries its rows are
+ * drawn from), so the host doesn't count them hidden. Only while the scope shows: under All nothing folds, and what the
+ * list drew in the Changes scope stays reported until it unmounts. The kit's `DataTable` and `useFolds` report theirs; a
+ * renderer folding with `foldList` itself calls it.
+ */
+export function useScopeKept(scope: Pick<ChangesScope, 'shown'> | undefined, ids: readonly string[]): void {
+  const report = use(ScopeKeptContext)
+  const part = useId()
+  const key = scope ? ids.join('\n') : undefined
+  useLayoutEffect(() => {
+    if (report && key !== undefined) report(part, key ? key.split('\n') : [])
+  }, [report, part, key])
+  useLayoutEffect(() => () => report?.(part, undefined), [report, part])
+}
+
+/**
+ * Tells the host what the renderer draws beyond the host's Changes scope, so the host doesn't count it as hidden: for a
+ * `subset` renderer, `drawnBeyondScope` of the whole scope, whichever scope shows now; and what its lists keep drawn
+ * between the changes (`useScopeKept`). Each client reports once, then only changes, in a microtask after the parts
+ * report, before the paint is acknowledged: a renderer reconnecting on the same channel replaces what it reported
+ * before, even with nothing.
  */
 export function useScopeContextReport(
   client: RendererClient | undefined,
   resolved: ComparisonModel | undefined,
   options: MountOptions['scope'],
   renderer = '',
-): void {
+): ScopeKeptReporter {
   const subset = options?.layout === 'subset' ? options : undefined
   const named = subset?.context
   const parts = subset?.parts ?? 'omit'
@@ -93,12 +116,35 @@ export function useScopeContextReport(
     () => (subset && resolved ? drawnBeyondScope(resolved, parts, named, renderer) : []),
     [subset, resolved, parts, named, renderer],
   )
+  const kept = useRef(new Map<string, readonly string[]>())
+  const latest = useRef({client, context})
   const sent = useRef<{client: RendererClient; key: string}>(undefined)
-  useEffect(() => {
-    if (!client) return
-    const key = JSON.stringify(context)
-    if (sent.current?.client === client && sent.current.key === key) return
-    sent.current = {client, key}
-    client.scope(context)
-  }, [client, context])
+  const pending = useRef(false)
+  const flush = useCallback(() => {
+    pending.current = false
+    const {client: current, context: drawn} = latest.current
+    if (!current) return
+    const ids = [...new Set([...drawn, ...[...kept.current.values()].flat()])]
+    const key = JSON.stringify(ids)
+    if (sent.current?.client === current && sent.current.key === key) return
+    sent.current = {client: current, key}
+    current.scope(ids)
+  }, [])
+  const schedule = useCallback(() => {
+    if (pending.current) return
+    pending.current = true
+    queueMicrotask(flush)
+  }, [flush])
+  useLayoutEffect(() => {
+    latest.current = {client, context}
+    schedule()
+  }, [client, context, schedule])
+  return useMemo<ScopeKeptReporter>(
+    () => (part, ids) => {
+      if (ids) kept.current.set(part, ids)
+      else kept.current.delete(part)
+      schedule()
+    },
+    [schedule],
+  )
 }

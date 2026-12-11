@@ -349,7 +349,7 @@ Every change must uphold these rules (you can print them anytime with
   built-in renderers, hosts, Inspector, then the VS Code extension and CLI. A
   workspace may only import first-party packages it declares, and never reach
   into another workspace's shipped `src/` by path (see the layer table in
-  `.github/projections/workspace-dependencies.rules.yaml`).
+  `.github/projections/workspace-dependencies/rules.yaml`).
 - First-party extractors, comparators, and renderers use the same public SDKs as
   third parties.
 - Lifecycles in the hosts and integrations are modeled as explicit state
