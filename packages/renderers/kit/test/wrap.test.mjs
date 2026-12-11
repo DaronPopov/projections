@@ -146,6 +146,10 @@ test('the hash rule: a digest is one token, cut only past a whole line, at a sta
   const digest = '6c415b0ea1c1d843a782fcc27976fefa1cc9032eb17e997cf94a1ba400f5d24b'
   assert.equal(isOpaqueHash(digest), true)
   assert.equal(isOpaqueHash(`${digest},`), true)
+  // A closing bracket or quote after it, as `hashRuns` reads it: still a hash, cut at the same stable start.
+  assert.equal(isOpaqueHash(`${digest})`), true)
+  assert.equal(isOpaqueHash(`${digest}"`), true)
+  assert.equal(wrapText(`(sha256:${digest})`, 40).at(-1), `${digest.slice(0, 12)}…`)
   assert.equal(isOpaqueHash('6c415b0'), false, 'a short commit is a word')
   assert.equal(isOpaqueHash('prombench'), false)
   const pinned = `docker://prominfra/prombench:master@sha256:${digest}`

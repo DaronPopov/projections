@@ -1,8 +1,11 @@
 // Opaque hashes (a digest, a commit) as one token, and a word too long for a line cut short.
 import {hashMinLength, hashShownLength} from './constants.js'
 
-/** A run of hexadecimal digits as long as a hash, with any separators after it (`…f5d24b,`). */
-const hashRun = new RegExp(`^[0-9a-f]{${hashMinLength},}[_./\\-,:\\s]*$`, 'iu')
+/**
+ * A run of hexadecimal digits as long as a hash, with anything but a letter or digit after it: a separator (`…f5d24b,`)
+ * or a closing bracket or quote (`…f5d24b)`), which `hashRuns` ends it before too.
+ */
+const hashRun = new RegExp(`^[0-9a-f]{${hashMinLength},}[^\\p{L}\\p{N}]*$`, 'iu')
 
 /**
  * The hash rule: whether a segment of text (`textSegments`) is an opaque hash (a SHA-256 digest, a Git commit), at
