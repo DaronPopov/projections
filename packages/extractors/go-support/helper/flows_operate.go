@@ -8,12 +8,23 @@ import (
 	"strings"
 )
 
-// operate applies a router method to the routers receiver holds.
+// operate applies a router method to the routers receiver holds, and returns the alias of the router it returns.
 func (r *routes) operate(call *ast.CallExpr, receiver *alias, fw *framework, op routerOp, path string) *alias {
 	if receiver == nil {
 		receiver = r.f.alias()
 		r.f.orphans = append(r.f.orphans, orphan{receiver, fw.name})
 	}
+	if made := r.apply(call, receiver, fw, op, path); made != nil {
+		return made
+	}
+	if fw.chains && op.kind != opChild {
+		return receiver
+	}
+	return nil
+}
+
+// apply records what a router method does; a group or sub-router it makes is returned.
+func (r *routes) apply(call *ast.CallExpr, receiver *alias, fw *framework, op routerOp, path string) *alias {
 	switch op.kind {
 	case opRoute:
 		r.register(call, receiver, fw, op, path)

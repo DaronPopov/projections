@@ -137,7 +137,10 @@ fn native_go_request_flows_gin_routes_groups_and_handler_chains() {
             "ANY /proxy <- gin.proxy [gin.Logger]",
             "DELETE /v1/admin/books/:id <- gin.deleteBook [gin.Logger, gin.authenticate]",
             "GET /ping <- gin.ping [gin.Logger]",
+            "GET /v1/admin/authors <- gin.authors [gin.Logger, gin.authenticate]",
             "GET /v1/books <- gin.books [gin.Logger, gin.authenticate]",
+            // Chained on the group the registration before it returns.
+            "POST /v1/admin/authors <- gin.createAuthor [gin.Logger, gin.authenticate]",
             // The last handler handles; those before it are middleware.
             "POST /v1/books <- gin.createBook [gin.Logger, gin.authenticate, gin.rateLimit]",
         ]
@@ -170,10 +173,13 @@ fn native_go_request_flows_fiber_routes_groups_and_mounted_apps() {
         routes(&extract("routers/fiber")),
         [
             "GET / <- fiber.root [fiber.logger]",
+            "GET /api/projects <- fiber.projects [fiber.logger, fiber.authenticate]",
             "GET /api/teams <- fiber.teams [fiber.logger, fiber.authenticate]",
             "GET /api/users <- fiber.users [fiber.logger, fiber.authenticate]",
             // An app mounted below a prefix keeps the parent's middleware.
             "GET /meta/info <- fiber.info [fiber.logger]",
+            // Chained on the group the registration before it returns.
+            "POST /api/projects <- fiber.createProject [fiber.logger, fiber.authenticate]",
             "POST /api/teams <- fiber.createTeam [fiber.logger, fiber.authenticate]",
         ]
     );

@@ -10,6 +10,7 @@ func App() *fiber.App {
 	app.Get("/", root)
 	api := app.Group("/api", authenticate)
 	api.Get("/users", users)
+	api.Get("/projects", projects).Post("/projects", createProject)
 	api.Route("/teams", func(r fiber.Router) {
 		r.Get("/", teams)
 		r.Post("/", createTeam)
@@ -20,10 +21,12 @@ func App() *fiber.App {
 	return app
 }
 
-func logger(*fiber.Ctx) error       { return nil }
-func authenticate(*fiber.Ctx) error { return nil }
-func root(*fiber.Ctx) error         { return nil }
-func users(*fiber.Ctx) error        { return nil }
-func teams(*fiber.Ctx) error        { return nil }
-func createTeam(*fiber.Ctx) error   { return nil }
-func info(*fiber.Ctx) error         { return nil }
+func logger(*fiber.Ctx) error        { return nil }
+func authenticate(*fiber.Ctx) error  { return nil }
+func root(*fiber.Ctx) error          { return nil }
+func users(*fiber.Ctx) error         { return nil }
+func teams(*fiber.Ctx) error         { return nil }
+func createTeam(*fiber.Ctx) error    { return nil }
+func info(*fiber.Ctx) error          { return nil }
+func projects(*fiber.Ctx) error      { return nil }
+func createProject(*fiber.Ctx) error { return nil }

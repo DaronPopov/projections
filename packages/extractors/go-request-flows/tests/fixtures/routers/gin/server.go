@@ -15,6 +15,8 @@ func Router() *gin.Engine {
 	}
 	admin := v1.Group("/admin")
 	admin.DELETE("/books/:id", deleteBook)
+	// A registration returns its group, so chained ones keep the group's prefix and middleware.
+	admin.GET("/authors", authors).POST("/authors", createAuthor)
 	extra(r)
 	return r
 }
@@ -30,3 +32,5 @@ func books(*gin.Context)        {}
 func createBook(*gin.Context)   {}
 func deleteBook(*gin.Context)   {}
 func proxy(*gin.Context)        {}
+func authors(*gin.Context)      {}
+func createAuthor(*gin.Context) {}

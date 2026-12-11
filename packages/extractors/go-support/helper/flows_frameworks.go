@@ -14,6 +14,9 @@ type framework struct {
 	// routers are the type names whose values route: a registration on one of them is a route.
 	routers map[string]bool
 	ops     map[string]routerOp
+	// chains: registrations, Use and Mount return the router they're called on, so a chained call
+	// (`g.GET(...).POST(...)`) registers on it too (gin, fiber).
+	chains bool
 }
 
 // handlers says which handler arguments are the handler and which are middleware.
@@ -119,7 +122,7 @@ var (
 			"Match":  {kind: opRoute, methodArg: 0, pathArg: 1, first: 2, handlers: handlerLast, fnArg: -1},
 			"Group":  {kind: opChild, pathArg: 0, methodArg: -1, first: 1, fnArg: -1},
 			"Use":    {kind: opUse, pathArg: -1, methodArg: -1, first: 0, fnArg: -1},
-		})}
+		}), chains: true}
 	echo = &framework{name: "echo", prefix: "github.com/labstack/echo", routers: set("Echo", "Group"), ops: merge(
 		verbs(upperCase, routerOp{kind: opRoute, methodArg: -1, pathArg: 0, first: 1, handlers: handlerFirst, fnArg: -1}),
 		map[string]routerOp{
@@ -139,7 +142,7 @@ var (
 			"Use":   {kind: opFiberUse, pathArg: -1, methodArg: -1, first: 0, fnArg: -1},
 			"Mount": {kind: opMount, pathArg: 0, methodArg: -1, first: 1, fnArg: -1},
 		})
-	fiber = &framework{name: "fiber", prefix: "github.com/gofiber/fiber", routers: set("App", "Router", "Group"), ops: fiberOps}
+	fiber = &framework{name: "fiber", prefix: "github.com/gofiber/fiber", routers: set("App", "Router", "Group"), ops: fiberOps, chains: true}
 	// gorilla/mux builds routes from *mux.Route values; see gorilla below.
 	gorilla = &framework{name: "gorilla/mux", prefix: "github.com/gorilla/mux", routers: set("Router"), ops: map[string]routerOp{
 		"Use": {kind: opUse, pathArg: -1, methodArg: -1, first: 0, fnArg: -1},
