@@ -313,7 +313,7 @@ test('each section is a titled panel: a heading in the UI font, then one table, 
   // Each panel is labelled by its heading and holds one table.
   const panels = [
     ...markup.matchAll(
-      /<section class="pk-group rp-panel" aria-labelledby="([^"]+)" data-projections-surface="group"><header class="pk-group-header" data-projections-surface="band"><h2 class="pk-group-title pk-type-heading" id="([^"]+)">.*?<\/header><(ul|div) class="rp-table (rp-list|rp-lanes)"/gu,
+      /<section class="pk-group pk-group-flush rp-panel" aria-labelledby="([^"]+)" data-projections-surface="group"><header class="pk-group-header" data-projections-surface="band"><h2 class="pk-group-title pk-type-heading" id="([^"]+)">.*?<\/header><(ul|div) class="rp-table (rp-list|rp-lanes)"/gu,
     ),
   ]
   assert.equal(panels.length, 6)

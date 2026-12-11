@@ -4,8 +4,11 @@ import {facetNouns, unitFacets, type DiFacet} from './facets.js'
 import type {DiUnit} from './model.js'
 import {diComposition} from './union.js'
 
-const pluralOf = (noun: string) =>
-  /[^aeiou]y$/u.test(noun) ? `${noun.slice(0, -1)}ies` : /(?:[sxz]|ch|sh)$/u.test(noun) ? `${noun}es` : `${noun}s`
+function pluralOf(noun: string): string {
+  if (/[^aeiou]y$/u.test(noun)) return `${noun.slice(0, -1)}ies`
+  if (/(?:[sxz]|ch|sh)$/u.test(noun)) return `${noun}es`
+  return `${noun}s`
+}
 
 /** A unit's kind, in the extraction's own words: a `service`, or an `implementation` no registration resolves. */
 export const unitKind = (unit: DiUnit): string => (unit.serviceId ? 'service' : 'implementation')
@@ -48,8 +51,9 @@ export function diFacts(model: ComparisonModel<DependencyInjectionExtraction>): 
       'changed',
     )
   }
-  const kinds = [...new Set(both.map(unit => unitKind(unit.unit)))].toSorted((a, b) =>
-    a === 'service' ? -1 : b === 'service' ? 1 : compareIds(a, b),
+  // Services first, then the other kinds in ID order.
+  const kinds = [...new Set(both.map(unit => unitKind(unit.unit)))].toSorted(
+    (a, b) => Number(b === 'service') - Number(a === 'service') || compareIds(a, b),
   )
   for (const kind of kinds) {
     fact(

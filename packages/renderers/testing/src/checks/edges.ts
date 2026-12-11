@@ -1,8 +1,12 @@
-// The check that a rounded, edged box draws its edge over what fills its corners (probe call `frames`).
+// The check that a rounded, edged box draws its edge over what fills its corners, and that what an edged box holds
+// keeps off its edge (probe call `frames`).
 import type {CoveredFrame} from '../types.js'
 import {limit, primaryMode, type Checks} from './support.js'
 
-function describeFrame({element, fill, rule, side, gap}: CoveredFrame): string {
+function describeFrame({element, fill, rule, side, gap, text, inset}: CoveredFrame): string {
+  if (text !== undefined && side) {
+    return `"${text}" is drawn ${inset}px from ${element}'s ${side} edge, touching it: pad what the box holds (a \`Group\` pads content that isn't a card, a table or a fold; a renderer's own rows pad their cells)`
+  }
   if (rule) return `\`${rule}\` draws in the \`::after\` of ${element}, a kit frame, which is its edge: draw it in an element of its own`
   if (side && gap) {
     return `${fill} draws no ${side} edge in ${element}, whose other rows draw it, so the frame's edge breaks off beside it: draw it there too`

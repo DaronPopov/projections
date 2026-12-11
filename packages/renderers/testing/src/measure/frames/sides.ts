@@ -1,4 +1,4 @@
-// A frame's sides: rows that leave a gap in the edge their neighbours draw, and edges drawn against a frame's own.
+// A frame's sides: rows that leave a gap in the edge their neighbours draw.
 import type {CoveredFrame} from '../../types.js'
 import {colorAlpha, describe, px, visible} from '../paint.js'
 
@@ -39,10 +39,15 @@ export const bordered = (style: CSSStyleDeclaration, side: Side) =>
 /** Whether a box draws an edge along a side: a visible border, or a sharp, visible inset shadow. */
 export const drawsSide = (style: CSSStyleDeclaration, side: Side) => bordered(style, side) || shadowSides(style).has(side)
 
-const sides = ['left', 'right'] as const
+export const sides = ['left', 'right'] as const
 
 /** How far a box's side is from its container's, inward. */
-const inward = (box: DOMRect, outer: DOMRect, side: Side) => (side === 'left' ? box.left - outer.left : outer.right - box.right)
+export function inward(box: DOMRect, outer: DOMRect, side: Side): number {
+  if (side === 'left') return box.left - outer.left
+  if (side === 'right') return outer.right - box.right
+  if (side === 'top') return box.top - outer.top
+  return outer.bottom - box.bottom
+}
 
 /**
  * Whether a row draws its container's edge along a side: itself, or a shown cell at that side its full height (less
@@ -102,38 +107,6 @@ export function undrawnSides(root: Element = document.body): CoveredFrame[] {
       for (const row of rows) {
         if (!drawing.includes(row)) found.push({element: describe(parent), fill: describe(row), side, gap: true})
       }
-    }
-  }
-  return found
-}
-
-/**
- * Edged boxes drawn against a frame's edge: a box with a border inside an edged frame, its border touching the frame's
- * on the same side, so the two read as one thick line (a card grid set in no inset from its group's edge).
- */
-export function mergedEdges(root: Element = document.body): CoveredFrame[] {
-  const found: CoveredFrame[] = []
-  for (const frame of root.querySelectorAll('*')) {
-    if (frame instanceof SVGElement || !visible(frame)) continue
-    const style = getComputedStyle(frame)
-    const edged = sides.filter(side => bordered(style, side))
-    if (!edged.length) continue
-    const box = frame.getBoundingClientRect()
-    for (const inner of frame.querySelectorAll('*')) {
-      if (inner instanceof SVGElement || !visible(inner)) continue
-      const at = inner.getBoundingClientRect()
-      // A box beside the frame's side along it: one wholly above or below it (overflowing content) meets no edge.
-      if (at.height < 8 || at.width < 8 || at.bottom <= box.top || at.top >= box.bottom) continue
-      const innerStyle = getComputedStyle(inner)
-      const side = edged.find(edge => {
-        // From the inside of the frame's border: a box over the border (a change run drawing the frame's edge in its
-        // hue) is the edge, not beside it.
-        const gap = inward(at, box, edge) - px(style.getPropertyValue(`border-${edge}-width`))
-        return bordered(innerStyle, edge) && gap > -0.5 && gap < 1
-      })
-      if (!side) continue
-      found.push({element: describe(frame), fill: describe(inner), side})
-      break
     }
   }
   return found

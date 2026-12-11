@@ -420,7 +420,14 @@ export function ApiView(props: RendererProps<typeof accepts>) {
         // A section per kind of declaration, led by its subject. Without a classification, a comparison's status is a
         // column beside the signature, not a line under it.
         groups.map(({section, entries: sectionEntries, count, prefix}) => (
-          <Group key={section.id} title={sectionTitle(section.title, prefix)} icon={section.icon} count={count} className="api-section">
+          <Group
+            key={section.id}
+            title={sectionTitle(section.title, prefix)}
+            icon={section.icon}
+            count={count}
+            className="api-section"
+            flush
+          >
             <div
               className="api-declarations"
               {...(comparing && !compatibility ? {'data-status-column': ''} : {})}

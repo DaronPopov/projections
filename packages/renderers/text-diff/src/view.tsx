@@ -287,6 +287,7 @@ function OutputSection({
     // A formatted output's label is its command, in the code font; a prose output's is a title.
     <Group
       className="text-diff-command"
+      flush
       id={row.id}
       selected={selected}
       onSelect={onSelect}

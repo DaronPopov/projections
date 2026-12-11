@@ -29,6 +29,7 @@ async function open(page: Page, query: string) {
 
 declare global {
   var ring: (id: string | null, state?: 'hover' | 'selected' | 'focus') => Promise<void>
+  var ringLate: (id: string) => void
   var probe: <T = unknown>(call: string, args?: unknown) => Promise<T>
 }
 
@@ -130,6 +131,31 @@ test('the rings check measures a finite animation at its end, and leaves an infi
       .map(animation => animation.playState),
   )
   expect(spinning).toEqual(['running'])
+})
+
+/**
+ * Selection and probes reach the page through separate channels, so the selection pulse can start after the probe's
+ * first frame (#898): the check waits for it to start and finishes it, rather than measuring a line's drop-shadow.
+ */
+test('the rings check waits for a selection pulse that starts after its first frame, and finishes it', async ({page}) => {
+  await open(page, 'approach=sdk')
+  for (const id of ['svg-edge', 'svg-marker']) {
+    await page.evaluate(() => globalThis.ring(null))
+    await page.evaluate(itemId => globalThis.probe('ringNeutral', itemId), id)
+    const failures = await page.evaluate(itemId => {
+      globalThis.ringLate(itemId)
+      return globalThis.probe<string[]>('rings', {id: itemId, state: 'selected'})
+    }, id)
+    expect(failures, id).toEqual([])
+    const pulse = await page.evaluate(itemId => {
+      const unit = document.querySelector(`[data-entity-id="${itemId}"]`)
+      return {
+        started: unit?.hasAttribute('data-projections-pulse'),
+        running: unit?.getAnimations().map(animation => animation.playState),
+      }
+    }, id)
+    expect(pulse, id).toEqual({started: true, running: []})
+  }
 })
 
 test('a ring is styling on the item: it moves, scales and scrolls with it in the same frame', async ({page}) => {

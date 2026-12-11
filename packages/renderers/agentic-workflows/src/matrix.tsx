@@ -197,7 +197,7 @@ export function Matrix({view, frame}: {view: AgenticModel; frame: Frame}) {
   const table = useRef<HTMLTableElement>(null)
   useSlantedHeadings(table)
   return (
-    <Group title="Capabilities" icon="agent" className="aw-matrix-panel">
+    <Group title="Capabilities" icon="agent" className="aw-matrix-panel" flush>
       <div className="aw-matrix-scroll">
         <table className="aw-matrix" ref={table}>
           <thead>

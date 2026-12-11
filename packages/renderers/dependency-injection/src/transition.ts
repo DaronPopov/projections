@@ -18,6 +18,16 @@ import {listingOffsets, rowFrames, transitionListing, type DiRowFrame} from './l
 import {foldCard, foldCount} from './fold-card.js'
 import {crossfaded} from '@githubnext/projections-renderer-sdk/crossover'
 
+/**
+ * How present something is at this local progress, from the revisions it is in: in both, wholly; only in the earlier,
+ * fading out; only in the later (or neither), fading in.
+ */
+export function presenceOpacity(inBefore: boolean, inAfter: boolean, local: number): number {
+  if (inBefore && inAfter) return 1
+  if (inBefore) return 1 - local
+  return local
+}
+
 /** A crossfade's progress, settled exactly at 0 or 1 when rounding leaves it within `endSnap` of that end. */
 export function snapToEnds(progress: number): number {
   if (progress < endSnap) return 0
@@ -201,7 +211,7 @@ export function createDiTransition(
                 }),
               }
             : undefined,
-          opacity: a ? (b ? 1 : 1 - local) : local,
+          opacity: presenceOpacity(!!a, !!b, local),
           // Only a unit in both revisions that a step changes crossfades; it is settled exactly outside its window.
           local: a && b && stepOf.has(unitPart.get(id)!) ? snapToEnds(local) : 1,
           lifetime: unit.lifetime,
@@ -225,7 +235,7 @@ export function createDiTransition(
           to: {x: to.x, y: to.y - height / 2},
           status,
           // A relationship never outlives, or precedes, either of its cards, and one leaving with its card fades once, with it.
-          opacity: Math.min(side === 'both' ? 1 : side === 'before' ? 1 - local : local, from.opacity, to.opacity),
+          opacity: Math.min(presenceOpacity(side !== 'after', side !== 'before', local), from.opacity, to.opacity),
           parameter: link.parameter,
           collection: link.collection,
           optional: link.optional,

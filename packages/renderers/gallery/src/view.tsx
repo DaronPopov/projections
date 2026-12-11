@@ -198,6 +198,7 @@ export function GalleryView(props: Props) {
                   }
                 : {})}
               holdsChanges={sectionRuns.some(run => run.rows.some(row => nestedComparison(scenarioOf((row.after ?? row.before)!))))}
+              flush
             >
               {keyed(sectionRuns, run => run.group ?? '').map(([key, {group, rows}]) => (
                 <section key={key} className="gl-run" aria-label={group ?? entity?.label ?? 'Scenarios'}>

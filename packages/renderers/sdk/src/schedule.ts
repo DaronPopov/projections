@@ -1,6 +1,7 @@
 // Placing presented steps on the progress axis: windows, holds, reading time and emphasis.
 import type {PresentedStep} from './steps.js'
 import {EDGE_HEADROOM, EMPHASIS_RISE, READ_RISE, STEP_GAP, stepHoldShare, timelineMiddle} from './constants.js'
+import {windowProgress} from './timing.js'
 export {stepHoldShare} from './constants.js'
 
 /**
@@ -203,7 +204,7 @@ export function motionWindow(step: Timed): {time: number; radius: number} {
 export function stepProgress(step: Timed, progress: number): number {
   const t = unit(progress)
   const {time, radius} = motionWindow(step)
-  return radius > 0 ? Math.max(0, Math.min(1, 0.5 + (t - time) / (2 * radius))) : t < time ? 0 : 1
+  return windowProgress(t, time, radius)
 }
 
 /**

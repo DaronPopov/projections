@@ -337,13 +337,15 @@ what broke and where), or skipped:
   and borders on the scale** — Every painted color must come from a theme color
   token in both light and dark modes. Text must use a font-size token (never
   smaller than 11 px) along with the theme's font families and weights. Padding,
-  margins, and gaps must sit on the spacing scale (or be a 1–2 px hairline), and
-  radii and border widths must use tokens. The kit's components satisfy these
-  rules automatically, and any failure points to the offending element, its
-  computed value, and the nearest token. If a subtree genuinely needs custom
-  styling—such as a data-driven heat map—mark it with
-  `data-projections-off-system="<reason>"` so the check skips it and lists your
-  reason.
+  margins, and gaps between hard edges (borders, fills, shadows, icons and
+  images) must sit on the spacing scale (or be a 1–2 px hairline), and radii and
+  border widths must use tokens. Text has no hard edge, so spacing with text on
+  one side, such as an icon beside its words, may be any length, `em` included.
+  The kit's components satisfy these rules automatically, and any failure points
+  to the offending element, its computed value, and the nearest token. If a
+  subtree genuinely needs custom styling—such as a data-driven heat map—mark it
+  with `data-projections-off-system="<reason>"` so the check skips it and lists
+  your reason.
 - **Selection round trip** — Clicking an entity must report it to the host,
   clicking it again or clicking the background must clear the selection, and
   selections pushed from the host must display and clear cleanly. Renderers

@@ -164,9 +164,10 @@ renderers.
 5. Respect `reducedMotion`, the theme tokens (`--projections-color-fg` and the
    rest of `themeTokenNames`; `token` in TSX) and keyboard access. Every painted
    color, font size, spacing, radius and border width is a token: the `palette`,
-   `type-scale` and `spacing` checks fail on anything else, and the build's
-   style lint flags it in CSS. Keep everything focusable inside your document;
-   the host handles focus entering and leaving the frame.
+   `type-scale` and `spacing` checks fail on anything else (spacing with text on
+   one side excepted: text has no hard edge to keep on whole pixels), and the
+   build's style lint flags it in CSS. Keep everything focusable inside your
+   document; the host handles focus entering and leaving the frame.
 6. Never insert document text as HTML. Extractions describe untrusted code.
 7. Put `data-entity-id="<selection ID>"` on every element that presents an
    entity or relationship, and call `connectInteractions(client, root)` from
