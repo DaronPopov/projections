@@ -17,7 +17,9 @@ import (
 
 // fnFacts summarizes one function, or an inline handler literal.
 type fnFacts struct {
-	obj  *types.Func // nil for a literal
+	obj *types.Func // nil for a literal
+	// node is the literal it summarizes, whose results are holders (see holder).
+	node *ast.FuncLit
 	pkg  *types.Package
 	file string
 	line int

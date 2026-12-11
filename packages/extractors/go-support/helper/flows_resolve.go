@@ -22,6 +22,9 @@ func (f *flows) resolveHandler(ref handlerRef, seen map[holder]bool) (handlerRef
 		}
 		seen[h] = true
 		values := f.held[h]
+		if v, ok := h.obj.(*types.Var); ok && h.result >= 0 {
+			values = f.resultsOfStored(v, h.result, seen)
+		}
 		if fn, ok := h.obj.(*types.Func); ok && len(values) > 0 {
 			replaced[fn] = true
 		}
@@ -219,8 +222,8 @@ func sortedHolders(set map[holder]bool) []holder {
 		out = append(out, h)
 	}
 	sort.Slice(out, func(i, j int) bool {
-		if out[i].obj.Pos() != out[j].obj.Pos() {
-			return out[i].obj.Pos() < out[j].obj.Pos()
+		if out[i].pos() != out[j].pos() {
+			return out[i].pos() < out[j].pos()
 		}
 		return out[i].result < out[j].result
 	})

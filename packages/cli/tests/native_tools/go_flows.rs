@@ -390,6 +390,45 @@ fn native_go_request_flows_an_inline_handlers_helper_and_flags_are_drawn_once() 
     );
 }
 
+/// A wrapper given its middleware and handler as parameters serves with what each call passes, and a call through a
+/// function-typed field serves with what the function stored there returns; a handler built through a local function
+/// variable is what every constructor assigned to it returns.
+#[test]
+fn native_go_request_flows_handlers_passed_as_parameters_and_local_constructors_resolve() {
+    if !enabled() {
+        return;
+    }
+    let extraction = extract("wrapped");
+    assert_eq!(
+        routes(&extraction),
+        [
+            "ANY /mcp <- inline []",
+            "GET /preview <- inline []",
+            "GET /reports <- cached.ServeHTTP | handler.ServeHTTP []",
+        ]
+    );
+    for id in [
+        // `auth(next)` inside `withAuth(check, wired.Auth, client)`: auth is the field's middleware, next the client.
+        "calls:route:ANY /mcp->func:example.com/wrapped/audit.Authenticate",
+        // The client is what `wired.ClientMCP` returns, round the literal it is given.
+        "calls:route:ANY /mcp->func:(*example.com/wrapped/mcp.server).ServeHTTP",
+        "writes:route:ANY /mcp->sink:database:sql-database",
+        // `newHandler := reports.New`, or `reports.NewCached` on another branch.
+        "calls:route:GET /reports->func:(*example.com/wrapped/reports.handler).ServeHTTP",
+        "calls:route:GET /reports->func:(*example.com/wrapped/reports.cached).ServeHTTP",
+        "calls:route:GET /preview->func:(*example.com/wrapped/reports.cached).ServeHTTP",
+    ] {
+        assert!(find(&extraction, "relationships", id).is_some(), "{id}");
+    }
+    for route in ["ANY /mcp", "GET /preview", "GET /reports"] {
+        assert_eq!(
+            extraction["metadata"]["reaches"][format!("route:{route}")],
+            json!(["SQL database"]),
+            "{route}"
+        );
+    }
+}
+
 /// A function calling two hosts reaches each by the URL its own call names: the sidecar on this machine is Outbound
 /// HTTP, never dropped for the outside host the other call names.
 #[test]

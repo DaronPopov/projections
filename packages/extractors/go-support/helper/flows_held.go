@@ -10,14 +10,26 @@ package main
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
 )
 
-// holder is a place the module keeps a handler or a function for later: a field of a module struct or a module package
-// variable (result -1), or a result of a module function.
+// holder is a place the module keeps a handler or a function for later: a field of a module struct, a module package
+// variable or a parameter of a module function (result -1); a result of a module function, or of a function literal
+// (lit); or a result of whatever function a function-typed field, variable or parameter holds (obj a variable, result
+// at least 0, see resultsOfStored).
 type holder struct {
 	obj    types.Object
 	result int
+	lit    *ast.FuncLit
+}
+
+// pos orders holders by where they are declared.
+func (h holder) pos() token.Pos {
+	if h.lit != nil {
+		return h.lit.Pos()
+	}
+	return h.obj.Pos()
 }
 
 // heldValue is one value stored in a holder: what handles with it, and the middleware wrapped round it where stored.
@@ -84,8 +96,8 @@ func heldResult(t types.Type) bool {
 	return types.IsInterface(t) && handlerShaped(t)
 }
 
-// holderOf is the holder an expression names: a field of a module struct, or a module package variable, of a kept type.
-// A local variable or a parameter is not one.
+// holderOf is the holder an expression names: a field of a module struct, a module package variable or a parameter of
+// a module function, of a kept type. A local variable, or a literal's parameter, is not one.
 func (f *flows) holderOf(info *types.Info, expr ast.Expr) (holder, bool) {
 	var obj types.Object
 	switch e := unparen(expr).(type) {
@@ -105,7 +117,7 @@ func (f *flows) holderOf(info *types.Info, expr ast.Expr) (holder, bool) {
 	if !ok || v.Pkg() == nil || !f.program.Matched[v.Pkg().Path()] || !kept(v.Type()) {
 		return holder{}, false
 	}
-	if v.IsField() || v.Parent() == v.Pkg().Scope() {
+	if v.IsField() || v.Parent() == v.Pkg().Scope() || f.params[v.Origin()] {
 		return holder{obj: v.Origin(), result: -1}, true
 	}
 	return holder{}, false

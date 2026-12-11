@@ -216,14 +216,15 @@ touches, stays open.
   same function from two places gets both prefixes, and middleware added with
   `Use` applies to every route of its router (below its prefix, for fiber)
   wherever it was registered.
-- Flows don't follow calls through function-typed locals and parameters or
-  reflection, and treat every closure and referred-to function as called; a
-  field, package variable or constructor result holds everything the module ever
-  stores or returns there; a call's `reads` or `writes` is told by the client
-  method's name, and an unrecognized one only `calls`; interface calls reach
-  every module type that implements the interface in the packages the `main`
-  packages serving the routes import (anywhere, in a module without one), so a
-  flow may include an implementation a request never takes.
+- Flows don't follow reflection, or calls through a function-typed local other
+  than to the module functions assigned to it, and treat every closure and
+  referred-to function as called; a field, package variable, function parameter
+  or constructor result holds everything the module ever stores, passes or
+  returns there; a call's `reads` or `writes` is told by the client method's
+  name, and an unrecognized one only `calls`; interface calls reach every module
+  type that implements the interface in the packages the `main` packages serving
+  the routes import (anywhere, in a module without one), so a flow may include
+  an implementation a request never takes.
 - A package whose name ends in `test` (`storetest`, as `net/http/httptest`) is
   taken as test support and skipped, and a URL on this machine (`localhost`,
   `127.0.0.1`, `::1`) never names an outside service: a call there is drawn as

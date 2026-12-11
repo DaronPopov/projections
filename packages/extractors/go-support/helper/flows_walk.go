@@ -88,9 +88,9 @@ func (r *routes) visit(node ast.Node) bool {
 	case *ast.FuncLit:
 		signature, ok := r.info.TypeOf(node).(*types.Signature)
 		// A literal's returns are its own, not its writer's.
-		writer := r.current
-		r.current = nil
-		defer func() { r.current = writer }()
+		writer, writerLit := r.current, r.currentLit
+		r.current, r.currentLit = nil, node
+		defer func() { r.current, r.currentLit = writer, writerLit }()
 		if ok {
 			literal := map[int]*alias{}
 			r.function(signature, node.Body, func(i int) *alias {
@@ -123,6 +123,7 @@ func (r *routes) visit(node ast.Node) bool {
 		r.holdComposite(node)
 	case *ast.CallExpr:
 		r.call(node)
+		r.holdArgs(node)
 	}
 	return true
 }

@@ -85,12 +85,12 @@ implements the interface (class hierarchy analysis) among the packages the
 `main` packages serving the routes import, so a fake or a tool's implementation
 the server never links isn't one (`flows_scope.go`, which also skips packages
 named `*test` as test support and never names a loopback host as a service).
-Handlers kept for later are holders: a field of a module struct or a module
-package variable of a handler or function type, and a module function's
-`http.Handler` result. Every value the module stores or returns there is
-recorded, in whatever package, and resolved once every package is visited, so a
-route registered with `routes.Hosted`, a middleware applied with
-`routes.Authenticate(inner)` and a call to `g.Reports.ServeHTTP(w, r)` or
+Handlers kept for later are holders: a field of a module struct, a module
+package variable or a module function's parameter of a handler or function type,
+and a module function's `http.Handler` result. Every value the module stores or
+returns there is recorded, in whatever package, and resolved once every package
+is visited, so a route registered with `routes.Hosted`, a middleware applied
+with `routes.Authenticate(inner)` and a call to `g.Reports.ServeHTTP(w, r)` or
 `g.Audit(ctx, event)` reach what the module stores there (`flows_held.go`). The
 helper visits each package as it is type-checked and keeps only a summary of it,
 so memory stays bounded on large modules. `metadata.limitations` lists what it
@@ -116,7 +116,9 @@ through a wrapper (`flags`), handlers built in one package and registered from
 another through fields, a package variable and constructor results, with a cache
 interface implemented by test support, a tool the server never links, a loopback
 sidecar whose package also calls an outside host and a route that only checks a
-constructor's error (`held`), a handler calling two hosts (`hosts`), and a
-dispatcher and a handler that gains a private helper (`dispatch`). The fixtures
-`replace` the router and client modules with synthetic stand-ins in
-`tests/fixtures/stubs`, so they load offline with an empty module cache.
+constructor's error (`held`), a handler calling two hosts (`hosts`), a wrapper
+given its middleware and handler as parameters and a handler built through a
+local function variable (`wrapped`), and a dispatcher and a handler that gains a
+private helper (`dispatch`). The fixtures `replace` the router and client
+modules with synthetic stand-ins in `tests/fixtures/stubs`, so they load offline
+with an empty module cache.

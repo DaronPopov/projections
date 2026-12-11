@@ -112,6 +112,8 @@ type routes struct {
 	results []*alias
 	// current is the module function being walked, outside any literal in it: its returns are what its results hold.
 	current *types.Func
+	// currentLit is the literal being walked, inside current or not: its returns are what its results hold.
+	currentLit *ast.FuncLit
 	// resulted holds, for a local set from one result of a module function's call (`h, err := newHandler()`), the
 	// results it was set from.
 	resulted map[*types.Var][]holder

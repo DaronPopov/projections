@@ -58,13 +58,36 @@ func (r *routes) handler(expr ast.Expr, depth int) (handlerRef, []mwRef) {
 		callee := r.callee(e)
 		// A call through a function-typed field or package variable: a middleware round its handler argument
 		// (`routes.Authenticate(inner)`), or else a handler made by what the module stores there.
+		// What it returns handles too, when its result is held (`routes.ClientMCP(api)` serves what the function stored
+		// there returns).
 		if h, ok := r.f.holderOf(r.info, e.Fun); ok && callee == nil {
 			wrapper := mwRef{name: types.ExprString(e.Fun), held: []holder{h}}
 			if inner := r.handlerArg(e); inner != nil {
 				found, middleware := r.handler(inner, depth+1)
+				if result, ok := r.storedResult(h, e.Fun); ok {
+					found.held = append(found.held, result)
+				}
 				return found, append([]mwRef{wrapper}, middleware...)
 			}
-			return handlerRef{name: types.ExprString(expr), held: []holder{h}}, nil
+			ref := handlerRef{name: types.ExprString(expr), held: []holder{h}}
+			if result, ok := r.storedResult(h, e.Fun); ok {
+				ref.held = append(ref.held, result)
+			}
+			return ref, nil
+		}
+		// A call through a local function variable handles with what the module functions assigned to it return.
+		if callee == nil {
+			if funcs := r.localFuncs(e.Fun); len(funcs) > 0 {
+				ref := handlerRef{name: types.ExprString(expr)}
+				for _, fn := range funcs {
+					if results := fn.Type().(*types.Signature).Results(); results.Len() > 0 && heldResult(results.At(0).Type()) {
+						ref.held = append(ref.held, holder{obj: fn, result: 0})
+					}
+				}
+				if len(ref.held) > 0 {
+					return ref, nil
+				}
+			}
 		}
 		if inner := r.handlerArg(e); inner != nil && callee != nil {
 			found, middleware := r.handler(inner, depth+1)
@@ -114,6 +137,7 @@ func combineHandlers(a, b handlerRef) handlerRef {
 // literal summarizes an inline handler or middleware literal.
 func (r *routes) literal(lit *ast.FuncLit) *fnFacts {
 	facts := newFacts(nil, r.pkg, r.f.program.Fset.Position(lit.Pos()))
+	facts.node = lit
 	r.f.summarize(r.info, lit.Body, facts)
 	return facts
 }

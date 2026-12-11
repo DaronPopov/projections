@@ -49,6 +49,8 @@ type flows struct {
 	dispatched      []dispatch
 	orphans         []orphan
 	aliases         []*alias
+	// params are the parameters of the module's declared functions, which are holders when of a kept type.
+	params map[*types.Var]bool
 	// literals are the route and middleware literals, once holders are resolved (see resolveHeld).
 	literals []*fnFacts
 	// held is every value the module stores in each holder (see flows_held.go).
@@ -69,6 +71,7 @@ func flowsMode() mode {
 		hosts: map[string]map[string]bool{}, services: map[string]map[string]bool{}, drivers: map[string]bool{},
 		vars: map[*types.Var]*alias{}, results: map[resultKey]*alias{}, held: map[holder][]heldValue{},
 		imports: map[string][]string{}, mains: map[string]bool{}, registering: map[string]bool{},
+		params: map[*types.Var]bool{},
 	}
 	return mode{
 		visit: func(program *loaded, pkg *types.Package, files []*ast.File, info *types.Info) {
@@ -130,6 +133,7 @@ func (f *flows) visit(pkg *types.Package, files []*ast.File, info *types.Info) {
 			}
 		}
 	}
+	f.recordParams(files, info)
 	for _, file := range files {
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)

@@ -55,24 +55,32 @@ func (r *routes) holdAssign(lhs, rhs []ast.Expr) {
 	}
 }
 
-// holdReturn records what the module function being walked returns in its held results.
+// holdReturn records what the module function, or literal, being walked returns in its held results.
 func (r *routes) holdReturn(results []ast.Expr) {
-	if r.current == nil {
-		return
+	var signature *types.Signature
+	var at func(int) holder
+	switch {
+	case r.current != nil:
+		signature = r.current.Type().(*types.Signature)
+		at = func(i int) holder { return holder{obj: r.current, result: i} }
+	case r.currentLit != nil:
+		signature, _ = r.info.TypeOf(r.currentLit).(*types.Signature)
+		lit := r.currentLit
+		at = func(i int) holder { return holder{lit: lit, result: i} }
 	}
-	signature := r.current.Type().(*types.Signature)
-	if signature.Results().Len() != len(results) {
+	if signature == nil || signature.Results().Len() != len(results) {
 		return
 	}
 	for i, result := range results {
 		if heldResult(signature.Results().At(i).Type()) {
-			r.hold(holder{obj: r.current, result: i}, result)
+			r.hold(at(i), result)
 		}
 	}
 }
 
-// recordResults records a local set from one result of a module function's call (`h, err := newHandler()`), so a
-// handler named by the local is what that result holds.
+// recordResults records a local set from one result of a module function's call (`h, err := newHandler()`), or of a
+// call through a local function variable the module's functions are assigned to (`h, err := newH(db)`), so a handler
+// named by the local is what that result holds.
 func (r *routes) recordResults(lhs, rhs []ast.Expr) {
 	if len(rhs) != 1 || len(lhs) < 2 {
 		return
@@ -81,18 +89,22 @@ func (r *routes) recordResults(lhs, rhs []ast.Expr) {
 	if !ok {
 		return
 	}
-	callee := r.callee(call)
-	if callee == nil || r.moduleFunc(callee) == nil {
-		return
+	var callees []*types.Func
+	if callee := r.callee(call); callee != nil && r.moduleFunc(callee) != nil {
+		callees = []*types.Func{callee.Origin()}
+	} else {
+		callees = r.localFuncs(call.Fun)
 	}
-	results := callee.Type().(*types.Signature).Results()
-	for i, target := range lhs {
-		ident, ok := target.(*ast.Ident)
-		if !ok || i >= results.Len() || !heldResult(results.At(i).Type()) {
-			continue
-		}
-		if v, ok := r.object(ident).(*types.Var); ok {
-			r.resulted[v] = append(r.resulted[v], holder{obj: callee.Origin(), result: i})
+	for _, callee := range callees {
+		results := callee.Type().(*types.Signature).Results()
+		for i, target := range lhs {
+			ident, ok := target.(*ast.Ident)
+			if !ok || i >= results.Len() || !heldResult(results.At(i).Type()) {
+				continue
+			}
+			if v, ok := r.object(ident).(*types.Var); ok {
+				r.resulted[v] = append(r.resulted[v], holder{obj: callee, result: i})
+			}
 		}
 	}
 }
