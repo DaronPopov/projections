@@ -88,8 +88,10 @@ test('an application that registers nothing draws no cards and says so', () => {
       locale: 'en-US',
     }),
   )
-  assert.match(markup, /No registrations at this point/u)
+  assert.match(markup, /No registrations.*This composition registers no services\./u)
   assert.doesNotMatch(markup, /di-card/u)
+  // Nothing to fit or zoom: no zoomable stage, whose opening zoom would measure the message against no canvas.
+  assert.doesNotMatch(markup, /data-zoom/u)
 })
 
 test('the summary states the lifetimes and implementations each comparison changed, and counts registrations added', async () => {

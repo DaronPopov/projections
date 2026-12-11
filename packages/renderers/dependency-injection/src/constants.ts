@@ -14,6 +14,13 @@ export const diUnitLimit = 400
 /** Space between the frame and a fitted composition, CSS px. */
 export const diPadding = 16
 
+/**
+ * What the stage fits when it draws no composition, CSS px: its empty-state message, as tall as the kit's
+ * `.empty-state` (its `min-height`), and narrower than any stage, so it is never scaled: a content-sized frame is given
+ * the message's height.
+ */
+export const emptyStage = {width: 160, height: 300}
+
 // geometry.ts
 
 /** Space between two dependencies on a change line. */
