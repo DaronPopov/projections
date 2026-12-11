@@ -66,6 +66,7 @@ export function groupHeading(given: KindLineText | undefined, fallback: string, 
  */
 export function DiffCardLines({card, top, left}: {card: DiffCardText; top: number; left: number}) {
   const tones = {was: 'pk-svg-was', now: 'pk-svg-now', arrow: 'pk-svg-arrow', note: 'node-note'} as const
+  // A code run is marked as code itself: a tone sets its own font (a note's is sans), and a line in sans doesn't give it.
   return (
     <g className="node-text">
       {keyed(card.lines, line => line.spans.map(span => span.text).join('')).map(([key, line]) => (
@@ -90,6 +91,7 @@ export function DiffCardLines({card, top, left}: {card: DiffCardText; top: numbe
                     : kindNoteAttributes
                   : {})}
                 {...(span.tone === 'was' || span.tone === 'now' ? (line.of ? changedValueOf(line.of) : changedValue) : {})}
+                {...(span.font === 'code' ? identifier : {})}
               >
                 {span.text}
               </tspan>
