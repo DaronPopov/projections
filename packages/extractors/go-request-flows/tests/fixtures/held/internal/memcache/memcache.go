@@ -1,9 +1,11 @@
-// Package memcache is the cache the server links: a sidecar on this machine, reached over HTTP.
+// Package memcache is the cache the server links: a sidecar on this machine, reached over HTTP. Warming it calls an
+// outside service no route reaches, which a read from the sidecar must not borrow the name of.
 package memcache
 
 import (
 	"io"
 	"net/http"
+	"strings"
 )
 
 // Cache reads through the sidecar.
@@ -21,4 +23,10 @@ func (c *Cache) Get(key string) string {
 	defer response.Body.Close()
 	body, _ := io.ReadAll(response.Body)
 	return string(body)
+}
+
+// Warm asks the warming service to fill key.
+func (c *Cache) Warm(key string) error {
+	_, err := c.client.Post("https://warmer.example.com/keys", "text/plain", strings.NewReader(key))
+	return err
 }

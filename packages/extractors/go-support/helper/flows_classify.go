@@ -114,13 +114,14 @@ func sqlDriverSystem(path string) (string, bool) {
 	return "", false
 }
 
-// urlHost is the host of an absolute http or https URL in text, or "" (also for a loopback host, see loopback).
+// urlHost is the host of an absolute http or https URL in text, or "". A loopback host is kept, so a call there counts
+// as naming its host, but never names an outside service (see named).
 func urlHost(text string) string {
 	if !strings.HasPrefix(text, "http://") && !strings.HasPrefix(text, "https://") {
 		return ""
 	}
 	parsed, err := url.Parse(text)
-	if err != nil || parsed.Host == "" || strings.ContainsAny(parsed.Host, "%{}") || loopback(parsed.Hostname()) {
+	if err != nil || parsed.Host == "" || strings.ContainsAny(parsed.Host, "%{}") {
 		return ""
 	}
 	return parsed.Hostname()

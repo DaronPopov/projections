@@ -370,7 +370,7 @@ fn native_go_request_flows_handlers_held_in_fields_variables_and_results_resolve
     }
     // The cache interface resolves only to the implementation the server links: not to test support (gatewaytest),
     // nor to a package the server never imports (offline). The cache's sidecar on 127.0.0.1 isn't an outside service
-    // by name.
+    // by name, nor named after the warming service its package's Warm calls (no route reaches Warm).
     let cache = format!("calls:{gateway}->func:(*example.com/held/internal/memcache.Cache).Get");
     assert!(find(&extraction, "relationships", &cache).is_some(), "{cache}");
     let reached: Vec<&str> = items(&extraction, "relationships")
@@ -382,7 +382,10 @@ fn native_go_request_flows_handlers_held_in_fields_variables_and_results_resolve
         reached.iter().all(|to| !to.contains("gatewaytest") && !to.contains("offline")),
         "{reached:?}"
     );
-    assert!(items(&extraction, "entities").iter().all(|entity| entity["label"] != "127.0.0.1"));
+    assert!(items(&extraction, "entities").iter().all(|entity| {
+        let label = entity["label"].as_str().unwrap_or_default();
+        label != "127.0.0.1" && !label.contains("warmer")
+    }));
     for (route, reaches) in [
         ("ANY /hosted/", json!(["Outbound HTTP", "SQL database"])),
         ("ANY /private/", json!(["Outbound HTTP", "SQL database"])),

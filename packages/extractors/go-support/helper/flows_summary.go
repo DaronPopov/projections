@@ -165,15 +165,30 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 }
 
 // named is what a client call reaches: the hosts (or services) the function's own strings name, else the one its
-// package's strings name, else the generic system.
+// package's strings name, else the generic system. A loopback host is drawn as the generic system: a function whose
+// only URLs are on this machine reaches a sidecar, not the outside host another function in its package names.
 func (f *flows) named(own []string, pkg map[string]bool, generic string) []string {
 	if len(own) > 0 {
-		return unique(own)
+		return outside(unique(own), generic)
 	}
 	if len(pkg) == 1 {
 		for only := range pkg {
-			return []string{only}
+			return outside([]string{only}, generic)
 		}
 	}
 	return []string{generic}
+}
+
+// outside is names without loopback hosts, or the generic system when only loopback hosts are left.
+func outside(names []string, generic string) []string {
+	kept := []string{}
+	for _, name := range names {
+		if !loopback(name) {
+			kept = append(kept, name)
+		}
+	}
+	if len(kept) == 0 {
+		return []string{generic}
+	}
+	return kept
 }

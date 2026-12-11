@@ -184,7 +184,9 @@ touches, stays open.
   flow may include an implementation a request never takes.
 - A package whose name ends in `test` (`storetest`, as `net/http/httptest`) is
   taken as test support and skipped, and a URL on this machine (`localhost`,
-  `127.0.0.1`, `::1`) never names an outside service.
+  `127.0.0.1`, `::1`) never names an outside service: a call there is drawn as
+  `Outbound HTTP`, never named after an outside host its package names
+  elsewhere.
 - A flow is followed only through the packages `patterns` matches; a client
   library not listed above isn't a sink, so its calls end the flow unseen.
 - Build tags and the host platform decide which files are loaded, and every
