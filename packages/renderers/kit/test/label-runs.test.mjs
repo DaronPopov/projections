@@ -106,6 +106,28 @@ test('mixed runs keep each run in its font, wrap between pieces and are cut shor
   assert.ok(two[1].at(-1).text.endsWith('…'))
 })
 
+test('a cut reserves its ellipsis in the font of the run it lands in, and never overflows its room', () => {
+  // Text then code: after `GET ` (28) only 7 units are left, too few for a code ellipsis (7.5), so the cut moves back
+  // into the text run and its ellipsis is drawn, and measured, in that run's font.
+  const route = [words('GET '), code('/users')]
+  const tight = cutRuns(route, 35)
+  assert.deepEqual(tight, [words('GET…')])
+  assert.ok(labelRunsWidth(tight) <= 35)
+  // Code then text: the cut lands in the text run, whose ellipsis fits in the room left after the code.
+  const nightly = [code('/users'), words(' nightly')]
+  const sans = cutRuns(nightly, 60)
+  assert.deepEqual(sans, [code('/users'), words(' …')])
+  assert.ok(labelRunsWidth(sans) <= 60)
+  // Every room either run order can be cut to, at either end, fits.
+  for (const runs of [route, nightly]) {
+    for (const cut of ['end', 'start']) {
+      for (let room = 2 * cardTextMetrics.monoAdvance; room < labelRunsWidth(runs); room += 0.5) {
+        assert.ok(labelRunsWidth(cutRuns(runs, room, 1, cut)) <= room, `${cut} cut of ${text([runs])} in ${room}`)
+      }
+    }
+  }
+})
+
 test('a card is as wide as its mixed label needs, each run in its font', () => {
   const route = {id: 'r', kind: 'route', label: 'GET /users', labelParts: [words('GET '), code('/users')]}
   const row = {id: 'r', after: route, status: 'unchanged'}

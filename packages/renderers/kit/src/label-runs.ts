@@ -3,7 +3,7 @@
 import {labelRuns, normalizedRuns, type LabelRun, type LabelSource} from '@githubnext/projections-renderer-sdk/presentation'
 import type {Entity} from '@githubnext/projections-schemas'
 import type {ComparisonModel} from './model.js'
-import {cardTextMetrics} from './constants.js'
+import {cardTextMetrics, labelCutMetrics} from './constants.js'
 
 export type {LabelRun} from '@githubnext/projections-renderer-sdk/presentation'
 
@@ -53,29 +53,52 @@ export function rowLabelRuns(model: Pick<ComparisonModel, 'entities' | 'entityRo
   }
 }
 
+/** Where a label is cut: the run its ellipsis lands in (counted from the end it keeps) and how many characters stay. */
+interface RunCut {
+  run: number
+  keep: number
+}
+
+/**
+ * The ellipsis cut rule. The ellipsis takes the place of the first character cut, so it is drawn, and its width
+ * reserved, in the font of the run that character is in: the run the cut lands in. Each run offers the cut that keeps
+ * the most of its characters with that run's ellipsis still inside `room` (counted as the card's other text is,
+ * `cutText`: whole characters of the run's advance); the cut that keeps the most of the label wins. A later run whose
+ * ellipsis doesn't fit in the room the earlier runs leave (a code ellipsis is wider than a text one) offers no cut, so
+ * the cut moves back into an earlier run and never overflows. Only when not even `labelCutMetrics.leastKept`
+ * characters and an ellipsis fit does the label keep that many of its first run and overflow.
+ */
+function runCut(ordered: readonly LabelRun[], room: number, textScale: number): RunCut {
+  let best: RunCut = {run: 0, keep: labelCutMetrics.leastKept}
+  let width = 0
+  for (const [index, run] of ordered.entries()) {
+    const advance = runAdvance(run.format, textScale)
+    const least = index === 0 ? labelCutMetrics.leastKept : 0
+    // A cut in this run replaces at least one of its characters (keeping them all is a cut in a later run), with
+    // room for its ellipsis in this run's font.
+    const fit = Math.floor((room - width) / advance) - labelCutMetrics.ellipsisCharacters
+    const keep = Math.min(fit, run.text.length - labelCutMetrics.ellipsisCharacters)
+    if (keep >= least) best = {run: index, keep}
+    width += run.text.length * advance
+    if (width > room) break
+  }
+  return best
+}
+
 /**
  * `runs` cut to fit `room` card units on one line, from the `end` (keeping the start) or the `start` (keeping the
- * end), with an ellipsis in the font of the run it cuts into. Runs that fit come back whole.
+ * end), with an ellipsis in the font of the run the cut lands in (`runCut`). Runs that fit come back whole.
  */
 export function cutRuns(runs: readonly LabelRun[], room: number, textScale = 1, cut: LabelCut = 'end'): LabelRun[] {
   if (labelRunsWidth(runs, textScale) <= room) return normalizedRuns(runs)
-  const ordered = cut === 'end' ? runs : runs.toReversed()
-  const kept: LabelRun[] = []
-  let width = 0
-  for (const run of ordered) {
-    const advance = runAdvance(run.format, textScale)
-    // As many characters as fit with room left for the ellipsis, counted as the card's other text is (`cutText`).
-    const take = Math.max(0, Math.min(run.text.length, Math.floor((room - width) / advance) - 1))
-    if (take < run.text.length) {
-      // The ellipsis takes the place of the characters it cuts, in that run's font; the label keeps at least one.
-      const least = kept.length ? 0 : 1
-      const count = Math.max(least, take)
-      const piece = cut === 'end' ? run.text.slice(0, count) : run.text.slice(run.text.length - count)
-      kept.push({text: cut === 'end' ? `${piece}${ellipsis}` : `${ellipsis}${piece}`, format: run.format})
-      break
-    }
-    kept.push({text: run.text, format: run.format})
-    width += run.text.length * advance
+  const normal = normalizedRuns(runs)
+  const ordered = cut === 'end' ? normal : normal.toReversed()
+  const at = runCut(ordered, room, textScale)
+  const kept: LabelRun[] = ordered.slice(0, at.run).map(run => ({text: run.text, format: run.format}))
+  const run = ordered[at.run]
+  if (run) {
+    const piece = cut === 'end' ? run.text.slice(0, at.keep) : run.text.slice(run.text.length - at.keep)
+    kept.push({text: cut === 'end' ? `${piece}${ellipsis}` : `${ellipsis}${piece}`, format: run.format})
   }
   return normalizedRuns(cut === 'end' ? kept : kept.toReversed())
 }
