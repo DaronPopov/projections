@@ -244,3 +244,15 @@
 .badge + .pk-varied {
   margin-inline-start: var(--projections-space-1);
 }
+/*
+ * A label cut at its start (`LabelText` with `truncate="start"`): laid out right to left so the browser cuts its start,
+ * with its runs isolated as one left-to-right span so they read in order.
+ */
+.pk-truncate-start {
+  direction: rtl;
+  text-align: left;
+}
+.pk-truncate-start > .pk-label-runs {
+  direction: ltr;
+  unicode-bidi: isolate;
+}

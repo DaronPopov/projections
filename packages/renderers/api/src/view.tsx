@@ -34,6 +34,7 @@ import {breakingFirst, compatibilityOf, reasonText, type Compatibility} from './
 import type {Side} from './signature.js'
 import {CompatibilityFooter, CompatibilityNotices} from './compatibility-view.js'
 import {Attributes} from './attributes-view.js'
+import {DeclarationLabel, PreviousLabel, declarationFont} from './label-view.js'
 import {DataChanges, DiffSignature, RevisionSignature} from './signature-view.js'
 import type {accepts} from './accepts.js'
 import {showsAfter} from '@githubnext/projections-renderer-sdk/crossover'
@@ -75,6 +76,7 @@ function Identity({ids, labels}: {ids: string[]; labels: string[]}) {
  * `ChangeFooter`) spanning the row: every row reserves it, and it states the
  * change (`+ Added`, `→ Renamed ~ Modified`) while `emphasis` is above 0.
  */
+
 function Declaration({
   row,
   entity,
@@ -129,21 +131,19 @@ function Declaration({
           {relabelled && (
             <span className="api-previous-label">
               <span className="sr-only">Previously </span>
-              <Identifier truncate title={previous.label}>
-                <del>{previous.label}</del>
-              </Identifier>
+              <PreviousLabel previous={previous} />
               <span aria-hidden="true"> →</span>
             </span>
           )}
           <button
             type="button"
             className="entity-link pk-truncate"
-            {...identifier}
+            {...declarationFont(entity, qualified)}
             title={qualified ?? entity.label}
             {...selectControl(selected)}
             onClick={() => onSelect(row.id)}
           >
-            {qualified ?? entity.label}
+            {qualified ?? <DeclarationLabel entity={entity} />}
           </button>
         </span>
         {!qualified && <Identity ids={ids} labels={shown.map(item => item.label)} />}

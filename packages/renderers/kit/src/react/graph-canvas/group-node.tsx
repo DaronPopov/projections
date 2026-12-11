@@ -1,5 +1,5 @@
 // A compound boundary: a dotted outline round its children (dashes mean removed), with its heading and status footer.
-import {identifier} from '@githubnext/projections-renderer-sdk/presentation'
+import {identifier, keyed, labelRun} from '@githubnext/projections-renderer-sdk/presentation'
 import {classifyChange, mixedChange} from '../../emphasis.js'
 import type {TransitionNode} from '../../graph-transition.js'
 import {SvgChangeStatus} from '../components.js'
@@ -9,6 +9,7 @@ import {cardIconRoom, hasIcon} from '../../card-icons.js'
 import type {Drawing} from './drawing.js'
 import {surfaceMark} from '../../surfaces.js'
 import {isDrawn} from '../../policy/emphasis.js'
+import {cardLabelRuns} from '../../label-runs.js'
 
 /** `holdsChanges`: changes are drawn inside it, so it is drawn neutral (see `boundariesHoldingChanges`). */
 export function GroupNode({node, drawing, holdsChanges = false}: {node: TransitionNode; drawing: Drawing; holdsChanges?: boolean}) {
@@ -64,7 +65,11 @@ export function GroupNode({node, drawing, holdsChanges = false}: {node: Transiti
         y={node.y - node.height / 2 + 28}
       >
         {groupHeading(kindOf(entity), entity.kind, diff)}
-        <tspan {...identifier}>{entity.label}</tspan>
+        {keyed(cardLabelRuns(props)(entity), run => `${run.format}:${run.text}`).map(([key, run]) => (
+          <tspan key={key} {...(run.format === 'code' ? identifier : {})} {...labelRun(run.format)}>
+            {run.text}
+          </tspan>
+        ))}
       </text>
       {/* The boundary's bottom padding is its status footer. */}
       <SvgChangeStatus
