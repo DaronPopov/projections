@@ -32,14 +32,7 @@ export function linkEnds(
   const fromY = anchorY(source, fromTop, fromHeader)
   const toY = anchorY(target, toTop, toHeader)
   const self = link.dependent === link.principal
-  const sides: FrameLink['sides'] =
-    mode === 'stack'
-      ? ['left', 'left']
-      : self
-        ? ['right', 'right']
-        : target.x + target.width / 2 <= source.x + source.width / 2
-          ? ['left', 'right']
-          : ['right', 'left']
+  const sides: FrameLink['sides'] = sidesOf(source, target, self, mode)
   const edge = (box: SchemaBox, side: 'left' | 'right') => (side === 'left' ? box.x : box.x + box.width)
   const start = {x: edge(source, sides[0]), y: fromY}
   const end = {x: edge(target, sides[1]), y: toY}
@@ -137,14 +130,15 @@ export interface LinkShape {
   ports: {from: number; to: number}
   signature: string
 }
-const sidesOf = (source: SchemaBox, target: SchemaBox, self: boolean, layoutMode: SchemaLayoutMode): Sides =>
-  layoutMode === 'stack'
-    ? ['left', 'left']
-    : self
-      ? ['right', 'right']
-      : target.x + target.width / 2 <= source.x + source.width / 2
-        ? ['left', 'right']
-        : ['right', 'left']
+/**
+ * Which sides of its two cards a link leaves and enters: in a stack, both left, into the gutter; a self link, both
+ * right, looping out; else the sides that face each other.
+ */
+function sidesOf(source: SchemaBox, target: SchemaBox, self: boolean, layoutMode: SchemaLayoutMode): Sides {
+  if (layoutMode === 'stack') return ['left', 'left']
+  if (self) return ['right', 'right']
+  return target.x + target.width / 2 <= source.x + source.width / 2 ? ['left', 'right'] : ['right', 'left']
+}
 export const sideX = (box: SchemaBox, side: 'left' | 'right') => (side === 'left' ? box.x : box.x + box.width)
 
 /** One stage's links as drawn from its own layout: sides, anchors, start and route. */

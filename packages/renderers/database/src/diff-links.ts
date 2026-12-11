@@ -70,13 +70,11 @@ export function diffLinks(model: ComparisonModel, {before, after, union}: Analys
     const [first, last] = [link.points[0]!.y, link.points.at(-1)!.y]
     // Ends move to their ports; a self link's loop or a gutter lane runs between them, wherever they are.
     const lane = link.points.length === 4 && (link.shape === 'orthogonal' || link.dependent === link.principal)
-    link.points = link.points.map((point, index) =>
-      index === 0 || (lane && index === 1 && point.y === first)
-        ? {x: point.x, y: point.y + offsets.from}
-        : index === link.points.length - 1 || (lane && index === 2 && point.y === last)
-          ? {x: point.x, y: point.y + offsets.to}
-          : point,
-    )
+    link.points = link.points.map((point, index) => {
+      if (index === 0 || (lane && index === 1 && point.y === first)) return {x: point.x, y: point.y + offsets.from}
+      if (index === link.points.length - 1 || (lane && index === 2 && point.y === last)) return {x: point.x, y: point.y + offsets.to}
+      return point
+    })
   }
   // The union's links between ranks share gaps as a revision's do: the same drafted S's, on separate tracks.
   const tracks = linkTracks(

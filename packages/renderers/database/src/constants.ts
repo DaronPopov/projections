@@ -115,6 +115,8 @@ export const obstacleOpacity = 0.5
 /** While rows that change order fade, the others slide between these shares of the way: from a quarter in, over half of it. */
 export const slideStart = 0.25
 export const slideSpan = 0.5
+/** A row that changes order fades out over this first share of the change and back in over the same last share. */
+export const jumpFadeSpan = 0.25
 
 // row-parts.tsx, table.tsx
 

@@ -49,13 +49,15 @@ function placeRank(placement: Placement, cards: readonly string[], rank: number,
   const placed = cards.map(table => {
     // A card's rows reach toward the rows they link in earlier ranks: as a dependent, or as the principal of a link
     // running back.
-    const pulls = model.links.flatMap(link =>
-      link.dependent === table && model.rank.get(link.principal)! < rank
-        ? [previousY(placement, link, rank) - anchor(geometry, origin, table, link.dependentColumn)]
-        : link.principal === table && link.dependent !== table && model.rank.get(link.dependent)! < rank
-          ? [previousY(placement, link, rank) - anchor(geometry, origin, table, link.principalColumn)]
-          : [],
-    )
+    const pulls = model.links.flatMap(link => {
+      if (link.dependent === table && model.rank.get(link.principal)! < rank) {
+        return [previousY(placement, link, rank) - anchor(geometry, origin, table, link.dependentColumn)]
+      }
+      if (link.principal === table && link.dependent !== table && model.rank.get(link.dependent)! < rank) {
+        return [previousY(placement, link, rank) - anchor(geometry, origin, table, link.principalColumn)]
+      }
+      return []
+    })
     return {
       id: table,
       height: cardHeight(model, table, geometry),
