@@ -180,7 +180,11 @@ function HiddenNeeds({count}: {count: number | undefined}) {
   )
 }
 
-const kind = (job: JobData) => (job.uses !== undefined ? 'Reusable workflow' : job.matrix ? 'Matrix job' : 'Job')
+/** What a job is: a call to a reusable workflow, a matrix of runs, or a job. */
+function kind(job: JobData): string {
+  if (job.uses !== undefined) return 'Reusable workflow'
+  return job.matrix ? 'Matrix job' : 'Job'
+}
 
 /** One job: its kind and name, what sums it up, its facts, and its matrix's runs. */
 export function JobCard({row, frame}: {row: EntityChange<Entity>; frame: Frame}) {

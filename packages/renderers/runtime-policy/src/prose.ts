@@ -32,7 +32,11 @@ export function chipPrefix(chip: Chip): string {
   const parent = data.parent === true
   const operator = text(data.operator) ?? 'In'
   const relation = operator.startsWith('Not') ? 'except' : ''
-  const match = operator.includes('Prefix') ? 'under' : operator.includes('Postfix') ? 'ending' : ''
+  const matchWord = () => {
+    if (operator.includes('Prefix')) return 'under'
+    return operator.includes('Postfix') ? 'ending' : ''
+  }
+  const match = matchWord()
   return [relation, parent ? 'launched by' : '', parent && match ? `binaries ${match}` : match].filter(Boolean).join(' ')
 }
 

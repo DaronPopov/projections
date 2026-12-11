@@ -43,7 +43,8 @@ export function axes(pair: Pair) {
   ).filter(key => (side === 'diff' ? was(key).length > 1 || is(key).length > 1 : mine(key).length > 1))
   const ranked = keys
     .map((key, order) => ({key, order, size: mine(key).length}))
-    .toSorted((a, b) => (a.key === runner ? -1 : b.key === runner ? 1 : b.size - a.size || a.order - b.order))
+    // The runner's axis first, then the largest, then in order.
+    .toSorted((a, b) => Number(b.key === runner) - Number(a.key === runner) || b.size - a.size || a.order - b.order)
     .map(item => item.key)
   const across = ranked.length === 1 && ranked[0] !== runner
   const [first, second, ...panels] = ranked

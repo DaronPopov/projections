@@ -1,4 +1,4 @@
-import {classifyChange, isChanged, isDrawn} from '@githubnext/projections-renderer-kit'
+import {classifyChange, isChanged, isDrawn, type IconName} from '@githubnext/projections-renderer-kit'
 import {EntityCard, Icon, Prose, ValueChange, ValueList, type ValueItem} from '@githubnext/projections-renderer-kit/react'
 import type {ReactNode} from 'react'
 import {dataOf} from './sections.js'
@@ -6,6 +6,9 @@ import {asText, facts, lockText, messagesOf} from './facts.js'
 import type {Direction, Entry, Section, Side, WorkflowItem} from './model.js'
 import type {Frame} from './frame.js'
 import {inlineChange} from './constants.js'
+
+/** The icon beside a finding's direction: a warning for a wider workflow, information for a narrower one. */
+const directionIcons: Record<Direction, IconName> = {widened: 'warning', narrowed: 'info', changed: 'changed'}
 
 /** Sections every card shows, even empty: what a reviewer always asks of an agent. */
 const always = new Set(['triggers', 'network', 'outputs'])
@@ -28,7 +31,7 @@ function Directions({directions, strength}: {directions: readonly Direction[]; s
           {...(direction === 'widened' ? {'data-change-hue': 'modified'} : {})}
           style={{opacity: Math.min(1, strength)}}
         >
-          <Icon name={direction === 'widened' ? 'warning' : direction === 'narrowed' ? 'info' : 'changed'} className="aw-icon" />
+          <Icon name={directionIcons[direction]} className="aw-icon" />
           {directionWords[direction]}
         </span>
       ))}

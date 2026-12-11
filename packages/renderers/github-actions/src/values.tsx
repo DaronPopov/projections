@@ -7,6 +7,7 @@ import {Fact, ValueChange, ValueList, ValueMark, type RendererProps, type ValueI
 import type {Entity} from '@githubnext/projections-schemas'
 import {identifier, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {paneChange} from '@githubnext/projections-renderer-kit'
+import {presenceStatus} from '@githubnext/projections-renderer-kit/policy'
 import type {Entry, Mark, Side} from './model.js'
 
 /** What every card reads: the host's props, the revision shown and how strongly a change shows. */
@@ -150,7 +151,7 @@ export function Single({
   // A pane marks a value that differs from the other revision in its hue: its side's own value, as the kit's marks do.
   if (frame.side !== 'diff' && before !== after && shown !== undefined) {
     const other = frame.side === 'before' ? after : before
-    const mark: Mark = other === undefined ? (frame.side === 'before' ? 'removed' : 'added') : 'modified'
+    const mark: Mark = other === undefined ? presenceStatus(frame.side === 'before', frame.side === 'after') : 'modified'
     return (
       <Value mark={mark} frame={frame} strength={strength}>
         {render(shown)}

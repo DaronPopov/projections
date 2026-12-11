@@ -1,5 +1,6 @@
 import {compareIds, type ComparisonModel} from '@githubnext/projections-renderer-kit'
 import type {Entity} from '@githubnext/projections-schemas'
+import {paneMark} from './pane-mark.js'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {dataOf, sectionSpecs, type SectionId, type SectionSpec, type Value} from './sections.js'
 
@@ -123,8 +124,10 @@ const findingSections: Record<string, SectionId> = {
 
 /** Findings that are neither wider nor narrower. */
 const neutral = new Set(['loads-changed', 'engine-changed', 'triggers-changed', 'group-changed'])
-export const directionOf = (finding: Finding): Direction =>
-  neutral.has(finding.name) ? 'changed' : finding.level === 'warning' ? 'widened' : 'narrowed'
+export function directionOf(finding: Finding): Direction {
+  if (neutral.has(finding.name)) return 'changed'
+  return finding.level === 'warning' ? 'widened' : 'narrowed'
+}
 
 const byKey = (values: readonly Value[]) => new Map(values.map(value => [value.key, value.text]))
 
@@ -139,16 +142,7 @@ export function entries(before: readonly Value[] | undefined, after: readonly Va
     const theirs = other && byKey(other)
     return own.map(({key, text}) => {
       const counterpart = theirs?.get(key)
-      const mark: Mark = !theirs
-        ? 'unchanged'
-        : counterpart === undefined
-          ? side === 'after'
-            ? 'added'
-            : 'removed'
-          : counterpart === text
-            ? 'unchanged'
-            : 'modified'
-      return {key, text, mark}
+      return {key, text, mark: paneMark(theirs !== undefined, counterpart, text, side)}
     })
   }
   if (!before || !after) return (after ?? before ?? []).map(({key, text}) => ({key, text, mark: 'unchanged'}))
@@ -157,11 +151,9 @@ export function entries(before: readonly Value[] | undefined, after: readonly Va
   return [
     ...after.map(({key, text}): Entry => {
       const was = old.get(key)
-      return was === undefined
-        ? {key, text, mark: 'added'}
-        : was === text
-          ? {key, text, mark: 'unchanged'}
-          : {key, text, mark: 'modified', was}
+      if (was === undefined) return {key, text, mark: 'added'}
+      if (was === text) return {key, text, mark: 'unchanged'}
+      return {key, text, mark: 'modified', was}
     }),
     ...before.filter(({key}) => !now.has(key)).map(({key, text}): Entry => ({key, text, mark: 'removed'})),
   ]

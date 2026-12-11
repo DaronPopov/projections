@@ -16,7 +16,8 @@ export function chipsOf({model, side, sides, items}: Context, item: Item, source
       const other: Revision = revision === 'before' ? 'after' : 'before'
       const counterpart = row[other]
       const kept = side !== 'diff' || (counterpart && model.entityRow[other].get(counterpart[end]) === to && item.row[other] !== undefined)
-      const change: ChipChange = kept ? 'unchanged' : revision === 'before' ? 'removed' : 'added'
+      const leaves: ChipChange = revision === 'before' ? 'removed' : 'added'
+      const change: ChipChange = kept ? 'unchanged' : leaves
       const key = `${row.id}|${to}`
       if (!chips.has(key)) chips.set(key, {key, subject, kind: relationship.kind, data: relationship.data, change})
     }

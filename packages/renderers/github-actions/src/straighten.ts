@@ -118,7 +118,11 @@ function straightenAcross(layout: GraphLayout, edges: readonly LayoutEdge[], siz
       end = route?.at(-1)
     if (!start || !end || start === end) continue
     // Slide whichever end has only this arrow: the start's first, as it comes first.
-    const lone = degree.get(edge.from) === 1 ? edge.from : degree.get(edge.to) === 1 ? edge.to : undefined
+    const loneEnd = () => {
+      if (degree.get(edge.from) === 1) return edge.from
+      return degree.get(edge.to) === 1 ? edge.to : undefined
+    }
+    const lone = loneEnd()
     if (lone === undefined) continue
     const shift = lone === edge.from ? end.y - start.y : start.y - end.y
     if (Math.abs(shift) < pixelTolerance) continue

@@ -76,12 +76,11 @@ function Rows<T extends Item>({
   })
 }
 
-const deploymentNoun = (run: readonly Item[]): readonly [string, string] =>
-  run.every(item => item.entity.kind === 'kernel')
-    ? ['kernel', 'kernels']
-    : run.every(item => item.entity.kind === 'agent')
-      ? ['agent', 'agents']
-      : ['row', 'rows']
+function deploymentNoun(run: readonly Item[]): readonly [string, string] {
+  if (run.every(item => item.entity.kind === 'kernel')) return ['kernel', 'kernels']
+  if (run.every(item => item.entity.kind === 'agent')) return ['agent', 'agents']
+  return ['row', 'rows']
+}
 
 /**
  * Runtime security policies: the agent and kernels, the policies and the

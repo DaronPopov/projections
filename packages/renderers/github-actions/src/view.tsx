@@ -107,7 +107,7 @@ export function WorkflowView(props: RendererProps<typeof accepts>) {
   if (drawnScale !== scale) setDrawnScale(scale)
   if (!graph.nodes.length) {
     // A side without the workflow file says the change adds or removes it: it isn't a workflow without jobs.
-    const shown = comparing ? (side === 'diff' ? undefined : side) : undefined
+    const shown = comparing && side !== 'diff' ? side : undefined
     if (side !== 'diff' && sideAbsent(props.presence, shown)) {
       return <AbsentDomain presence={props.presence} side={shown} noun={subjectNoun} />
     }

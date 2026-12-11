@@ -6,8 +6,10 @@ import {asText, type JobData, type Mark, type MatrixData, type Run} from './mode
  * A value a run reads, as text, which is its identity in the grid: a run without the key reads `—`, and a string that
  * starts like an object is quoted, so it never reads as one.
  */
-export const valueText = (value: unknown) =>
-  value === undefined ? '—' : typeof value === 'string' && value.startsWith('{') ? JSON.stringify(value) : asText(value)
+export function valueText(value: unknown): string {
+  if (value === undefined) return '—'
+  return typeof value === 'string' && value.startsWith('{') ? JSON.stringify(value) : asText(value)
+}
 
 /** The matrix key a job's whole `runs-on` is (`${{ matrix.os }}`), if any. */
 export function runnerKey(job: JobData | undefined): string | undefined {
@@ -83,8 +85,10 @@ export const runChanged = (was: Run | undefined, is: Run | undefined, axes: read
 export const allValues = (run: Run) => JSON.stringify(Object.entries(run.values).toSorted(byKey))
 
 /** A grid's change from the values that place it: removed if one left, added if one arrived. */
-export const combine = (marks: readonly Mark[]): Mark =>
-  marks.includes('removed') ? 'removed' : marks.includes('added') ? 'added' : 'unchanged'
+export function combine(marks: readonly Mark[]): Mark {
+  if (marks.includes('removed')) return 'removed'
+  return marks.includes('added') ? 'added' : 'unchanged'
+}
 
 /** Runs by key, a key that repeats taking `#2`, `#3`… */
 export function index(runs: readonly Run[], keyOf: (run: Run) => string): Map<string, Run> {
