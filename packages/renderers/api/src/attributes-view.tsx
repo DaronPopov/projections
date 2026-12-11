@@ -54,7 +54,12 @@ export function Attributes({row, side, emphasized}: {row: EntityChange<Entity>; 
   // A row the comparison counts unchanged (its attributes differ only within a volatile tolerance) shows its own
   // revision's attributes, unmarked.
   const settled = row.status === 'unchanged'
-  const own = side ?? (settled ? (row.after ? 'after' : 'before') : undefined)
+  const ownSide = () => {
+    if (side) return side
+    if (!settled) return undefined
+    return row.after ? 'after' : 'before'
+  }
+  const own = ownSide()
   const marked = emphasized && !settled
   const shown = own ? changes.filter(change => change[own] !== undefined) : changes
   if (!shown.length) return null

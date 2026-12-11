@@ -76,7 +76,11 @@ export function cardFacts(model: ComparisonModel, options: CardFactOptions): Car
     if (entry.category.key.startsWith('card:')) cardItems.push({label: entry.category.label, ...entry.swatch})
   }
   // The title names what colors the cards (a field's name verbatim); relationship kinds are lines, which say what they are.
-  const title = colorBy ? (field ?? 'Kind') : options.kinds.length ? 'Relationships' : 'Cards'
+  const legendTitle = () => {
+    if (colorBy) return field ?? 'Kind'
+    return options.kinds.length ? 'Relationships' : 'Cards'
+  }
+  const title = legendTitle()
   // What the number on each card is has no swatch: it is said in words.
   const sizeItems: LegendItem[] = sizeField === undefined ? [] : [{label: `Number on each card: ${sizeField}`}]
   const items = [...cardItems, ...edgeItems, ...sizeItems]
@@ -106,7 +110,11 @@ export function cardFacts(model: ComparisonModel, options: CardFactOptions): Car
             const value = colorValue(entity, colorBy)
             if (value === undefined) return undefined
             // The kind is already in the card's name; a boolean's value names its field.
-            const label = !field ? '' : typeof entity.data?.[field] === 'boolean' ? value : `${field}: ${value}`
+            const accentLabel = () => {
+              if (!field) return ''
+              return typeof entity.data?.[field] === 'boolean' ? value : `${field}: ${value}`
+            }
+            const label = accentLabel()
             return {paint: palette.paintOf(`card:${value}`), label, category: value}
           },
         }

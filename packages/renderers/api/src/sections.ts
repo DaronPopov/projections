@@ -52,9 +52,15 @@ export function declarationSections(extraction: Pick<Extraction, 'entities' | 'r
       root = up
     }
     const kind = kinds.get(root) ?? ''
-    sections.set(id, routeKinds.has(kind) ? 'routes' : securityKinds.has(kind) ? 'security' : 'declarations')
+    sections.set(id, sectionOfKind(kind))
   }
   return sections
+}
+
+/** The section a root declaration's kind puts it in: routes, security, or else declarations. */
+function sectionOfKind(kind: string): SectionId {
+  if (routeKinds.has(kind)) return 'routes'
+  return securityKinds.has(kind) ? 'security' : 'declarations'
 }
 
 /**
@@ -67,7 +73,11 @@ export function rowSection(
   sections: {before: ReadonlyMap<string, SectionId>; after: ReadonlyMap<string, SectionId>},
   side: 'before' | 'after' | undefined,
 ): SectionId {
-  const shown = side && row[side] ? side : row.after ? 'after' : 'before'
+  const shownSide = () => {
+    if (side && row[side]) return side
+    return row.after ? 'after' : 'before'
+  }
+  const shown = shownSide()
   const entity = row[shown]
   return (entity && sections[shown].get(entity.id)) ?? 'declarations'
 }

@@ -62,7 +62,8 @@ export function compareVersions(before: string, after: string): 'upgraded' | 'do
     order = (left.core[index] ?? 0) - (right.core[index] ?? 0)
   }
   if (!order) order = comparePre(left.pre, right.pre)
-  return order < 0 ? 'upgraded' : order > 0 ? 'downgraded' : 'changed'
+  if (order < 0) return 'upgraded'
+  return order > 0 ? 'downgraded' : 'changed'
 }
 
 /**
@@ -90,6 +91,9 @@ export function versionStatus(change: EntityChange<Entity>, options: {bump?: boo
 
 export type VersionBump = 'major' | 'minor' | 'patch' | 'prerelease'
 
+/** The bump a change in each part of a version's core is: its first part major, its second minor, any later one patch. */
+const coreBumps: readonly VersionBump[] = ['major', 'minor']
+
 /**
  * Which part of an ordered version moved: the first core number that differs
  * (`major`, `minor`, then `patch` for any later one), or `prerelease` when
@@ -100,7 +104,7 @@ export function versionBump(before: string, after: string): VersionBump | undefi
     right = parseVersion(after)
   if (!left || !right) return undefined
   for (let index = 0; index < Math.max(left.core.length, right.core.length); index += 1) {
-    if ((left.core[index] ?? 0) !== (right.core[index] ?? 0)) return index === 0 ? 'major' : index === 1 ? 'minor' : 'patch'
+    if ((left.core[index] ?? 0) !== (right.core[index] ?? 0)) return coreBumps[index] ?? 'patch'
   }
   return comparePre(left.pre, right.pre) ? 'prerelease' : undefined
 }

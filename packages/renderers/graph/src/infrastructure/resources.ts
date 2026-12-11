@@ -156,7 +156,10 @@ export function attributeChanges(row: EntityChange<Entity>): FieldLine[] {
   // What forces a replacement comes first, then values the plan knows, then ones known only after apply.
   const forcing = row.after?.data?.replacePaths
   const first = new Set(Array.isArray(forcing) ? forcing.map(String) : [])
-  const rank = (line: FieldLine) => (first.has(line.key) ? 0 : line.after === unknownValue ? 2 : 1)
+  const rank = (line: FieldLine) => {
+    if (first.has(line.key)) return 0
+    return line.after === unknownValue ? 2 : 1
+  }
   const lines = [
     ...fieldLines(row, {object: 'values'}).toSorted((a, b) => rank(a) - rank(b)),
     ...fieldLines(row, {exclude: [...planFields, ...identityFields, ...attributeAliases(row)]}),

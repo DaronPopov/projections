@@ -136,11 +136,10 @@ export function summaryCards(
       const members = (open ? opened[side] : ownedIn[side]).get(by) ?? []
       const count = members.filter(member => rows.get(member)?.[side]).length
       const packages = count === 1 ? 'package' : 'packages'
-      return ownerRow[side] && count
-        ? open
-          ? {id, kind: 'transitive', label: `Collapse ${count} ${packages}`, data: {count, expanded: true}}
-          : {id, kind: 'transitive', label: `${count} more ${packages}`, data: {count}}
-        : undefined
+      if (!(ownerRow[side] && count)) return undefined
+      return open
+        ? {id, kind: 'transitive', label: `Collapse ${count} ${packages}`, data: {count, expanded: true}}
+        : {id, kind: 'transitive', label: `${count} more ${packages}`, data: {count}}
     }
     const before = entity('before')
     const after = entity('after')

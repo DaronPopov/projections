@@ -154,25 +154,34 @@ export function NestedStage({
   const drawn = !scenario.subject || custom || (state.entity === entity && (state.status === 'ready' || state.status === 'failed'))
   usePaintGate(near === false || (near === true && drawn))
 
-  return (
-    <div className="gl-stage pk-frame" data-state={custom ? 'custom' : state.status}>
-      {custom ? (
+  // What the stage says instead of, or as well as, its frame: a custom renderer, nothing to draw, a scenario an image
+  // leaves out, or the reason the renderer failed.
+  const stageNote = () => {
+    if (custom) {
+      return (
         <p className="gl-stage-note">
           <span>
             Drawn by the custom renderer in <code className="pk-identifier">{scenario.bundle}</code>. Hosts nest only built-in renderers.
           </span>
         </p>
-      ) : !scenario.subject ? (
-        <p className="gl-stage-note">This scenario has nothing to draw.</p>
-      ) : !drawable ? (
-        <p className="gl-stage-note">An image of the gallery draws its first scenario sets. Open the gallery to see this one.</p>
-      ) : (
-        state.status === 'failed' && (
-          <p className="gl-stage-note" role="status">
-            {state.message}
-          </p>
-        )
-      )}
+      )
+    }
+    if (!scenario.subject) return <p className="gl-stage-note">This scenario has nothing to draw.</p>
+    if (!drawable) {
+      return <p className="gl-stage-note">An image of the gallery draws its first scenario sets. Open the gallery to see this one.</p>
+    }
+    return (
+      state.status === 'failed' && (
+        <p className="gl-stage-note" role="status">
+          {state.message}
+        </p>
+      )
+    )
+  }
+
+  return (
+    <div className="gl-stage pk-frame" data-state={custom ? 'custom' : state.status}>
+      {stageNote()}
       <div ref={host} className="gl-stage-frame" aria-busy={state.status === 'loading'} />
     </div>
   )
