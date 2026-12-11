@@ -1,6 +1,6 @@
 // The graph canvas's edge labels (design study, #739): its links labelled, parallel ones merged, and their labels placed.
-import type {EdgeLabel, EdgeLabelKey, EdgeLabelStudy, LabelledEdge, LabelBox, PlacedEdgeLabel} from '../../graph-canvas/edge-labels.js'
-import {edgeLabels, placeEdgeLabels} from '../../graph-canvas/edge-labels.js'
+import {edgeLabels, type EdgeLabel, type EdgeLabelKey, type EdgeLabelStudy, type LabelledEdge} from '../../graph-canvas/edge-labels.js'
+import {canvasTextMeasure, placeEdgeLabels, type LabelBox, type PlacedEdgeLabel} from '../../graph-canvas/edge-label-placement.js'
 import {kindsBetween} from '../../graph-canvas/relationship-fields.js'
 import {relationshipLines} from '../../diff/relationship-lines.js'
 import {cardBox, drawnEdge, edgeEnd} from '../../graph-canvas/edges.js'
@@ -21,17 +21,23 @@ export interface LabelledLinks {
 
 /** The kinds of relationship a drawing draws, in either revision: its routed relationships' (not containment). */
 export function drawnKinds(frame: GraphFrame): number {
-  return new Set(frame.edges.filter(edge => !edge.containment).map(edge => (edge.after ?? edge.before)!.kind)).size
+  return new Set(frame.edges.filter(edge => !edge.containment).flatMap(edge => (edge.after ?? edge.before)?.kind ?? [])).size
 }
 
 /** The average of routes, so relationships merged into one route run between where each ran. */
-function middleRoute(routes: readonly Spline[]): Spline {
-  return routes.slice(1).reduce((route, next, index) => interpolateSpline(route, next, 1 / (index + 2)), routes[0]!)
+function middleRoute(routes: readonly Spline[]): Spline | undefined {
+  const [first, ...rest] = routes
+  return first && rest.reduce((route, next, index) => interpolateSpline(route, next, 1 / (index + 2)), first)
+}
+
+/** A box from its centre and size, as a node or tray gives it. */
+function centredBox(item: {x: number; y: number; width: number; height: number}): LabelBox {
+  return {x: item.x - item.width / 2, y: item.y - item.height / 2, width: item.width, height: item.height}
 }
 
 /**
- * The links labelled under `study` (`edgeLabels`, then `placeEdgeLabels` against the shown cards and trays): with
- * parallel ones merged, the carrier's route runs midway between theirs.
+ * The links labelled under `study` (`edgeLabels`, then `placeEdgeLabels` against the shown cards, trays and boundary
+ * outlines): with parallel ones merged, the carrier's route runs midway between theirs.
  */
 export function labelLinks(
   links: readonly DrawnLink[],
@@ -60,35 +66,44 @@ export function labelLinks(
     fields: change === 'modified' ? pick?.(edge) : undefined,
   }))
   const {labels, merged, key} = edgeLabels(edges, study, {
-    comparing: Boolean(props.comparing),
+    comparing: props.comparing,
     kinds: context.kinds,
-    kindsShown: Boolean(props.relationshipColor),
+    kindsShown: props.relationshipColor !== undefined,
     kindsBetween: (from, to) => between.get(JSON.stringify([from, to]))?.size ?? 0,
     ...(props.relationshipKindName ? {nameOf: props.relationshipKindName} : {}),
   })
   const byKey = new Map(links.map(link => [link.edge.key, link]))
-  const end = (id: string) => edgeEnd(nodeById.get(id)!, blockOf.get(id))
+  const routesOf = (keys: readonly string[]): Spline[] =>
+    keys.flatMap(member => {
+      const points = byKey.get(member)?.edge.points
+      return points ? [points] : []
+    })
   // A merged label's carrier runs midway between the routes it stands for.
   const carriers = new Map(
-    labels
-      .filter(label => label.members.length > 1)
-      .map(label => {
-        const link = byKey.get(label.key)!
-        const points = middleRoute(label.members.map(member => byKey.get(member)!.edge.points))
-        const arrow = drawnEdge({points}, end(link.edge.fromId), end(link.edge.toId), cardBorderOutset(context.borders))
-        return [label.key, {...link, arrow}] as const
-      }),
+    labels.flatMap(label => {
+      const link = byKey.get(label.key)
+      const from = link && nodeById.get(link.edge.fromId)
+      const to = link && nodeById.get(link.edge.toId)
+      const points = middleRoute(routesOf(label.members))
+      if (label.members.length < 2 || !link || !from || !to || !points) return []
+      const ends = [edgeEnd(from, blockOf.get(from.id)), edgeEnd(to, blockOf.get(to.id))] as const
+      return [[label.key, {...link, arrow: drawnEdge({points}, ...ends, cardBorderOutset(context.borders))}] as const]
+    }),
   )
   const drawn = links.filter(link => !merged.has(link.edge.key)).map(link => carriers.get(link.edge.key) ?? link)
-  const cards: LabelBox[] = [
-    ...context.nodes.filter(node => !node.group && node.opacity > 0).map(cardBox),
-    ...context.blocks.map(block => ({x: block.x - block.width / 2, y: block.y - block.height / 2, width: block.width, height: block.height})),
-  ]
+  const shown = context.nodes.filter(node => node.opacity > 0)
   const routes = new Map(drawn.map(link => [link.edge.key, link.arrow.shaft]))
   const {placed, hidden} = placeEdgeLabels(
-    labels.map(label => ({label, route: routes.get(label.key)!})),
-    cards,
-    routes,
+    labels.flatMap(label => {
+      const route = routes.get(label.key)
+      return route ? [{label, route}] : []
+    }),
+    {
+      cards: [...shown.filter(node => !node.group).map(cardBox), ...context.blocks.map(centredBox)],
+      outlines: shown.filter(node => node.group).map(centredBox),
+      lines: routes,
+      measure: canvasTextMeasure(),
+    },
     study.fallback,
   )
   return {links: drawn, placed, hidden, keys: key}

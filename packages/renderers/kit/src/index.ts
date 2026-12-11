@@ -61,34 +61,29 @@ export * from './summary.js'
 export {listCap, type ListCap} from './list-cap.js'
 export {cardBox, drawnEdge, edgeEnd, raisedEdges, type OrderedEdge} from './graph-canvas/edges.js'
 export {relationshipFieldLines} from './graph-canvas/relationship-fields.js'
-export {
-  edgeLabels,
-  edgeLabelStudy,
-  kindWords,
-  labelText,
-  noEdgeLabels,
-  pillSize,
-  placeEdgeLabels,
-  straightRuns,
-  labelRoutes,
-  pathSpline,
-} from './graph-canvas/edge-labels.js'
+export {edgeLabels, edgeLabelStudy, kindWords, labelText, noEdgeLabels} from './graph-canvas/edge-labels.js'
 export type {
   EdgeLabel,
   EdgeLabelContext,
   EdgeLabelFallback,
   EdgeLabelKey,
   EdgeLabelPart,
-  EdgeLabelRequest,
   EdgeLabelScope,
   EdgeLabelStudy,
   EdgeLabelTone,
-  LabelBox,
   LabelledEdge,
   ParallelLabels,
+} from './graph-canvas/edge-labels.js'
+export {pathSpline, straightRuns, type StraightRun} from './graph-canvas/edge-label-runs.js'
+export {canvasTextMeasure, labelRoutes, pillSize, placeEdgeLabels} from './graph-canvas/edge-label-placement.js'
+export type {
+  EdgeLabelObstacles,
+  EdgeLabelRequest,
+  LabelBox,
   PlacedEdgeLabel,
   RoutedEdge,
-} from './graph-canvas/edge-labels.js'
+  TextMeasure,
+} from './graph-canvas/edge-label-placement.js'
 export {badgeMetrics, badgeText, pillMetrics, placeBadges, textPill} from './graph-canvas/badges.js'
 export type {CardAccent, CardBadge} from './graph-canvas/badges.js'
 export * from './controls.js'

@@ -33,6 +33,9 @@ test('each scope labels what its rule names, and no more', () => {
 test('one label names both kinds of a parallel pair, drawn by the first relationship, each in its own tone', () => {
   const result = edgeLabels(edges, study('comparisons', 'one'), context)
   assert.deepEqual(texts(result), {r: 'references · + conditional: true · waits for', d: '+ references'})
+  // A change both made alike is said once, after both kinds.
+  const alike = edges.map(edge => (edge.key === 'w' ? {...edge, change: 'modified', fields: edges[0].fields} : edge))
+  assert.equal(texts(edgeLabels(alike, study('comparisons', 'one'), context)).r, 'references · waits for · + conditional: true')
   assert.deepEqual([...result.merged], ['w'])
   const pair = result.labels.find(label => label.key === 'r')
   assert.deepEqual(pair.members, ['r', 'w'])
@@ -49,14 +52,13 @@ test('a label sits on its longest straight run, clear of every card and every ot
   const {labels} = edgeLabels(edges, study('needed', 'each'), context)
   const routes = new Map([
     ['r', long],
-    ['w', lineSpline({x: 0, y: 0}, {x: 0, y: 200})],
+    ['w', lineSpline({x: 150, y: 0}, {x: 150, y: 200})],
     ['d', lineSpline({x: 300, y: 0}, {x: 300, y: 200})],
   ])
   const cards = [card(-50, -40), card(-50, 200), card(240, 90, 120, 20)]
   const {placed, hidden} = placeEdgeLabels(
     labels.map(label => ({label, route: routes.get(label.key)})),
-    cards,
-    routes,
+    {cards, lines: routes},
     'tooltip',
   )
   assert.deepEqual(hidden, [])
@@ -72,12 +74,37 @@ test('a label with no room falls back to its marker, or is left out, and is neve
   const short = new Map([['r', lineSpline({x: 0, y: 0}, {x: 0, y: 40})]])
   const request = [{label: labels[0], route: short.get('r')}]
   // The cards beside the run leave room for the 16-unit marker, not for the pill as wide as its text.
-  const marker = placeEdgeLabels(request, [card(-70, 6, 52, 28), card(18, 6, 52, 28)], short, 'marker')
+  const marker = placeEdgeLabels(request, {cards: [card(-70, 6, 52, 28), card(18, 6, 52, 28)], lines: short}, 'marker')
   assert.deepEqual(
     marker.placed.map(one => one.shape),
     ['marker'],
   )
   const crowded = [card(-200, 2, 400, 36)]
-  assert.deepEqual(placeEdgeLabels(request, crowded, short, 'marker').hidden.map(label => label.key), ['r'])
-  assert.deepEqual(placeEdgeLabels(request, [], short, 'tooltip').placed.length, 1)
+  assert.deepEqual(
+    placeEdgeLabels(request, {cards: crowded, lines: short}, 'marker').hidden.map(label => label.key),
+    ['r'],
+  )
+  assert.deepEqual(placeEdgeLabels(request, {cards: [], lines: short}, 'tooltip').placed.length, 1)
+})
+
+test('a label on an S-bend sits on its curve, and never covers another line or crosses a boundary outline', () => {
+  const {labels} = edgeLabels(edges.slice(0, 1), study('minimal'), context)
+  // An S-bend from (0, 0) to (60, 120), with no straight run.
+  const bend = [
+    {x: 0, y: 0},
+    {x: 0, y: 60},
+    {x: 60, y: 60},
+    {x: 60, y: 120},
+  ]
+  const request = [{label: labels[0], route: bend}]
+  const [placed] = placeEdgeLabels(request, {cards: [], lines: new Map([['r', bend]])}, 'tooltip').placed
+  assert.ok(placed && Math.abs(placed.centre.x - 30) < 10 && Math.abs(placed.centre.y - 60) < 10, 'it sits near the bend middle')
+  const across = new Map([
+    ['r', bend],
+    ['other', lineSpline({x: 30, y: -100}, {x: 30, y: 220})],
+  ])
+  assert.deepEqual(placeEdgeLabels(request, {cards: [], lines: across}, 'tooltip').placed, [], 'another line runs through every place')
+  const outline = {x: 20, y: -50, width: 200, height: 220}
+  const kept = placeEdgeLabels(request, {cards: [], lines: new Map([['r', bend]]), outlines: [outline]}, 'tooltip').placed
+  for (const one of kept) assert.ok(one.box.x >= outline.x || one.box.x + one.box.width <= outline.x, 'it straddles the outline')
 })

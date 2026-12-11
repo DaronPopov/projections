@@ -62,7 +62,7 @@ const kindNames: Readonly<Record<string, string>> = {precedes: 'needed by', trig
 function arrowLabels(links: readonly Link[], layout: GraphLayout, cards: readonly RouteObstacle[], side: Side) {
   const edges: RoutedEdge[] = links.flatMap(link => {
     const route = layout.routes.get(link.key)
-    if (!route || route.length < 4) return []
+    if (!route) return []
     const change = linkChange(link) ?? 'unchanged'
     return [
       {
