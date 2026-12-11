@@ -22,7 +22,9 @@ the job checked out (`GITHUB_SHA`: on a pull request, GitHub's merge commit), in
 place, uploads its extractions and summarizes them. It runs no Git command and
 looks up no other run, so its outcome depends only on that commit. Comparing is
 for consumers of the artifacts: `projections compare --ci`, the viewer, VS Code
-and hosted views.
+and hosted views. This is one of the repository's
+[invariants](../../../AGENTS.md#invariants), which `test/own-commit.test.mjs`
+guards.
 
 - `src/install.mjs`: Downloads `gh-projections-<os>-<arch>[.exe]` and its
   `.sha256` from the release (`gh release download`), checks the SHA-256, then
@@ -94,8 +96,11 @@ outputs weren't produced), check with a stand-in CLI and a failing `git` and
 with the built CLI and the local Chrome, Chromium or Edge (skipped with a
 message when none is installed, except in CI), run `publish.mjs` against an
 in-memory stand-in for GitHub's Git database API, and run `install.mjs` with a
-fake `gh` to prove the checksum is enforced before the attestation. To run the
-Action itself in CI on a synthetic repository (with `build-from-source: true`),
-`PROJECTIONS_TEST_EVENT_NAME`, `PROJECTIONS_TEST_EVENT_PATH`,
-`PROJECTIONS_TEST_REF` and `PROJECTIONS_TEST_SHA` replace the workflow's own
-event; they are for that test only.
+fake `gh` to prove the checksum is enforced before the attestation.
+`own-commit.test.mjs` fails when `action.yml` or a script it runs could check
+out, fetch, extract or compare a commit other than the one the job checked out.
+To run the Action itself in CI on a synthetic repository (with
+`build-from-source: true`, on a depth-1 checkout of one commit with no remote or
+refs, as `test/e2e/` does), `PROJECTIONS_TEST_EVENT_NAME`,
+`PROJECTIONS_TEST_EVENT_PATH`, `PROJECTIONS_TEST_REF` and `PROJECTIONS_TEST_SHA`
+replace the workflow's own event; they are for that test only.

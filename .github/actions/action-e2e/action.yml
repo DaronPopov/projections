@@ -1,7 +1,8 @@
 name: Projections Action end to end
 description: >-
   Run this checkout's GitHub Action (the CLI built from source) on a pull request in a small repository with a Python
-  and a Node extractor, with snapshots, and check what it produced (packages/integrations/github-action/test/e2e/).
+  and a Node extractor, with snapshots, and check what it produced (packages/integrations/github-action/test/e2e/). The
+  checkout is a depth-1 clone of the merge commit alone: the Action projects only the commit its job checked out.
   Expects the workspace built (npm run build), so the source build reuses its target directory.
 runs:
   using: composite
@@ -32,5 +33,7 @@ runs:
     - shell: bash
       env:
         MANIFEST: ${{ steps.action.outputs.manifest }}
+        CHECKOUT: ${{ steps.fixture.outputs.repository }}
+        SHA: ${{ steps.fixture.outputs.sha }}
         SNAPSHOTS: ${{ steps.action.outputs.snapshots-directory }}
-      run: node packages/integrations/github-action/test/e2e/verify.mjs "$MANIFEST" "$SNAPSHOTS"
+      run: node packages/integrations/github-action/test/e2e/verify.mjs "$MANIFEST" "$CHECKOUT" "$SHA" "$SNAPSHOTS"

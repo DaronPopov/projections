@@ -333,15 +333,15 @@ repository.
 
 ## Invariants
 
-Every change must uphold these rules (you can print them anytime with
-`npm run tools -- context`):
+Every change must uphold these rules (`npm run tools -- context` prints them):
 
 - One Rust semantic implementation (the Engine) serves both native and Wasm
   hosts; never add a JavaScript semantic fallback.
 - Collection, acquisition, semantic processing (validation, matching, hashing),
   and presentation remain separate.
-- Extractor toolchains are optional. Anything that renders CI artifacts consumes
-  them as data and never executes repository extractors.
+- Extractor toolchains are optional. A CI job projects only its own commit; its
+  artifacts' consumers render and compare them as data, never extracting another
+  commit or executing repository extractors ([why](AGENTS.md#invariants)).
 - Browser-safe packages (schemas, renderers, host, host-vscode) never import
   Node execution, authentication, extractors, or host-specific UI dependencies,
   and nothing depends on a design system (`npm run check:boundaries`).

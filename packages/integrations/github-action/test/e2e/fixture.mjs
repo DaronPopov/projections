@@ -4,6 +4,10 @@
 // (PROJECTIONS_TEST_EVENT_PATH). The checkout is the pull request's merge commit, as GitHub checks it out, and has CRLF
 // line endings, as a Windows checkout usually does. A third projection reads build outputs no step produced.
 //
+// The checkout is a depth-1 clone of the merge commit alone, as actions/checkout makes by default, with no remote, no
+// refs and none of the pull request's other commits, whose source repository is then deleted: the Action projects only
+// the commit its job checked out (AGENTS.md#invariants), so it must succeed with nothing else there to read or fetch.
+//
 //   node packages/integrations/github-action/test/e2e/fixture.mjs DIRECTORY
 //
 // Writes `repository`, `event` and `sha` (the merge commit) to GITHUB_OUTPUT (and prints them); verify.mjs checks
@@ -11,17 +15,21 @@
 import {execFileSync} from 'node:child_process'
 import {appendFileSync, mkdirSync, rmSync, writeFileSync} from 'node:fs'
 import path from 'node:path'
+import {pathToFileURL} from 'node:url'
 
 const directory = path.resolve(process.argv[2] ?? '')
 if (!process.argv[2]) throw new Error('Usage: fixture.mjs DIRECTORY')
+// Where the pull request is made; the checkout is cloned from it, and it is then deleted.
+const source = path.join(directory, 'source')
 const repository = path.join(directory, 'repository')
 rmSync(directory, {recursive: true, force: true})
-mkdirSync(repository, {recursive: true})
+mkdirSync(source, {recursive: true})
 
-const git = (...args) => execFileSync('git', args, {cwd: repository, encoding: 'utf8'}).trim()
+const gitIn = (cwd, ...args) => execFileSync('git', args, {cwd, encoding: 'utf8'}).trim()
+const git = (...args) => gitIn(source, ...args)
 const write = (file, text) => {
-  mkdirSync(path.dirname(path.join(repository, file)), {recursive: true})
-  writeFileSync(path.join(repository, file), text)
+  mkdirSync(path.dirname(path.join(source, file)), {recursive: true})
+  writeFileSync(path.join(source, file), text)
 }
 git('init', '--quiet', '--initial-branch=main')
 for (const [name, value] of [
@@ -105,6 +113,29 @@ const head = git('rev-parse', 'HEAD')
 git('switch', '--quiet', '--detach', base)
 git('merge', '--quiet', '--no-ff', '--no-edit', head)
 const sha = git('rev-parse', 'HEAD')
+git('switch', '--quiet', '-c', 'pull/1/merge')
+
+// What the job checked out: that commit alone, at depth 1 (a file:// URL, so Git clones as it would over the network
+// rather than linking the source's objects), detached, with its branch and remote removed.
+gitIn(
+  directory,
+  'clone',
+  '--quiet',
+  '--depth=1',
+  '--single-branch',
+  '--no-tags',
+  '--branch=pull/1/merge',
+  '--config=core.autocrlf=true',
+  pathToFileURL(source).href,
+  repository,
+)
+gitIn(repository, 'switch', '--quiet', '--detach')
+gitIn(repository, 'branch', '--quiet', '--delete', '--force', 'pull/1/merge')
+gitIn(repository, 'remote', 'remove', 'origin')
+rmSync(source, {recursive: true, force: true})
+if (gitIn(repository, 'rev-list', '--all') !== sha || gitIn(repository, 'for-each-ref') !== '') {
+  throw new Error('The checkout should hold the merge commit alone, with no refs')
+}
 
 const event = path.join(directory, 'event.json')
 writeFileSync(event, JSON.stringify({pull_request: {number: 1, base: {sha: base}, head: {sha: head}}}))

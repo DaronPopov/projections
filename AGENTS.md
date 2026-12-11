@@ -7,6 +7,33 @@ This repository must build and run from a fresh clone, without credentials,
 private repositories or files outside it; `npm run check:boundaries` enforces
 it.
 
+## Invariants
+
+All of them are in [CONTRIBUTING.md](CONTRIBUTING.md#invariants), and
+`tools context` prints them. This one shapes every CI design, so it's here too:
+
+**A CI job projects only the commit it checked out.**
+
+- The job that built, linted and tested a commit projects that commit, in place,
+  and publishes the extractions as an artifact. Its projections may depend on
+  that job's build, lint and test output and on its environment.
+- Comparing commits and integrating with pull requests is the job of a separate
+  consumer, triggered by events, that only combines published artifacts. It
+  never checks out or extracts another commit.
+- So a pull request's CI job never processes another commit, such as the merge
+  base. The job didn't build or set up that commit, so extracting it could be
+  wrong or fail for reasons unrelated to the pull request.
+
+In designs, producers project their own commit, and consumers combine artifacts.
+If a feature needs another commit's projection, it reads that commit's artifact.
+See [CI and the base side](docs/design/local-execution.md#ci-and-the-base-side).
+[`own-commit.test.mjs`](packages/integrations/github-action/test/own-commit.test.mjs)
+guards the Action, and its
+[end-to-end test](packages/integrations/github-action/test/e2e/fixture.mjs) runs
+it on a depth-1 checkout of a single commit.
+
+## Working here
+
 Ask the repository rather than this file: `tools` is its command line for
 agents. Here `tools` means `npm run tools --`, run from the repository root
 (`npx tools` works too). If `tools link` has put `projections-tools` on `PATH`,
