@@ -230,8 +230,12 @@ first release:
    without a token on GitHub Enterprise Cloud (`*.ghe.com`), so it verifies that
    bundle instead of querying the attestations API. Prereleases run the approved
    job too, so every release after v0.4.0 has the bundle; only for releases up
-   to v0.4.0 does the Action fall back to the attestations API. The `@v0` tag
-   needs no API request either, because the Action reads its own version from
+   to v0.4.0 does the Action fall back to the attestations API, and a later
+   release without the bundle fails the install. The job checks each copy as the
+   Action does: gh's policy, then every certificate's exact signer identity
+   (`release-approval.yml` at the release's tag) and repository ID
+   (githubnext/projections's pinned 1457238537). The `@v0` tag needs no API
+   request either, because the Action reads its own version from
    `packages/integrations/github-action/package.json` at the tag, which
    `tools version --tag` holds to the release tag.
 

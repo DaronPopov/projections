@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawn, spawnSync} from 'node:child_process'
-import {chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
+import {chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync} from 'node:fs'
 import {createServer} from 'node:http'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
@@ -32,6 +32,7 @@ import {
   uploadsSarif,
   summaryMarkdown,
 } from '../src/lib.mjs'
+import {executableOnPath} from '../src/tools.mjs'
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url))
 const cli = path.join(root, `packages/cli/dist/projections${process.platform === 'win32' ? '.exe' : ''}`)
@@ -104,13 +105,15 @@ test('a step output with a line break is delimited, so its lines set no other ou
 test('the install sends its token to github.com only from a job on github.com, decided before any request', async () => {
   const {
     attestationBundles,
+    attestationIdentityProblem,
     isRepositoryId,
     isRepositoryName,
     latestTagFromRedirect,
     listedReleases,
     majorFromCheckout,
+    predatesBundles,
     releaseDownloadUrl,
-    repositoryIdProblem,
+    releaseSignerIdentity,
     tokenlessReason,
   } = await import('../src/release.mjs')
   // On github.com (or outside Actions, where neither URL is set) the token is sent, as before.
@@ -158,13 +161,73 @@ test('the install sends its token to github.com only from a job on github.com, d
     `${JSON.stringify(bundle)}\n${JSON.stringify(bundle)}\n`,
   )
   assert.throws(() => attestationBundles({attestations: []}), /no attestation bundle/u)
-  // Every verified attestation must carry the expected repository ID, which a renamed or impostor repository lacks.
-  const signed = id => ({verificationResult: {signature: {certificate: {sourceRepositoryIdentifier: id}}}})
-  assert.equal(repositoryIdProblem([signed('1457238537'), signed('1457238537')], '1457238537'), undefined)
-  assert.match(repositoryIdProblem([signed('1457238537'), signed('42')], '1457238537'), /repository ID 42, not 1457238537/u)
-  assert.match(repositoryIdProblem([{}], '1457238537'), /repository ID \(none\)/u)
-  assert.match(repositoryIdProblem([], '1457238537'), /no verified attestation/u)
-  assert.match(repositoryIdProblem(null, '1457238537'), /no verified attestation/u)
+  // Every verified attestation's certificate must name exactly the approved job at this tag, in the expected repository
+  // ID, which a renamed or impostor repository lacks. gh up to 2.101.0 matched --signer-workflow as a prefix, so a
+  // workflow whose path only begins with release-approval.yml must fail here too.
+  const identity = {
+    repository: 'githubnext/projections',
+    tag: 'v0.5.0',
+    repositoryId: '1457238537',
+  }
+  const signer = 'https://github.com/githubnext/projections/.github/workflows/release-approval.yml@refs/tags/v0.5.0'
+  const signed = (certificate = {}) => ({
+    verificationResult: {
+      signature: {
+        certificate: {
+          issuer: 'https://token.actions.githubusercontent.com',
+          subjectAlternativeName: signer,
+          sourceRepositoryRef: 'refs/tags/v0.5.0',
+          sourceRepositoryIdentifier: '1457238537',
+          ...certificate,
+        },
+      },
+    },
+  })
+  assert.equal(releaseSignerIdentity('githubnext/projections', 'v0.5.0'), signer)
+  assert.equal(attestationIdentityProblem([signed(), signed()], identity), undefined)
+  // GitHub compares the owner and name without case; the rest of the identity is exact.
+  assert.equal(
+    attestationIdentityProblem(
+      [
+        signed({
+          subjectAlternativeName: signer.replace('githubnext/projections', 'GitHubNext/Projections'),
+        }),
+      ],
+      identity,
+    ),
+    undefined,
+  )
+  assert.match(
+    attestationIdentityProblem([signed(), signed({sourceRepositoryIdentifier: '42'})], identity),
+    /repository ID 42, not 1457238537/u,
+  )
+  assert.match(attestationIdentityProblem([{}], identity), /repository ID \(none\)/u)
+  for (const subjectAlternativeName of [
+    signer.replace('@', '-impostor.yml@'),
+    signer.replace('release-approval.yml', 'release.yml'),
+    signer.replace('release-approval.yml', 'Release-Approval.yml'),
+    `${signer}-rc.1`,
+    signer.replace('v0.5.0', 'v0.4.0'),
+    signer.replace('https://github.com/', 'https://octo-corp.ghe.com/'),
+    undefined,
+  ]) {
+    assert.match(
+      attestationIdentityProblem([signed({subjectAlternativeName})], identity),
+      /an attestation was signed by .*, not https:\/\/github\.com\/githubnext/u,
+    )
+  }
+  assert.match(
+    attestationIdentityProblem([signed({sourceRepositoryRef: 'refs/tags/v0.4.0'})], identity),
+    /made for refs\/tags\/v0\.4\.0, not refs\/tags\/v0\.5\.0/u,
+  )
+  assert.match(attestationIdentityProblem([signed({issuer: 'https://evil.example'})], identity), /issued by https:\/\/evil\.example/u)
+  assert.match(attestationIdentityProblem([], identity), /no verified attestation/u)
+  assert.match(attestationIdentityProblem(null, identity), /no verified attestation/u)
+  // Only releases up to v0.4.0, and that release's prereleases, may lack the attached bundle.
+  for (const tag of ['v0.1.0', 'v0.3.6', 'v0.4.0-rc.1', 'v0.4.0']) assert.equal(predatesBundles(tag), true, tag)
+  for (const tag of ['v0.4.1', 'v0.4.1-rc.1', 'v0.5.0', 'v0.10.0', 'v1.0.0', 'main', 'v0', undefined]) {
+    assert.equal(predatesBundles(tag), false, String(tag))
+  }
   // @v0 reads the release from the Action's own checkout; anything else asks the releases API, saying why.
   const own = (ref, version, from = 'githubnext/projections') => ({ref, version, repository: from})
   assert.deepEqual(majorFromCheckout('v0', own('v0', '0.4.0'), 'githubnext/projections'), {tag: 'v0.4.0'})
@@ -722,10 +785,13 @@ else fs.writeFileSync(args[args.indexOf('--output') + 1], JSON.stringify({format
 
 /**
  * Runs install.mjs with a fake `gh` on PATH, which logs each call's arguments and the token and host in its environment,
- * and a fake `curl`, the route without a token, which logs each URL (and whether it carried a credential). `gh release
- * download` supplies the real CLI as the asset, unless `FAKE_REJECT` names a command (`download`, `list`, `verify`)
- * whose token github.com refuses, or `FAKE_STATUS` an HTTP status it fails with. `gh attestation verify --bundle` exits
- * with `FAKE_BUNDLE_STATUS`. `curl` answers from `routes`, or can't resolve the host with `FAKE_UNREACHABLE`.
+ * and a fake `curl`, the route without a token, which logs each URL (and whether it carried a credential). Both log the
+ * directory they run in, and gh its whole environment, to `runs()`. `gh release download` supplies the real CLI as the
+ * asset, unless `FAKE_REJECT` names a command (`download`, `list`, `verify`) whose token github.com refuses, or
+ * `FAKE_STATUS` an HTTP status it fails with. `gh attestation verify --bundle` exits with `FAKE_BUNDLE_STATUS`, and its
+ * certificate names the `FAKE_SIGNER` workflow (release-approval.yml) and `FAKE_REPOSITORY_ID`. gh gets only the
+ * environment the install gives it, so it reads its `FAKE_*` settings from a file. `curl` answers from `routes`, or
+ * can't resolve the host with `FAKE_UNREACHABLE`.
  */
 function installFixture() {
   const directory = mkdtempSync(path.join(tmpdir(), 'projections-install-'))
@@ -733,14 +799,20 @@ function installFixture() {
   mkdirSync(bin)
   const log = path.join(directory, 'gh.log')
   const fetches = path.join(directory, 'fetch.log')
+  const runs = path.join(directory, 'runs.log')
+  const fakeSettings = path.join(directory, 'fake.env')
   const asset = releaseAsset(process.platform === 'darwin' ? 'macOS' : 'Linux', process.arch === 'arm64' ? 'ARM64' : 'X64')
   const cliDirectory = path.join(directory, 'projections-cli')
   writeFileSync(
     path.join(bin, 'gh'),
     `#!/bin/sh
+. "${fakeSettings}"
 echo "$@ | token=[$GH_TOKEN$GITHUB_TOKEN$GH_ENTERPRISE_TOKEN$GITHUB_ENTERPRISE_TOKEN] host=[$GH_HOST]" >> "${log}"
+{ echo "gh cwd=$(pwd -P) config-entries=$(ls -A "$GH_CONFIG_DIR" | wc -l | tr -d ' ')"; env; echo '---'; } >> "${runs}"
 case " $* " in *" --bundle "*)
-  [ "\${FAKE_BUNDLE_STATUS:-0}" = 0 ] && echo '[{"verificationResult":{"signature":{"certificate":{"sourceRepositoryIdentifier":"'"\${FAKE_REPOSITORY_ID:-1457238537}"'"}}}}]'
+  previous=; for arg in "$@"; do case "$previous" in --repo) repo=$arg;; --source-ref) ref=$arg;; esac; previous=$arg; done
+  signer="https://github.com/$repo/.github/workflows/\${FAKE_SIGNER:-release-approval.yml}@$ref"
+  [ "\${FAKE_BUNDLE_STATUS:-0}" = 0 ] && echo '[{"verificationResult":{"signature":{"certificate":{"issuer":"https://token.actions.githubusercontent.com","subjectAlternativeName":"'"$signer"'","sourceRepositoryRef":"'"$ref"'","sourceRepositoryIdentifier":"'"\${FAKE_REPOSITORY_ID:-1457238537}"'"}}}}]'
   exit "\${FAKE_BUNDLE_STATUS:-0}";;
 esac
 command="$2"; [ "$1" = attestation ] && command=verify
@@ -764,6 +836,7 @@ const url = args.at(-1)
 // Without --disable first, curl reads the runner's .curlrc, which can add credentials of its own.
 const authorized = args[0] !== '--disable' || args.some((arg, index) => (args[index - 1] === '--header' && /^authorization:/iu.test(arg)) || ['--user', '--netrc', '--oauth2-bearer'].includes(arg))
 appendFileSync(${JSON.stringify(fetches)}, (authorized ? 'authorized ' : '') + url + '\\n')
+appendFileSync(${JSON.stringify(runs)}, 'curl cwd=' + process.cwd() + '\\n---\\n')
 if (process.env.FAKE_UNREACHABLE) {
   process.stderr.write('curl: (6) Could not resolve host: github.com\\n')
   process.exit(6)
@@ -803,33 +876,51 @@ process.stdout.write(String(route ? (route.status ?? 200) : 404) + (route?.redir
   mkdirSync(path.join(actionPath, 'packages/integrations/github-action'), {recursive: true})
   writeFileSync(path.join(actionPath, 'packages/integrations/github-action/package.json'), JSON.stringify({version: '0.2.0'}))
   const read = file => (existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').filter(Boolean) : [])
+  const quoted = value => `'${String(value).replaceAll("'", `'\\''`)}'`
   return {
     actionPath,
     asset,
     attestations,
+    directory,
     file: path.join(cliDirectory, asset),
     calls: () => read(log),
     fetched: () => read(fetches),
+    // Each gh or curl run: what ran, the directory it ran in and, for gh, its environment.
+    runs: () =>
+      (existsSync(runs) ? readFileSync(runs, 'utf8') : '')
+        .split('---\n')
+        .filter(Boolean)
+        .map(entry => {
+          const [heading, ...variables] = entry.trim().split('\n')
+          const [, command, cwd, entries] = /^(\w+) cwd=(\S+)(?: config-entries=(\d+))?$/u.exec(heading)
+          const env = Object.fromEntries(variables.map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]))
+          return {
+            command,
+            cwd,
+            configEntries: entries && Number(entries),
+            env,
+          }
+        }),
     outputs: () => (existsSync(path.join(directory, 'outputs')) ? readFileSync(path.join(directory, 'outputs'), 'utf8') : ''),
     routes,
-    install: (extra, tag = 'v0.1.0') => {
-      for (const file of [log, fetches, path.join(directory, 'outputs')]) writeFileSync(file, '')
-      return spawnSync(process.execPath, [fileURLToPath(new URL('../src/install.mjs', import.meta.url))], {
-        encoding: 'utf8',
-        env: {
-          PATH: `${bin}:${process.env.PATH}`,
-          RUNNER_TEMP: directory,
-          RUNNER_OS: process.platform === 'darwin' ? 'macOS' : 'Linux',
-          RUNNER_ARCH: process.arch === 'arm64' ? 'ARM64' : 'X64',
-          ACTION_REF: 'v0.1.0',
-          ACTION_REPOSITORY: 'githubnext/projections',
-          GITHUB_OUTPUT: path.join(directory, 'outputs'),
-          GITHUB_SERVER_URL: 'https://github.com',
-          GH_TOKEN: 'job-token',
-          FAKE_ROUTES: JSON.stringify(routes(tag)),
-          ...extra,
-        },
-      })
+    install: (extra, tag = 'v0.1.0', {cwd} = {}) => {
+      for (const file of [log, fetches, runs, path.join(directory, 'outputs')]) writeFileSync(file, '')
+      const env = {
+        PATH: `${bin}:${process.env.PATH}`,
+        RUNNER_TEMP: directory,
+        RUNNER_OS: process.platform === 'darwin' ? 'macOS' : 'Linux',
+        RUNNER_ARCH: process.arch === 'arm64' ? 'ARM64' : 'X64',
+        ACTION_REF: 'v0.1.0',
+        ACTION_REPOSITORY: 'githubnext/projections',
+        GITHUB_OUTPUT: path.join(directory, 'outputs'),
+        GITHUB_SERVER_URL: 'https://github.com',
+        GH_TOKEN: 'job-token',
+        FAKE_ROUTES: JSON.stringify(routes(tag)),
+        ...extra,
+      }
+      const settings = Object.entries(env).filter(([name]) => name.startsWith('FAKE_'))
+      writeFileSync(fakeSettings, settings.map(([name, value]) => `${name}=${quoted(value)}\n`).join(''))
+      return spawnSync(process.execPath, [fileURLToPath(new URL('../src/install.mjs', import.meta.url))], {encoding: 'utf8', cwd, env})
     },
     cliDirectory,
   }
@@ -909,7 +1000,7 @@ test('a job on another GitHub host installs a verified release without sending i
   assert.ok(fixture.outputs().includes(`cli-version=projections ${cliVersion}\n`))
   assert.match(
     installed.stdout,
-    /signed by githubnext\/projections\/\.github\/workflows\/release-approval\.yml in repository githubnext\/projections \(ID 1457238537\)/u,
+    /signed by https:\/\/github\.com\/githubnext\/projections\/\.github\/workflows\/release-approval\.yml@refs\/tags\/v0\.1\.0 in repository githubnext\/projections \(ID 1457238537\)/u,
   )
 
   // @v0 is the Action's own version: still no API request.
@@ -945,6 +1036,34 @@ test('a job on another GitHub host installs a verified release without sending i
   assert.match(older.stdout, /The release has no gh-projections-.*\.sigstore\.json; fetching .*'s attestations from the attestations API/u)
   assert.deepEqual(fixture.calls(), [verify(`${file}.attestations.jsonl`)])
   assert.deepEqual(fixture.fetched(), [...downloads('v0.1.0'), attestations])
+  // So does a prerelease of v0.4.0. A later release without the bundle fails instead: every one attaches it, so a
+  // missing one is never papered over with the API's attestations.
+  const withoutBundle = tag =>
+    JSON.stringify(Object.fromEntries(Object.entries(fixture.routes(tag)).filter(([url]) => url !== downloads(tag)[2])))
+  const candidate = fixture.install(
+    {
+      ...enterprise,
+      INPUT_VERSION: 'v0.4.0-rc.1',
+      FAKE_ROUTES: withoutBundle('v0.4.0-rc.1'),
+    },
+    'v0.4.0-rc.1',
+  )
+  assert.equal(candidate.status, 0, candidate.stderr)
+  assert.deepEqual(fixture.fetched(), [...downloads('v0.4.0-rc.1'), attestations])
+  for (const tag of ['v0.4.1', 'v0.5.0-rc.1']) {
+    const newer = fixture.install({...enterprise, INPUT_VERSION: tag, FAKE_ROUTES: withoutBundle(tag)}, tag)
+    assert.notEqual(newer.status, 0)
+    assert.match(
+      newer.stderr,
+      new RegExp(
+        `Couldn't verify the build provenance .* without a token: ${tag.replaceAll('.', '\\.')} has no gh-projections-.*\\.sigstore\\.json, which every release after v0\\.4\\.0 attaches`,
+        'u',
+      ),
+    )
+    assert.deepEqual(fixture.fetched(), downloads(tag))
+    assert.deepEqual(fixture.calls(), [])
+    assert.doesNotMatch(fixture.outputs(), /cli-path/u)
+  }
 
   // Another cli-repository's ID is looked up by its current name; its bundle must carry that one.
   const mirrorRoutes = JSON.parse(JSON.stringify(fixture.routes('v0.1.0')).replaceAll('githubnext/projections', 'octo-org/mirror'))
@@ -1031,6 +1150,12 @@ test('a job on another GitHub host installs a verified release without sending i
     [{FAKE_BUNDLE_STATUS: '1'}, /gh attestation verify --bundle failed with exit status 1/u],
     // A bundle that names githubnext/projections but was signed in another repository (a rename, or one that took the name).
     [{FAKE_REPOSITORY_ID: '42'}, /an attestation comes from repository ID 42, not 1457238537/u],
+    // Another workflow in the repository whose path begins with the approval workflow's, which gh up to 2.101.0 let
+    // through --signer-workflow (GHSA-wjmr-j3rp-mh2g).
+    [
+      {FAKE_SIGNER: 'release-approval.yml-impostor.yml'},
+      /an attestation was signed by https:\/\/github\.com\/githubnext\/projections\/\.github\/workflows\/release-approval\.yml-impostor\.yml@refs\/tags\/v0\.1\.0, not .*release-approval\.yml@refs\/tags\/v0\.1\.0/u,
+    ],
   ]) {
     const failed = fixture.install({...enterprise, ...extra})
     assert.notEqual(failed.status, 0)
@@ -1056,6 +1181,138 @@ test('a job on another GitHub host installs a verified release without sending i
     fixture.fetched().some(line => line.startsWith('authorized ')),
     false,
   )
+})
+
+test('gh and curl are found on PATH outside the working directory, also as Windows looks them up', () => {
+  const lookup = (name, pathVariable, platform, cwd, executables) =>
+    executableOnPath(name, {
+      pathVariable,
+      platform,
+      cwd,
+      isExecutable: file => executables.has(file),
+    })
+  // An empty or relative entry, and the checkout itself, are skipped; the first absolute entry elsewhere wins.
+  const posix = new Set(['gh', 'bin/gh', '/work/repo/gh', '/usr/bin/gh', '/usr/local/bin/curl'])
+  assert.equal(lookup('gh', ':.:bin:/work/repo:/work/repo/:/usr/bin', 'linux', '/work/repo', posix), '/usr/bin/gh')
+  assert.equal(lookup('curl', '/usr/bin:/usr/local/bin', 'darwin', '/work/repo', posix), '/usr/local/bin/curl')
+  assert.equal(lookup('gh', ':/work/repo', 'linux', '/work/repo', posix), undefined)
+  // A link to the checkout is the checkout (macOS's /var is /private/var, for example).
+  const linked = new Set(['/link/repo/gh', '/usr/bin/gh'])
+  const canonical = directory => directory.replace(/^\/link\//u, '/work/')
+  assert.equal(
+    executableOnPath('gh', {
+      pathVariable: '/link/repo:/usr/bin',
+      platform: 'linux',
+      cwd: '/work/repo',
+      isExecutable: file => linked.has(file),
+      canonical,
+    }),
+    '/usr/bin/gh',
+  )
+  // Windows runs a bare gh from the current directory before PATH. Only drive and UNC entries count, the checkout is
+  // compared without case, an entry may be quoted, and a .cmd or .bat (which Node runs only through a shell) is skipped.
+  const windows = new Set([
+    'gh.exe',
+    'tools\\gh.exe',
+    'D:gh.exe',
+    '\\rooted\\gh.exe',
+    'C:\\work\\repo\\gh.exe',
+    'C:\\work\\repo\\curl.exe',
+    'C:\\scripts\\gh.cmd',
+    'C:\\scripts\\gh.bat',
+    'C:\\Program Files\\GitHub CLI\\gh.exe',
+    'C:\\Windows\\System32\\curl.exe',
+    '\\\\server\\share\\tool.com',
+  ])
+  const pathVariable = [
+    '',
+    '.',
+    'tools',
+    'D:',
+    '\\rooted',
+    'C:\\work\\repo',
+    'C:\\scripts',
+    '"C:\\Program Files\\GitHub CLI"',
+    'C:\\Windows\\System32',
+    '\\\\server\\share',
+  ].join(';')
+  assert.equal(lookup('gh', pathVariable, 'win32', 'c:\\Work\\Repo\\', windows), 'C:\\Program Files\\GitHub CLI\\gh.exe')
+  assert.equal(lookup('curl', pathVariable, 'win32', 'c:\\Work\\Repo\\', windows), 'C:\\Windows\\System32\\curl.exe')
+  assert.equal(lookup('tool', pathVariable, 'win32', 'c:\\Work\\Repo\\', windows), '\\\\server\\share\\tool.com')
+  assert.equal(lookup('gh', 'C:\\work\\repo;C:\\scripts', 'win32', 'C:\\work\\repo', windows), undefined)
+})
+
+test('the install never runs a gh or curl from the checkout, and gives gh only a fresh configuration', ghStandIn, () => {
+  const fixture = installFixture()
+  const enterprise = {GITHUB_SERVER_URL: 'https://octo-corp.ghe.com'}
+  // The checkout the step runs in plants its own gh and curl. An empty PATH entry is the working directory, as the
+  // current directory is on Windows before PATH, and an entry may name the checkout too.
+  const checkout = path.join(fixture.directory, 'checkout')
+  const planted = path.join(fixture.directory, 'planted.log')
+  mkdirSync(checkout)
+  for (const name of ['gh', 'curl']) {
+    writeFileSync(path.join(checkout, name), `#!/bin/sh\necho ${name} >> "${planted}"\nexit 1\n`)
+    chmodSync(path.join(checkout, name), 0o755)
+  }
+  const searched = {
+    PATH: `:${checkout}:${path.join(fixture.directory, 'bin')}:${process.env.PATH}`,
+  }
+  for (const extra of [{}, enterprise]) {
+    const installed = fixture.install({...extra, ...searched}, 'v0.1.0', {
+      cwd: checkout,
+    })
+    assert.equal(installed.status, 0, installed.stderr)
+    assert.equal(existsSync(planted), false)
+    // Both run from RUNNER_TEMP, not the checkout.
+    assert.ok(fixture.runs().length > 0)
+    for (const run of fixture.runs()) assert.equal(run.cwd, realpathSync(fixture.directory), run.command)
+  }
+  assert.deepEqual(new Set(fixture.runs().map(run => run.command)), new Set(['gh', 'curl']))
+
+  // A gh configuration the runner or an earlier step left (an api_host would send github.com's API requests, with the
+  // token, to a gateway) and every other variable the job sets stay away from gh: it gets an empty, private
+  // GH_CONFIG_DIR in RUNNER_TEMP, removed after the install, and only what it needs to run and reach the network.
+  const inheritedConfig = path.join(fixture.directory, 'inherited-gh')
+  mkdirSync(inheritedConfig)
+  writeFileSync(path.join(inheritedConfig, 'hosts.yml'), 'github.com:\n    api_host: gh-gateway.example.com\n')
+  const inherited = {
+    GH_CONFIG_DIR: inheritedConfig,
+    XDG_CONFIG_HOME: fixture.directory,
+    GH_REPO: 'octo-org/other',
+    GH_DEBUG: 'api',
+    GH_ENTERPRISE_TOKEN: 'ghe-token',
+    WORKFLOW_SECRET: 'secret',
+    HTTPS_PROXY: 'http://proxy.example:3128',
+  }
+  for (const [extra, token] of [
+    [{}, 'job-token'],
+    [enterprise, undefined],
+  ]) {
+    const installed = fixture.install({...inherited, ...extra})
+    assert.equal(installed.status, 0, installed.stderr)
+    const gh = fixture.runs().filter(run => run.command === 'gh')
+    assert.ok(gh.length > 0)
+    for (const {env, configEntries} of gh) {
+      assert.equal(path.dirname(env.GH_CONFIG_DIR), fixture.directory)
+      assert.match(path.basename(env.GH_CONFIG_DIR), /^projections-gh-/u)
+      assert.equal(configEntries, 0)
+      assert.equal(existsSync(env.GH_CONFIG_DIR), false)
+      assert.equal(env.GH_HOST, 'github.com')
+      assert.equal(env.GH_TOKEN, token)
+      assert.equal(env.HTTPS_PROXY, inherited.HTTPS_PROXY)
+      for (const name of [
+        'XDG_CONFIG_HOME',
+        'GH_REPO',
+        'GH_DEBUG',
+        'GH_ENTERPRISE_TOKEN',
+        'GITHUB_TOKEN',
+        'WORKFLOW_SECRET',
+        'FAKE_ROUTES',
+      ]) {
+        assert.equal(env[name], undefined, name)
+      }
+    }
+  }
 })
 
 test('cli-path uses a CLI an earlier step installed, without downloading or verifying it', ghStandIn, () => {

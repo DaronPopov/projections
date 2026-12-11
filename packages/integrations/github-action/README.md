@@ -26,31 +26,42 @@ and hosted views.
 
 - `src/install.mjs`: Downloads `gh-projections-<os>-<arch>[.exe]` and its
   `.sha256` from the release (`gh release download`), checks the SHA-256, then
-  the build provenance attestation (`gh attestation verify`), with `GH_HOST`
-  pinned to github.com so the token goes nowhere else. A job on another GitHub
-  host than github.com (such as `*.ghe.com`, from `GITHUB_SERVER_URL` and
-  `GITHUB_API_URL`), or one with no token, never sends its token to github.com
-  (`action.yml` doesn't even pass it to the step): it downloads the asset, its
-  `.sha256` and its attestation bundle (`<asset>.sigstore.json`, which the
-  release workflow attaches) from github.com and verifies the bundle locally
-  (`gh attestation verify --bundle`, against the same repository, pinned to the
-  approved job's workflow (`release-approval.yml`) and the installed tag, and
-  requiring githubnext/projections's repository ID, 1457238537, which no renamed
-  or impostor repository has), with no GitHub API request: gh fetches only
-  Sigstore's trust roots, from their TUF CDNs. The downloads go through `curl`,
-  which honours the runner's `HTTPS_PROXY` and `NO_PROXY`, and carry no
-  credential. A release without the bundle (v0.4.0 and earlier) has its
-  attestations fetched from the public attestations API instead. `@v0` installs
+  the build provenance attestation (`gh attestation verify --repo`, which shows
+  the repository's workflows built it, not which release it is), with `GH_HOST`
+  pinned to github.com so the token goes nowhere else. Every `gh` call gets a
+  fresh, empty `GH_CONFIG_DIR` in `RUNNER_TEMP` and only the variables it needs
+  to run and reach the network, so no `gh` configuration on the runner (such as
+  an `api_host` gateway) can send the token elsewhere. `gh` and `curl` are found
+  on `PATH` as absolute paths (`src/tools.mjs`), never in the checkout (Windows
+  would otherwise run a `gh.exe` from the current directory first), and run from
+  `RUNNER_TEMP`. A job on another GitHub host than github.com (such as
+  `*.ghe.com`, from `GITHUB_SERVER_URL` and `GITHUB_API_URL`), or one with no
+  token, never sends its token to github.com (`action.yml` doesn't even pass it
+  to the step): it downloads the asset, its `.sha256` and its attestation bundle
+  (`<asset>.sigstore.json`, which the release workflow attaches) from github.com
+  and verifies the bundle locally (`gh attestation verify --bundle`, against the
+  same repository, pinned to the approved job's workflow
+  (`release-approval.yml`) and the installed tag), with no GitHub API request:
+  gh fetches only Sigstore's trust roots, from their TUF CDNs. Then every
+  verified certificate must name exactly
+  `https://github.com/<repository>/.github/workflows/release-approval.yml@refs/tags/<tag>`,
+  which doesn't rely on gh's `--signer-workflow` (a prefix match up to gh
+  2.101.0), and githubnext/projections's repository ID, 1457238537, which no
+  renamed or impostor repository has. The downloads go through `curl`, which
+  honours the runner's `HTTPS_PROXY` and `NO_PROXY`, and carry no credential. A
+  release without the bundle up to v0.4.0 has its attestations fetched from the
+  public attestations API instead; a later one without it fails. `@v0` installs
   the Action's own version from its `package.json` (when `cli-repository` is the
-  Action's own repository), without listing releases. `latest` (also what an
-  Action pinned to a commit or branch installs) is resolved once to a tag, from
-  where `releases/latest` redirects, and the downloads and `--source-ref` pin
-  it, so an older release can't stand in for it. If that verification can't be
-  done, the install fails, naming what works instead; it never installs an
-  unverified CLI. With `cli-path`, it uses a CLI an earlier step installed and
-  verified, without downloading or verifying it. With `build-from-source: true`,
-  builds the CLI from the action's own checkout (the default comparator and the
-  rules interpreter, then `cargo build --release -p projections-cli`) instead.
+  Action's own repository), without listing releases. Without a token, `latest`
+  (also what an Action pinned to a commit or branch installs) is resolved once
+  to a tag, from where `releases/latest` redirects, and the downloads and the
+  certificate's identity pin it, so an older release can't stand in for it. If
+  that verification can't be done, the install fails, naming what works instead;
+  it never installs an unverified CLI. With `cli-path`, it uses a CLI an earlier
+  step installed and verified, without downloading or verifying it. With
+  `build-from-source: true`, builds the CLI from the action's own checkout (the
+  default comparator and the rules interpreter, then
+  `cargo build --release -p projections-cli`) instead.
 - `src/collect.mjs`: Reads the `pull_request` or `push` event and runs
   `show --all <commit> --json --in-place` on the checked-out commit
   (`GITHUB_SHA`, or a push's commit). `--trust` is passed only when

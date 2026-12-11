@@ -14,6 +14,9 @@ allow:
   - path: packages/extractors/typescript-support/src/typescript.ts
     rule: posix-path-module
     reason: The tsconfig input is a repository path, '/'-separated on every platform; startDirectory resolves the result natively.
+  - path: packages/integrations/github-action/src/tools.mjs
+    rule: posix-path-module
+    reason: executableOnPath looks PATH up as the given platform does (path.win32 for Windows, path.posix for Linux and macOS), so a test can simulate either on any host; the install passes the host's own platform.
   - path: packages/integrations/vscode/scripts/docs.mjs
     rule: posix-path-module
     reason: Resolves Markdown link targets between documentation pages, which are URLs with '/' on every platform.

@@ -6,25 +6,29 @@ import path from 'node:path'
 import {githubOutput, sha256} from './lib.mjs'
 import {
   attestationBundles,
+  attestationIdentityProblem,
   bundleAsset,
   expectedDigest,
   isMajorTag,
   isRepositoryId,
   isRepositoryName,
+  lastReleaseWithoutBundle,
   latestReleaseUrl,
   latestTagFromRedirect,
   listedReleases,
   majorFromCheckout,
   newestInMajor,
+  predatesBundles,
   projectionsRepositoryId,
   releaseAsset,
   releaseDownloadUrl,
   releaseHost,
+  releaseSignerIdentity,
   releaseSignerWorkflow,
   releaseTag,
-  repositoryIdProblem,
   tokenlessReason,
 } from './release.mjs'
+import {ghEnvironment, tool} from './tools.mjs'
 
 // The most releases a major tag is resolved among, as `gh release list --limit` takes it.
 const releaseListLimit = 1000
@@ -40,18 +44,25 @@ const requestTimeoutSeconds = 600
 const userAgent = 'githubnext-projections-action'
 // Every variable gh reads a token from. None reaches gh when the install runs without a token.
 const tokenVariables = ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN']
+const temporary = process.env.RUNNER_TEMP
+if (!temporary) throw new Error('RUNNER_TEMP is not set; run this inside GitHub Actions')
 
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, {stdio: 'inherit', ...options})
   if (result.error) throw result.error
-  if (result.status !== 0) throw new Error(`${command} ${args[0]} failed with exit status ${result.status}`)
+  if (result.status !== 0) throw new Error(`${path.basename(command)} ${args[0]} failed with exit status ${result.status}`)
   return result
 }
 function output(name, value) {
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, githubOutput(name, value, `ghadelimiter_${randomUUID()}`))
 }
-// gh's environment for a call with the job's token: github.com, whatever GH_HOST the workflow set, so that token never goes elsewhere.
-const releaseHostEnvironment = () => ({...process.env, GH_HOST: releaseHost})
+/** Runs gh with the job's token for github.com, in `ghEnvironment`, from `RUNNER_TEMP`. */
+const ghWithToken = (args, options = {}) =>
+  run(tool('gh'), args, {
+    cwd: temporary,
+    env: ghEnvironment({host: releaseHost, temporary, token: process.env.GH_TOKEN}),
+    ...options,
+  })
 /**
  * Fails an install without a token, naming what works instead, for example where the job can't reach github.com. The
  * install never falls back to an unverified CLI.
@@ -90,7 +101,8 @@ function tokenlessGet(url, file, {api = false, missing = false} = {}) {
 function curl(url, args) {
   const common = ['--disable', '--silent', '--show-error', '--proto', '=https', '--retry', String(retries)]
   const limits = ['--connect-timeout', String(connectTimeoutSeconds), '--max-time', String(requestTimeoutSeconds)]
-  const result = spawnSync('curl', [...common, ...limits, '--user-agent', userAgent, ...args, url], {
+  const result = spawnSync(tool('curl'), [...common, ...limits, '--user-agent', userAgent, ...args, url], {
+    cwd: temporary,
     stdio: ['ignore', 'pipe', 'pipe'],
     encoding: 'utf8',
   })
@@ -143,8 +155,6 @@ async function tokenlessReleases(repository) {
   return releases
 }
 
-const temporary = process.env.RUNNER_TEMP
-if (!temporary) throw new Error('RUNNER_TEMP is not set; run this inside GitHub Actions')
 const directory = path.join(temporary, 'projections-cli')
 const windows = process.env.RUNNER_OS === 'Windows'
 let installed = path.join(directory, 'bin', windows ? 'projections.exe' : 'projections')
@@ -203,14 +213,9 @@ if (given) {
       const releases = withoutToken
         ? await tokenless(`list ${repository}'s releases`, () => tokenlessReleases(repository))
         : JSON.parse(
-            run(
-              'gh',
+            ghWithToken(
               ['release', 'list', '--repo', repository, '--limit', String(releaseListLimit), '--json', 'tagName,isDraft,isPrerelease'],
-              {
-                stdio: ['ignore', 'pipe', 'inherit'],
-                encoding: 'utf8',
-                env: releaseHostEnvironment(),
-              },
+              {stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8'},
             ).stdout,
           )
       tag = newestInMajor(releases, major)
@@ -229,24 +234,20 @@ if (given) {
       await tokenless(`download ${name}`, () => tokenlessGet(releaseDownloadUrl(repository, tag, name), path.join(directory, name)))
     }
   } else {
-    run(
-      'gh',
-      [
-        'release',
-        'download',
-        ...(tag ? [tag] : []),
-        '--repo',
-        repository,
-        '--pattern',
-        asset,
-        '--pattern',
-        `${asset}.sha256`,
-        '--dir',
-        directory,
-        '--clobber',
-      ],
-      {env: releaseHostEnvironment()},
-    )
+    ghWithToken([
+      'release',
+      'download',
+      ...(tag ? [tag] : []),
+      '--repo',
+      repository,
+      '--pattern',
+      asset,
+      '--pattern',
+      `${asset}.sha256`,
+      '--dir',
+      directory,
+      '--clobber',
+    ])
   }
   const actual = sha256(readFileSync(file))
   const expected = expectedDigest(readFileSync(`${file}.sha256`, 'utf8'), asset)
@@ -254,39 +255,56 @@ if (given) {
   // Build provenance: the asset was built by this repository's release workflow. Checked with or without a token.
   if (withoutToken) {
     // The release's own attestation bundle, downloaded like the asset, verified locally: with --bundle, gh calls no
-    // GitHub API and needs no token, only Sigstore's trust roots, which it fetches from their TUF CDNs. The policy (--repo) is the same as with a token.
+    // GitHub API and needs no token, only Sigstore's trust roots, which it fetches from their TUF CDNs. This policy is
+    // stricter than the online one with a token, which checks only the repository: it pins the approved job, the tag and
+    // the repository's ID, so an older release, or one another workflow in the repository signed, can't pass.
     await tokenless(`verify the build provenance of ${asset}`, async () => {
       let bundle = path.join(directory, bundleAsset(asset))
       if (!tokenlessGet(releaseDownloadUrl(repository, tag, bundleAsset(asset)), bundle, {missing: true})) {
-        // Releases up to v0.4.0 predate the attached bundle: the attestations API has their attestations.
+        // Releases up to v0.4.0 predate the attached bundle: the attestations API has their attestations. A later
+        // release without one is never looked up there: every one attaches it.
+        if (!predatesBundles(tag)) {
+          throw new Error(
+            `${tag} has no ${bundleAsset(asset)}, which every release after ${lastReleaseWithoutBundle} attaches, so the Action won't look its attestations up elsewhere`,
+          )
+        }
         console.log(`The release has no ${bundleAsset(asset)}; fetching ${asset}'s attestations from the attestations API`)
         bundle = `${file}.attestations.jsonl`
         const url = `https://api.${releaseHost}/repos/${repository}/attestations/sha256:${actual}?per_page=${perPage}`
         writeFileSync(bundle, attestationBundles(tokenlessApi(url)))
       }
-      // Beyond the repository's name, as with a token: the approved job's workflow signed it, for this tag's release,
-      // and the certificate carries the repository's ID, which no renamed or impostor repository has.
+      // gh checks the approved job's workflow and this tag's release. Then every verified certificate must name exactly
+      // that job at this tag, which doesn't rely on gh's --signer-workflow (a prefix match up to gh 2.101.0), and the
+      // repository's ID, which no renamed or impostor repository has.
       const policy = ['--signer-workflow', releaseSignerWorkflow(repository), '--source-ref', `refs/tags/${tag}`]
       const verified = spawnSync(
-        'gh',
+        tool('gh'),
         ['attestation', 'verify', file, '--repo', repository, ...policy, '--bundle', bundle, '--format', 'json'],
         {
+          cwd: temporary,
           stdio: ['ignore', 'pipe', 'inherit'],
           encoding: 'utf8',
-          env: {...process.env, GH_HOST: releaseHost},
+          env: ghEnvironment({host: releaseHost, temporary}),
         },
       )
       if (verified.error) throw verified.error
       if (verified.status !== 0) throw new Error(`gh attestation verify --bundle failed with exit status ${verified.status}`)
       const repositoryIdExpected = await repositoryId(repository)
-      const problem = repositoryIdProblem(JSON.parse(verified.stdout || 'null'), repositoryIdExpected)
+      const problem = attestationIdentityProblem(JSON.parse(verified.stdout || 'null'), {
+        repository,
+        tag,
+        repositoryId: repositoryIdExpected,
+      })
       if (problem) throw new Error(problem)
       console.log(
-        `Verified ${asset}'s attestation: signed by ${releaseSignerWorkflow(repository)} in repository ${repository} (ID ${repositoryIdExpected})`,
+        `Verified ${asset}'s attestation: signed by ${releaseSignerIdentity(repository, tag)} in repository ${repository} (ID ${repositoryIdExpected})`,
       )
     })
   } else {
-    run('gh', ['attestation', 'verify', file, '--repo', repository], {env: releaseHostEnvironment()})
+    // With the job's token, online: the attestations API's attestations for the asset's digest, made by any of the
+    // repository's workflows. It pins neither the workflow nor the release, so it proves where the asset was built, not
+    // which release it is.
+    ghWithToken(['attestation', 'verify', file, '--repo', repository])
   }
   copyFileSync(file, installed)
 }

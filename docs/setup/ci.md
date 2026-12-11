@@ -245,25 +245,30 @@ residency (`*.ghe.com`) or GitHub Enterprise Server, the job's token belongs to
 that host, so the Action never sends it to github.com. It also uses no token
 when `token` is empty. Without a token, it downloads the binary, its `.sha256`
 and its attestation bundle (`<asset>.sigstore.json`) from the release on
-github.com, then verifies the bundle with `gh attestation verify --bundle`. The
-verification is pinned to the release's approval workflow and tag, and requires
-githubnext/projections's repository ID, so a renamed repository or one that took
-the name can't pass. It fetches only Sigstore's trust roots, from static CDNs
-(`tuf-repo-cdn.sigstore.dev` and `tuf-repo.github.com`). It makes no GitHub API
-request: `@v0` installs the Action's own version, read from its checkout. Three
-cases do call the public API (`api.github.com`), which limits requests without a
-token. A release up to v0.4.0 has no bundle, so its attestations come from the
-attestations API. An explicit `version: v0` on an Action pinned to a branch or
-commit, or `@v0` with another `cli-repository`, lists the releases. And any
-other `cli-repository` looks up its repository ID, which the verification then
-requires instead of githubnext/projections's. Verification is never skipped. If
-it can't be done (for example, because the job can't reach those hosts or has
-hit github.com's rate limit for requests without a token), the step fails. In
-that case, set `build-from-source: true`, or install and verify the CLI in an
-earlier step and pass its path as `cli-path`:
+github.com, then verifies the bundle with `gh attestation verify --bundle`.
+Every certificate in it must name exactly the release's approval workflow
+(`release-approval.yml`) at the release's tag, and githubnext/projections's
+repository ID. So an older release, another workflow in the repository, a
+renamed repository or one that took the name can't pass. It fetches only
+Sigstore's trust roots, from static CDNs (`tuf-repo-cdn.sigstore.dev` and
+`tuf-repo.github.com`). It makes no GitHub API request: `@v0` installs the
+Action's own version, read from its checkout. Three cases do call the public API
+(`api.github.com`), which limits requests without a token. A release up to
+v0.4.0 has no bundle, so its attestations come from the attestations API; a
+later release without one fails instead. An explicit `version: v0` on an Action
+pinned to a branch or commit, or `@v0` with another `cli-repository`, lists the
+releases. And any other `cli-repository` looks up its repository ID, which the
+verification then requires instead of githubnext/projections's. Verification is
+never skipped. If it can't be done (for example, because the job can't reach
+those hosts or has hit github.com's rate limit for requests without a token),
+the step fails. In that case, set `build-from-source: true`, or install and
+verify the CLI in an earlier step and pass its path as `cli-path`:
 
 ```yaml
 - run: |
+    # An empty gh configuration of its own, so none on the runner (such as an
+    # api_host gateway for github.com) can send the token anywhere else.
+    export GH_CONFIG_DIR="$(mktemp -d)"
     gh release download --repo githubnext/projections --pattern gh-projections-linux-amd64 --dir "$RUNNER_TEMP"
     gh attestation verify "$RUNNER_TEMP/gh-projections-linux-amd64" --repo githubnext/projections
     chmod +x "$RUNNER_TEMP/gh-projections-linux-amd64"
@@ -277,6 +282,15 @@ earlier step and pass its path as `cli-path`:
 
 The Action doesn't download or verify a `cli-path` CLI, so that step must verify
 it, from wherever your organization mirrors it.
+
+On github.com with a token, the Action downloads the release with
+`gh release download` and verifies it online with
+`gh attestation verify --repo githubnext/projections`. That shows one of the
+repository's workflows built the binary, not which release it is or which
+workflow signed it: the pins above apply only to the install without a token.
+Either way, the Action runs the `gh` and `curl` it finds on `PATH`, never ones
+in the checkout, and gives `gh` an empty configuration directory of its own, so
+no `gh` configuration on the runner can send the token anywhere but github.com.
 
 ### Not produced
 

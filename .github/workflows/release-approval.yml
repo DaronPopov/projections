@@ -100,15 +100,29 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           mkdir bundles
+          # The Action's policy (install.mjs): exactly the approved job at this tag, from githubnext/projections's pinned
+          # repository ID (another repository's is the one its name looks up: this run's).
+          repository_id=$GITHUB_REPOSITORY_ID
+          if [ "$GITHUB_REPOSITORY" = githubnext/projections ]; then repository_id=1457238537; fi
+          signer="https://github.com/$GITHUB_REPOSITORY/.github/workflows/release-approval.yml@$GITHUB_REF"
           count=0
           for asset in artifacts/gh-projections-*; do
             case "$asset" in *.sha256 | *.sigstore.json) continue ;; esac
             name=$(basename "$asset")
             cp "$BUNDLE" "bundles/$name.sigstore.json"
-            # Verified as the Action verifies it (install.mjs), with no token and the same policy, before it's attached.
-            env -u GH_TOKEN -u GITHUB_TOKEN gh attestation verify "$asset" --repo "$GITHUB_REPOSITORY" \
+            # Verified as the Action verifies it without a token, before it's attached: gh's policy, then every verified
+            # certificate's exact identity, which doesn't rely on gh's --signer-workflow (a prefix match up to gh 2.101.0).
+            env -u GH_TOKEN -u GITHUB_TOKEN GH_CONFIG_DIR="$(mktemp -d)" gh attestation verify "$asset" --repo "$GITHUB_REPOSITORY" \
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-approval.yml" --source-ref "$GITHUB_REF" \
-              --bundle "bundles/$name.sigstore.json"
+              --bundle "bundles/$name.sigstore.json" --format json > verified.json
+            jq -e --arg signer "$signer" --arg ref "$GITHUB_REF" --arg id "$repository_id" \
+              'length > 0 and all(.[]; .verificationResult.signature.certificate
+                | .issuer == "https://token.actions.githubusercontent.com" and .subjectAlternativeName == $signer
+                  and .sourceRepositoryRef == $ref and (.sourceRepositoryIdentifier | tostring) == $id)' \
+              verified.json > /dev/null || {
+              echo "::error::$name's attestation isn't $signer in repository ID $repository_id: $(jq -c '[.[].verificationResult.signature.certificate | {subjectAlternativeName, sourceRepositoryRef, sourceRepositoryIdentifier}]' verified.json)"
+              exit 1
+            }
             count=$((count + 1))
           done
           if [ "$count" = 0 ]; then
