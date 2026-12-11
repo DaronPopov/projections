@@ -599,3 +599,53 @@
 .pk header .database-change-values.pk-value-change {
   justify-content: flex-start;
 }
+/*
+ * A changed row's status is a box at its end, as a kit card's status footer is a band at its foot: from the row's top
+ * rule to its bottom and out to the card's edge, ruled off from the row in the change's edge (dashed when removed),
+ * filled with the status's tint, its icon centred. The glyph keeps its cell in the row, so nothing reflows; the box is
+ * its status drawn over the cell and the row's end padding. Whole pixels: a 28px box, its 1px rule and 27px of room,
+ * and the 31px under the row's rule, each leave an odd icon (13px) an even remainder.
+ */
+.database-column:not(.database-mass-fold-row) .database-glyph > .pk-status-text {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-left: var(--projections-border-width) solid var(--database-box-rule);
+  background: var(--database-box-fill);
+}
+.database-table > [data-last] .database-glyph > .pk-status-text {
+  border-bottom-right-radius: var(--pk-group-inner-radius);
+}
+/*
+ * A row with change lines under it (`Type changed`) keeps its box to its own line, ruled off from the lines below in
+ * the same edge, so their values, which run to the row's end, stay clear: 31px of room and the rule, under its top rule.
+ */
+.database-column:has(> .database-change-line) .database-glyph > .pk-status-text {
+  bottom: auto;
+  height: 32px;
+  border-bottom: var(--projections-border-width) solid var(--database-box-rule);
+  border-bottom-right-radius: 0;
+}
+.database-glyph > .pk-status-text:has(> .pk-status-part.added) {
+  --database-box-fill: var(--green-highlight);
+  --database-box-rule: var(--green-border);
+}
+.database-glyph > .pk-status-text:has(> .pk-status-part.removed) {
+  --database-box-fill: var(--red-highlight);
+  --database-box-rule: var(--red-border);
+  border-left-style: dashed;
+}
+/* As a modified card's status band (nesting.css): the light amber, under its amber icon. */
+.database-glyph > .pk-status-text:has(> .pk-status-part.modified) {
+  --database-box-fill: var(--amber-soft);
+  --database-box-rule: var(--amber-border);
+}
+.database-glyph > .pk-status-text:has(> .pk-status-part:is(.renamed, .moved)) {
+  --database-box-fill: var(--violet-highlight);
+  --database-box-rule: var(--violet-border);
+}
