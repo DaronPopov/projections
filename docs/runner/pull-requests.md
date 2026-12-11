@@ -6,12 +6,14 @@ projections pr https://github.com/example/application/pull/42
 ```
 
 This command lets you inspect a GitHub pull request without running any code
-from it. Pass either a pull request number or a full URL. A URL identifies the
-host and repository automatically; for a bare number, specify
-`-R [HOST/]OWNER/REPO` (defaulting to `github.com`) or let the CLI fall back to
-your checkout's `origin` remote. Repository names may start with `.`, `_`, or
-`-` (for example `owner/.github`), while extra path segments and bare `.` or
-`..` names are rejected.
+from it. To show reviewers what a pull request changes on the pull request
+itself, from the extractions CI already made, see
+[Pull request comments](../setup/ci.md#pull-request-comments). Pass either a
+pull request number or a full URL. A URL identifies the host and repository
+automatically; for a bare number, specify `-R [HOST/]OWNER/REPO` (defaulting to
+`github.com`) or let the CLI fall back to your checkout's `origin` remote.
+Repository names may start with `.`, `_`, or `-` (for example `owner/.github`),
+while extra path segments and bare `.` or `..` names are rejected.
 
 The CLI fetches the pull request with bounded `gh api` and Git invocations,
 using your existing GitHub authentication only to download the data. There is no

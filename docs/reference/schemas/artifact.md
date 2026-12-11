@@ -51,6 +51,15 @@ Type: string. Pattern `^projections/[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\.json$`.
 
 Type: string. Pattern `^[0-9a-f]{64}$`.
 
+### `rendererFile`
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `path` | string | Yes | Pattern `^renderers/[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}/(?:index\.html\|renderer\.json)$`. |
+| `sha256` | [`sha256`](#sha256) | Yes |  |
+
+No other properties are allowed.
+
 ### `diagnostic`
 
 | Property | Type | Required | Description |

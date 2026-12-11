@@ -121,6 +121,16 @@ function draw(id, document, head, base) {
   return {images, text, notes}
 }
 
+/**
+ * The CLI's account of a comparison from its count of changes on (`3 changes in 1 step: …` and each step), without
+ * the lines before it, which name the projection, the commits and the definition the comment already shows.
+ */
+function changeList(text) {
+  const lines = text.split(/\r?\n/u)
+  const start = lines.findIndex(line => /^\d+ changes? in \d+ steps?/u.test(line))
+  return lines.slice(Math.max(start, 0)).join('\n').trim()
+}
+
 const projections = []
 const ids = plan.base.missing ? [] : [...new Set([...heads.keys(), ...bases.keys()])].toSorted()
 let drawn = 0
@@ -166,7 +176,7 @@ for (const id of ids) {
     drawn++
     const {images, text, notes} = draw(id, drawing, head, base)
     if (images.length) projection.images = images
-    if (text && projection.status === 'changed') projection.text = text.slice(0, maxChangeText)
+    if (text && projection.status === 'changed') projection.text = changeList(text).slice(0, maxChangeText)
     if (notes.length) projection.notes = notes
   } else if (drawing) projection.notes = [`Not drawn: at most ${maxDrawn} projections are.`]
   projections.push(projection)

@@ -125,16 +125,16 @@ single renderer and comparator can work for all of them:
 
 ## Layout
 
-| Directory                         | Holds                                                                                         |
-| --------------------------------- | --------------------------------------------------------------------------------------------- |
-| [`setup/`](setup/)                | Getting started: install, early access, quick start, first projection, adding to CI           |
-| [`builtins/`](builtins/README.md) | A page per built-in extractor, renderer and the default comparator; their facts are generated |
-| [`guides/`](guides/)              | How Projections works and how to extend it                                                    |
-| [`reference/`](reference/)        | Generated reference pages (`npm run docs:generate`); don't edit them by hand                  |
-| [`models/`](models/)              | The shared vocabulary specifications                                                          |
-| [`design/`](design/)              | Decision records; open proposals in [`design/proposals/`](design/proposals/)                  |
-| [`maintainers/`](maintainers/)    | Releasing and verifying Projections                                                           |
-| [`agents/`](agents/)              | Prompt files for coding agents                                                                |
+| Directory                         | Holds                                                                                                      |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [`setup/`](setup/)                | Getting started: install, early access, quick start, first projection, adding to CI, pull request comments |
+| [`builtins/`](builtins/README.md) | A page per built-in extractor, renderer and the default comparator; their facts are generated              |
+| [`guides/`](guides/)              | How Projections works and how to extend it                                                                 |
+| [`reference/`](reference/)        | Generated reference pages (`npm run docs:generate`); don't edit them by hand                               |
+| [`models/`](models/)              | The shared vocabulary specifications                                                                       |
+| [`design/`](design/)              | Decision records; open proposals in [`design/proposals/`](design/proposals/)                               |
+| [`maintainers/`](maintainers/)    | Releasing and verifying Projections                                                                        |
+| [`agents/`](agents/)              | Prompt files for coding agents                                                                             |
 
 [`contracts.md`](contracts.md) and [`runner.md`](runner.md) sit at the top level
 because the rest of the docs link to them directly. Each one indexes its

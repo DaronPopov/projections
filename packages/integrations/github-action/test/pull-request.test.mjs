@@ -536,6 +536,7 @@ test('end to end: the three jobs join a pull request run with its base run, draw
   assert.equal(byId.teams.status, 'changed')
   assert.deepEqual(byId.teams.counts, {added: 2, removed: 0, modified: 0})
   assert.match(byId.teams.text, /Added entity zeta \[item:zeta\]/u)
+  assert.match(byId.teams.text, /^2 changes in 1 step: 2 added\./u)
   if (/No Chrome, Chromium or Microsoft Edge was found/u.test(rendered.stdout) && !process.env.CI) {
     t.skip('no Chrome, Chromium or Edge is installed; set PROJECTIONS_BROWSER to draw the images')
     return

@@ -384,6 +384,9 @@ report.
   annotations. The summary ends with the `projections compare --ci` commands
   that compare the commit. With `comment: true`, that same summary (plus any
   snapshots) is posted and updated as a single pull request comment.
+- **On the pull request:** a second workflow compares a pull request run's
+  artifact with its base branch's and keeps one comment with images of what
+  changed, as [Pull request comments](#pull-request-comments) shows.
 - **On your machine:** `projections compare --ci` compares CI's extractions of
   two commits, as [Comparing a pull request](#comparing-a-pull-request) shows,
   and says when CI hasn't produced one of them yet.
@@ -464,6 +467,42 @@ with one of these reasons:
 If the side can't be extracted locally either (its build output exists only in
 CI, say), the error leads with that reason. Rerun the comparison once CI has
 produced it.
+
+## Pull request comments
+
+To show reviewers what a pull request changes on the pull request itself, add a
+second workflow that joins the artifacts CI already uploaded and keeps one
+comment with light and dark images of each projection the pull request changes:
+
+```yaml
+# .github/workflows/projections-pull-request.yml
+name: Projections pull request
+on:
+  workflow_run:
+    workflows: [Projections] # the name of the workflow that runs the Action
+    types: [completed]
+concurrency:
+  group: projections-pull-request-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  comparison:
+    if: github.event.workflow_run.event == 'pull_request'
+    uses: githubnext/projections/.github/workflows/pull-request.yml@v0
+    permissions:
+      actions: read # download the runs' artifacts
+      contents: write # commit the images to projections-snapshots
+      pull-requests: write # the comment
+```
+
+It compares the pull request run's artifact (its merge commit) with the base
+branch's push run's artifact for the commit that merge commit merges into, so
+the workflow that runs the Action must run on `push` to the base branch as well
+as on `pull_request`, as [the step](#the-step) does. It never checks out or
+extracts the pull request, so pull requests from forks get the comment too.
+[Pull request comments](https://github.com/githubnext/projections/blob/main/docs/setup/pull-request-comments.md) covers its jobs, inputs and
+what the comment shows when a side isn't projected yet, a definition or custom
+renderer changes, or the two sides came from different CLI releases.
 
 ## Trust
 

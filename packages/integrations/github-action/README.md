@@ -67,6 +67,30 @@ and hosted views.
   `publish.mjs` committed them, else a link to the snapshots artifact. A
   read-only token (pull requests from forks) produces a warning, not a failure.
 
+The pull request comparison, `.github/workflows/pull-request.yml` (a reusable
+workflow callers run on `workflow_run`; see the
+[setup guide](../../../docs/setup/pull-request-comments.md)), joins two runs'
+artifacts and never extracts. Its scripts are in `src/pull-request/`, one per
+job, with the pure logic in `lib.mjs` and `comment.mjs`:
+
+- `resolve.mjs` (`actions: read`): finds the pull request run's artifact and the
+  base branch push run's for the merge commit's first parent, downloads them
+  (`zip.mjs` unzips in memory, keeping names inside the archive), checks each
+  manifest against the run GitHub reports, and installs the newer of the two CLI
+  releases with `install.mjs`.
+- `render.mjs` (no token): compares each projection's two saved extractions with
+  `projections compare --before-extraction … --after-extraction …` outside any
+  repository and draws the changed ones with `projections show --from … --png`,
+  a custom renderer from the base artifact's bundle (`--projections`), into
+  `comparison.json` and `<id>.<theme>.png`.
+- `publish.mjs` (`contents: write`, `pull-requests: write`): commits the images
+  with `commit.mjs` under `pull/<number>/compare/` on the snapshots branch, and
+  creates, updates or deletes the one comment marked
+  `<!-- projections:pull-request-comparison -->`.
+
+`collect.mjs` copies each custom renderer's built bundle into the artifact at
+`renderers/<id>/` (`renderer-bundle.mjs`) for it.
+
 With `attest: true`, `actions/attest` attests the manifest (on pushes and pull
 requests from this repository), so `projections --ci --artifact DIR` can
 authenticate a downloaded copy.
@@ -91,9 +115,12 @@ outputs weren't produced), check with a stand-in CLI and a failing `git` and
 `gh` that no Git command runs and no other run is looked up, run `snapshot.mjs`
 with the built CLI and the local Chrome, Chromium or Edge (skipped with a
 message when none is installed, except in CI), run `publish.mjs` against an
-in-memory stand-in for GitHub's Git database API, and run `install.mjs` with a
-fake `gh` to prove the checksum is enforced before the attestation. To run the
-Action itself in CI on a synthetic repository (with `build-from-source: true`),
+in-memory stand-in for GitHub's Git database API, run the pull request
+comparison's three scripts end to end against a fuller stand-in
+(`test/fake-github.mjs`: runs, artifacts, pull requests and comments) on a
+repository with a base and a pull request, and run `install.mjs` with a fake
+`gh` to prove the checksum is enforced before the attestation. To run the Action
+itself in CI on a synthetic repository (with `build-from-source: true`),
 `PROJECTIONS_TEST_EVENT_NAME`, `PROJECTIONS_TEST_EVENT_PATH`,
 `PROJECTIONS_TEST_REF` and `PROJECTIONS_TEST_SHA` replace the workflow's own
 event; they are for that test only.

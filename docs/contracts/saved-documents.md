@@ -102,6 +102,19 @@ verification document beside its extraction, at
 or `{"enforcement": "fail", "diagnostics": [...]}` when its rules couldn't be
 enforced.
 
+A projection that draws with a custom renderer also has its built bundle in the
+artifact, copied from the checkout the run projected:
+`renderers/<id>/index.html` and `renderers/<id>/renderer.json`, which its entry
+records as
+`"renderer": {"bundle": "<the definition's renderer.bundle>", "files": [{"path": "renderers/<id>/index.html", "sha256": "<hex>"}, {"path": "renderers/<id>/renderer.json", "sha256": "<hex>"}]}`.
+A consumer that never checks out the repository, such as the
+[pull request comparison](../setup/pull-request-comments.md), draws the
+extraction with it (a folder of these laid out at `bundle` is what
+`projections show --from … --projections DIR` reads). The entry is absent for a
+built-in renderer, which the producer's CLI (`producer.cli`) has, and when the
+run hadn't built the bundle, which the run warns about. Version 0 of the schema
+gained it additively; older artifacts have none.
+
 For a push event, `subject` is
 `{"kind": "push", "ref": "refs/heads/main", "revision": "<sha>"}`. A pull
 request run's `subject` records the commit the job checked out, GitHub's merge
@@ -109,8 +122,8 @@ commit, as `revision`, with the pull request's `base` and `head` as the event
 reported them, as in the example above. Each projection entry is either a saved
 extraction of `revision` or a projection without a document:
 
-- `extracted`: `{id, status, path, sha256, notices?, verification?}`, the
-  projected commit's saved extraction. `sha256` hashes the document file's
+- `extracted`: `{id, status, path, sha256, notices?, verification?, renderer?}`,
+  the projected commit's saved extraction. `sha256` hashes the document file's
   bytes.
 - `not-produced`: `{id, status, title?, diagnostics, notices?}`, a projection
   whose declared [build outputs](../runner/execution.md#build-outputs) weren't
