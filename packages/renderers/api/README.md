@@ -36,11 +36,22 @@ in ID order within their section; at most 500 rows are shown, with a notice, but
 every change is always drawn, with the declarations containing it. A
 declaration's qualified name is shown under its label only when it differs from
 the label; in a list of more than 30 rows, rows are compact and a nested
-declaration is named by its qualified name alone. It wraps (`BreakableText`)
-where its row is taller than a line anyway, its signature wrapping or stacked
-under it; only a row that would otherwise be one line keeps it to one line, cut
-with an ellipsis and marked as a density cut (`name-fit.ts`: the list measures
-all its rows at once and marks the cuts in place, so a long list isn't redrawn).
+declaration is named by its qualified name alone, from its package down (a
+package or module, by `contract.declaration`, written by its own name, the last
+segment of its import path before any `/vN`, or as many last segments as tell
+apart packages of the same own name: `client/dynamic`, `server/dynamic`). It
+wraps (`BreakableText`) where its row is taller than a line anyway, its
+signature wrapping or stacked under it; only a row that would otherwise be one
+line keeps it to one line, cut at its start by CSS (the button runs right to
+left around its left-to-right text, so its ellipsis is at its left) and marked
+as a density cut (`name-fit.ts`: the list measures all its rows at once and
+marks the cuts in place, so a long list isn't redrawn). Its whole name is its
+tooltip. A path prefix every route shares on whole segments
+(`sharedRoutePrefix`) is shown once on the Routes section and left out of each
+compact route's name; a required prefix that is a route's whole path isn't
+shared. The prefix is the revision shown's (After in the diff), so an unchanged
+route reads the same whatever the other revision removes; a removed route
+outside it keeps its whole path and says so (`GET /old (not under /api)`).
 Declarations that would share a qualified name are told apart by what differs,
 tried in order and added only where it helps: their package (`data.package`,
 their own or their nearest container's, written first: `@scope/pkg · Name`),

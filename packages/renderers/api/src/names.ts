@@ -226,20 +226,30 @@ export function qualifiedNames(extraction: Extraction): Map<string, string> {
  * apart by the same parts in both, chosen from its After facts (Before's when removed), so a name that becomes unique
  * (one of two same-named declarations removed) doesn't read as a rename.
  */
-export function comparisonNames(model: Pick<ComparisonModel, 'before' | 'after'> & {entities?: ComparisonModel['entities']}): {
+export function comparisonNames(
+  model: Pick<ComparisonModel, 'before' | 'after'> & {entities?: ComparisonModel['entities']},
+  relative = false,
+): {
   before: Map<string, string>
   after: Map<string, string>
 } {
   const revisions = [model.before, model.after].map(extraction => {
     const {names, parent} = spelledNames(extraction)
-    return {names, facts: factsOf(extraction, parent)}
+    // A compact list names declarations from their packages down; which names collide is decided on the full names.
+    const shown = relative ? spelledNames(extraction, true).names : names
+    return {names, shown, facts: factsOf(extraction, parent)}
   })
   // A declaration's name in a revision with parts, from that revision's facts.
-  const spelled = ({names, facts}: (typeof revisions)[number], id: string | undefined, parts: readonly Part[]): string | undefined => {
+  const spelled = (
+    revision: (typeof revisions)[number],
+    id: string | undefined,
+    parts: readonly Part[],
+    names = revision.names,
+  ): string | undefined => {
     const base = id === undefined ? undefined : names.get(id)
     return base === undefined || id === undefined
       ? undefined
-      : spell({base, facts: facts.get(id) ?? NO_FACTS, readable: readableId(id)}, parts)
+      : spell({base, facts: revision.facts.get(id) ?? NO_FACTS, readable: readableId(id)}, parts)
   }
   // Parts are chosen per declaration of the comparison, whose ID may differ between revisions (`previousIds`).
   const declarations = pairs(
@@ -251,7 +261,9 @@ export function comparisonNames(model: Pick<ComparisonModel, 'before' | 'after'>
   )
   const named = (revision: (typeof revisions)[number], side: number): Map<string, string> => {
     const keys = new Map([...declarations].flatMap(([key, ids]) => (ids[side] === undefined ? [] : [[ids[side], key] as const])))
-    return new Map([...revision.names.keys()].map(id => [id, spelled(revision, id, parts.get(keys.get(id) ?? id) ?? []) ?? id]))
+    return new Map(
+      [...revision.names.keys()].map(id => [id, spelled(revision, id, parts.get(keys.get(id) ?? id) ?? [], revision.shown) ?? id]),
+    )
   }
   const [before, after] = revisions
   return {
@@ -286,21 +298,26 @@ function pairs(model: {entities?: ComparisonModel['entities']}, ids: readonly (r
 
 /**
  * Each declaration's name spelled from its containers' labels and its own, before shared names are told apart, and
- * each declaration's container.
+ * each declaration's container. `relative` names a nested declaration from its package down (see `packageName`), as
+ * a compact list does under its package's row.
  */
-function spelledNames(extraction: Extraction): {names: Map<string, string>; parent: Map<string, string>} {
+function spelledNames(extraction: Extraction, relative = false): {names: Map<string, string>; parent: Map<string, string>} {
   const labels = new Map(extraction.entities.map(entity => [entity.id, entity.label]))
+  const packages = new Set(extraction.entities.filter(isPackage).map(entity => entity.id))
   const parent = new Map<string, string>()
   for (const relationship of extraction.relationships) {
     if (relationship.kind === 'contains' && labels.has(relationship.from)) parent.set(relationship.to, relationship.from)
   }
   const names = new Map<string, string>()
+  const written = packageNames(extraction.entities.filter(entity => packages.has(entity.id)).map(entity => entity.label))
   for (const {id, label} of extraction.entities) {
     const chain = [label]
     const seen = new Set([id])
+    let root = id
     for (let up = parent.get(id); up !== undefined && !seen.has(up); up = parent.get(up)) {
       seen.add(up)
       chain.unshift(labels.get(up) ?? up)
+      root = up
     }
     let [name, outer] = ['', '']
     for (const inner of chain) {
@@ -308,7 +325,10 @@ function spelledNames(extraction: Extraction): {names: Map<string, string>; pare
       else name = spellsPath(inner, outer) ? name.slice(0, name.length - outer.length) + inner : `${name}.${inner}`
       outer = inner
     }
-    names.set(id, name)
+    // Relative to its package, the name starts with the package's own name, however its labels spell the path.
+    const [rootLabel = ''] = chain
+    const shortened = relative && root !== id && packages.has(root) && name.startsWith(rootLabel)
+    names.set(id, shortened ? `${written.get(rootLabel) ?? packageName(rootLabel)}${name.slice(rootLabel.length)}` : name)
   }
   return {names, parent}
 }
@@ -323,4 +343,50 @@ function spellsPath(label: string, container: string): boolean {
     label.startsWith(container) &&
     /^[^\p{ID_Continue}$\u200C\u200D]/u.test(label.slice(container.length))
   )
+}
+
+/** Whether a declaration is a package or module: the container a compact list's rows name theirs relative to. */
+function isPackage(entity: Entity): boolean {
+  const contract = entity.data?.contract
+  const declaration = isRecord(contract) ? contract.declaration : undefined
+  return declaration === 'package' || declaration === 'module'
+}
+
+/** A major-version segment of an import path (`v3` in `github.com/traefik/traefik/v3`), which isn't a package's name. */
+const MAJOR_VERSION = /^v\d+$/u
+
+/**
+ * A package's own name, as code that imports it writes it: the last segment of an import path
+ * (`github.com/traefik/traefik/v3/pkg/config/dynamic` is `dynamic`), before a major-version suffix
+ * (`github.com/traefik/traefik/v3` is `traefik`). A name that isn't a path is its own.
+ */
+export function packageName(label: string): string {
+  return ownSegments(label).at(-1) ?? label
+}
+
+/** An import path's segments up to its package's own name: without a major-version suffix (`/v3`). */
+function ownSegments(label: string): string[] {
+  const segments = label.split('/').filter(segment => segment !== '')
+  const last = segments.at(-1)
+  return last !== undefined && MAJOR_VERSION.test(last) && segments.length > 1 ? segments.slice(0, -1) : segments
+}
+
+/**
+ * Each of an extraction's packages written as a compact list writes it: its own name (`packageName`), or where another
+ * package has the same own name, as many of its import path's last segments as tell it apart (`client/dynamic` and
+ * `server/dynamic` for `example.com/client/dynamic` and `example.com/server/dynamic`), so its declarations' names don't
+ * read the same as the other's. By label.
+ */
+export function packageNames(labels: readonly string[]): Map<string, string> {
+  const paths = new Map(labels.map(label => [label, ownSegments(label)]))
+  const suffix = (label: string, length: number) => (paths.get(label) ?? []).slice(-length).join('/')
+  const written = new Map<string, string>()
+  // Whether another package's path ends in the same `length` segments as `label`'s.
+  const shared = (label: string, length: number) => labels.some(other => other !== label && suffix(other, length) === suffix(label, length))
+  for (const [label, segments] of paths) {
+    let length = 1
+    while (length < segments.length && shared(label, length)) length++
+    written.set(label, segments.length ? suffix(label, length) : label)
+  }
+  return written
 }

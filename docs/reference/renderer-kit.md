@@ -5512,7 +5512,7 @@ endpoints carry no change decoration and release the badge's footprint.
 ### `BreakableText`
 
 ```ts
-BreakableText({ text, next, suffix }: { next?: string | undefined; suffix?: ReactNode; text: string }): Element | string
+BreakableText({ text, next, suffix, title }: { next?: string | undefined; suffix?: ReactNode; text: string; title?: string }): Element | string
 ```
 
 Data text (an identifier, a path, a value) that wraps in HTML only where the kit's `wrapText` breaks it: a break
@@ -5525,6 +5525,8 @@ the same rules across runs. A `suffix` (a list's separator) stays on its last li
 set whole and cut short where the line is too narrow for both. A line
 break is its own break opportunity, with none drawn after it (`endsInLineBreak`), so it reads as a space where text
 collapses white space and still ends the line where text keeps it.
+A `title` names what the text stands for when it shows less (a name without the prefix its list shows once): a long
+segment's title has it rather than the text, so hovering it says what hovering what holds it says.
 
 ### `CardChangeMarks`
 

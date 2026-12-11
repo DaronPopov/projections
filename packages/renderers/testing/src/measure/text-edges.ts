@@ -5,14 +5,17 @@ import {paddingBox, rounded, textTolerance, type Ink, type Measured} from './tex
 
 /**
  * How far text starts before the start of the box that cuts it with an ellipsis, which only ever hides a line's end:
- * text an inherited negative `text-indent` pulls back hides its first letters.
+ * text an inherited negative `text-indent` pulls back hides its first letters. A right-to-left box starts at its right
+ * and ends at its left, where its ellipsis hides what overflows it (a name cut at its start, its left-to-right text
+ * isolated inside it).
  */
 function cutStart(text: Measured): {clipper: HTMLElement; amount: number} | undefined {
   for (let node: HTMLElement | null = text.block; node && node !== document.documentElement; node = node.parentElement) {
     const style = getComputedStyle(node)
     if (style.textOverflow !== 'ellipsis' || !['hidden', 'clip'].includes(style.overflowX)) continue
     const box = paddingBox(node, style)
-    const before = Math.max(...text.fragments.map(fragment => box.left - fragment.left)) / text.scale
+    const rtl = style.direction === 'rtl'
+    const before = Math.max(...text.fragments.map(fragment => (rtl ? fragment.right - box.right : box.left - fragment.left))) / text.scale
     // A box that keeps the start in view may sit in one further out that doesn't.
     if (before > textTolerance) return {clipper: node, amount: before}
   }

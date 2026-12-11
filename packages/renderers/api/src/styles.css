@@ -104,7 +104,7 @@
 /*
  * A compact name cut to keep its one-line row one line (`useNameCuts` marks it a density cut): one line, cut with an
  * ellipsis as the kit's `pk-truncate` cuts, its long segments run with the rest so the ellipsis falls where its room
- * ends.
+ * ends (at its start, below).
  */
 .api-declaration-head .api-compact-name[data-projections-cut='density'] {
   display: inline-block;
@@ -117,6 +117,20 @@
 .api-declaration-head .api-compact-name[data-projections-cut='density'] :is(.pk-unbreakable, .pk-unbreakable-text) {
   display: inline;
   overflow: visible;
+}
+/*
+ * Cut at its start, so its end, where names differ, stays in view: the button runs right to left, so what overflows
+ * it, and its ellipsis, are at its left edge, and its text (`BreakableText`'s own element, so it has the elements it
+ * has wrapped) runs left to right inside, isolated, so it reads as written. Laid out whole, it sizes the name column as
+ * the whole name would.
+ */
+.api-declaration-head .api-compact-name[data-projections-cut='density'] {
+  direction: rtl;
+  text-align: left;
+}
+.api-declaration-head .api-compact-name[data-projections-cut='density'] > .pk-breakable {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 /* A renamed declaration's previous label gives up its room (down to a letter and the arrow) before the current name does. */
 .api-declaration-head .api-previous-label {

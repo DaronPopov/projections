@@ -300,13 +300,15 @@ test("the clipping probe finds an item's text drawn over another item, and none 
       <div style="${row};height:22px;margin-top:20px;font-size:12px;line-height:12px;white-space:pre" data-entity-id="fixture-mixed">gjpy
 CAPS</div>
       <div style="${row};height:9px" data-entity-id="fixture-mixed-next"></div>
-      <div class="fixture-wrapper" style="width:200px;margin-top:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-indent:-20px"><span style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-indent:0;vertical-align:top">broadcastReconnectNotification</span></div>`
+      <div class="fixture-wrapper" style="width:200px;margin-top:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-indent:-20px"><span style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-indent:0;vertical-align:top">broadcastReconnectNotification</span></div>
+      <div class="fixture-start-cut" style="width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left"><span style="direction:ltr;unicode-bidi:isolate">pkg.broadcastReconnectNotification.WithItsTail</span></div>`
     root.prepend(fixture)
   })
   const found = (await stage.measure<string[]>('clipping')).filter(line => line.includes('fixture-'))
   // Text past both sides of a thin row is drawn over the row under it; a box that keeps a text's start sits in one that
   // hides it. Capitals in a row trimmed to them, whose line box reaches past it, draw no ink over the next, nor does a last line
-  // of capitals under a line with descenders.
+  // of capitals under a line with descenders. A right-to-left box cuts at its left, its end: text it
+  // cuts there isn't pulled before its start.
   expect(found).toEqual([
     expect.stringMatching(/^div\[data-entity-id="fixture-grows"\]'s text "a signature that wraps[^"]*" is drawn [\d.]+px past its top/u),
     expect.stringMatching(/^div\[data-entity-id="fixture-thin"\]'s text "thin row" is drawn [\d.]+px past its bottom/u),
