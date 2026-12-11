@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent} from 'react'
 import {drawnSize, paletteLegend} from '@githubnext/projections-renderer-kit'
 import {EmptyDomain, Notice, useDrawnPart, useLegend, usePaintGate, type RendererProps} from '@githubnext/projections-renderer-kit/react'
-import type {RendererProjection} from '@githubnext/projections-renderer-sdk/protocol'
+import {resolveThemeTokens, type RendererProjection} from '@githubnext/projections-renderer-sdk/protocol'
 import {legendTitle, categoryOf, weightOf, type SizeMeasure} from './files.js'
 import {createPackingTransition, diffPacking, type Circle} from './transition.js'
 import type {PackSettings} from './pack/hierarchy.js'
@@ -129,12 +129,14 @@ export function FilePackingRenderer(props: RendererProps<typeof accepts>) {
   )
 
   const emphasisOf = props.emphasis
+  const theme = props.environment.theme
+  const tokens = useMemo(() => resolveThemeTokens(theme), [theme])
   const drawn = useMemo(
     () =>
       withHolders(
-        circles.map(circle => drawCircle(circle, {doc, decorations, emphasisOf, palette, onSelect, describeSize, changesOf, diff})),
+        circles.map(circle => drawCircle(circle, {doc, decorations, emphasisOf, palette, onSelect, describeSize, changesOf, diff, tokens})),
       ),
-    [circles, decorations, doc, emphasisOf, palette, onSelect, describeSize, changesOf, diff],
+    [circles, decorations, doc, emphasisOf, palette, onSelect, describeSize, changesOf, diff, tokens],
   )
   const shown = circles === all ? undefined : circles.length
   // A circle for each file and folder it packs, a change when its own file or folder changed: a folder around changed

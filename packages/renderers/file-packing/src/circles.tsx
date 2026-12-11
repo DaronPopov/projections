@@ -1,10 +1,12 @@
-import {memo, useEffect, type KeyboardEvent} from 'react'
+import {memo, useEffect, type CSSProperties, type KeyboardEvent} from 'react'
 import {classifyChange, statusParts, otherToken} from '@githubnext/projections-renderer-kit'
 import {changedValueOf, identifier, statusOf} from '@githubnext/projections-renderer-sdk/presentation'
 import type {Circle} from './transition.js'
 import {useHeldPane, useSelectControl} from '@githubnext/projections-renderer-kit/react'
-import {flagLimit, ringClearance, statusPartGap} from './constants.js'
+import {flagLimit, offsetRing, offsetRingShare, ringClearance, statusPartGap} from './constants.js'
 import {changeText, type ChangePart, type ValueChangePart} from './changes.js'
+import type {Ink} from './ink.js'
+import type {MutedPaint} from './accent.js'
 
 /**
  * One change a modified item's status line names (`circleChanges`): an old value struck through and its new one; a
@@ -210,6 +212,24 @@ export interface Drawn {
   holdsChanges: boolean
   /** What changed in a modified item, as its status line names it (`circleChanges`). */
   changes: readonly ChangePart[]
+  /** The ink of its name and status, contrasting with what they are drawn on (`labelInk`). */
+  ink: Ink
+  /** A file's muted fill and the accent ink of its name and status (`mutedPaint`), when its colors resolve. */
+  muted: MutedPaint | undefined
+}
+
+/**
+ * How far a file's language fill is drawn inside its circle: by the change ring and its gap when the file changed, so
+ * the ring stands apart from the fill on the ground's color (less on a small circle); not at all otherwise.
+ */
+export function fillInset(r: number, {folder, changed, emphasis}: {folder: boolean; changed: boolean; emphasis: number}): number {
+  if (folder || !changed) return 0
+  return Math.min(offsetRing.width + offsetRing.gap, r * offsetRingShare) * Math.min(1, emphasis)
+}
+
+/** A label's accent ink as the custom property its styles read. */
+function inkStyle(muted: MutedPaint): CSSProperties & Record<'--fp-ink', string> {
+  return {'--fp-ink': muted.ink.color}
 }
 
 /** Performance marks for each layout and label placement, so tests and profiles can see when they run. */
@@ -229,96 +249,105 @@ export const Circles = memo(
     })
     return (
       <>
-        {drawn.map(({circle, id, row, r, emphasis, changed, paint, folder, select, label, removedGhost, flags, ground, holdsChanges}) => (
-          <g
-            key={id}
-            data-entity-id={id}
-            data-projections-unit=""
-            data-ground={ground}
-            className={`fp-node ${folder ? 'fp-folder' : 'fp-file'}${selectedId === id ? ' selected' : ''}`}
-            transform={`translate(${circle.x},${circle.y})`}
-            opacity={circle.opacity}
-            role="button"
-            tabIndex={0}
-            aria-label={label}
-            {...selectControl(selectedId === id)}
-            onClick={select}
-            onKeyDown={(event: KeyboardEvent) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                select()
-              }
-            }}
-          >
-            <circle
-              className="fp-surface"
-              data-projections-edge=""
-              r={r}
-              {...(folder ? {} : {'data-projections-category': circle.category ?? ''})}
-              style={
-                folder
-                  ? undefined
-                  : {
-                      fill: paint ?? `var(--projections-${otherToken})`,
-                      fillOpacity: removedGhost ? 1 - 0.6 * Math.min(1, emphasis) : undefined,
-                    }
-              }
-            />
-            {!folder && flags.length > 0 && <FlagDots flags={flags} r={r} />}
-            {emphasis > 0.01 && changed && (
-              <circle
-                className={`fp-emphasis ${classifyChange(row)}${holdsChanges ? ' pk-holds-changes' : ''}`}
-                data-change-hue={classifyChange(row)}
-                data-projections-edge=""
-                r={Math.max(0, r - 1)}
-                opacity={Math.min(1, emphasis)}
-              />
-            )}
-          </g>
-        ))}
+        {drawn.map(
+          ({circle, id, row, r, emphasis, changed, paint, folder, select, label, removedGhost, flags, ground, holdsChanges, muted}) => {
+            const inset = fillInset(r, {folder, changed, emphasis})
+            return (
+              <g
+                key={id}
+                data-entity-id={id}
+                data-projections-unit=""
+                data-ground={ground}
+                className={`fp-node ${folder ? 'fp-folder' : 'fp-file'}${selectedId === id ? ' selected' : ''}`}
+                transform={`translate(${circle.x},${circle.y})`}
+                opacity={circle.opacity}
+                role="button"
+                tabIndex={0}
+                aria-label={label}
+                {...selectControl(selectedId === id)}
+                onClick={select}
+                onKeyDown={(event: KeyboardEvent) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    select()
+                  }
+                }}
+              >
+                <circle
+                  className="fp-surface"
+                  data-projections-edge=""
+                  r={r - inset}
+                  {...(folder ? {} : {'data-projections-category': circle.category ?? ''})}
+                  style={
+                    folder
+                      ? undefined
+                      : {
+                          fill: muted?.fill ?? paint ?? `var(--projections-${otherToken})`,
+                          fillOpacity: removedGhost && !muted ? 1 - 0.6 * Math.min(1, emphasis) : undefined,
+                        }
+                  }
+                />
+                {!folder && flags.length > 0 && <FlagDots flags={flags} r={r - inset} />}
+                {emphasis > 0.01 && changed && (
+                  <circle
+                    className={`fp-emphasis ${classifyChange(row)}${holdsChanges ? ' pk-holds-changes' : ''}`}
+                    data-change-hue={classifyChange(row)}
+                    data-projections-edge=""
+                    r={Math.max(0, folder ? r - 1 : r - offsetRing.width / 2)}
+                    opacity={Math.min(1, emphasis)}
+                  />
+                )}
+              </g>
+            )
+          },
+        )}
         <g className="fp-labels" aria-hidden="true">
           {drawn
             .filter(({text, status}) => text !== undefined || status !== undefined)
-            .map(({circle, id, row, r, emphasis, folder, text, status, labelY, statusY, arc, ground, holdsChanges, changes}) => (
-              <g
-                key={id}
-                data-label-for={id}
-                {...(holdsChanges ? {className: 'pk-holds-changes'} : {})}
-                data-ground={ground}
-                {...(folder ? {'data-folder': ''} : {})}
-                transform={`translate(${circle.x},${circle.y})`}
-                opacity={circle.opacity}
-              >
-                {text !== undefined &&
-                  (folder && arc !== 'inside' ? (
-                    <>
-                      <defs>
-                        {/* Left to right over the top, or under the bottom, so the name reads upright either way. */}
-                        <path id={arcIds.get(id)} d={`M ${-r} 0 A ${r} ${r} 0 0 ${arc === 'bottom' ? 0 : 1} ${r} 0`} />
-                      </defs>
-                      <text className="fp-label fp-folder-label" data-arc={arc} dominantBaseline="central" {...identifier}>
-                        {/* WebKit doesn't inherit dominant-baseline into a textPath: without its own, the name sits above the outline. */}
-                        <textPath href={`#${arcIds.get(id)}`} startOffset="50%" textAnchor="middle" dominantBaseline="central">
-                          {text}
-                        </textPath>
+            .map(
+              ({circle, id, row, r, emphasis, folder, text, status, labelY, statusY, arc, ground, holdsChanges, changes, ink, muted}) => (
+                <g
+                  key={id}
+                  data-label-for={id}
+                  {...(holdsChanges ? {className: 'pk-holds-changes'} : {})}
+                  data-ground={ground}
+                  data-ink={muted ? 'accent' : ink}
+                  style={muted ? inkStyle(muted) : undefined}
+                  {...(folder ? {'data-folder': ''} : {})}
+                  transform={`translate(${circle.x},${circle.y})`}
+                  opacity={circle.opacity}
+                >
+                  {text !== undefined &&
+                    (folder && arc !== 'inside' ? (
+                      <>
+                        <defs>
+                          {/* Left to right over the top, or under the bottom, so the name reads upright either way. */}
+                          <path id={arcIds.get(id)} d={`M ${-r} 0 A ${r} ${r} 0 0 ${arc === 'bottom' ? 0 : 1} ${r} 0`} />
+                        </defs>
+                        <text className="fp-label fp-folder-label" data-arc={arc} dominantBaseline="central" {...identifier}>
+                          {/* WebKit doesn't inherit dominant-baseline into a textPath: without its own, the name sits above the outline. */}
+                          <textPath href={`#${arcIds.get(id)}`} startOffset="50%" textAnchor="middle" dominantBaseline="central">
+                            {text}
+                          </textPath>
+                        </text>
+                      </>
+                    ) : (
+                      <text
+                        className={folder ? 'fp-label fp-folder-label' : 'fp-label'}
+                        y={labelY}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        {...(folder ? {'data-arc': arc} : {})}
+                        {...identifier}
+                      >
+                        {text}
                       </text>
-                    </>
-                  ) : (
-                    <text
-                      className={folder ? 'fp-label fp-folder-label' : 'fp-label'}
-                      y={labelY}
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      {...(folder ? {'data-arc': arc} : {})}
-                      {...identifier}
-                    >
-                      {text}
-                    </text>
-                  ))}
-                {status === 'line' && <StatusLine id={id} row={row} changes={changes} emphasis={emphasis} y={statusY} />}
-                {status === 'glyph' && <StatusGlyph row={row} emphasis={emphasis} y={statusY} />}
-              </g>
-            ))}
+                    ))}
+                  {status === 'line' && <StatusLine id={id} row={row} changes={changes} emphasis={emphasis} y={statusY} />}
+                  {status === 'glyph' && <StatusGlyph row={row} emphasis={emphasis} y={statusY} />}
+                </g>
+              ),
+            )}
         </g>
       </>
     )

@@ -11,6 +11,8 @@ import {
   type Palette,
 } from '@githubnext/projections-renderer-kit'
 import type {RendererProjection} from '@githubnext/projections-renderer-sdk/protocol'
+import {labelInk, type Ink} from './ink.js'
+import {mutedPaint} from './accent.js'
 import {
   categoryOf,
   excluded,
@@ -186,12 +188,14 @@ export interface DrawContext {
   /** What changed in a modified item, as its status line names it. */
   changesOf: ChangesOf
   diff: boolean
+  /** The host theme's tokens over the defaults, which `labelInk` reads a fill's color from. */
+  tokens: Readonly<Record<string, string>>
 }
 
 /** One circle's drawing: its paint, emphasis, accessible name and placed name and status. */
 export function drawCircle(
   circle: Circle,
-  {doc, decorations, emphasisOf, palette, onSelect, describeSize, changesOf, diff}: DrawContext,
+  {doc, decorations, emphasisOf, palette, onSelect, describeSize, changesOf, diff, tokens}: DrawContext,
 ): Drawn {
   const {id, row, r} = circle
   const entity: Entity = (circle.local >= 0.5 ? (row.after ?? row.before) : (row.before ?? row.after))!
@@ -216,7 +220,10 @@ export function drawCircle(
   const flagText = flags.length ? `, flagged ${listWords(flags.map(flag => flag.label))}` : ''
   const label = `${folder || collapsedFolder ? 'Folder' : 'File'} ${(path ?? '') || name}, ${sizes.now}${flagText}${statusText}${changeSuffix}`
   const ground = circle.parent === undefined ? 'stage' : 'folder'
+  const muted = folder ? undefined : mutedPaint(paint, ground, tokens, removedGhost ? Math.min(1, emphasis) : 0)
   return {
+    ink: inkOf({folder, removedGhost, paint}, tokens),
+    muted,
     circle,
     id,
     row,
@@ -238,6 +245,18 @@ export function drawCircle(
     holdsChanges: false,
     changes: changesOf(row)[wording],
   }
+}
+
+/**
+ * The ink of a circle's name and status (`labelInk`): a file's contrasts with its fill. A folder's and a removed file's
+ * ghost stand on the neutral folder or stage color, so they take the text color.
+ */
+function inkOf(
+  {folder, removedGhost, paint}: {folder: boolean; removedGhost: boolean; paint: string | undefined},
+  tokens: Readonly<Record<string, string>>,
+): Ink {
+  if (folder || removedGhost) return 'text'
+  return labelInk(paint, tokens)
 }
 
 /**
