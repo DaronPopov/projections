@@ -241,15 +241,20 @@ release.
 The release is public on github.com. On GitHub Enterprise Cloud with data
 residency (`*.ghe.com`) or GitHub Enterprise Server, the job's token belongs to
 that host, so the Action never sends it to github.com. It also uses no token
-when `token` is empty. Without a token, it downloads the binary and its
-`.sha256` from github.com, fetches the attestation bundles from the public
-attestations API (`api.github.com`), and verifies them offline with
-`gh attestation verify --bundle`. The offline check only reaches Sigstore's
-trust roots (`tuf-repo-cdn.sigstore.dev` and `tuf-repo.github.com`).
-Verification is never skipped. If it can't be done (for example, because the job
-can't reach those hosts or has hit github.com's rate limit for requests without
-a token), the step fails. In that case, set `build-from-source: true`, or
-install and verify the CLI in an earlier step and pass its path as `cli-path`:
+when `token` is empty. Without a token, it downloads the binary, its `.sha256`
+and its attestation bundle (`<asset>.sigstore.json`) from the release on
+github.com, then verifies the bundle offline with
+`gh attestation verify --bundle`, which only reaches Sigstore's trust roots
+(`tuf-repo-cdn.sigstore.dev` and `tuf-repo.github.com`). It makes no GitHub API
+request: `@v0` installs the Action's own version, read from its checkout. Two
+cases do call the public API (`api.github.com`), which limits requests without a
+token. A release up to v0.4.0 has no bundle, so its attestations come from the
+attestations API. An explicit `version: v0` on an Action pinned to a branch or
+commit lists the releases. Verification is never skipped. If it can't be done
+(for example, because the job can't reach those hosts or has hit github.com's
+rate limit for requests without a token), the step fails. In that case, set
+`build-from-source: true`, or install and verify the CLI in an earlier step and
+pass its path as `cli-path`:
 
 ```yaml
 - run: |

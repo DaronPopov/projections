@@ -83,9 +83,41 @@ jobs:
         run: |
           rm -f artifacts/*-dist-manifest.json
           ls -l artifacts
-      - uses: actions/attest@v4.2.2
+      - id: attest
+        uses: actions/attest@v4.2.2
         with:
           subject-path: artifacts/*
+      # The one bundle covering every asset, attached beside each CLI executable as <asset>.sigstore.json, so an install
+      # without a token (the Action on GitHub Enterprise Cloud, *.ghe.com) verifies it offline from release downloads
+      # alone, with no GitHub API request: gh attestation verify <asset> --repo <repository> --bundle <asset>.sigstore.json.
+      # Sigstore signs the bundle, so it needs no checksum of its own. Prereleases skip this job, so they attach none.
+      - name: Attach the attestation bundle beside each CLI executable
+        shell: bash
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          mkdir bundles
+          count=0
+          for asset in artifacts/gh-projections-*; do
+            case "$asset" in *.sha256) continue ;; esac
+            name=$(basename "$asset")
+            cp "$BUNDLE" "bundles/$name.sigstore.json"
+            # Verified offline as the Action will verify it, with no token, before it's attached.
+            env -u GH_TOKEN -u GITHUB_TOKEN gh attestation verify "$asset" --repo "$GITHUB_REPOSITORY" --bundle "bundles/$name.sigstore.json"
+            count=$((count + 1))
+          done
+          if [ "$count" = 0 ]; then
+            echo "::error::No gh-projections-* executable to attach an attestation bundle to"
+            exit 1
+          fi
+          ls -l bundles
+      # announce attaches every artifacts-* artifact to the release.
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: artifacts-attestation-bundles
+          path: bundles/*.sigstore.json
+          if-no-files-found: error
   draft:
     name: Draft the release
     needs: approve

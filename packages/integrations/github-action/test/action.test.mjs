@@ -92,7 +92,7 @@ test('a major tag installs its newest stable release, never a prerelease, draft 
 })
 
 test('the install sends its token to github.com only from a job on github.com, decided before any request', async () => {
-  const {attestationBundles, listedReleases, releaseDownloadUrl, tokenlessReason} = await import('../src/release.mjs')
+  const {attestationBundles, listedReleases, majorFromCheckout, releaseDownloadUrl, tokenlessReason} = await import('../src/release.mjs')
   // On github.com (or outside Actions, where neither URL is set) the token is sent, as before.
   assert.equal(tokenlessReason('job-token', 'https://github.com', 'https://api.github.com'), undefined)
   assert.equal(tokenlessReason('job-token', 'https://GitHub.com/', undefined), undefined)
@@ -125,6 +125,15 @@ test('the install sends its token to github.com only from a job on github.com, d
     `${JSON.stringify(bundle)}\n${JSON.stringify(bundle)}\n`,
   )
   assert.throws(() => attestationBundles({attestations: []}), /no attestation bundle/u)
+  // @v0 reads the release from the Action's own checkout; anything else asks the releases API, saying why.
+  assert.deepEqual(majorFromCheckout('v0', 'v0', '0.4.0'), {tag: 'v0.4.0'})
+  assert.match(majorFromCheckout('v0', 'main', '0.4.0').reason, /runs from main, not v0/u)
+  assert.match(majorFromCheckout('v0', 'v0.3.0', '0.3.0').reason, /runs from v0\.3\.0/u)
+  assert.match(majorFromCheckout('v0', '', '0.4.0').reason, /an unknown ref/u)
+  assert.match(majorFromCheckout('v0', 'v0', undefined).reason, /\(unreadable\) is not a stable v0\.x\.y/u)
+  assert.match(majorFromCheckout('v0', 'v0', '0.5.0-beta.1').reason, /not a stable v0\.x\.y/u)
+  assert.match(majorFromCheckout('v1', 'v1', '0.4.0').reason, /not a stable v1\.x\.y/u)
+  assert.match(majorFromCheckout('v1', 'v1', '10.0.0').reason, /not a stable v1\.x\.y/u)
 })
 
 test('events: a pull request projects the checked-out merge commit, a push its commit; others are refused', () => {
@@ -726,10 +735,16 @@ globalThis.fetch = async (url, init = {}) => {
         {tag_name: 'v0.3.0-rc.1', draft: false, prerelease: true},
       ],
     },
+    [`https://github.com/githubnext/projections/releases/download/${tag}/${asset}.sigstore.json`]: {json: bundle},
     [attestations]: {json: {attestations: [{bundle}]}},
   })
+  // The Action's own checkout, at v0.2.0: what @v0 installs without asking the releases API.
+  const actionPath = path.join(directory, 'action')
+  mkdirSync(path.join(actionPath, 'packages/integrations/github-action'), {recursive: true})
+  writeFileSync(path.join(actionPath, 'packages/integrations/github-action/package.json'), JSON.stringify({version: '0.2.0'}))
   const read = file => (existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').filter(Boolean) : [])
   return {
+    actionPath,
     asset,
     attestations,
     file: path.join(cliDirectory, asset),
@@ -775,6 +790,12 @@ test('install verifies the release checksum before the attestation and refuses a
   ])
   // With a token on github.com, nothing is fetched without it.
   assert.deepEqual(fixture.fetched(), [])
+  // @v0 installs the Action's own version without listing releases.
+  const major = fixture.install({ACTION_REF: 'v0', GITHUB_ACTION_PATH: fixture.actionPath})
+  assert.equal(major.status, 0, major.stderr)
+  assert.match(major.stdout, /v0 is v0\.2\.0, the Action's own version/u)
+  assert.match(fixture.calls()[0], /^release download v0\.2\.0 /u)
+  assert.equal(fixture.calls().length, 2)
   const mismatch = fixture.install({FAKE_SUM: '0'.repeat(64)})
   assert.notEqual(mismatch.status, 0)
   assert.match(mismatch.stderr, /\.sha256 lists 0{64}/u)
@@ -791,8 +812,9 @@ test('install verifies the release checksum before the attestation and refuses a
 
 test('a job on another GitHub host installs a verified release without sending its token to github.com', ghStandIn, () => {
   const fixture = installFixture()
-  const {asset, attestations, file} = fixture
-  const bundled = `attestation verify ${file} --repo githubnext/projections --bundle ${file}.attestations.jsonl | token=[] host=[github.com]`
+  const {asset, attestations, cliDirectory, file} = fixture
+  const verify = bundle => `attestation verify ${file} --repo githubnext/projections --bundle ${bundle} | token=[] host=[github.com]`
+  const bundled = verify(path.join(cliDirectory, `${asset}.sigstore.json`))
   const enterprise = {
     GITHUB_SERVER_URL: 'https://octo-corp.ghe.com',
     GITHUB_API_URL: 'https://api.octo-corp.ghe.com',
@@ -802,27 +824,44 @@ test('a job on another GitHub host installs a verified release without sending i
   const downloads = tag => [
     `https://github.com/githubnext/projections/releases/download/${tag}/${asset}`,
     `https://github.com/githubnext/projections/releases/download/${tag}/${asset}.sha256`,
+    `https://github.com/githubnext/projections/releases/download/${tag}/${asset}.sigstore.json`,
   ]
+  const apiRequests = () => fixture.fetched().filter(url => url.includes('api.github.com'))
 
-  // Issue #873: on *.ghe.com the job's token isn't sent anywhere. The release is downloaded and its attestation bundles
-  // fetched without it, then verified offline against the same repository; gh's only call is that verification.
+  // Issue #873: on *.ghe.com the job's token isn't sent anywhere. The release, its checksum and its attestation bundle
+  // are release downloads, and the bundle is verified offline against the same repository: gh's only call is that
+  // verification, and no request goes to the GitHub API.
   const installed = fixture.install(enterprise)
   assert.equal(installed.status, 0, installed.stderr)
   assert.match(installed.stdout, /Installing from github\.com without a token: the job runs on octo-corp\.ghe\.com/u)
   assert.deepEqual(fixture.calls(), [bundled])
-  assert.deepEqual(fixture.fetched(), [...downloads('v0.1.0'), attestations])
+  assert.deepEqual(fixture.fetched(), downloads('v0.1.0'))
   assert.ok(fixture.outputs().includes(`cli-version=projections ${cliVersion}\n`))
 
-  // @v0 resolves from the public releases API, also without the token.
-  const major = fixture.install({...enterprise, ACTION_REF: 'v0'}, 'v0.2.0')
+  // @v0 is the Action's own version: still no API request.
+  const major = fixture.install({...enterprise, ACTION_REF: 'v0', GITHUB_ACTION_PATH: fixture.actionPath}, 'v0.2.0')
   assert.equal(major.status, 0, major.stderr)
-  assert.match(major.stdout, /v0 is v0\.2\.0/u)
+  assert.match(major.stdout, /v0 is v0\.2\.0, the Action's own version/u)
   assert.deepEqual(fixture.calls(), [bundled])
+  assert.deepEqual(fixture.fetched(), downloads('v0.2.0'))
+  assert.deepEqual(apiRequests(), [])
+
+  // An explicit version: v0 on an Action pinned elsewhere lists the releases from the public API, and says why.
+  const listed = fixture.install({...enterprise, INPUT_VERSION: 'v0', ACTION_REF: 'main', GITHUB_ACTION_PATH: fixture.actionPath}, 'v0.2.0')
+  assert.equal(listed.status, 0, listed.stderr)
+  assert.match(listed.stdout, /Listing githubnext\/projections's releases to resolve v0: the Action runs from main, not v0/u)
   assert.deepEqual(fixture.fetched(), [
     'https://api.github.com/repos/githubnext/projections/releases?per_page=100&page=1',
     ...downloads('v0.2.0'),
-    attestations,
   ])
+
+  // A release from before the bundle was attached (v0.4.0 and earlier): its attestations come from the API, and the log says so.
+  const routes = Object.fromEntries(Object.entries(fixture.routes('v0.1.0')).filter(([url]) => url !== downloads('v0.1.0')[2]))
+  const older = fixture.install({...enterprise, FAKE_ROUTES: JSON.stringify(routes)})
+  assert.equal(older.status, 0, older.stderr)
+  assert.match(older.stdout, /The release has no gh-projections-.*\.sigstore\.json; fetching .*'s attestations from the attestations API/u)
+  assert.deepEqual(fixture.calls(), [verify(`${file}.attestations.jsonl`)])
+  assert.deepEqual(fixture.fetched(), [...downloads('v0.1.0'), attestations])
 
   // An empty token on github.com takes the same route.
   const empty = fixture.install({GH_TOKEN: ''})
@@ -835,21 +874,19 @@ test('a job on another GitHub host installs a verified release without sending i
   for (const [extra, reason] of [
     [
       {
-        FAKE_ROUTES: JSON.stringify({
-          ...fixture.routes('v0.1.0'),
-          [attestations]: {status: 403, json: {}},
-        }),
+        FAKE_ROUTES: JSON.stringify({...routes, [attestations]: {status: 403, json: {}}}),
       },
       /answered HTTP 403, perhaps its limit/u,
     ],
     [
       {
-        FAKE_ROUTES: JSON.stringify({
-          ...fixture.routes('v0.1.0'),
-          [attestations]: {json: {attestations: []}},
-        }),
+        FAKE_ROUTES: JSON.stringify({...routes, [attestations]: {json: {attestations: []}}}),
       },
       /no attestation bundle/u,
+    ],
+    [
+      {FAKE_ROUTES: JSON.stringify({...fixture.routes('v0.1.0'), [downloads('v0.1.0')[2]]: {status: 500, json: {}}})},
+      /sigstore\.json answered HTTP 500/u,
     ],
     [{FAKE_BUNDLE_STATUS: '1'}, /gh attestation verify --bundle failed with exit status 1/u],
   ]) {

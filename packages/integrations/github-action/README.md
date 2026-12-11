@@ -29,15 +29,19 @@ and hosted views.
   the build provenance attestation (`gh attestation verify`). A job on another
   GitHub host than github.com (such as `*.ghe.com`, from `GITHUB_SERVER_URL` and
   `GITHUB_API_URL`), or one with no token, never sends its token to github.com
-  (`action.yml` doesn't even pass it to the step): it downloads the asset and
-  its `.sha256` from github.com, fetches the attestation bundles from the public
-  attestations API and verifies them offline (`gh attestation verify --bundle`,
-  against the same repository). If that verification can't be done, the install
-  fails, naming what works instead; it never installs an unverified CLI. With
-  `cli-path`, it uses a CLI an earlier step installed and verified, without
-  downloading or verifying it. With `build-from-source: true`, builds the CLI
-  from the action's own checkout (the default comparator and the rules
-  interpreter, then `cargo build --release -p projections-cli`) instead.
+  (`action.yml` doesn't even pass it to the step): it downloads the asset, its
+  `.sha256` and its attestation bundle (`<asset>.sigstore.json`, which the
+  release workflow attaches) from github.com and verifies the bundle offline
+  (`gh attestation verify --bundle`, against the same repository), with no
+  GitHub API request. A release without the bundle (v0.4.0 and earlier) has its
+  attestations fetched from the public attestations API instead. `@v0` installs
+  the Action's own version from its `package.json`, without listing releases. If
+  that verification can't be done, the install fails, naming what works instead;
+  it never installs an unverified CLI. With `cli-path`, it uses a CLI an earlier
+  step installed and verified, without downloading or verifying it. With
+  `build-from-source: true`, builds the CLI from the action's own checkout (the
+  default comparator and the rules interpreter, then
+  `cargo build --release -p projections-cli`) instead.
 - `src/collect.mjs`: Reads the `pull_request` or `push` event and runs
   `show --all <commit> --json --in-place` on the checked-out commit
   (`GITHUB_SHA`, or a push's commit). `--trust` is passed only when

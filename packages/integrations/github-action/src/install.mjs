@@ -5,9 +5,11 @@ import path from 'node:path'
 import {sha256} from './lib.mjs'
 import {
   attestationBundles,
+  bundleAsset,
   expectedDigest,
   isMajorTag,
   listedReleases,
+  majorFromCheckout,
   newestInMajor,
   releaseAsset,
   releaseDownloadUrl,
@@ -53,8 +55,11 @@ async function tokenless(what, step) {
     throw tokenlessFailure(what, error.message)
   }
 }
-/** A GET to github.com that carries no credential: public repositories serve their releases and attestations to anyone. */
-async function tokenlessFetch(url, api = false) {
+/**
+ * A GET to github.com that carries no credential: a public repository serves its releases and attestations to anyone.
+ * With `missing`, a 404 is `undefined` rather than a failure.
+ */
+async function tokenlessFetch(url, {api = false, missing = false} = {}) {
   const headers = api
     ? {'User-Agent': userAgent, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}
     : {'User-Agent': userAgent}
@@ -62,14 +67,21 @@ async function tokenlessFetch(url, api = false) {
     throw new Error(`${url} couldn't be reached (${error.cause?.code ?? error.message})`)
   })
   if (response.ok) return response
+  if (missing && response.status === 404) return undefined
   const limited = api && (response.status === 403 || response.status === 429) ? ', perhaps its limit on requests without a token' : ''
   throw new Error(`${url} answered HTTP ${response.status}${limited}`)
+}
+/** The Action's own version, from its checkout's package.json; `undefined` when it can't be read. */
+function actionVersion() {
+  const manifest = path.join(process.env.GITHUB_ACTION_PATH ?? '', 'packages/integrations/github-action/package.json')
+  if (!process.env.GITHUB_ACTION_PATH || !existsSync(manifest)) return undefined
+  return JSON.parse(readFileSync(manifest, 'utf8')).version
 }
 async function tokenlessReleases(repository) {
   const releases = []
   for (let page = 1; releases.length < releaseListLimit; page++) {
     const listed = await (
-      await tokenlessFetch(`https://api.${releaseHost}/repos/${repository}/releases?per_page=${perPage}&page=${page}`, true)
+      await tokenlessFetch(`https://api.${releaseHost}/repos/${repository}/releases?per_page=${perPage}&page=${page}`, {api: true})
     ).json()
     releases.push(...listedReleases(listed))
     if (listed.length < perPage) break
@@ -121,22 +133,30 @@ if (given) {
   }
   let tag = releaseTag(process.env.INPUT_VERSION, process.env.ACTION_REF)
   if (isMajorTag(tag)) {
-    // @v0 installs v0's newest stable release, never a later major's.
-    const releases = withoutToken
-      ? await tokenless(`list ${repository}'s releases`, () => tokenlessReleases(repository))
-      : JSON.parse(
-          run(
-            'gh',
-            ['release', 'list', '--repo', repository, '--limit', String(releaseListLimit), '--json', 'tagName,isDraft,isPrerelease'],
-            {
-              stdio: ['ignore', 'pipe', 'inherit'],
-              encoding: 'utf8',
-            },
-          ).stdout,
-        )
+    // @v0 installs v0's newest stable release, never a later major's: the Action's own version when it runs from that
+    // tag, which takes no API request; else the newest the releases API lists.
     const major = tag
-    tag = newestInMajor(releases, major)
-    console.log(`${major} is ${tag}`)
+    const checkout = majorFromCheckout(major, process.env.ACTION_REF, actionVersion())
+    if (checkout.tag) {
+      tag = checkout.tag
+      console.log(`${major} is ${tag}, the Action's own version`)
+    } else {
+      console.log(`Listing ${repository}'s releases to resolve ${major}: ${checkout.reason}`)
+      const releases = withoutToken
+        ? await tokenless(`list ${repository}'s releases`, () => tokenlessReleases(repository))
+        : JSON.parse(
+            run(
+              'gh',
+              ['release', 'list', '--repo', repository, '--limit', String(releaseListLimit), '--json', 'tagName,isDraft,isPrerelease'],
+              {
+                stdio: ['ignore', 'pipe', 'inherit'],
+                encoding: 'utf8',
+              },
+            ).stdout,
+          )
+      tag = newestInMajor(releases, major)
+      console.log(`${major} is ${tag}`)
+    }
   }
   console.log(`Downloading ${asset} from ${repository} ${tag ?? 'latest release'}`)
   const file = path.join(directory, asset)
@@ -168,12 +188,20 @@ if (given) {
   if (actual !== expected) throw new Error(`${asset} has SHA-256 ${actual}, but ${asset}.sha256 lists ${expected}`)
   // Build provenance: the asset was built by this repository's release workflow. Checked with or without a token.
   if (withoutToken) {
-    // The attestation bundles from the public attestations API, verified offline: with --bundle, gh calls no GitHub API
-    // and needs no token, only Sigstore's trust roots. The policy (--repo) is the same as with a token.
+    // The release's own attestation bundle, downloaded like the asset, verified offline: with --bundle, gh calls no
+    // GitHub API and needs no token, only Sigstore's trust roots. The policy (--repo) is the same as with a token.
     await tokenless(`verify the build provenance of ${asset}`, async () => {
-      const bundle = `${file}.attestations.jsonl`
-      const url = `https://api.${releaseHost}/repos/${repository}/attestations/sha256:${actual}?per_page=${perPage}`
-      writeFileSync(bundle, attestationBundles(await (await tokenlessFetch(url, true)).json()))
+      let bundle = path.join(directory, bundleAsset(asset))
+      const shipped = await tokenlessFetch(releaseDownloadUrl(repository, tag, bundleAsset(asset)), {missing: true})
+      if (shipped) {
+        writeFileSync(bundle, Buffer.from(await shipped.arrayBuffer()))
+      } else {
+        // Releases up to v0.4.0 (and prereleases, which nobody approves) attach no bundle: the attestations API has them.
+        console.log(`The release has no ${bundleAsset(asset)}; fetching ${asset}'s attestations from the attestations API`)
+        bundle = `${file}.attestations.jsonl`
+        const url = `https://api.${releaseHost}/repos/${repository}/attestations/sha256:${actual}?per_page=${perPage}`
+        writeFileSync(bundle, attestationBundles(await (await tokenlessFetch(url, {api: true})).json()))
+      }
       const verified = spawnSync('gh', ['attestation', 'verify', file, '--repo', repository, '--bundle', bundle], {
         stdio: 'inherit',
         env: {...process.env, GH_HOST: releaseHost},

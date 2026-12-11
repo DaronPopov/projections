@@ -211,6 +211,7 @@ first release:
    | `projections-cli-<target>.tar.xz`, `.zip` on Windows            | dist's archives; the installers download them                             |
    | `projections-cli-installer.sh`, `projections-cli-installer.ps1` | the installers                                                            |
    | `gh-projections-<os>-<arch>`, `.exe` on Windows                 | the executable as a `gh` precompiled extension, which the Action installs |
+   | `gh-projections-<os>-<arch>[.exe].sigstore.json`                | the approved job's attestation bundle, for verifying without the API      |
    | `projections-vscode-<version>-<vsce target>.vsix`               | the VS Code extension with that platform's executable inside              |
    | `githubnext-projections-sdk-<version>.tgz`                      | `@githubnext/projections-sdk`, which renderers install by URL             |
 
@@ -221,6 +222,17 @@ first release:
    verify downloads). Notice that the CLI archive and `gh` asset names omit the
    version number so installers, `gh extension install`, and the Action can
    locate them reliably in any release; the release tag carries the version.
+
+   The approved job's attestation covers every asset in one Sigstore bundle,
+   which it attaches beside each `gh-projections-*` executable as
+   `<asset>.sigstore.json` after verifying each one offline with
+   `gh attestation verify --bundle`. The Action installs without a token on
+   GitHub Enterprise Cloud (`*.ghe.com`), so it verifies that bundle instead of
+   querying the attestations API. Prereleases skip the approved job, so they
+   have no bundle; the Action then falls back to the attestations API. The `@v0`
+   tag needs no API request either, because the Action reads its own version
+   from `packages/integrations/github-action/package.json` at the tag, which
+   `tools version --tag` holds to the release tag.
 
    `githubnext-projections-sdk-<version>.tgz` bundles both the renderer SDK and
    all three renderer kit entry points (`/kit`, framework-free; `/kit/react`;

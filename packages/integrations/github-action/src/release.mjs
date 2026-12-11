@@ -78,6 +78,25 @@ export function tokenlessReason(token, serverUrl, apiUrl) {
   return token ? undefined : 'no token was given'
 }
 
+/**
+ * The release a major tag such as `v0` installs, read from the Action's own checkout rather than the releases API: at
+ * `uses: githubnext/projections@v0`, the checkout is the commit `v0` points to, the newest stable v0 release's, and
+ * its `package.json` carries that release's version (`tools version --tag` holds every shipped manifest to the tag
+ * when the release is cut). `{reason}` says why the checkout can't tell, so the releases API resolves it instead: an
+ * explicit `version: v0` on an Action pinned to a branch, a commit or another version.
+ */
+export function majorFromCheckout(major, actionRef, version) {
+  if (actionRef !== major) return {reason: `the Action runs from ${actionRef || 'an unknown ref'}, not ${major}`}
+  const tag = `v${version ?? ''}`
+  if (!/^v\d+\.\d+\.\d+$/u.test(tag) || !tag.startsWith(`${major}.`)) {
+    return {reason: `the Action's version ${version ?? '(unreadable)'} is not a stable ${major}.x.y release`}
+  }
+  return {tag}
+}
+
+/** The release asset holding `asset`'s attestation bundle, which the release workflow attaches beside it. */
+export const bundleAsset = asset => `${asset}.sigstore.json`
+
 /** The URL of a release's `file` on github.com, which a public repository serves without a token. */
 export function releaseDownloadUrl(repository, tag, file) {
   const release = tag ? `download/${encodeURIComponent(tag)}` : 'latest/download'
