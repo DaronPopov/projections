@@ -23,20 +23,31 @@ test('only two cards joined by more than one kind of relationship are ambiguous'
   assert.equal(kindsAmbiguous(3), true)
 })
 
-test('an ambiguous pair is one route with one label naming each kind, and every other relationship has none', () => {
-  const result = edgeLabels(edges, context)
-  // The changed relationship carries the pair; the words keep the relationships' order.
-  assert.deepEqual(texts(result), {w: 'references · waits for'})
-  assert.deepEqual([...result.merged], ['r'])
+test('an ambiguous pair that changed alike is one route with one label naming each kind, and every other relationship has none', () => {
+  const alike = edges.map(edge => ({...edge, change: edge.key === 'd' ? 'added' : 'modified'}))
+  const result = edgeLabels(alike, context)
+  assert.deepEqual(texts(result), {r: 'references · waits for'})
+  assert.deepEqual([...result.merged], ['w'])
   const [label] = result.labels
-  assert.deepEqual(label.members, ['w', 'r'])
+  assert.deepEqual(label.members, ['r', 'w'])
   assert.deepEqual(
     label.parts.map(part => part.tone),
-    ['muted', 'muted', 'modified'],
-    'each kind in its own change hue, the separator muted',
+    ['modified', 'muted', 'modified'],
+    'the kinds in their change hue, the separator muted',
   )
   // Outside the diff every kind is muted: animated, the arrows' emphasis says what changed.
-  assert.ok(edgeLabels(edges, {...context, comparing: false}).labels[0].parts.every(part => part.tone === 'muted'))
+  assert.ok(edgeLabels(alike, {...context, comparing: false}).labels[0].parts.every(part => part.tone === 'muted'))
+})
+
+test("relationships of a pair that changed differently keep a route and a label each, so neither takes the other's change", () => {
+  // The reference is unchanged and the wait modified: one arrow would draw the reference as modified too.
+  const result = edgeLabels(edges, context)
+  assert.deepEqual(texts(result), {r: 'references', w: 'waits for'})
+  assert.deepEqual([...result.merged], [])
+  assert.deepEqual(
+    result.labels.map(label => label.parts.map(part => part.tone)),
+    [['muted'], ['modified']],
+  )
 })
 
 test("a kind's words come only from a declared vocabulary, never from its identifier", () => {

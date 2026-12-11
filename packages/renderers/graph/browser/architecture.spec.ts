@@ -20,9 +20,10 @@ selectionSuite(architectureModules(), 'worker')
 statusSuite(architectureModules())
 paneStatusSuite(architectureModules())
 
-test('two kinds of relationship between the same resources are one arrow, labelled with both only while both are drawn', async ({page}) => {
+test('two kinds of relationship between the same resources are labelled only while both are drawn', async ({page}) => {
   // aspire-app-model's goldens declare aspire/v0. The basket references the cache before and also waits for it after;
-  // the catalog stops waiting for its database. A lone kind is never labelled, at either end or between.
+  // the catalog stops waiting for its database. A lone kind is never labelled, at either end or between: a label names
+  // two kinds on one arrow, or one kind beside another arrow between the same cards.
   const renderer = await openRenderer(page, {
     renderer: 'architecture',
     before: fixture('aspire-before'),
@@ -32,9 +33,16 @@ test('two kinds of relationship between the same resources are one arrow, labell
   const labels = () =>
     renderer.frame.locator('.pk').evaluate(root =>
       [...root.querySelectorAll('[data-edge-label-of]')].map(label => {
-        const link = root.querySelector(`.graph-link[data-edge-key="${CSS.escape(label.getAttribute('data-edge-label-of') ?? '')}"]`)
+        const link = root.querySelector<SVGElement>(
+          `.graph-link[data-edge-key="${CSS.escape(label.getAttribute('data-edge-label-of') ?? '')}"]`,
+        )
+        const shown = [...root.querySelectorAll<SVGElement>('.graph-link')].filter(
+          other =>
+            other.dataset.from === link?.dataset.from && other.dataset.to === link?.dataset.to && Number(other.getAttribute('opacity')) > 0,
+        )
         return {
           text: label.querySelector('title')?.textContent ?? '',
+          arrows: shown.length,
           opacity: Number(label.getAttribute('opacity')),
           edge: Number(link?.getAttribute('opacity') ?? 0),
         }
@@ -46,7 +54,7 @@ test('two kinds of relationship between the same resources are one arrow, labell
     async () => {
       for (const label of await labels()) {
         seen++
-        expect(label.text).toBe('references · waits for')
+        expect(label.text.includes(' · ') || label.arrows > 1, `${label.text} is a lone kind`).toBe(true)
         // Never more present than its arrow.
         expect(label.opacity).toBeLessThanOrEqual(label.edge + 0.001)
       }

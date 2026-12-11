@@ -61,7 +61,7 @@ export interface EdgeLabelContext {
 
 /** A label: the relationships it names, drawn as one, and its text. */
 export interface EdgeLabel {
-  /** The drawn relationship that carries it, and draws the others' route: a changed one, if any. */
+  /** The drawn relationship that carries it, and draws the others' route. */
   key: string
   /** Every relationship it names, the carrier first. */
   members: string[]
@@ -82,10 +82,11 @@ export function labelText(label: Pick<EdgeLabel, 'parts'>): string {
 
 /**
  * The labels a drawing's relationships carry (`kindsAmbiguous`), and the relationships drawn by another's route: the
- * relationships one card has to another, of more than one kind, are drawn as one route (a changed one's, else the
- * first's), whose one label
- * names each kind once (`references · waits for`), each in its relationship's tone. A pair a kind of which no declared
- * vocabulary names (`declaredKindLabels`) carries no label and keeps a route each, as a pair with nothing to say.
+ * relationships one card has to another, of more than one kind, that changed alike (all added, say, or all unchanged)
+ * are drawn as one route, the first's, whose one label names each kind once (`references · waits for`), in their
+ * change's tone. Those that changed differently keep a route each, each labelled with its own kinds, so an unchanged
+ * reference never looks removed beside a removed wait. A pair a kind of which no declared vocabulary names
+ * (`declaredKindLabels`) carries no label and keeps a route each, as a pair with nothing to say.
  */
 export function edgeLabels(edges: readonly LabelledEdge[], context: EdgeLabelContext): {labels: EdgeLabel[]; merged: ReadonlySet<string>} {
   const pairs = new Map<string, LabelledEdge[]>()
@@ -98,20 +99,23 @@ export function edgeLabels(edges: readonly LabelledEdge[], context: EdgeLabelCon
   const labels: EdgeLabel[] = []
   const merged = new Set<string>()
   for (const members of pairs.values()) {
-    // A changed relationship carries the pair, so the one route shows that something between them changed.
-    const carrier = members.find(member => changeTones.has(member.change)) ?? members[0]
-    const named = members.map(member => ({member, text: context.kindLabel(member.kind)}))
-    if (!carrier || named.some(({text}) => text === undefined)) continue
-    const others = members.filter(member => member !== carrier)
-    for (const other of others) merged.add(other.key)
-    // Each kind once, in the tone of its first relationship (a rewired one draws twice).
-    const kinds = new Map<string, EdgeLabelPart>()
-    for (const {member, text} of named) if (text !== undefined && !kinds.has(text)) kinds.set(text, {text, tone: tone(member)})
-    labels.push({
-      key: carrier.key,
-      members: [carrier, ...others].map(member => member.key),
-      parts: [...kinds.values()].flatMap((part, index) => (index ? [separator, part] : [part])),
-    })
+    if (members.some(member => context.kindLabel(member.kind) === undefined)) continue
+    const alike = new Map<string, LabelledEdge[]>()
+    for (const member of members) alike.set(member.change, [...(alike.get(member.change) ?? []), member])
+    for (const [carrier, ...others] of alike.values()) {
+      if (!carrier) continue
+      for (const other of others) merged.add(other.key)
+      // Each kind once (a relationship drawn twice, or two of one kind, names it once).
+      const kinds = [...new Set([carrier, ...others].map(member => context.kindLabel(member.kind) ?? ''))]
+      labels.push({
+        key: carrier.key,
+        members: [carrier, ...others].map(member => member.key),
+        parts: kinds.flatMap((text, index) => {
+          const part: EdgeLabelPart = {text, tone: tone(carrier)}
+          return index ? [separator, part] : [part]
+        }),
+      })
+    }
   }
   return {labels, merged}
 }

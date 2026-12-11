@@ -21,7 +21,10 @@ export interface LabelledLinks {
   links: DrawnLink[]
   placed: PlacedEdgeLabel[]
   hidden: EdgeLabel[]
-  /** Each label's opacity, by its key: its least present relationship's, so it fades in and out with the ambiguity. */
+  /**
+   * Each label's opacity, by its key: the least present relationship's between its two cards, so it fades in and out with
+   * the ambiguity it answers.
+   */
   opacities: ReadonlyMap<string, number>
 }
 
@@ -75,8 +78,8 @@ function weightedRoute(routes: readonly {points: Spline; weight: number}[]): Spl
 /**
  * The links labelled by the kit's rule (`edgeLabels` on the links shown, then `placeEdgeLabels` against the shown
  * cards, trays and boundary outlines): each labelled pair is drawn as one route, its carrier's (`EdgeLabel.key`),
- * running between theirs and named for all of them. A label is as present as the least present relationship it names
- * (`LabelledLinks.opacities`). With no pair to label, the links are drawn as they are.
+ * running between theirs and named for all of them. A label is as present as the least present relationship between
+ * its cards (`LabelledLinks.opacities`). With no pair to label, the links are drawn as they are.
  */
 export function labelLinks(links: readonly DrawnLink[], context: LabelContext): LabelledLinks {
   const {model, nodeById, blockOf} = context
@@ -116,7 +119,18 @@ export function labelLinks(links: readonly DrawnLink[], context: LabelContext): 
       return [[label.key, {...link, name, arrow: drawnEdge({points}, ...ends, cardBorderOutset(context.borders))}] as const]
     }),
   )
-  const opacities = new Map(labels.map(label => [label.key, Math.min(...label.members.map(opacityOf))]))
+  // Every label of a pair fades with the pair's least present relationship: the ambiguity they answer.
+  const pairOpacity = new Map<string, number>()
+  for (const {edge} of shownLinks) {
+    const pair = JSON.stringify([edge.fromId, edge.toId])
+    pairOpacity.set(pair, Math.min(pairOpacity.get(pair) ?? 1, edge.opacity))
+  }
+  const opacities = new Map(
+    labels.map(label => {
+      const edge = byKey.get(label.key)?.edge
+      return [label.key, edge ? (pairOpacity.get(JSON.stringify([edge.fromId, edge.toId])) ?? 0) : 0]
+    }),
+  )
   const drawn = links.filter(link => !merged.has(link.edge.key)).map(link => carriers.get(link.edge.key) ?? link)
   const shown = context.nodes.filter(node => node.opacity > 0)
   const routes = new Map(drawn.map(link => [link.edge.key, link.arrow.shaft]))
