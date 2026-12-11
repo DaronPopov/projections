@@ -75,7 +75,6 @@ const repo = await realpath(await mkdtemp(join(tmpdir(), 'projections-comparator
 try {
   const git = (...args) => run('git', ['-c', 'user.name=Projections', '-c', 'user.email=projections@example.com', ...args], {cwd: repo})
   git('init', '--quiet')
-  await mkdir(join(repo, '.github/projections'), {recursive: true})
   await mkdir(join(repo, 'tools'), {recursive: true})
   for (const example of drawn) {
     const rules = `tools/${example.name}.comparator.yaml`
@@ -87,11 +86,13 @@ try {
       renderer: example.renderer,
       ...(comparator ? {comparator: rules} : {}),
     })
-    await writeFile(join(repo, `.github/projections/${example.name}.json`), `${JSON.stringify(definition(example.name, true), null, 2)}\n`)
-    await writeFile(
-      join(repo, `.github/projections/${example.name}-default.json`),
-      `${JSON.stringify(definition(`${example.name}-default`, false), null, 2)}\n`,
-    )
+    for (const [id, comparator] of [
+      [example.name, true],
+      [`${example.name}-default`, false],
+    ]) {
+      await mkdir(join(repo, '.github/projections', id), {recursive: true})
+      await writeFile(join(repo, '.github/projections', id, 'projection.json'), `${JSON.stringify(definition(id, comparator), null, 2)}\n`)
+    }
   }
   git('add', '--all')
   git('commit', '--quiet', '--message', 'Comparator examples')

@@ -47,18 +47,18 @@ test("a nested project's files, repository-relative: its paths are relative to i
 })
 
 test('git status and the edit state', () => {
-  const status = parseStatus(' M .github/projections/api.json\0?? tools/lib/new.mjs\0R  b.yaml\0a.yaml\0')
+  const status = parseStatus(' M .github/projections/api/projection.json\0?? tools/lib/new.mjs\0R  b.yaml\0a.yaml\0')
   assert.deepEqual(status, [
-    {code: ' M', path: '.github/projections/api.json'},
+    {code: ' M', path: '.github/projections/api/projection.json'},
     {code: '??', path: 'tools/lib/new.mjs'},
     {code: 'R ', path: 'b.yaml'},
   ])
-  assert.equal(editState('.github/projections/api.json', [], status, true), 'edited')
+  assert.equal(editState('.github/projections/api/projection.json', [], status, true), 'edited')
   // A file under a declared directory.
-  assert.equal(editState('.github/projections/other.json', ['tools/lib'], status, true), 'edited')
-  assert.equal(editState('.github/projections/other.json', ['tools/extract.mjs'], status, true), undefined)
+  assert.equal(editState('.github/projections/other/projection.json', ['tools/lib'], status, true), 'edited')
+  assert.equal(editState('.github/projections/other/projection.json', ['tools/extract.mjs'], status, true), undefined)
   // Not in HEAD: new, used as it is.
-  assert.equal(editState('.github/projections/legacy.json', [], status, false), 'new')
+  assert.equal(editState('.github/projections/legacy/projection.json', [], status, false), 'new')
 })
 
 test('which definition a tab applies: the edits, unless Show committed', () => {
@@ -78,14 +78,14 @@ test('which definition a tab applies: the edits, unless Show committed', () => {
 })
 
 test("the edits' key changes with every save, and only with this projection's files", () => {
-  const status = parseStatus(' M .github/projections/api.json\0?? tools/lib/new.mjs\0 D tools/old.mjs\0 M other/file.txt\0')
-  const touched = touchedEntries('.github/projections/api.json', ['tools/lib', 'tools/old.mjs'], status)
+  const status = parseStatus(' M .github/projections/api/projection.json\0?? tools/lib/new.mjs\0 D tools/old.mjs\0 M other/file.txt\0')
+  const touched = touchedEntries('.github/projections/api/projection.json', ['tools/lib', 'tools/old.mjs'], status)
   assert.deepEqual(
     touched.map(entry => entry.path),
-    ['.github/projections/api.json', 'tools/lib/new.mjs', 'tools/old.mjs'],
+    ['.github/projections/api/projection.json', 'tools/lib/new.mjs', 'tools/old.mjs'],
   )
   const hashes = new Map([
-    ['.github/projections/api.json', '1'.repeat(40)],
+    ['.github/projections/api/projection.json', '1'.repeat(40)],
     ['tools/lib/new.mjs', '2'.repeat(40)],
     ['other/file.txt', '3'.repeat(40)],
   ])
@@ -136,7 +136,7 @@ test('a result with the committed definition: out of date when the definition is
     why: 'definition',
   })
   // Definition files changed: they bear on the result once the tab applies the edits.
-  const files = ['.github/projections/packages.json']
+  const files = ['.github/projections/packages/projection.json']
   assert.deepEqual(relevantFiles(stamp, files, 'HEAD'), [])
   assert.deepEqual(relevantFiles(stamp, files, 'working-tree'), files)
   assert.deepEqual(
@@ -176,8 +176,8 @@ test("a renderer or comparator edit isn't a change to what the result read, thou
   ]
   assert.deepEqual(relevantFiles(stamp, files, 'working-tree', presentation), [])
   // The definition and the extractor's script still bear on it.
-  assert.deepEqual(relevantFiles(stamp, [...files, '.github/projections/cards.json', 'tools/extract.mjs'], 'working-tree', presentation), [
-    '.github/projections/cards.json',
-    'tools/extract.mjs',
-  ])
+  assert.deepEqual(
+    relevantFiles(stamp, [...files, '.github/projections/cards/projection.json', 'tools/extract.mjs'], 'working-tree', presentation),
+    ['.github/projections/cards/projection.json', 'tools/extract.mjs'],
+  )
 })

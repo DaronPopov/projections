@@ -264,6 +264,9 @@ test('type names, keys and parameters are monospace identifiers that never run i
         implementation = box('.di-implementation')!
       const lifetime = box('.di-lifetime-label')!,
         note = box('.di-key')
+      // A card that lists registrations has no lifetime beside its kind line: each row's pill sits under its name.
+      const listing = card.classList.contains('di-listing')
+      const rows = [...card.querySelectorAll('.di-implementation')].map(name => name.getBoundingClientRect())
       return {
         id: card.dataset.unitId,
         marked:
@@ -271,10 +274,11 @@ test('type names, keys and parameters are monospace identifiers that never run i
           card.querySelectorAll('.di-contract[data-projections-identifier], .di-implementation[data-projections-identifier]').length,
         lifetimeMarked: card.querySelector('.di-lifetime-label')!.hasAttribute('data-projections-identifier'),
         keyMarked: card.querySelector('.di-key') ? !card.querySelector('.di-key')!.hasAttribute('data-projections-identifier') : true,
-        clear:
-          (!contract || contract.right <= lifetime.left) &&
-          (!note || implementation.right <= note.left) &&
-          implementation.right <= surface.right,
+        clear: listing
+          ? (!contract || !note || contract.right <= note.left) && rows.every(name => name.right <= surface.right)
+          : (!contract || contract.right <= lifetime.left) &&
+            (!note || implementation.right <= note.left) &&
+            implementation.right <= surface.right,
         fonts: [card.querySelector('.di-implementation'), card.querySelector('.di-lifetime-label')].map(
           element => getComputedStyle(element!).fontFamily,
         ),

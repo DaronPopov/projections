@@ -7,10 +7,7 @@ import type {LayoutWrap} from './wraps.js'
 import {cardFooterHeight} from '../constants.js'
 export {cardWidth, cardFooterHeight} from '../constants.js'
 
-/** Code-unit order, the same order the Engine uses for IDs. */
-export function compareIds(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0
-}
+export {compareIds} from '@githubnext/projections-renderer-sdk/order'
 /** A relationship to lay out (see `layoutGraph`). One with an endpoint missing from the nodes is left out. */
 export interface LayoutEdge {
   /** Unique among the edges: the key of its route in `GraphLayout.routes`. */

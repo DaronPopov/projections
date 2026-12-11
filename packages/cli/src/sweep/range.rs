@@ -304,8 +304,8 @@ pub fn adopt_changes(
         notes.push(format!("Bookmarks are from {} changes since {}", changes.len(), window.describe()));
     }
     notes.extend(match window {
-        None => super::shallow_note(runner, root, pool.commits.len(), last),
-        Some(_) => super::shallow_window_note(runner, root),
+        None => super::shallow_note(runner, pool.commits.len(), last),
+        Some(_) => super::shallow_window_note(runner),
     });
     let pool = sample::describe(&pool, window.as_ref());
     Ok(Adopting {

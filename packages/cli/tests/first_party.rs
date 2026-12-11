@@ -246,16 +246,25 @@ fn cases(root: &Path) -> Vec<(&'static str, Value)> {
         ] {
             copy(&opensource.join(file), &root.join("api").join(file));
         }
-        // The project's own TypeScript and the schemas' TypeBox, installed in the working checkout.
-        for package in ["node_modules/typescript", "node_modules/typebox"] {
+        // The compiler and project dependencies, installed from this workspace's lockfile.
+        for package in [
+            "node_modules/typescript",
+            "node_modules/typebox",
+            "node_modules/effect",
+            "node_modules/@standard-schema/spec",
+            "node_modules/fast-check",
+            "node_modules/pure-rand",
+        ] {
             copy(&opensource.join(package), &root.join(package));
         }
         cases.push((
             "typescript-public-api",
             json!({"tsconfig": "api/packages/schemas/tsconfig.json", "entrypoints": {".": "api/packages/schemas/src/index.ts"}}),
         ));
+        copy(&extractors().join("typescript-support/test/fixtures/effect"), &root.join("effects"));
+        cases.push(("effect-di", json!({"tsconfig": "effects/tsconfig.json"})));
     } else {
-        eprintln!("typescript-public-api is not compared: it needs Node.js and the built Node helper (npm run build)");
+        eprintln!("typescript-public-api and effect-di are not compared: they need Node.js and the built Node helper (npm run build)");
     }
     cases
 }
@@ -302,7 +311,7 @@ fn every_built_in_extractor_runs_identically_as_a_custom_extractor_command() {
         .iter()
         .copied()
         .filter(|id| cfg!(unix) || !["go-public-api", "command-output"].contains(id))
-        .filter(|id| node_toolchain() || *id != "typescript-public-api")
+        .filter(|id| node_toolchain() || !["typescript-public-api", "effect-di"].contains(id))
         .filter(|id| python_toolchain() || *id != "python-public-api")
         .collect();
     assert_eq!(covered, expected, "every built-in extractor is compared");

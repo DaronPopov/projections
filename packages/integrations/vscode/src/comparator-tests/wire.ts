@@ -1,9 +1,9 @@
 /*
- * Comparator tests (`*.comparator.test.yaml`) as the backend lists and runs them (`GET /api/comparator-tests`, `POST
- * /api/comparator-tests/run`; see the runner documentation's "Comparator tests"), mapped to what a test view shows:
- * files with their cases at their locations, and each case's outcome with located messages. Nothing here imports
- * VS Code, so it is unit tested on its own (its modules import each other with `.ts` specifiers, which Node loads from
- * source); `testing.ts` applies it to a TestController.
+ * Comparator tests (`comparator.test.yaml`, `*.comparator.test.yaml`) as the backend lists and runs them (`GET
+ * /api/comparator-tests`, `POST /api/comparator-tests/run`; see the runner documentation's "Comparator tests"), mapped
+ * to what a test view shows: files with their cases at their locations, and each case's outcome with located messages.
+ * Nothing here imports VS Code, so it is unit tested on its own (its modules import each other with `.ts` specifiers,
+ * which Node loads from source); `testing.ts` applies it to a TestController.
  */
 
 /** A 1-based position in a repository-relative file. */

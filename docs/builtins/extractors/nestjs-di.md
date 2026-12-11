@@ -115,6 +115,14 @@ Nest-internal provider as well.
 
 <!-- end generated: inputs -->
 
+Its relevance hints, the files whose changes `projections explore --sweep`
+samples, cover the whole application: `**/*.ts`, `package.json` and
+`tsconfig*.json` files under the `tsconfig`'s directory when that input is set.
+Otherwise they cover the directory holding the bootstrap file's `src` (and the
+root module's), wherever the file sits in `src`. So an `entry` of
+`server/src/workers/api.ts` hints all of `server`: the modules, providers and
+services its root module reaches, not only `server/src/workers`.
+
 ## What a comparison shows
 
 The [`dependency-injection`](../renderers/dependency-injection.md) renderer
@@ -137,12 +145,11 @@ alias arrows for `useExisting`:
 
 The summary bar tallies services, registrations, implementations, modules,
 dependencies, and aliases with their deltas, then summarizes changes on cards
-present in both revisions (lifetimes, implementations, service types, and
-registration counts). Clicking any count filters to the matching cards.
-Comparisons open in Diff mode and also support Side by side, Animated, and Swipe
-views. The graph fits the frame automatically unless text would shrink below 8
-px, in which case large apps open at a readable size near the root with pan and
-zoom controls.
+present in both revisions (lifetimes, implementations, and service types).
+Clicking any count filters to the matching cards. Comparisons open in Diff mode
+and also support Side by side, Animated, and Swipe views. The graph fits the
+frame automatically unless text would shrink below 8 px, in which case large
+apps open at a readable size near the root with pan and zoom controls.
 
 ## Start from this definition
 
@@ -175,6 +182,18 @@ zoom controls.
   only when another kept class has the same name. Classes the extraction doesn't
   keep (a library module's, under `include: application`) never count, so adding
   a dependency with a same-named class doesn't rename your services.
+- Nest makes up some tokens on every boot, so they're identified by what doesn't
+  change, and extracting the same commit twice gives the same IDs. A class that
+  `mixin()` renames to random hex digits (such as the options holder
+  `BullModule.registerQueue` adds for each queue) is identified by the name it
+  was declared with. A string token's random part (21 hex digits or a UUID, such
+  as a `ConfigurableModuleBuilder` without a `moduleName` puts in its options
+  token) is replaced by the name of the module that registers it:
+  `CONFIGURABLE_MODULE_OPTIONS[QueueModule]`. Several alike in one module are
+  numbered `#1`, `#2` in the order the module registers them, so reordering them
+  there renumbers them, and one whose ID another token in a module that
+  registers it already has (a class declared with a mixin's name) is numbered
+  on.
 - Each source file is compiled on its own, as with `isolatedModules`, so in an
   application that runs as native ES modules, a type (an interface or type
   alias) that a decorated constructor or property names must be imported with

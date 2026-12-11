@@ -69,11 +69,15 @@ export interface InspectorKeptResult {
   definition?: string
 }
 
-/** What identifies one extraction a host shows: its job, definition digest and execution (`tree`, `fidelity`). */
+/**
+ * What identifies one extraction a host shows: its job, definition digest, execution (`tree`, `fidelity`) and the
+ * configuration files it recorded (`provenance.configuration`).
+ */
 export interface InspectorResultIdentity {
   job?: string
   definitionDigest?: string
   execution?: {source?: string; fidelity?: string; tree?: string; strategy?: string; scope?: unknown}
+  configuration?: {files?: unknown}
 }
 
 /**

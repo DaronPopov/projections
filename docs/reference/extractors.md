@@ -44,6 +44,7 @@ timeout that applies.
 | [`tetragon-policies`](#tetragon-policies) | `architecture/v0` | `runtime-policy` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`dotnet-public-api`](#dotnet-public-api) | `api/v0` | `api` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`dotnet-di`](#dotnet-di) | `architecture/v0` | `dependency-injection` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
+| [`effect-di`](#effect-di) | `architecture/v0` | `dependency-injection` | No (`none`) |
 | [`nestjs-di`](#nestjs-di) | `architecture/v0` | `dependency-injection` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`spring-di`](#spring-di) | `architecture/v0` | `dependency-injection` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`openrewrite-data-tables`](#openrewrite-data-tables) | `graph/v0` | `architecture` | No (`none`) |
@@ -910,6 +911,30 @@ A definition to start from:
   },
   "renderer": "dependency-injection",
   "title": ".NET dependency injection"
+}
+```
+
+## `effect-di`
+
+**Effect dependency injection.** Effect services, Layer registrations and their typed dependencies. See [its page](../builtins/extractors/effect-di.md).
+
+- Schema: `architecture/v0`
+- Default renderer: `dependency-injection`
+- Needs `--trust`: No (`none`)
+- Default timeout: 3 minutes (`execution.timeoutMs` 180000)
+
+| Input | Meaning |
+|---|---|
+| `tsconfig` | TypeScript configuration path; defaults to the project's tsconfig.json. |
+
+A definition to start from:
+
+```json
+{
+  "extractor": "effect-di",
+  "id": "effect-di",
+  "renderer": "dependency-injection",
+  "title": "Effect dependency injection"
 }
 ```
 

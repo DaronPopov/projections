@@ -2,6 +2,7 @@
 // value's change reads, and (word-diff.ts) a word diff for the optional comparison of two passages. See
 // docs/design/generated-values.md.
 import type {Varied} from '@githubnext/projections-schemas'
+import {compareIds} from './order.js'
 
 /** The accessible name and visible word of the mark every generated field carries. */
 export const generatedLabel = 'Generated'
@@ -98,7 +99,7 @@ export function generatedPaths(
     const basis = segments(declaration.basis)
     for (const [path, bound] of expand(item, segments(declaration.path))) found.set(path, render(basis, bound))
   }
-  return [...found].map(([path, basis]) => ({path, basis})).toSorted((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+  return [...found].map(([path, basis]) => ({path, basis})).toSorted((a, b) => compareIds(a.path, b.path))
 }
 
 /** A basis value as the extraction records it: named parts. */

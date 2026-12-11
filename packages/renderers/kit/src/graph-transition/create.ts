@@ -10,7 +10,7 @@ import {crossingMorphs} from './crossing.js'
 import {diffFrame} from './diff-frame.js'
 import {transitionFrame} from './frame.js'
 import {stageLayout} from './layouts.js'
-import {layerBands} from './bands.js'
+import {bandsLayers, layerBands} from './bands.js'
 import {transitionTiming, type Ends} from './timing.js'
 
 /**
@@ -54,8 +54,9 @@ export async function createGraphTransition(
    * routes ELK made for the layout it shows.
    */
   let union = model.mode === 'comparison' ? await layout(every, undefined, undefined, true) : undefined
-  // Cards in a layer of the union (an extraction's own layout) share its depth in every layout (see `layerBands`).
-  const bands = layerBands(union ?? (await layout(active, 0)), orientation)
+  // Cards in a layer of the union (an extraction's own layout) share its depth in every layout but the diff's (see
+  // `layerBands` and `bandsLayers`).
+  const bands = bandsLayers(options) ? layerBands(union ?? (await layout(active, 0)), orientation) : new Map<string, number>()
   if (bands.size) {
     layout = stageLayout(model, entities, timing, options, bands)
     if (union) union = await layout(every, undefined, undefined, true)

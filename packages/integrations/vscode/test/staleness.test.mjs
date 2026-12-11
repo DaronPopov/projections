@@ -294,6 +294,32 @@ test('build outputs read in place are compared with those on disk now, which the
   assert.equal(staleByIdentity(prepared, identity([rebuilt])), undefined)
 })
 
+test('a configuration file outside the scope makes a working-tree result out of date once it holds other bytes', () => {
+  const recipe = {path: 'rewrite.yml', sha256: 'a'.repeat(64)}
+  const scopedThen = `sha256:${'1'.repeat(64)}`
+  const side = {
+    ref: 'working-tree',
+    definitionDigest: digest,
+    execution: {...m2Local, tree: treeThen, scope: ['tables']},
+    scopedTree: scopedThen,
+    configuration: {files: [recipe]},
+  }
+  const result = {...now, sides: [side]}
+  const identity = configuration => ({
+    tree: treeNow,
+    definitionDigest: digest,
+    scope: ['tables'],
+    scopedTree: scopedThen,
+    scopeVerified: true,
+    configuration,
+  })
+  assert.equal(staleByIdentity(result, identity([recipe])), undefined)
+  // Edited: the scope's identity is the same, the result isn't current.
+  assert.deepEqual(staleByIdentity(result, identity([{...recipe, sha256: 'b'.repeat(64)}])), {tier: 'extraction', why: 'working tree'})
+  // A result saved before Projections recorded configuration isn't judged by it.
+  assert.equal(staleByIdentity({...now, sides: [{...side, configuration: undefined}]}, identity([])), undefined)
+})
+
 test('M5: the scope identity is each scope path’s Git object, hashed as local execution does', async () => {
   const root = await mkdtemp(join(tmpdir(), 'projections-scope-'))
   try {
@@ -329,7 +355,7 @@ test('M5: the scope identity is each scope path’s Git object, hashed as local 
 })
 
 test('Show committed: only definition files changed is no change for a result applying the committed definition', () => {
-  const files = ['.github/projections/packages.json', '.projections/other.json', 'packages/web/package.json']
+  const files = ['.github/projections/packages/projection.json', '.projections/other/projection.json', 'packages/web/package.json']
   assert.deepEqual(relevantFiles({...branch, definition: 'HEAD'}, files), ['packages/web/package.json'])
   assert.deepEqual(relevantFiles({...branch, definition: 'HEAD'}, files.slice(0, 2)), [])
   // A result applying your edits read them: every file counts.

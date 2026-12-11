@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {access, readFile, realpath, rm, writeFile} from 'node:fs/promises'
+import {access, mkdir, readFile, realpath, rm, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import {createInterface} from 'node:readline'
 import {fileURLToPath} from 'node:url'
@@ -192,7 +192,7 @@ test('serve --stdio answers the Inspector API as JSON-RPC, notifies changes and 
   const preview = await backend.request('POST', '/api/adopt', {projections: ['prisma-schema'], dryRun: true, bookmarks: 0})
   assert.equal(preview.status, 200, JSON.stringify(preview.body))
   assert.match(preview.body.digest, /^sha256:/u)
-  await assert.rejects(access(path.join(root, '.github/projections/prisma-schema.json')))
+  await assert.rejects(access(path.join(root, '.github/projections/prisma-schema/projection.json')))
   const stale = await backend.request('POST', '/api/adopt', {projections: ['prisma-schema'], digest: 'sha256:0', bookmarks: 0})
   assert.equal(stale.status, 409)
   // Saving a definition still needs --trust.
@@ -316,7 +316,8 @@ test(
 
 test('serve --stdio lists every valid definition beside an invalid one, with its diagnostic and line', async t => {
   const {root} = await fixture(t)
-  await writeFile(path.join(root, '.github/projections/legacy.json'), legacyDefinition)
+  await mkdir(path.join(root, '.github/projections/legacy'), {recursive: true})
+  await writeFile(path.join(root, '.github/projections/legacy/projection.json'), legacyDefinition)
   const backend = serve(t, root)
   await backend.call('initialize').reply
   const definitions = await backend.request('GET', '/api/definitions?ref=working-tree')
@@ -324,7 +325,7 @@ test('serve --stdio lists every valid definition beside an invalid one, with its
   assert.deepEqual(definitions.body.definitions.map(item => item.id).toSorted(), ['services-node', 'services-python'])
   assert.deepEqual(
     definitions.body.invalid.map(item => [item.id, item.path, item.diagnostics[0].location.line, item.diagnostics[0].pointer]),
-    [['legacy', '.github/projections/legacy.json', 7, '/comparator/module']],
+    [['legacy', '.github/projections/legacy/projection.json', 7, '/comparator/module']],
   )
   // A good projection still extracts; the bad one's job reports its diagnostic.
   const good = await backend.request('POST', '/api/jobs', {projectionId: 'services-node', before: 'HEAD'})

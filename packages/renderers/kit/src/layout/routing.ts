@@ -20,6 +20,24 @@ export interface Redone {
   widest: number
   /** Crowding above which the try is redone; it is final once runs are separated the last time. */
   above: number
+  /**
+   * The last try's crowding, for a try at a gap grown from it: within `above` of it, the growth relieved nothing, so
+   * the try is kept rather than redone. Routing stops early only once its crowding has passed it.
+   */
+  last?: number
+}
+
+/** Whether a try whose crowding is final is laid out again (see `Redone`). */
+export function isRedone(crowding: number, redone: Redone): boolean {
+  return crowding > redone.above && !unrelieved(crowding, redone.above, redone.last)
+}
+
+/**
+ * Whether a grown try's crowding is its last try's (`last`, when given), within `above`, the crowding a layout lets be:
+ * growing relieved nothing.
+ */
+export function unrelieved(crowding: number, above: number, last: number | undefined): boolean {
+  return last !== undefined && Math.abs(crowding - last) <= above
 }
 
 /**
@@ -41,8 +59,9 @@ export function routeEdges(
   for (const [target, list] of ctx.incoming) assign(ctx, target, byLeaving(ctx, list))
   for (const list of ctx.segments.values()) for (const segment of list) build(ctx, segment)
   separateRuns(ctx)
-  // Crowding only grows: once it reaches the widest gap's, the next try is at that gap whatever happens next.
-  if (redone && ctx.crowding >= redone.widest) {
+  // Crowding only grows: once it reaches the widest gap's, the next try is at that gap whatever happens next, unless it
+  // may yet end where the last try's did.
+  if (redone && ctx.crowding >= redone.widest && (redone.last === undefined || ctx.crowding > redone.last + redone.above)) {
     routingWork.stopped++
     return {crowding: ctx.crowding}
   }
@@ -51,7 +70,7 @@ export function routeEdges(
   separateRuns(ctx)
   // Crowding is final now: the passes after this still move runs, but only `separateRuns` raises crowding. A try it
   // redoes needn't swap trunks or unhide routes.
-  if (redone && ctx.crowding > redone.above) {
+  if (redone && isRedone(ctx.crowding, redone)) {
     routingWork.stopped++
     return {crowding: ctx.crowding}
   }

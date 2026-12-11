@@ -26,7 +26,7 @@ module.exports = async function agentTools({folder, api, invoke}) {
   assert.deepEqual(api.tabs('packages').at(-1).pinned, {before: 'main', after: 'HEAD'})
   // A write previews in its confirmation, and writes nothing until the person approves it.
   const tools = (await vscode.extensions.getExtension('githubnext.projections-vscode').activate()).agentTools
-  const file = path.join(folder.fsPath, '.github', 'projections', 'packages.json')
+  const file = path.join(folder.fsPath, '.github', 'projections', 'packages', 'projection.json')
   const original = await fs.readFile(file, 'utf8')
   const prepared = await tools.prepare('projections_set_part', {projection: 'packages', renderer: 'dag'})
   assert.match(prepared.invocationMessage, /packages/u)

@@ -10,7 +10,7 @@ module.exports = async function definitionEdits({folder, api}) {
   // A normal tab applies the committed definition while there are no edits. Once the definition has uncommitted edits,
   // the tab is out of date and Refresh applies them: "Your edits", with Show committed.
   assert.equal(api.tabs('packages')[0].summary.definitionRevision, 'HEAD')
-  const definitionPath = path.join(folder.fsPath, '.github', 'projections', 'packages.json')
+  const definitionPath = path.join(folder.fsPath, '.github', 'projections', 'packages', 'projection.json')
   const definitionOriginal = await fs.readFile(definitionPath, 'utf8')
   const editDefinition = title => fs.writeFile(definitionPath, `${JSON.stringify({...JSON.parse(definitionOriginal), title}, null, 2)}\n`)
   const editsMark = async () =>

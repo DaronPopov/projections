@@ -135,15 +135,15 @@ async fn adopting_previews_then_writes_with_trust() {
     let preview = preview.json();
     conforms("adopt", &preview);
     // The definitions directory the repository already uses.
-    assert_eq!(preview["files"][0]["path"], format!(".projections/{id}.json"));
-    assert!(!repo.join(format!(".projections/{id}.json")).exists());
+    assert_eq!(preview["files"][0]["path"], format!(".projections/{id}/projection.json"));
+    assert!(!repo.join(format!(".projections/{id}/projection.json")).exists());
     assert_eq!(write("/api/adopt", json!({"projections": [id]})).await.status, 400);
     let stale = write("/api/adopt", json!({"projections": [id], "digest": "sha256:00"})).await;
     assert_eq!(stale.status, 409);
     let written = write("/api/adopt", json!({"projections": [id], "digest": preview["digest"]})).await;
     assert_eq!(written.status, 200);
     conforms("adopt", &written.json());
-    assert!(repo.join(format!(".projections/{id}.json")).is_file());
+    assert!(repo.join(format!(".projections/{id}/projection.json")).is_file());
     let candidates = fixture.get("/api/explore").await.json();
     conforms("explore", &candidates);
     let jobs = candidates["candidates"]

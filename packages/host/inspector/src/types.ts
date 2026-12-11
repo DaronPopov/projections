@@ -79,7 +79,7 @@ export interface InspectorDefinitionList {
    */
   commit?: string
   executionAuthorized: boolean
-  /** The comparator files (`*.comparator.yaml`) at `ref`, which any projection can try as its comparator. */
+  /** The comparator files (`comparator.yaml`, `*.comparator.yaml`) at `ref`, which any projection can try as its comparator. */
   rules?: string[]
   /**
    * For a working tree that defines no projections (`definitions` are then the

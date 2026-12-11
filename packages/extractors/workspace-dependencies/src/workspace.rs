@@ -135,12 +135,12 @@ impl Workspace {
         self.packages[index].manifest["version"].as_str().map(str::to_owned)
     }
 
-    /// Of the members sharing `name`, the one a dependency declared with `range` points at when the lockfile links
-    /// none of them, as pnpm picks it: the one whose version the range names, else, for any version (`workspace:*`),
-    /// the highest version, else the first by directory. Ranges aren't evaluated, so another range takes the first.
-    pub(crate) fn namesake(&self, name: &str, range: &str) -> Option<usize> {
+    /// Of the members sharing `name`, the one a dependency asking for version `wanted` (its range without the
+    /// `workspace:` protocol or an alias's name) points at when the lockfile links none of them, as pnpm picks it: the
+    /// one whose version it names, else, for any version (`workspace:*`), the highest version, else the first by
+    /// directory. Ranges aren't evaluated, so another range takes the first.
+    pub(crate) fn namesake(&self, name: &str, wanted: &str) -> Option<usize> {
         let members = self.duplicates.get(name)?;
-        let wanted = range.strip_prefix("workspace:").unwrap_or(range);
         let version = |index: usize| self.packages[index].manifest["version"].as_str();
         if let Some(exact) = members.iter().copied().find(|index| version(*index) == Some(wanted)) {
             return Some(exact);

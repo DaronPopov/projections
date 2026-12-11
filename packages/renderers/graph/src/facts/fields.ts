@@ -1,6 +1,6 @@
 // The data fields a document's cards can show, and how an entity reads in each.
 import type {Entity} from '@githubnext/projections-schemas'
-import {isCardIconName, type ComparisonModel} from '@githubnext/projections-renderer-kit'
+import {compareIds, isCardIconName, type ComparisonModel} from '@githubnext/projections-renderer-kit'
 import {choiceLength} from '../constants.js'
 export {fieldLimit} from '../constants.js'
 
@@ -53,9 +53,7 @@ export function factFields(model: ComparisonModel): FactFields {
       }
     }
   }
-  const fields = [...seen]
-    .filter(([field]) => fieldPointer(field).length <= choiceLength)
-    .toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  const fields = [...seen].filter(([field]) => fieldPointer(field).length <= choiceLength).toSorted(([a], [b]) => compareIds(a, b))
   return {
     badges: fields.filter(([, use]) => use.badge).map(([field]) => field),
     colors: fields.filter(([, use]) => use.color).map(([field]) => field),

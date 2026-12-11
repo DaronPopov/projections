@@ -3,6 +3,10 @@
 /// The project's manifest, whose `[project]` table names the distribution.
 pub const PYPROJECT: &str = "pyproject.toml";
 
+/// setuptools' declarative and script configuration, read only for the Python version a project requires.
+pub const SETUP_CFG: &str = "setup.cfg";
+pub const SETUP_PY: &str = "setup.py";
+
 /// The directory a `src` layout keeps its importable packages in.
 pub const SOURCE_DIRECTORY: &str = "src";
 

@@ -444,7 +444,7 @@ test('each extraction keeps its own notices and why its rules weren’t enforced
     diagnostics: [],
     notices: ['The projection’s files changed while they were read.'],
     extraction,
-    verificationDiagnostics: [{message: '.projections/p.rules.yaml is invalid'}],
+    verificationDiagnostics: [{message: '.projections/p/rules.yaml is invalid'}],
   }
   const rows = {
     'working-tree': {status: 'done', ...jobOutcome(failed, {projection: 'p'}, undefined)},
@@ -456,7 +456,7 @@ test('each extraction keeps its own notices and why its rules weren’t enforced
   const shown = after => ({before: 'HEAD', after})
   assert.deepEqual(shownNotices('live', {mode: 'extraction'}, rows, shown('working-tree'), false), [
     'The projection’s files changed while they were read.',
-    "The projection's structural rules couldn't be enforced: .projections/p.rules.yaml is invalid",
+    "The projection's structural rules couldn't be enforced: .projections/p/rules.yaml is invalid",
   ])
   const viewer = shownNotices('live', {mode: 'extraction'}, rows, shown('working-tree'), true)
   assert.equal(viewer.length, 2)

@@ -458,7 +458,7 @@ test('custom renderer files are fetched from the backend for the webview; nothin
 
 test('Adopt previews are validated, and refusals explain themselves', () => {
   const preview = {
-    files: [{path: '.github/projections/x.json', before: null, after: '{}', created: true, changed: true}],
+    files: [{path: '.github/projections/x/projection.json', before: null, after: '{}', created: true, changed: true}],
     digest: 'sha256:1',
     written: false,
   }

@@ -237,7 +237,7 @@ Several screenshot and asset scripts keep visual regressions in check:
     then pick a new name and confirm both the definition and tab open with the
     row selected. Also try **Ask an agent to write it** to verify chat opens in
     agent mode with a prefilled prompt.
-11. Open `.github/projections/<id>.json` and introduce a schema error — Problems
-    should flag it even when offline.
+11. Open `.github/projections/<id>/projection.json` and introduce a schema error
+    — Problems should flag it even when offline.
 12. Close the panel and confirm the backend exits (`ps` should show no
     `projections serve` process).

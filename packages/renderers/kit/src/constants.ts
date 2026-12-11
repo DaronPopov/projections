@@ -1,4 +1,5 @@
 // The kit's sizes, thresholds and limits, each named and documented once (docs/maintainers/linting.md#rules-of-our-own).
+import type {Window} from './stages.js'
 
 /**
  * The least share of a passage's word characters a word diff must keep for `proseDiff` to draw it as runs: below it,
@@ -179,6 +180,8 @@ export const focusMargin = 24
 
 /** How long the cards take to move to the new view, ms. */
 export const viewChangeMs = 420
+/** The least mix a view change's frame draws: its first frame is already under way, never exactly at its start. */
+export const firstFrameMix = 1e-6
 
 // graph-transition/collisions.ts
 
@@ -247,6 +250,11 @@ export const cardFooterHeight = 18
 export const layerGapGrowth = 60
 /** How many times a layout grows its layer gap: a grown gap can move routes so that they need a little more. */
 export const layerGapAttempts = 3
+/**
+ * Above this many cards, a growth of the layer gap that leaves crowding as it was stops the growing (see
+ * `layOutFitting`). A small graph's next growth may still relieve it, and costs little to try.
+ */
+export const unrelievedGrowthLimit = 80
 /** Space a route keeps from a card it passes (ELK `spacing.edgeNode`). */
 export const edgeNodeSpacing = 20
 /**
@@ -529,6 +537,11 @@ export const portTolerance = 0.5
 export const pixelTolerance = 0.5
 /** Float rounding in layout arithmetic: a sum within this of a bound counts as on it. */
 export const layoutEpsilon = 1e-6
+/**
+ * Float rounding in quantities near one: a segment's parameter, a turn's cross product of unit vectors, a palette score.
+ * A difference within this is rounding, not a real one.
+ */
+export const roundingEpsilon = 1e-9
 
 // layout/back-edge-ports.ts
 
@@ -549,3 +562,18 @@ export const curveMiddle = 0.5
 
 /** The sharpest turn, in degrees, a morph may make at a joint between its curves and still read as one smooth line. */
 export const smoothKinkDegrees = 0.5
+
+// stages.ts
+
+/** Window for rows a comparison does not place in any step. */
+export const unscheduledWindow: Window = {time: 0.5, radius: 0.16}
+
+// react/zoom.ts
+
+/** The fraction of a view's extent at its middle: where a view with nothing to scroll keeps its centre. */
+export const viewCentre = 0.5
+
+// react/graph-canvas/graph-link.tsx
+
+/** The least opacity at which a card is an obstacle that routes keep clear of: drawn more than half in. */
+export const obstacleOpacity = 0.5

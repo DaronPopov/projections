@@ -1,5 +1,6 @@
 import type {Entity} from '@githubnext/projections-schemas'
 import {fileCategory, plainCategory, type Category} from '@githubnext/projections-renderer-kit'
+import {byteRounding} from './constants.js'
 
 /** What a file's circle is sized by: its bytes, or its lines when the extraction counts them. */
 export type SizeMeasure = 'bytes' | 'lines'
@@ -127,8 +128,11 @@ export function formatSize(value: number, measure: SizeMeasure, locale = 'en-US'
   return `${rounded(value / 1024 / 1024, 1)} MB`
 }
 
+/** Whether a size difference rounds to no bytes: under `byteRounding` either way. */
+export const isNoSizeChange = (delta: number): boolean => Math.abs(delta) < byteRounding
+
 /** A signed size difference, for example `+1.2 KB` or `−340 B`. */
 export function formatDelta(delta: number, measure: SizeMeasure, locale = 'en-US'): string {
-  if (Math.abs(delta) < 0.5) return 'no size change'
+  if (isNoSizeChange(delta)) return 'no size change'
   return `${delta > 0 ? '+' : '−'}${formatSize(Math.abs(delta), measure, locale)}`
 }

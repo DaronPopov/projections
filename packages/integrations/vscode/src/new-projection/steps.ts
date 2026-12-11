@@ -16,6 +16,7 @@ import {
   type Plan,
 } from '../new-projection-model.js'
 import {byTitle} from '../projections/definitions.js'
+import {definitionDirectories, folderDefinitionPath} from '../definition-layout.js'
 import {CliError, title, type Wizard} from './wizard.js'
 
 /** The built-in extractors (from the CLI) and renderers (from the backend). */
@@ -68,7 +69,10 @@ export function repository(wizard: Wizard, folder: vscode.WorkspaceFolder) {
   const taken = (id: string) =>
     model.definition(id) !== undefined ||
     model.invalidFor(id) !== undefined ||
-    ['.github/projections', '.projections'].some(base => existsSync(join(root, ...base.split('/'), `${id}.json`))) ||
+    definitionDirectories.some(
+      base =>
+        existsSync(join(root, ...folderDefinitionPath(base, id).split('/'))) || existsSync(join(root, ...base.split('/'), `${id}.json`)),
+    ) ||
     existsSync(join(root, ...directory.split('/'), id))
   return {directory, taken}
 }
@@ -78,7 +82,7 @@ export async function name(wizard: Wizard, folder: vscode.WorkspaceFolder, sugge
   const {taken} = repository(wizard, folder)
   const id = await wizard.input({
     title: `${title}: ID`,
-    prompt: 'The projection ID: letters, digits, ".", "_" or "-". It names the definition file.',
+    prompt: 'The projection ID: letters, digits, ".", "_" or "-". It names the projection folder.',
     value: suggested.id ? freeId(suggested.id, taken) : '',
     placeholder: 'service-map',
     validate: value => idProblem(value, {pattern: wizard.idPattern(), taken}),

@@ -553,6 +553,82 @@ export class RootModule {}
   assert.deepEqual(await ids('BModule, AModule'), forward)
 })
 
+test('tokens Nest names at random on every boot keep the same IDs, and each dynamic configuration its own', async t => {
+  // Like `BullModule.registerQueue`: each queue's options come through a `mixin()` class, which Nest renames to 21
+  // random hex digits, and a ConfigurableModuleBuilder without a moduleName puts random digits in its options token.
+  const root = await revision(t)
+  await cp(path.join(fixtures, 'random-tokens'), root, {recursive: true})
+  const inputs = {module: 'src/root.module.ts#RootModule', include: 'all'}
+  const first = await collect(root, inputs)
+  const random = /[0-9a-f]{21}/u
+  assert.deepEqual(
+    [...first.entities, ...first.relationships].map(item => item.id).filter(id => random.test(id)),
+    [],
+  )
+  assert.deepEqual(await collect(root, inputs), first)
+
+  // Each configuration keeps its own options token and holders, named by what doesn't change.
+  for (const id of [
+    'service:QueueModule@MailModule:string:CONFIGURABLE_MODULE_OPTIONS[QueueModule]',
+    'service:QueueModule@NotifyModule:string:CONFIGURABLE_MODULE_OPTIONS[QueueModule]',
+    'service:QueueModule@MailModule:class:QueueOptionsHolder',
+    'service:QueueModule@NotifyModule:class:QueueOptionsHolder#1',
+    'service:QueueModule@NotifyModule:class:QueueOptionsHolder#2',
+  ]) {
+    entity(first, id)
+  }
+  assert.equal(entity(first, 'service:QueueModule@MailModule:class:QueueOptionsHolder').label, 'QueueOptionsHolder')
+  assert.equal(entity(first, 'implementation:QueueModule@MailModule:class:QueueOptionsHolder').label, 'QueueOptionsHolder')
+  assert.deepEqual(
+    edges(first, 'dependsOn', 'implementation:QueueModule@NotifyModule:string:Queue_push').map(edge => edge.to),
+    ['service:QueueModule@NotifyModule:class:QueueOptionsHolder#2'],
+  )
+})
+
+test("a mixin's ID is never another token's in a module that registers it, nor its dependencies' IDs", async t => {
+  // Two mixins declared as Holder, first registered apart, then together beside an ordinary class named Holder.
+  const root = await revision(t, {
+    files: {
+      'src/holders.module.ts': `import { Inject, Injectable, Module, mixin } from '@nestjs/common';
+@Injectable() export class Holder {}
+const holder = () => mixin(class Holder {});
+const first = holder();
+const second = holder();
+@Module({ providers: [first] }) export class AModule {}
+@Module({ providers: [second] }) export class BModule {}
+@Module({ providers: [Holder, first, second] }) export class CModule {}
+// Two more, each registered by its own module only, so they share an ID, and one consumer injects both.
+const third = holder();
+const fourth = holder();
+@Module({ providers: [third], exports: [third] }) export class DModule {}
+@Module({ providers: [fourth], exports: [fourth] }) export class EModule {}
+@Injectable() export class Consumer { constructor(@Inject(third) readonly a: unknown, @Inject(fourth) readonly b: unknown) {} }
+@Module({ imports: [DModule, EModule], providers: [Consumer] }) export class FModule {}
+class Base {}
+@Module({ providers: [mixin(class extends Base {})] }) export class GModule {}
+@Module({ imports: [AModule, BModule, CModule, FModule, GModule] }) export class RootModule {}
+`,
+    },
+  })
+  const state = await collect(root, {module: 'src/holders.module.ts#RootModule'})
+  const services = state.entities.filter(item => item.kind === 'service' && item.id.startsWith('service:CModule:class:Holder'))
+  assert.deepEqual(
+    services.map(item => item.id),
+    ['service:CModule:class:Holder', 'service:CModule:class:Holder#1', 'service:CModule:class:Holder#2'],
+  )
+  entity(state, 'service:AModule:class:Holder#1')
+  entity(state, 'service:BModule:class:Holder#2')
+  assert.deepEqual(
+    edges(state, 'dependsOn', 'implementation:FModule:class:Consumer').map(edge => [edge.id, edge.to]),
+    [
+      ['implementation:FModule:class:Consumer:dependsOn:constructor:class:Holder', 'service:DModule:class:Holder'],
+      ['implementation:FModule:class:Consumer:dependsOn:constructor:class:Holder#2', 'service:EModule:class:Holder'],
+    ],
+  )
+  // An anonymous mixin that extends a class has no declared name.
+  assert.equal(entity(state, 'service:GModule:class:<mixin>').label, '<mixin>')
+})
+
 /** Libraries installed in the checkout whose modules provide classes named like the fixture application's own. */
 async function installLibraries(): Promise<void> {
   const library = path.join(await checkout(), 'node_modules/@acme/api-keys')

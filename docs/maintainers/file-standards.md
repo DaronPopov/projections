@@ -41,9 +41,9 @@ excludes everything else:
 - Fixtures, snapshots, renderer `scenarios.json` files, and outputs tracked in
   the [generated-file registry](../../tools/cli/src/lib/generated.ts) (JSON
   Schemas, reference docs, `*.generated.ts`, and so on).
-- Comparators (`*.comparator.yaml`), since each file is a self-contained
-  comparator with its own digest and no include mechanism, so its length scales
-  with its rules.
+- Comparators (`comparator.yaml` and `*.comparator.yaml`), since each file is a
+  self-contained comparator with its own digest and no include mechanism, so its
+  length scales with its rules.
 - Design records under `docs/design/` (including proposals), because a decision
   record is meant to be read end to end as a single page.
 

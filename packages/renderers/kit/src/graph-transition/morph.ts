@@ -2,6 +2,7 @@
 import type {Point} from '../edge-arrows.js'
 import type {GraphLayout} from '../layout.js'
 import {arrowHeadReach} from '../arrowhead.js'
+import {layoutEpsilon} from '../constants.js'
 import {smoothstep} from '../motion.js'
 import {gappedBend} from '../routes/s-bend.js'
 import {interpolateSpline, lineSpline, type Spline} from '../splines.js'
@@ -39,7 +40,7 @@ export function directRoute(
   const before = interpolate(p.bend[0], q.bend[0], mix),
     after = interpolate(p.bend[1], q.bend[1], mix)
   // While cards close a gap, the bend keeps its share of the span.
-  const scale = before + after > span - 4 ? Math.max(0, span - 4) / Math.max(1e-6, before + after) : 1
+  const scale = before + after > span - 4 ? Math.max(0, span - 4) / Math.max(layoutEpsilon, before + after) : 1
   return gappedBend(startPoint, endPoint, axis, before * scale, span - after * scale, {track: interpolate(p.track ?? 0, q.track ?? 0, mix)})
 }
 
@@ -56,7 +57,7 @@ export function smoothJoins(route: Spline): Spline {
       after = result[index + 1]!
     const inLength = Math.hypot(joint.x - before.x, joint.y - before.y),
       outLength = Math.hypot(after.x - joint.x, after.y - joint.y)
-    if (inLength < 1e-6 || outLength < 1e-6) continue
+    if (inLength < layoutEpsilon || outLength < layoutEpsilon) continue
     // A join beside a stretch shorter than a unit has no meaningful tangent of its own: turning a long neighbour's
     // handle onto it would throw that neighbour out of shape, so the short stretch's handle turns onto the long one's.
     const chord = (from: number) => Math.hypot(result[from + 3]!.x - result[from]!.x, result[from + 3]!.y - result[from]!.y)
@@ -82,7 +83,7 @@ export function smoothJoins(route: Spline): Spline {
       y: (joint.y - before.y) / inLength + (after.y - joint.y) / outLength,
     }
     const length = Math.hypot(direction.x, direction.y)
-    if (length < 1e-6) continue
+    if (length < layoutEpsilon) continue
     const unit = {x: direction.x / length, y: direction.y / length}
     result[index - 1] = {x: joint.x - unit.x * inLength, y: joint.y - unit.y * inLength}
     result[index + 1] = {x: joint.x + unit.x * outLength, y: joint.y + unit.y * outLength}

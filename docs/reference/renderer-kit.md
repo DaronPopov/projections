@@ -1057,6 +1057,15 @@ corridorWidth(lanes: number, spacing?: number): number
 The gap between two cards a corridor needs to hold `lanes` runs a track apart (see `corridorLanes`), each clear of
 the cards on either side.
 
+### `countedAttribute`
+
+```ts
+countedAttribute: "data-projections-count"
+```
+
+The attribute of an element whose header shows how many items it lists, with that count (`Group`'s `count`): the
+`header-counts` renderer check holds it to the items it visibly lists (`listedAttribute`).
+
 ### `CountedRow`
 
 ```ts
@@ -1100,6 +1109,32 @@ What `countFact` counts and how the summary bar words it.
 | `noun` | `noun: SummaryNoun` | The figure's words. |
 | `tone` | `tone?: "added" \| "modified" \| "neutral" \| "removed"` | The figure's color while it counts anything; neutral by default. |
 
+### `countLabelAttribute`
+
+```ts
+countLabelAttribute: "data-projections-count-label"
+```
+
+The attribute of the element in a counted header that shows the count, whose text the check reads it in.
+
+### `countOfAttribute`
+
+```ts
+countOfAttribute: "data-projections-count-of"
+```
+
+The attribute of a counted element whose items aren't inside it, naming them by ID as a JSON array: a graph tray, whose
+cards are drawn over it. The `header-counts` check counts those of them drawn (by `data-entity-id`, or a graph's
+synthetic card's `data-graph-synthetic`).
+
+### `countSourceAttribute`
+
+```ts
+countSourceAttribute: "data-projections-count-source"
+```
+
+The attribute naming, by row ID as a JSON array (an ID may hold spaces), every item a counted element's list is cut from.
+
 ### `countText`
 
 ```ts
@@ -1107,6 +1142,16 @@ countText(count: number, singular: string, plural?: string, locale?: string): st
 ```
 
 `count` and its noun, in the locale's digits: `1 package`, `3 packages`.
+
+### `countTotalAttribute`
+
+```ts
+countTotalAttribute: "data-projections-count-total"
+```
+
+The attribute of a counted element whose list is cut (a limit draws only some of its items), with how many items it
+is cut from (`GroupCount.source`); its header then reads `500 of 600`. The `header-counts` check holds it to the
+items it names (`countSourceAttribute`), each one the documents have.
 
 ### `coveredBottom`
 
@@ -2701,6 +2746,16 @@ joinSplines(first: Spline, second: Spline): Spline
 
 Joins two chains end to start, bridging any gap with a straight cubic.
 
+### `keptBeyondScope`
+
+```ts
+keptBeyondScope<T>(entries: Array<Folded<T>>, idOf: (item: T) => string, shown: ReadonlySet<string>): Array<string>
+```
+
+The items a folded list draws that `shown` leaves out: a lone one between two shown items, which `foldList` keeps as a
+row because its fold would take as much room. An opened fold's run isn't counted: it is still folded, the person
+opened it. Report them (`useScopeKept`), so the host doesn't count a row it sees as hidden.
+
 ### `kindColorToken`
 
 ```ts
@@ -3013,6 +3068,34 @@ One item of `listDiff`, in list order.
 | `op` | `op: "added" \| "modified" \| "removed" \| "same"` | `same` for an item both lists have, `added` or `removed` for one only After or Before has, `modified` for a Before item reworded as an After one (`was`). |
 | `text` | `text: string` | The item's text: After's, or a removed item's Before text. |
 | `was` | `was?: string` | A modified item's Before text. |
+
+### `listedAttribute`
+
+```ts
+listedAttribute: "data-projections-listed"
+```
+
+The attribute of one thing a counted element lists, with how many of its items it stands for: 1 for a row or card,
+a closed fold's count, and 0 for an open fold, whose items follow it (`listedMark`).
+
+### `listedCount`
+
+```ts
+listedCount(entries: Array<Folded<unknown>>): number
+```
+
+How many items a folded list lists: one for each item it shows, and each closed fold's items, which the fold stands
+for. An open fold's items follow it as items, so they count there. Count a header from the entries its rows are drawn
+from (`Group`'s `count`), never from a list of its own, so the two can't disagree.
+
+### `listedMark`
+
+```ts
+listedMark(items?: number): { "data-projections-listed": string }
+```
+
+The attributes of one thing a list draws, standing for `items` of what its header counts: 1 for a row or card (the
+kit's `EntityCard` marks itself), a closed fold's count and 0 for an open one (the kit's `Fold` marks itself).
 
 ### `ListItem`
 
@@ -3483,11 +3566,12 @@ placingContext(model: ComparisonModel, changes: ReadonlySet<string>, shown: Read
 ```
 
 What a subset canvas needs to place what a scope shows, beyond the host's scope: each changed entity's owner, and the
-containers of everything shown. An entity's owner, in either revision, is the one entity it is related to when that
-entity points to it, whatever the relationship's kind (a command its flags', a table its columns'), so a changed part
-never floats without the item it belongs to. An entity related to more than one (a package its dependents, a
-parameter a policy reads and a database uses) has none. Containers
-(`isContainment`) are followed transitively, in either revision. Returns the entity row IDs `shown` doesn't hold.
+containers of everything shown. An entity's owner, in either revision, is the one entity every relationship into it
+comes from, whatever the relationship's kind (a command its flags', a table its columns', a service the events it
+publishes, though they have handlers too), so a changed part never floats without the item it belongs to. An entity
+pointed to by more than one (a package its dependents) has none, and so does one already related to something shown
+(a parameter a policy reads that points to a changed database), which places it. Containers (`isContainment`) are
+followed transitively, in either revision. Returns the entity row IDs `shown` doesn't hold.
 
 ### `plainCategory`
 
@@ -5150,6 +5234,25 @@ uncheckedSurfacesAttribute: "data-projections-unchecked-surfaces"
 The attribute of the element holding a renderer's reviewed exceptions to the `unchecked-surfaces` check, as JSON: CSS
 selectors, each with the reason what it matches is drawn outside the kit's primitives (`MountOptions.uncheckedSurfaces`).
 
+### `unionFormAttribute`
+
+```ts
+unionFormAttribute: "data-projections-union-form"
+```
+
+The attribute that marks a unit drawn in a form both revisions share (`unionFormMark`).
+
+### `unionFormMark`
+
+```ts
+unionFormMark(reason: string): { "data-projections-union-form": string }
+```
+
+Marks a unit drawn in a form both revisions share, with why: a form laid out over both revisions so it never changes
+while scrubbing, such as a card with room for rows only the other revision has. At an endpoint it can't look as that
+revision alone draws it, so the `neutral-endpoints` check reports how it differs as exempt, with `reason`, rather
+than as change emphasis. Prefer a form one revision alone draws the same; mark only what the transition must share.
+
 ### `unitProgress`
 
 ```ts
@@ -6005,7 +6108,7 @@ Most entities a graph lays out; beyond this the canvas asks for a narrower view.
 ### `Group`
 
 ```ts
-Group({ title, titleFont, icon, meta, change: given, emphasis, mark, actions, id, selected, onSelect, level, holdsChanges, className, style, padded, children }: GroupProps): Element
+Group({ title, titleFont, icon, meta, count, change: given, emphasis, mark, actions, id, selected, onSelect, level, holdsChanges, className, style, padded, children }: GroupProps): Element
 ```
 
 A titled panel: a raised, edged unit whose header band, inside its edge, names what it holds, then its body. The
@@ -6018,6 +6121,21 @@ stays whole over them; the group clips them to its corners. `padded` insets it i
 for content that isn't a table. Cards and groups in the body, straight in it or stacked (`Stack`), keep that inset
 from the group's edge, as a card grid does, so their edges and rings never lie against the group's: a group may hold
 groups (a chart's components, a service's methods) and cards without CSS of its own.
+
+### `GroupCount`
+
+```ts
+interface GroupCount
+```
+
+What a group's header counts (`GroupProps.count`): the entries its rows are drawn from, and how to word the count.
+
+| Member | Signature | Description |
+|---|---|---|
+| `entries` | `entries: Array<Folded<unknown>>` | The folded list the group draws its rows from (`foldList`, `useFolds`), or the items it draws, one row each. |
+| `locale` | `locale?: string \| undefined` | The locale the count's digits are written in. |
+| `noun` | `noun?: ((count: number) => string \| undefined) \| undefined` | The noun after the count, for the total (`1 workflow`, `6 workflows`, `500 of 600 workflows`); none for the count alone. |
+| `source` | `source?: Array<string> \| undefined` | For a list cut short (a limit draws only some of it), the row IDs of every item it is cut from: the header then reads `500 of 600`, the rows it lists of how many there are. Leave it out for a list drawn whole. |
 
 ### `GroupProps`
 
@@ -6033,6 +6151,7 @@ Props of `Group`: only `title` and `children` are required.
 | `change` | `change?: { renamed?: boolean \| undefined; status: ChangeStatus; varied?: EntityChange<unknown>["varied"] \| undefined }` | In a comparison, the change of the item the group presents: stated in words at the header's end, in a cell of `--pk-status-width` that every group reserves, so status fading in or out never moves the title. |
 | `children` | `children: ReactNode` | The body: a table, list or rows, which reach the group's sides under its header band; a card grid, and cards or groups straight in it or stacked, keep its inset. |
 | `className` | `className?: string` | The renderer's own class, for styling its body. |
+| `count` | `count?: GroupCount \| undefined` | How many items the group lists, shown muted after the title (before any `meta`), counted from the entries its rows are drawn from (`listedCount`): each item once and each closed fold's items, so the count always matches the rows. `noun` words it (`6 workflows`); without one, or when it gives nothing, the count stands alone. Mark each row drawn from them `listedMark()` (the kit's `EntityCard` and `Fold` mark themselves): the `header-counts` check holds the count to the rows it visibly lists. A list cut short by a limit passes the row IDs it is cut from (`source`), and the header reads `500 of 600`. |
 | `emphasis` | `emphasis?: number` | The host's emphasis for `change` (`props.emphasis(row)`): 0 at both endpoints and before its step. |
 | `holdsChanges` | `holdsChanges?: boolean` | Changes are drawn inside it that no `data-change` marks (a nested renderer's frame): drawn neutral, as `EntityCard`'s. |
 | `icon` | `icon?: "added" \| "additive" \| "agent" \| "application" \| "blocked" \| "breaking" \| "bytecode" \| "changed" \| "collapse" \| "command" \| "comparator" \| "compatible" \| "credential" \| "downgraded" \| "enforced" \| "error" \| "event" \| "exclude" \| "expand" \| "extractor" \| "file" \| "generated" \| "hidden" \| "host" \| "import" \| "include" \| "info" \| "job" \| "modified" \| "module" \| "moved" \| "namespace" \| "network" \| "other" \| "package" \| "page" \| "plugin" \| "policy" \| "process" \| "read" \| "redeploy" \| "removed" \| "renamed" \| "renderer" \| "replace" \| "rescoped" \| "route" \| "schema" \| "setting" \| "settings" \| "symbol" \| "table" \| "unenforced" \| "unknown" \| "upgraded" \| "varied" \| "visible" \| "warning" \| "workload" \| undefined` | The subject the group holds, as an icon before its title (`file` for files, `table` for tables; the SDK's `subjectIconNames`): muted and decorative, since the title names it, so the eye lands on what kind of thing the group holds before reading. Give every group of a view one, or none. |
@@ -6229,7 +6348,7 @@ How `mountRenderer` connects a renderer component to its host.
 | `name` | `name: string` | Bundle name, used for `data-renderer` on the root element. |
 | `nouns` | `nouns?: SummaryNouns` | The renderer's words for extraction kinds in the host's summary bar (`SummaryNouns`), for every document; see `nounsOf` for words that depend on the document, and `declareNouns` for words the picture declares. |
 | `nounsOf` | `nounsOf?: SummaryNounsOf` | The renderer's words for the summary bar computed from the document (`SummaryNounsOf`), in place of `nouns` once the document is read. The shell computes them from the whole model whether the renderer's picture or `NoChanges` is drawn, so the summary's words don't depend on either; `declareNouns` still replaces them from the picture. |
-| `scope` | `scope?: { context?: (all: ComparisonModel, changes: ReadonlySet<string>, renderer: string) => Iterable<string>; layout: "subset"; parts?: ScopedParts } \| { layout: "fold" }` | How the Changes scope reaches the renderer. `fold` (the default): `model` holds every item and the renderer folds what `scope` leaves out, as a list does. `subset`: `model` holds only what the scope shows (`scopedModel`), with the shown entities' `parts` left out, kept whole or folded, so a canvas lays out only that; `scope.all` holds every item. The kit adds, as context, each changed entity's owner (the one entity every relationship into it comes from, whatever its kind: a changed flag's command) and the containers of everything shown (`placingContext`), so no change floats without the item it belongs to. A subset renderer that needs more to place a change than its relationships' endpoints, owners and containers (a package's path from the workspace, a selector's probe and hook) returns those items' row IDs from `context`, given every item, the changes in scope and its renderer name; they show as context. The kit tells the host what it adds (`RendererClient.scope`), so the host doesn't count it among what the Changes scope hides. Passing it declares the `changesScope` capability; a renderer that folds `RendererProps.scope` without it (`useFolds`, `DataTable`) declares `capabilities: {changesScope: true}`. Without either, the host opens comparisons on All and offers no Changes scope. |
+| `scope` | `scope?: { context?: (all: ComparisonModel, changes: ReadonlySet<string>, renderer: string) => Iterable<string>; layout: "subset"; parts?: ScopedParts } \| { layout: "fold" }` | How the Changes scope reaches the renderer. `fold` (the default): `model` holds every item and the renderer folds what `scope` leaves out, as a list does. `subset`: `model` holds only what the scope shows (`scopedModel`), with the shown entities' `parts` left out, kept whole or folded, so a canvas lays out only that; `scope.all` holds every item. The kit adds, as context, each changed entity's owner when nothing else shown relates to it (the one entity every relationship into it comes from, whatever relationships leave it: a changed event's publisher; and whatever its kind: a changed flag's command) and the containers of everything shown (`placingContext`), so no change floats without the item it belongs to. A subset renderer that needs more to place a change than its relationships' endpoints, owners and containers (a package's path from the workspace, a selector's probe and hook) returns those items' row IDs from `context`, given every item, the changes in scope and its renderer name; they show as context. The kit tells the host what it adds (`RendererClient.scope`), so the host doesn't count it among what the Changes scope hides. Passing it declares the `changesScope` capability; a renderer that folds `RendererProps.scope` without it (`useFolds`, `DataTable`) declares `capabilities: {changesScope: true}`. Without either, the host opens comparisons on All and offers no Changes scope. |
 | `steps` | `steps?: "manual" \| "schedule"` | `schedule` (default) reports the end of each scheduled step to the host; `manual` leaves it to the component through `reportSteps`. |
 | `subjectNoun` | `subjectNoun?: string` | What the projection describes, as a lowercase noun ("workflow", "schema", "API"), for the state of a revision that doesn't have it (`AbsentDomain`): "Workflow not added yet", and of the Changes scope of a comparison without changes (`NoChanges`): "No workflow changes". Without it, "Not added yet" and "No changes". |
 | `uncheckedSurfaces` | `uncheckedSurfaces?: Readonly<Record<string, string>>` | The renderer's reviewed exceptions to the `unchecked-surfaces` check, in one place: each CSS selector names something it draws outside the kit's marked primitives (a line, band or status of its own) and maps to why. The check reports what they match as exempt, with the reason, rather than failing. Prefer the kit's primitives. |
@@ -6774,7 +6893,8 @@ useFolds<T>(items: Array<T>, idOf: (item: T) => string, scope: ChangesScope | un
 
 Folds a list for the Changes scope (`foldList`) and keeps which folds the person expanded, until the scope's shown
 items change. Without a scope every item is listed. A renderer that folds with it declares `capabilities:
-{changesScope: true}`, so the host opens comparisons on the Changes scope.
+{changesScope: true}`, so the host opens comparisons on the Changes scope. It reports a lone item it keeps drawn between
+shown ones (`useScopeKept`), which the host then doesn't count as hidden.
 
 ### `useFrameFill`
 
@@ -6875,6 +6995,17 @@ The shell's hold on its `rendered` acknowledgement (see `usePaintGate`), for
 a hold taken outside React's render, such as in a `ResizeObserver` whose
 measurement re-renders only later: call it to hold, and the function it
 returns to release. Outside a kit renderer it holds nothing.
+
+### `useScopeKept`
+
+```ts
+useScopeKept(scope: Pick<ChangesScope, "shown"> | undefined, ids: Array<string>): void
+```
+
+Reports the items this list draws that the Changes scope leaves out (`keptBeyondScope` of the entries its rows are
+drawn from), so the host doesn't count them hidden. Only while the scope shows: under All nothing folds, and what the
+list drew in the Changes scope stays reported until it unmounts. The kit's `DataTable` and `useFolds` report theirs; a
+renderer folding with `foldList` itself calls it.
 
 ### `useScrollAnchor`
 

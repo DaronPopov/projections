@@ -105,6 +105,8 @@ test('the manifest contributes the bundled schemas for definitions and comparato
   assert.deepEqual(manifest.contributes.jsonValidation, [
     {
       fileMatch: [
+        '.github/projections/*/projection.json',
+        '.projections/*/projection.json',
         '.github/projections/*.json',
         '.projections/*.json',
         '!.github/projections/environment.json',
@@ -114,12 +116,22 @@ test('the manifest contributes the bundled schemas for definitions and comparato
     },
     {fileMatch: ['.github/projections/environment.json', '.projections/environment.json'], url: './dist/schemas/environment/v0.json'},
   ])
-  assert.deepEqual(manifest.contributes.yamlValidation, [
-    {fileMatch: ['*.comparator.yaml', '*.comparator.yml'], url: './dist/schemas/comparator/v0.json'},
-    {fileMatch: ['*.comparator.test.yaml', '*.comparator.test.yml'], url: './dist/schemas/comparator-tests/v0.json'},
-    {fileMatch: ['*.rules.yaml', '*.rules.yml'], url: './dist/schemas/rules/v0.json'},
-    {fileMatch: ['*.rules.test.yaml', '*.rules.test.yml'], url: './dist/schemas/rule-tests/v0.json'},
-  ])
+  // Named files anywhere; a bare `comparator.yaml` or `rules.yaml` only in a projection's folder.
+  const yaml = kind =>
+    [`*.${kind}`, `**/.github/projections/*/${kind}`, `**/.projections/*/${kind}`]
+      .flatMap(glob => [`${glob}.yaml`, `${glob}.yml`])
+      .toSorted()
+  assert.deepEqual(
+    manifest.contributes.yamlValidation.map(({fileMatch, url}) => ({fileMatch: fileMatch.toSorted(), url})),
+    [
+      {fileMatch: yaml('comparator'), url: './dist/schemas/comparator/v0.json'},
+      {fileMatch: yaml('comparator.test'), url: './dist/schemas/comparator-tests/v0.json'},
+      {fileMatch: yaml('rules'), url: './dist/schemas/rules/v0.json'},
+      {fileMatch: yaml('rules.test'), url: './dist/schemas/rule-tests/v0.json'},
+    ],
+  )
+  assert.ok(manifest.activationEvents.includes('workspaceContains:.github/projections/*/projection.json'))
+  assert.ok(manifest.activationEvents.includes('workspaceContains:.github/projections/*.json'))
   assert.equal(manifest.private, true)
   assert.equal(manifest.icon, 'media/icon.png')
 })

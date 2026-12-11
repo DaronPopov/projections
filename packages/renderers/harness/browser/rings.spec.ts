@@ -81,7 +81,7 @@ async function check(page: Page, id: string): Promise<string[]> {
 
 test('the rings check passes well-formed items and names the fix for ill-formed ones', async ({page}) => {
   await open(page, 'approach=sdk')
-  for (const id of [...wellFormed, 'svg-edge']) expect(await check(page, id), id).toEqual([])
+  for (const id of [...wellFormed, 'svg-edge', 'svg-marker']) expect(await check(page, id), id).toEqual([])
   const explained: [string, RegExp][] = [
     [
       'wrapper',

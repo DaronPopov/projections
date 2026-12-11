@@ -54,7 +54,7 @@ const verification = {
   projection: 'p',
   revision: null,
   extraction: {digest: null, inputs: {}, canonicalInputs: true, completenessDeclared: false},
-  rules: {path: '.github/projections/p.rules.yaml', digest: 'sha256:0'},
+  rules: {path: '.github/projections/p/rules.yaml', digest: 'sha256:0'},
   exceptions: {current: true, recordedWith: null, extractor: null},
   selectors: {},
   enforcement: 'fail',

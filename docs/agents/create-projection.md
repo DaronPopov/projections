@@ -316,15 +316,25 @@ SDK: its starter decodes the request and encodes the extraction itself, with
 Foundation. The starter extractor, which lists the
 top-level directories, is a placeholder: rewrite it in place into the
 projection's real extractor rather than adding another projection beside it.
-Files go under `.github/projections/`:
+Each projection is a folder named for its ID, `.github/projections/<id>/`:
 
 | File | What it is |
 |---|---|
-| `<id>.json` | The definition: title, extractor command, renderer, comparator |
+| `<id>/projection.json` | The definition: title, extractor command, renderer, comparator; its `id` is the folder's name |
 | `<id>/extract.mjs`, `.py` or `.go` | The extractor |
 | `<id>/renderer/` | A custom renderer: an npm package (TypeScript, Vite, React) |
-| `<id>/<id>.comparator.yaml` | A custom comparator: its comparator file |
-| `<id>/<id>.comparator.test.yaml` | The comparator's tests: cases and what each comparison must be |
+| `<id>/comparator.yaml` | A custom comparator: its comparator file |
+| `<id>/comparator.test.yaml` | The comparator's tests: cases and what each comparison must be |
+| `<id>/rules.yaml`, `<id>/rules.test.yaml` | Structural rules and their tests |
+
+`environment.json` stays directly in `.github/projections/`. The older flat
+layout (`<id>.json`, `<id>.rules.yaml`, `<id>.comparator.yaml` side by side) is
+deprecated: it still loads for one release, with a warning, and the same ID in
+both layouts is an invalid definition. If you find it, run
+`projections migrate --dry-run`, then `projections migrate`: it moves each
+projection's files into its folder with `git mv`, rewrites the paths that name
+them, and is safe to rerun (`-C <dir>` for a nested project). Never create a
+flat-layout file.
 
 **Make the files the repository's own.** `projections init` writes them in
 Projections' style (two-space indentation, single quotes), which may not match
@@ -582,7 +592,7 @@ missing path in `missingInputs` when the subject doesn't exist.
   - Fields and strictness: the engine checks, on entities, `data.databaseType` (string or null on `column`), `data.list` (boolean on `column`), `data.nullable` (boolean on `column`), `data.primaryKey` (boolean on `column`), `data.type` (string on `column` and `constraint`, required on `column`), `data.columns` (array of string on `constraint` and `primary-key`) and `data.table` (string on `constraint` and `primary-key`); and on relationships, `data.columns` (array of string on `foreign-key` and `relation`) and `data.principalColumns` (array of string on `foreign-key` and `relation`); other `data` fields are open JSON (https://github.com/githubnext/projections/blob/main/docs/reference/schemas/database.md).
 - `architecture/v0`: components and their connections, as `graph/v0`, for architecture and infrastructure. Built-in extractors present it with `agentic-workflows`, `architecture`, `dependency-injection`, `infrastructure`, `runtime-policy`.
   - Fields and strictness: no typed `data`, so every `data` field is open JSON (https://github.com/githubnext/projections/blob/main/docs/reference/schemas/architecture.md).
-  - With `"vocabularies": ["dependency-injection/v0"]`: `service`, `registration` and `implementation` entities and `dependsOn` relationships of a dependency-injection container, with lifetimes and keys. Fields and strictness: the engine checks, on entities, `data.key` (string on `service`), `data.module` (string on `service` and `registration`), `data.name` (string on `service`), `data.type` (string on `service` and `implementation`), `data.declaredLifetime` (string on `registration`), `data.implementation` (string on `registration`), `data.lifetime` (string on `registration`), `data.ordinal` (number on `registration`) and `data.scope` (string on `registration`); and on relationships, `data.collection` (boolean on `dependsOn`), `data.optional` (boolean on `dependsOn`) and `data.parameter` (string on `dependsOn`); other `data` fields are open JSON (https://github.com/githubnext/projections/blob/main/docs/reference/schemas/vocabularies-dependency-injection.md).
+  - With `"vocabularies": ["dependency-injection/v0"]`: `service`, `registration` and `implementation` entities and `dependsOn` relationships of a dependency-injection container, with lifetimes and keys. Fields and strictness: the engine checks, on entities, `data.key` (string on `service`), `data.module` (string on `service` and `registration`), `data.name` (string on `service`), `data.type` (string on `service` and `implementation`), `data.declaredLifetime` (string on `registration`), `data.implementation` (string on `registration`), `data.lifetime` (string on `registration`), `data.ordinal` (number on `registration`) and `data.scope` (string on `registration`); and on relationships, `data.ordinal` (number on `registration`), `data.collection` (boolean on `dependsOn`), `data.optional` (boolean on `dependsOn`) and `data.parameter` (string on `dependsOn`); other `data` fields are open JSON (https://github.com/githubnext/projections/blob/main/docs/reference/schemas/vocabularies-dependency-injection.md).
   - With `"vocabularies": ["infrastructure/v0"]`: resources, data sources, modules and resource groups with their `data.type`, `data.provider` and planned `data.action`. Fields and strictness: the engine checks, on entities, `data.action` (string), `data.provider` (string), `data.replaceOrder` (string) and `data.type` (string); other `data` fields are open JSON (https://github.com/githubnext/projections/blob/main/docs/reference/schemas/vocabularies-infrastructure.md).
   - With `"vocabularies": ["runtime-policy/v0"]`: kernel runtime policies (such as Tetragon): `policy`, `hook`, `selector` and `subject` entities. Fields and strictness: the engine checks, on entities, `data.effect` (string on `policy` and `selector`), `data.mode` (string on `policy`), `data.namespace` (string or null on `policy`), `data.nodes` (string on `policy`), `data.scope` (string on `policy`), `data.category` (string on `hook`), `data.hookType` (string on `hook`), `data.stability` (string on `hook`), `data.enforcement` (string on `selector`), `data.ordinal` (number on `selector`) and `data.subjectKind` (string on `subject`); and on relationships, `data.operator` (string on `matches` and `excludes`) and `data.parent` (boolean on `matches` and `excludes`); other `data` fields are open JSON (https://github.com/githubnext/projections/blob/main/docs/reference/schemas/vocabularies-runtime-policy.md).
   - With `"vocabularies": ["agentic-workflows/v0"]`: agentic workflows (such as GitHub Agentic Workflows): `workflow` and `group` entities. Fields and strictness: the engine checks, on entities, `data.group` (string on `workflow`), `data.name` (string or null on `workflow`), `data.path` (string on `workflow`, required), `data.secrets` (array of string on `workflow`), `data.strict` (boolean on `workflow`), `data.tools` (array of string on `workflow`), `data.unrecognized` (array of string on `workflow`) and `data.workflows` (array of string on `group`); other `data` fields are open JSON (https://github.com/githubnext/projections/blob/main/docs/reference/schemas/vocabularies-agentic-workflows.md).
@@ -1077,7 +1087,7 @@ extraction can't say alone, because only the comparator sees both revisions:
   sequence.
 
 Every renderer and view then shows it, with no renderer change. A custom
-comparator is a **comparator file**, `<name>.comparator.yaml`: YAML declarations
+comparator is a **comparator file**, `<id>/comparator.yaml` (or `<name>.comparator.yaml`): YAML declarations
 and CEL expressions (its comparator rules) over the default comparator, run sandboxed (no files, network, clock or
 randomness). `identity` passes pair items the default matching left
 unmatched (by a `key`, or the IDs items `claims`); `classify` writes a
@@ -1109,9 +1119,9 @@ the check warns at three, and `match(kind, {'a': x, …}, default)` (a table),
 (ordered conditions), `template('{name} moved', {'name': n})` (text) or a
 named function read better.
 
-You MUST write tests beside the comparator file: `<id>.comparator.test.yaml` for
-`<id>.comparator.yaml` (`projections init <id> --comparator custom` scaffolds
-both). Each case gives `before` and `after` (fixture files relative to the
+You MUST write tests beside the comparator file: `comparator.test.yaml` for
+`comparator.yaml` (`X.comparator.test.yaml` for `X.comparator.yaml`;
+`projections init <id> --comparator custom` scaffolds both). Each case gives `before` and `after` (fixture files relative to the
 test file, `{extraction: {...}}` inline, or `{revision: HEAD}`) and states the
 output you intend, before you write the comparator that produces it:
 
@@ -1159,7 +1169,7 @@ https://github.com/githubnext/projections/blob/main/docs/guides/comparators.md
 
 When the person states a constraint on the system ("the UI never depends on the
 database", "every route is authenticated"), write it as a rule over one
-extraction, in `.github/projections/<id>.rules.yaml` beside the definition, and
+extraction, in `.github/projections/<id>/rules.yaml` beside the definition, and
 the projection step enforces it. Name the sets a rule constrains as selectors,
 keep shared data in tables, and prefer the fixed bodies a reviewer reads without
 CEL: `never` (no such relationship, `reach: direct` or `transitive`), `only`
@@ -1183,7 +1193,7 @@ rules:
       reach: transitive
 ```
 
-Write `<id>.rules.test.yaml` beside it (format `projections.rule-tests`): each
+Write `rules.test.yaml` beside it (format `projections.rule-tests`): each
 case is one small extraction and, per rule, its `outcome` and every violation by
 its keys. Every rule needs a case where it fires and a conforming witness (an
 item it judges and doesn't report). `projections check -p <id> --no-render` runs
@@ -1197,6 +1207,8 @@ https://github.com/githubnext/projections/blob/main/docs/contracts/structural-ru
 
 ### Definition
 
+`.github/projections/service-map/projection.json`:
+
 ```json
 {
   "id": "service-map",
@@ -1209,9 +1221,10 @@ https://github.com/githubnext/projections/blob/main/docs/contracts/structural-ru
 
 A custom renderer is `{"bundle": ".github/projections/<id>/renderer/dist",
 "sources": [...]}`; a custom comparator is the comparator file's path,
-`".github/projections/<id>/<id>.comparator.yaml"`, or `{"file": ..., "options":
+`".github/projections/<id>/comparator.yaml"`, or `{"file": ..., "options":
 {...}}` with options (an object without `file` is the default comparator).
-Comparator files must end in `.comparator.yaml`.
+Comparator files are named `comparator.yaml` or end in `.comparator.yaml`.
+Paths are relative to the project, not to `projection.json`.
 `sources` list the files whose content belongs to each part, so a comparison
 can tell you when a revision changed it. Optional: `execution` (`timeoutMs`,
 `environment` allowlist, `determinism`, `scope`), `inputs`, `correspondence`
@@ -1228,3 +1241,5 @@ definition directory is the environment file, never a definition.
   (`npm run build` in its package).
 - `projections validate FILE` checks a saved extraction or comparison.
 - `projections doctor` lists what this checkout is missing, running nothing.
+- `uses the flat projection layout, which is deprecated`: run
+  `projections migrate` (see the files table above).

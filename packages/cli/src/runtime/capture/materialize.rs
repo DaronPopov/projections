@@ -113,6 +113,8 @@ impl Runner {
             return Ok(());
         }
         let objects: Vec<&str> = listed.iter().map(|entry| entry.object.as_str()).collect();
+        // In a partial clone, those the clone lacks are fetched in one batch rather than each as it's read.
+        self.prefetch(&format!("{commit}^{{tree}}"), &objects.iter().copied().collect());
         let input = objects.join("\n") + "\n";
         let mut total: usize = 0;
         self.blob_sizes(repository, &input, &objects, |size| {

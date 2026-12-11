@@ -134,7 +134,7 @@ network listener—for the VS Code extension via the `request` method of
 |---|---|
 | `GET /api/revisions[?limit=N]` | `{"revisions":[{"ref","commit","title","kind":"working-tree|commit","dirty"?,"date"?}]}` (working tree first) |
 | `POST /api/jobs {projectionId, before, definitionRevision?, rulesProjectionId?}` | One extraction per job (`job.extraction`), with its structural `verification` when the projection (or `rulesProjectionId`) has rules. The Inspector applies one `definitionRevision` to every extraction so their digests match. |
-| `GET /api/comparator?projection=<id>[&ref=<definition revision>]` | `{"default": true}` or `{"rules": "<base64>", "digest": "sha256:<hex>"}` for `loadComparator`; `?rules=<path>` returns any comparator file (`*.comparator.yaml`) the same way |
+| `GET /api/comparator?projection=<id>[&ref=<definition revision>]` | `{"default": true}` or `{"rules": "<base64>", "digest": "sha256:<hex>"}` for `loadComparator`; `?rules=<path>` returns any comparator file (`comparator.yaml` or `*.comparator.yaml`) the same way |
 | `GET /api/renderers` | Optional: `{"renderers": [names], "customRendererBase"?: "<prefix>"}`. A custom renderer for projection P is at `<prefix><P>/index.html?ref=<definition revision>`. |
 | `GET /renderers/<name>/index.html`, `renderer.json`, `index.json` | Built-in bundles from the Inspector's embedded assets, sent with the renderer policy |
 

@@ -62,7 +62,7 @@ pub struct Init {
     /// A built-in renderer name (for example graph, dag, database; projections help authoring lists them), or `custom` to scaffold one
     #[arg(long, value_name = "NAME|custom", requires = "id")]
     pub renderer: Option<String>,
-    /// Scaffold a custom comparator: a starter comparator file (<ID>.comparator.yaml) and its tests
+    /// Scaffold a custom comparator: a starter comparator file (<ID>/comparator.yaml) and its tests
     #[arg(long, value_name = "custom", value_parser = ["custom"], requires = "id")]
     pub comparator: Option<String>,
     /// Where the definition goes
@@ -282,20 +282,27 @@ pub fn init(directory: &Path, args: Init) -> Result<()> {
         }
     }
     // Adding parts to an existing projection asks for those parts, not the projection.
-    let extended = id
-        .as_deref()
-        .filter(|id| report.updated.iter().any(|path| path.ends_with(&format!("/{id}.json"))));
+    let extended = id.as_deref().filter(|id| {
+        report
+            .updated
+            .iter()
+            .any(|path| path.ends_with(&format!("/{id}/{}", crate::layout::DEFINITION)) || path.ends_with(&format!("/{id}.json")))
+    });
     let prompt = match extended {
         Some(id) => scaffold::parts_prompt(id, report.renderer.as_deref(), args_comparator),
         None => {
             let definition = report.created.first().cloned().unwrap_or_default();
-            // The projection's own directory, when init created files in it.
-            let directory = definition.strip_suffix(".json").map(str::to_owned);
+            // The projection's own directory, when init created files in it other than the definition.
+            let directory = definition
+                .strip_suffix(&format!("/{}", crate::layout::DEFINITION))
+                .or_else(|| definition.strip_suffix(".json"))
+                .map(str::to_owned);
             let scaffold = directory.filter(|directory| {
                 report
                     .created
                     .iter()
                     .chain(&report.renderer)
+                    .filter(|path| **path != definition)
                     .any(|path| path.starts_with(&format!("{directory}/")) || path == directory)
             });
             scaffold::project_prompt(id.as_deref(), scaffold.as_deref(), &definition)

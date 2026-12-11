@@ -54,10 +54,11 @@ import {
   truncate,
   unitDescription,
 } from './card.js'
-import {DiffView, unitStatusParts} from './diff.js'
+import {DiffView} from './diff.js'
+import {transitionStatusParts} from './transition-status.js'
 import {LifetimePill, useTextAdvances} from './lifetime-pill.js'
-import {unitFacets} from './facets.js'
 import {transitionDrawn} from './drawn.js'
+import {ListingCard} from './listing-card.js'
 import type {accepts} from './accepts.js'
 
 export {diLegend} from './card.js'
@@ -159,7 +160,7 @@ function Crossfade({
   )
 }
 
-function Card({
+function OneRegistrationCard({
   frame,
   height,
   emphasis,
@@ -189,8 +190,8 @@ function Card({
   const besideName = (most: number) =>
     Math.max(6, Math.min(most, Math.floor((rightX - textX - textGap - longest * advance.implementation) / advance.key)))
   const key = unit.key ? truncate(unit.key, besideName(10)) : undefined
-  const named = !key && unit.registrations <= 1 && unit.note ? truncate(unit.note, besideName(16)) : undefined
-  const note = key ? `key ${key}` : unit.registrations > 1 ? `×${unit.registrations}` : (named ?? '')
+  const named = !key && unit.note ? truncate(unit.note, besideName(16)) : undefined
+  const note = key ? `key ${key}` : (named ?? '')
   const lifetimes = sides.map(side => lifetimeLabelOf(side, side.lifetime)) as [string, string]
   const widest = lifetimes[0].length >= lifetimes[1].length ? lifetimes[0] : lifetimes[1]
   const selectedPart = (id?: string) => !!id && id === selectedId
@@ -228,8 +229,7 @@ function Card({
     ? advanceOf(lifetimes[0]) + (advanceOf(lifetimes[1]) - advanceOf(lifetimes[0])) * frame.local
     : advanceOf(lifetimes[frame.local <= 0 ? 0 : 1])
   // A modified card says what changed about it, as its diff card does: "Lifetime changed".
-  const status =
-    frame.before && frame.after ? unitStatusParts({...frame, facets: unitFacets(frame.before, frame.after), dependencies: []}) : undefined
+  const status = transitionStatusParts(frame)
   return (
     <g
       transform={`translate(${frame.x} ${frame.y})`}
@@ -244,9 +244,6 @@ function Card({
           <rect className="di-card-clip" x={-halfWidth} y={top} width={diMetrics.width} height={height} rx={cardCornerRadius} />
         </clipPath>
       </defs>
-      {unit.registrations > 1 && (
-        <rect className="di-card-stack" x={-halfWidth + 6} y={top + 6} width={diMetrics.width} height={height} rx={cardCornerRadius} />
-      )}
       <rect
         className="di-card-surface"
         data-projections-edge=""
@@ -377,6 +374,14 @@ function Card({
   )
 }
 
+/** A transition card: one that lists its registrations (`ListingCard`), or a one-registration card. */
+function Card(props: Parameters<typeof OneRegistrationCard>[0] & {emphasize: RendererProps<typeof accepts>['emphasis']}) {
+  const {frame} = props
+  // A modified card says what changed in its rows, as its diff card does: "Registration added".
+  const status = transitionStatusParts(frame)
+  return frame.listing ? <ListingCard {...props} listing={frame.listing} status={status} /> : <OneRegistrationCard {...props} />
+}
+
 /**
  * The composition: a static union of both revisions in diff mode (see
  * `DiffView`), otherwise the transition at the host's progress.
@@ -419,7 +424,7 @@ function TransitionView({
         new Map(
           transition.endpoints.units.map(unit => [
             unit.id,
-            {x: unit.x - halfWidth, y: unit.y - transition.height / 2, width: diMetrics.width, height: transition.height},
+            {x: unit.x - halfWidth, y: unit.y - transition.height / 2, width: diMetrics.width, height: unit.height},
           ]),
         ),
         transition.endpoints.links,
@@ -444,10 +449,11 @@ function TransitionView({
     const points = transition.endpoints.units
     if (!points.length) return {x: 0, y: 0, width: 960, height: 420}
     const xs = points.map(unit => unit.x)
-    const ys = points.map(unit => unit.y)
+    const tops = points.map(unit => unit.y - transition.height / 2)
     const x = Math.min(...xs) - halfWidth - 28
-    const y = Math.min(...ys) - transition.height / 2 - 28
-    return {x, y, width: Math.max(...xs) + halfWidth + 28 - x, height: Math.max(...ys) + transition.height / 2 + 28 - y}
+    const y = Math.min(...tops) - 28
+    const bottom = Math.max(...points.map((unit, index) => (tops[index] ?? 0) + unit.height)) + 28
+    return {x, y, width: Math.max(...xs) + halfWidth + 28 - x, height: bottom - y}
   }, [transition])
 
   // Fills the frame and opens with the whole composition fitted, centred and never magnified, unless that would draw
@@ -473,7 +479,7 @@ function TransitionView({
           x: unit.x - halfWidth,
           y: unit.y - transition.height / 2,
           width: diMetrics.width,
-          height: transition.height,
+          height: unit.height,
         })),
         bounds,
         drawnPadding,
@@ -520,6 +526,7 @@ function TransitionView({
                 inset={emphasisInset(borders)}
                 tintInset={emphasisInset(borders) + borders.strong / 2}
                 emphasis={emphasize(unit, transition.stepRow(unit.id))}
+                emphasize={emphasize}
               />
             ))}
             {links.map(link => (

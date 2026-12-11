@@ -149,13 +149,12 @@ pub fn window_note(since: &Window, pool: &super::sample::Pool, last: usize) -> S
 
 /// Why fewer than `last` changes were found, when it is because the clone is
 /// shallow: its history stops before them.
-pub fn shallow_note(runner: &Runner, root: &Path, found: usize, last: usize) -> Option<String> {
+pub fn shallow_note(runner: &Runner, found: usize, last: usize) -> Option<String> {
     let last = last.clamp(1, MAX_LAST);
     if found >= last {
         return None;
     }
-    let shallow = runner.git_text(root, &["rev-parse", "--is-shallow-repository"]).ok()?;
-    (shallow == "true").then(|| {
+    runner.clone_shape().shallow.then(|| {
         if found == 0 {
             "This is a shallow clone (--depth), so it has no history to sweep. \
              Fetch the history with `git fetch --unshallow`, then sweep again"
@@ -169,10 +168,21 @@ pub fn shallow_note(runner: &Runner, root: &Path, found: usize, last: usize) -> 
     })
 }
 
+/// A partial clone lacks some of the files the swept commits hold, so they are fetched from the remote before their
+/// extractors read them: said before the sweep starts, with how to fetch them all at once.
+pub fn partial_note(runner: &Runner) -> Option<String> {
+    runner.clone_shape().partial.map(|partial| {
+        format!(
+            "This is a partial clone ({}): the files the swept commits need that it doesn't have are fetched from the remote first, a batch for each commit, which takes longer than reading a full clone: {}",
+            partial.setting,
+            partial.remedy()
+        )
+    })
+}
+
 /// A shallow clone's history stops early, so a window may reach past it: what to do about it.
-pub fn shallow_window_note(runner: &Runner, root: &Path) -> Option<String> {
-    let shallow = runner.git_text(root, &["rev-parse", "--is-shallow-repository"]).ok()?;
-    (shallow.trim() == "true").then(|| {
+pub fn shallow_window_note(runner: &Runner) -> Option<String> {
+    runner.clone_shape().shallow.then(|| {
         "This is a shallow clone (--depth), so the --since window may be missing history. \
          Fetch the full history with `git fetch --unshallow` to sweep it all"
             .to_owned()

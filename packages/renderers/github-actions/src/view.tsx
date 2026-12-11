@@ -27,6 +27,7 @@ import {direction} from './direction.js'
 import {useGraph} from './graph.js'
 import {useChooser, useLayouts} from './layouts.js'
 import {comparisonSide} from '@githubnext/projections-renderer-sdk/crossover'
+import {centredAcross} from './constants.js'
 
 /** What the projection describes, for a revision without it (`AbsentDomain`). */
 export const subjectNoun = 'workflow'
@@ -74,7 +75,7 @@ export function WorkflowView(props: RendererProps<typeof accepts>) {
   // changes, where the view holds them all, else on the most of them, changed jobs first (`focusStart`); else of them all.
   const focus = props.focusRequest
   const start = useMemo((): ScrollStart => {
-    if (!ready) return {x: 0.5, y: 0}
+    if (!ready) return {x: centredAcross, y: 0}
     const boxes = [...ready.layout.points].flatMap(([id, point]) => {
       const size = ready.sizes.get(id)
       return size ? [{id, x: point.x - size.width / 2, y: point.y - size.height / 2, ...size}] : []

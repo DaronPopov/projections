@@ -103,6 +103,8 @@ internal sealed class Graph(string schema)
     }
     public void Link(string kind, string from, string to) =>
         Relationships.Add(new($"edge:{kind}:{JsonSerializer.Serialize(new[] { from, to })}", kind, from, to, []));
+    public void Link(string kind, string from, string to, Dictionary<string, object?> data) =>
+        Relationships.Add(new($"edge:{kind}:{JsonSerializer.Serialize(new[] { from, to })}", kind, from, to, data));
     public void Link(string kind, string from, string to, string discriminator, Dictionary<string, object?> data, string confidence) =>
         Relationships.Add(new($"edge:{kind}:{JsonSerializer.Serialize(new[] { from, to, discriminator })}", kind, from, to, data) { Confidence = confidence });
 }

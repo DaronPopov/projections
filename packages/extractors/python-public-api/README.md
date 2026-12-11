@@ -37,6 +37,11 @@ parses their modules without importing them. The user guide is
   subpackages setuptools doesn't ship.
 - `src/interpreter.rs` resolves the interpreter through `PATH` and links, and
   refuses or passes over one inside the repository.
+- `src/requires.rs` reads the Python the project requires (`requires-python`,
+  else Poetry's `python`, `setup.cfg` or `setup.py`'s `python_requires`) and
+  tells whether an interpreter is older than its lowest bound. A parse failure
+  names it, and `projections explore` and `doctor` call it through the catalog's
+  `candidacy` to report the interpreter to install as a need.
 - `src/lib.rs` reads the modules through the Context (so the runner can serve
   them from Git objects, `access: files`) and sends them to the helper on stdin.
 - `helper/python_public_api.py` parses them with `ast` and writes the `api/v0`

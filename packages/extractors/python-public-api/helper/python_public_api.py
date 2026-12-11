@@ -55,6 +55,11 @@ def main():
                     "message": "{} isn't valid Python {}.{}: {}".format(failure.path, *sys.version_info[:2], failure.message),
                     "path": failure.path,
                     "line": failure.line,
+                    # The extractor tells a project that requires a newer Python by these.
+                    "python": {
+                        "executable": sys.executable,
+                        "version": "{}.{}.{}".format(*sys.version_info[:3]),
+                    },
                 }
             },
             sys.stdout,

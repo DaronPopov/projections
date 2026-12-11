@@ -6,6 +6,7 @@ import type {PackSettings} from './pack/hierarchy.js'
 import {packSnapshot, type Packing, type Placement} from './pack/packing.js'
 import {sideSnapshot, stageSnapshot, unionSnapshot} from './snapshots.js'
 import {showsAfter} from '@githubnext/projections-renderer-sdk/crossover'
+import {invisibleOpacity, invisibleRadius} from './constants.js'
 
 /** A circle as drawn at one progress. */
 export interface Circle extends Placement {
@@ -135,7 +136,7 @@ export function createPackingTransition(
       }
       if (mix > 0 && mix < 1) settle(circles)
       return circles
-        .filter(circle => circle.opacity > 1e-6 && circle.r > 0.05)
+        .filter(circle => circle.opacity > invisibleOpacity && circle.r > invisibleRadius)
         .toSorted((left, right) => left.depth - right.depth || compareIds(left.id, right.id))
     },
   }

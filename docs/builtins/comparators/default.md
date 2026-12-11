@@ -179,9 +179,9 @@ replacing it, so you only declare what's different.
 **In VS Code**, select **+ New Projection…** in the Projections view, choose
 **Write a custom extractor, renderer or comparator** › **Custom comparator**,
 and pick the built-in extractor it pairs with. VS Code scaffolds the definition,
-a commented starter comparator file (`<id>.comparator.yaml`), and its tests
-(`<id>.comparator.test.yaml`) under `.github/projections/<id>/`. You can also
-choose **Ask an agent to write it** and describe what you want the comparison to
+a commented starter comparator file (`comparator.yaml`), and its tests
+(`comparator.test.yaml`) in `.github/projections/<id>/`. You can also choose
+**Ask an agent to write it** and describe what you want the comparison to
 report.
 
 **With the CLI**:

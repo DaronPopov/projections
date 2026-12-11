@@ -38,10 +38,10 @@ module.exports = async function explore({folder}) {
   const preview = await vscode.commands.executeCommand('projections.adopt', {projections: ['prisma-schema'], write: false})
   assert.equal(preview.written, false)
   assert.ok(
-    preview.files.some(file => file.path === '.github/projections/prisma-schema.json' && file.created),
+    preview.files.some(file => file.path === '.github/projections/prisma-schema/projection.json' && file.created),
     JSON.stringify(preview.files),
   )
-  await assert.rejects(fs.stat(path.join(folder.fsPath, '.github/projections/prisma-schema.json')))
+  await assert.rejects(fs.stat(path.join(folder.fsPath, '.github/projections/prisma-schema')))
   const tabs = vscode.window.tabGroups.all.flatMap(group => group.tabs).map(tab => tab.label)
   assert.ok(
     tabs.some(label => /Adopt prisma-schema \(preview\)/u.test(label)),

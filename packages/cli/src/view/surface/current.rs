@@ -237,17 +237,13 @@ fn definition_line(shared: &Shared, projection: &str, definition: &Value) -> Str
 /// The repository-relative file that defines `projection`, as VS Code finds it.
 fn definition_file(root: &std::path::Path, projection: &str) -> Option<String> {
     crate::project::directories().into_iter().find_map(|directory| {
-        let mut files: Vec<_> = std::fs::read_dir(root.join(&directory))
-            .ok()?
-            .filter_map(Result::ok)
-            .map(|entry| entry.path())
-            .filter(|path| path.extension().is_some_and(|extension| extension == "json"))
-            .collect();
-        files.sort();
-        files.into_iter().find_map(|path| {
-            let value: Value = serde_json::from_slice(&std::fs::read(&path).ok()?).ok()?;
-            (value["id"] == projection).then(|| format!("{directory}/{}", path.file_name().unwrap_or_default().to_string_lossy()))
-        })
+        crate::layout::definition_files_on_disk(root, &directory)
+            .into_iter()
+            .find_map(|(path, _)| {
+                let value: Value = serde_json::from_slice(&std::fs::read(&path).ok()?).ok()?;
+                let relative = path.strip_prefix(root).ok()?.to_string_lossy().replace('\\', "/");
+                (value["id"] == projection).then_some(relative)
+            })
     })
 }
 

@@ -178,6 +178,11 @@ const engine = {
   async pair() {
     return this.pairing
   },
+  /** The engine's answer to `attribute`, which tests set: this fake never compares provenance itself. */
+  attribution: {status: 'same', differences: [], unrecorded: []},
+  async attribute() {
+    return this.attribution
+  },
   async compare(b, a, options) {
     this.calls.push(['compare', options])
     return comparison
@@ -233,6 +238,7 @@ test('the default comparator runs with the definition options; a module runs on 
   })
   assert.deepEqual(defaultComparison.comparator, {id: 'default', digest: 'sha256:default'})
   assert.deepEqual(defaultComparison.review, await engine.review(comparison), "with the engine's review of it")
+  assert.deepEqual(defaultComparison.attribution, engine.attribution, "and the engine's attribution of the documents")
   assert.deepEqual(engine.calls, [['compare', options]])
 
   const rulesDefinition = {...definition, comparator: {file: 'tools/compare.comparator.yaml', options: {priority: ['c']}}}

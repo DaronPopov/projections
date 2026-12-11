@@ -121,6 +121,7 @@ fn every_operation_rejects_unknown_fields() {
             "validate-comparison",
             json!({"before": extraction, "after": extraction, "comparison": {}}),
         ),
+        ("attribute", json!({"before": {}, "after": {}})),
     ] {
         value["version"] = json!(0);
         value["operation"] = json!(operation);
@@ -274,5 +275,24 @@ fn responses_are_bounded_at_384_mib() {
     assert_eq!(
         request(&over),
         diagnostic_response("response-size-limit", "Engine response exceeds 384 MiB")
+    );
+}
+
+#[test]
+fn attribute_compares_what_produced_two_documents() {
+    let side = |digest: &str| {
+        json!({"provenance": {"extractor": {"id": "openrewrite-data-tables", "version": "1", "release": "0.4.0"},
+            "configuration": {"declared": ["rewrite.yml"], "files": [{"path": "rewrite.yml", "sha256": digest}]}}})
+    };
+    let response = request(&json!({"version": 0, "operation": "attribute", "before": side("a"), "after": side("b")}));
+    assert_eq!(
+        response,
+        json!({"ok": true, "result": {"status": "differs", "unrecorded": [],
+            "differences": [{"part": "configuration", "changed": ["rewrite.yml"], "added": [], "removed": []}]}})
+    );
+    error(
+        &request(&json!({"version": 0, "operation": "attribute", "before": {}, "after": side("b")})),
+        "invalid-type",
+        "/before/provenance",
     );
 }

@@ -1,0 +1,49 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      app:
+        specifier: workspace:@scope/app@*
+        version: link:packages/app
+
+  packages/app: {}
+
+  packages/plain: {}
+
+  packages/web:
+    dependencies:
+      '@other/plain':
+        specifier: workspace:plain@*
+        version: link:../plain
+      app:
+        specifier: workspace:@scope/app@^1.0.0
+        version: link:../app
+      peer-plain:
+        specifier: workspace:plain@^2.0.0
+        version: link:../plain
+      plain:
+        specifier: workspace:plain
+        version: link:../plain
+    devDependencies:
+      '@other/app':
+        specifier: workspace:@scope/app@*
+        version: link:../app
+      dev-app:
+        specifier: workspace:@scope/app@1.0.0
+        version: link:../app
+      plain-caret:
+        specifier: workspace:plain@^
+        version: link:../plain
+    optionalDependencies:
+      opt-app:
+        specifier: workspace:@scope/app@
+        version: link:../app
+      opt-plain:
+        specifier: workspace:plain@~
+        version: link:../plain

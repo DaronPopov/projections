@@ -1,16 +1,17 @@
 //! The toolchain need detector: what a proposal's toolchain needs installed before it can extract, as
 //! `projections doctor` finds it for an adopted definition: a `dotnet` with an SDK the project's `global.json` accepts
 //! (and its target framework's runtime, when its build runs the application), the rustup toolchain its
-//! `rust-toolchain.toml` pins, and each program its extractor runs (`terraform`, `helm`). Each is an `install` need,
-//! beside those the TypeScript proposals find.
+//! `rust-toolchain.toml` pins, a Python as new as the project's `requires-python` for one that parses with Python, and
+//! each program its extractor runs (`terraform`, `helm`). Each is an `install` need, beside those the TypeScript
+//! proposals find.
 
-use crate::doctor::{dotnet, toolchains};
+use crate::doctor::{dotnet, python, toolchains};
 use serde_json::Value;
 use std::path::Path;
 
 /// The toolchain detector: an `install` need for each toolchain the candidate's definition needs and this machine
 /// lacks.
-pub(super) fn detect(root: &Path, candidate: &Value) -> Vec<super::Need> {
+pub(super) fn detect(root: &Path, _files: &[String], candidate: &Value) -> Vec<super::Need> {
     let project = crate::project::directory(root);
     let variable = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
     of(root, &project, &candidate["definition"], variable)
@@ -24,6 +25,7 @@ pub(super) fn detect(root: &Path, candidate: &Value) -> Vec<super::Need> {
 fn of(root: &Path, project: &Path, definition: &Value, variable: impl Fn(&str) -> Option<String> + Copy) -> Vec<String> {
     let mut found: Vec<String> = dotnet::need(root, project, definition).into_iter().collect();
     found.extend(dotnet::runtime_need(root, project, definition));
+    found.extend(python::need(root, project, definition));
     found.extend(crate::doctor::programs::missing(project, definition, variable));
     // rustup reads the pin from where Cargo runs: the manifest's directory, or above it.
     let manifest = definition["inputs"]["manifestPath"]
@@ -62,6 +64,27 @@ mod tests {
         let api = json!({"extractor": "dotnet-public-api", "inputs": {"project": "App.csproj", "dotnet": missing}});
         let found = super::of(project.path(), project.path(), &api, variable);
         assert!(found[0].contains(&missing), "{found:?}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_python_api_proposal_needs_the_python_its_project_requires() {
+        use std::os::unix::fs::PermissionsExt;
+        let tools = tempfile::tempdir().unwrap();
+        let python = tools.path().join("python3.12");
+        std::fs::write(&python, "#!/bin/sh\necho 'Python 3.12.3'\n").unwrap();
+        std::fs::set_permissions(&python, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let project = tempfile::tempdir().unwrap();
+        std::fs::write(
+            project.path().join("pyproject.toml"),
+            "[project]\nname = \"app\"\nrequires-python = \">=3.14\"\n",
+        )
+        .unwrap();
+        let api = json!({"extractor": "python-public-api", "inputs": {"python": python.display().to_string()}});
+        let found = super::of(project.path(), project.path(), &api, |_| None);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("pyproject.toml requires Python >=3.14"), "{found:?}");
+        assert!(found[0].contains("set inputs.python"), "{found:?}");
     }
 
     #[cfg(unix)]

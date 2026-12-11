@@ -67,7 +67,7 @@ export type ComparatorSteps =
       variables?: ComparatorVariable[]
     }
 
-/** A comparator file (YAML, `<name>.comparator.yaml`), as parsed. */
+/** A comparator file (YAML, `comparator.yaml` in a projection's folder or `<name>.comparator.yaml`), as parsed. */
 export interface ComparatorFile {
   $schema?: string
   format: 'projections.comparator'
@@ -92,7 +92,7 @@ export interface ComparatorFile {
  */
 export const ComparatorFileSchema = Type.Unsafe<ComparatorFile>({
   description:
-    'A custom comparator file (`<name>.comparator.yaml`): YAML declarations the rules interpreter runs over the default comparator, sandboxed. Identity passes add correspondences; comparator rules, CEL expressions checked against declared types when the file loads, classify changes, order them into steps and add metadata. See the guide\'s "Write a custom comparator" and docs/design/declarative-comparators.md.',
+    'A custom comparator file (`comparator.yaml`, `X.comparator.yaml`): YAML declarations the rules interpreter runs over the default comparator, sandboxed. Identity passes add correspondences; comparator rules, CEL expressions type-checked when the file loads, classify changes, order them into steps and add metadata. See the guide\'s "Write a custom comparator" and docs/design/declarative-comparators.md.',
   type: 'object',
   additionalProperties: false,
   required: ['format', 'version'],

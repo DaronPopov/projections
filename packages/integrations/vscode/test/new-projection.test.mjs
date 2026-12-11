@@ -192,8 +192,8 @@ test('IDs are checked against the definition schema the CLI validates with, and 
 
 test('failures are recognized so the error can offer their fix', () => {
   assert.equal(
-    failureMessage('warning: x\nError: Projection deps already exists at .github/projections/deps.json\n'),
-    'Projection deps already exists at .github/projections/deps.json',
+    failureMessage('warning: x\nError: Projection deps already exists at .github/projections/deps/projection.json\n'),
+    'Projection deps already exists at .github/projections/deps/projection.json',
   )
   assert.equal(initFailure('Projection deps already has files, so nothing was written: a. Choose another ID, or edit them'), 'exists')
   assert.equal(initFailure("Choose the extractor's language with --language node, python or go."), 'language')
@@ -203,7 +203,7 @@ test('failures are recognized so the error can offer their fix', () => {
 test("the agent's prompt is the one projections init printed, with what the person described", () => {
   const printed = [
     'Created:',
-    '  .github/projections/flags.json',
+    '  .github/projections/flags/projection.json',
     '',
     'Ask your coding agent:',
     '  Build the "flags" projection in this repository so it shows <what this projection should show>. Start from the scaffold.',

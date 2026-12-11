@@ -14,6 +14,15 @@ export const raisedStep = 1.1
 export const headerStep = 1.12
 export const insetStep = 1.03
 
+// attribution.ts
+
+/** At most this many configuration files are named in an attribution notice (`attributionNotices`); the rest are counted. */
+export const attributionNamedFiles = 5
+/** A configuration file is named in an attribution notice only when its path is at most this many UTF-8 bytes. */
+export const attributionNamedPathBytes = 256
+/** Versions are named in an attribution notice only when each is at most this many UTF-8 bytes. */
+export const attributionNamedVersionBytes = 64
+
 // fit-plan/choose.ts
 
 /** A more spacious plan is chosen again only once the bar is this much wider than that plan needs, so it doesn't flicker. */

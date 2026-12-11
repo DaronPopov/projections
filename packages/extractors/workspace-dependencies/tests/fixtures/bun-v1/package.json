@@ -1,0 +1,13 @@
+{
+  "name": "repro",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "dependencies": {
+    "my-a": "workspace:@repro/a@*"
+  },
+  "overrides": {
+    "is-buffer": "1.1.5"
+  }
+}

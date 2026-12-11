@@ -164,11 +164,11 @@ impl Draft<'_> {
 
     /// A starter comparator file and the tests beside it.
     pub fn comparator(&mut self) {
-        let (component, id) = (&self.component, self.id);
-        let file = format!("{component}/{id}.comparator.yaml");
+        let component = &self.component;
+        let file = format!("{component}/{}", crate::layout::COMPARATOR);
         self.files.push((file.clone(), fill(COMPARATOR, self.values)));
         self.files.push((
-            format!("{component}/{id}.comparator.test.yaml"),
+            format!("{component}/{}", crate::layout::COMPARATOR_TESTS),
             fill(COMPARATOR_TESTS, self.values),
         ));
         self.definition["comparator"] = json!(self.declared(&file));

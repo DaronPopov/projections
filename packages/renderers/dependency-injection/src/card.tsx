@@ -127,9 +127,8 @@ export function unitDescription(unit: DiUnit): string {
       ? `${unit.contract} resolved by ${unit.implementation}`
       : `${unit.implementation}, registered as its own type`
   const keyed = unit.key ? `, keyed ${unit.key}` : ''
-  const extra = unit.registrations > 1 ? `, ${unit.registrations} registrations` : ''
   const note = unit.note ? `, ${unit.note}` : ''
-  return `${contract}${keyed}${extra}${note}, ${lifetimeLabelOf(unit, unit.lifetime)}`
+  return `${contract}${keyed}${note}, ${lifetimeLabelOf(unit, unit.lifetime)}`
 }
 
 export function activate(event: KeyboardEvent, action: () => void) {

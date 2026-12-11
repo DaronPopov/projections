@@ -8,6 +8,7 @@ import type {LinkShape} from './links.js'
 import {columnKey, type fades} from './stages.js'
 import {roleSource} from './role-lines.js'
 import {showsAfter} from '@githubnext/projections-renderer-sdk/crossover'
+import {slideSpan, slideStart} from './constants.js'
 
 /** Everything a frame is interpolated from: the stages, their layouts and drawings, and every item's fade. */
 export interface Staged extends ReturnType<typeof fades> {
@@ -65,7 +66,7 @@ function frameColumns(
   const survivors = before.filter(column => after.includes(column))
   const sliding = longestIncreasing(survivors.map(column => after.indexOf(column)))
   const jumpers = new Set(survivors.filter((_, index) => !sliding.has(index)))
-  const slide = jumpers.size ? smooth((mix - 0.25) / 0.5) : mix
+  const slide = jumpers.size ? smooth((mix - slideStart) / slideSpan) : mix
   const columns: FrameColumn[] = []
   for (const column of columnIds) {
     const jumper = jumpers.has(column)

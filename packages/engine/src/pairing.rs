@@ -7,16 +7,24 @@ use crate::{Failure, canonical, fail};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
-/// The part of a definition that decides what is extracted and compared: all of it
-/// but `presentation`, the viewers' initial settings, and `relevance`, the files a
-/// sweep samples changes by. The definition digest covers exactly this (with the
-/// declared sources' bytes), so an edit to either never makes extractions
-/// incomparable.
+/// The fields of a definition that never decide what is extracted or compared:
+/// `presentation`, the viewers' initial settings; `relevance`, the files a sweep
+/// samples changes by; and `configuration`, the files whose digests each
+/// extraction records so a comparison can say when they differ
+/// ([`crate::attribution`]). Declaring one names files to watch; it doesn't
+/// change the extraction.
+pub const DESCRIPTIVE_FIELDS: [&str; 3] = ["presentation", "relevance", "configuration"];
+
+/// The part of a definition that decides what is extracted and compared: all of
+/// it but its [`DESCRIPTIVE_FIELDS`]. The definition digest covers exactly this
+/// (with the declared sources' bytes), so an edit to one of those never makes
+/// extractions incomparable.
 pub fn extraction_definition(definition: &Value) -> Value {
     let mut extraction = definition.clone();
     if let Some(object) = extraction.as_object_mut() {
-        object.remove("presentation");
-        object.remove("relevance");
+        for field in DESCRIPTIVE_FIELDS {
+            object.remove(field);
+        }
     }
     extraction
 }
@@ -29,10 +37,10 @@ pub enum Pairing {
     Same,
     /// Different projections.
     Projection,
-    /// The recorded definitions differ in these top-level fields, `presentation`
-    /// and `relevance` aside (whatever their digests say).
+    /// The recorded definitions differ in these top-level fields, their
+    /// [`DESCRIPTIVE_FIELDS`] aside (whatever their digests say).
     Definition(Vec<String>),
-    /// The recorded definitions agree, `presentation` and `relevance` aside, but their digests
+    /// The recorded definitions agree, their [`DESCRIPTIVE_FIELDS`] aside, but their digests
     /// differ: the bytes of their extractor's or comparator's declared sources do.
     Components,
 }

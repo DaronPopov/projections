@@ -92,7 +92,7 @@ inputs:
     default: 'false'
   enforce:
     description: >-
-      Fail the job when a projection's structural rules fail (.github/projections/<id>.rules.yaml: a required rule with
+      Fail the job when a projection's structural rules fail (.github/projections/<id>/rules.yaml: a required rule with
       an unexcepted violation, a rule that errs, a stale or loose exception, or rules that can't be enforced). Each
       verification is in the artifact beside its extraction, and its violations are annotations either way. 'false'
       reports them without failing.

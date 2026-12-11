@@ -319,8 +319,8 @@ impl Document<'_> {
         };
         let path = self.resolve(file, "comparator")?;
         ensure!(
-            path.ends_with(".comparator.yaml") || path.ends_with(".comparator.yml"),
-            "comparator must name a comparator file, ending in `.comparator.yaml` or `.comparator.yml`"
+            is_comparator_file(&path),
+            "comparator must name a comparator file: `comparator.yaml`, or a name ending in `.comparator.yaml` (or `.yml`)"
         );
         let rules = self.cx.read_bytes(&path, MAX_COMPARATOR_BYTES)?;
         let repository = self.cx.repository_path(&path)?;
@@ -370,6 +370,15 @@ struct Renderer {
 }
 
 /// The scenarios schema's renderer `Identifier`. A name no built-in renderer has is the gallery's to report, per scenario.
+/// Whether `path` names a comparator file: `comparator.yaml` (a projection
+/// folder's) or `<name>.comparator.yaml`, or either as `.yml`.
+fn is_comparator_file(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    ["comparator.yaml", "comparator.yml"]
+        .iter()
+        .any(|file| name == *file || name.ends_with(&format!(".{file}")))
+}
+
 fn identifier(name: &str) -> bool {
     let bytes = name.as_bytes();
     (1..=100).contains(&bytes.len())

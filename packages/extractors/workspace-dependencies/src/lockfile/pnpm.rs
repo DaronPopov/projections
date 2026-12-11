@@ -1,7 +1,7 @@
 //! `pnpm-lock.yaml`, lockfile 5 to 9, as pnpm 7 to 12 write it.
 
 use super::{Builder, Entries, LOCKED_KINDS, Lockfile, Target, split_name, version_text};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail};
 use projections_extractor_sdk::parse_yaml_documents;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -9,18 +9,23 @@ use std::collections::BTreeMap;
 /// Importer directory to dependency name to recorded reference.
 pub(super) type Importers = BTreeMap<String, BTreeMap<String, String>>;
 
+/// A `lockfileVersion`'s major version (`9` of `9.0`).
+pub(super) fn major(version: &str) -> Option<u32> {
+    version.split('.').next()?.parse().ok()
+}
+
+/// Why `version`, of major version `major`, isn't read: pnpm lockfiles 5 to 9 are.
+pub(super) fn unsupported(version: &str, major: u32) -> Option<String> {
+    (!(5..=9).contains(&major)).then(|| format!("lockfileVersion {version} is not supported; expected pnpm lockfile 5 to 9"))
+}
+
 pub(super) fn pnpm(text: &str) -> Result<Lockfile> {
     let lock = project_document(text)?;
     let version = version_text(&lock["lockfileVersion"]).context("lockfileVersion is missing")?;
-    let major: u32 = version
-        .split('.')
-        .next()
-        .and_then(|m| m.parse().ok())
-        .context("lockfileVersion is not a version")?;
-    ensure!(
-        (5..=9).contains(&major),
-        "lockfileVersion {version} is not supported; expected pnpm lockfile 5 to 9"
-    );
+    let major = major(&version).context("lockfileVersion is not a version")?;
+    if let Some(problem) = unsupported(&version, major) {
+        bail!(problem);
+    }
     let importers = importers(&lock)?;
     // Lockfile 9 keeps dependencies in `snapshots`; earlier versions in `packages`.
     let section = if major >= 9 { "snapshots" } else { "packages" };
@@ -65,7 +70,7 @@ pub(super) fn pnpm(text: &str) -> Result<Lockfile> {
 /// The project lockfile: the last YAML document. pnpm 11 and later write a boot
 /// document first (config dependencies and the resolved pnpm version) when the
 /// project has any; the project's own graph is always the last document.
-fn project_document(text: &str) -> Result<Value> {
+pub(super) fn project_document(text: &str) -> Result<Value> {
     parse_yaml_documents(text, "pnpm-lock.yaml")?
         .pop()
         .context("pnpm-lock.yaml has no YAML document")

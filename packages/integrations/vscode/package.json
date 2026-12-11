@@ -42,6 +42,10 @@
     "workspaceContains:**/*.comparator.test.yml",
     "workspaceContains:**/*.comparator.yaml",
     "workspaceContains:**/*.comparator.yml",
+    "workspaceContains:**/.github/projections/*/comparator.{yaml,yml}",
+    "workspaceContains:**/.projections/*/comparator.{yaml,yml}",
+    "workspaceContains:.github/projections/*/projection.json",
+    "workspaceContains:.projections/*/projection.json",
     "workspaceContains:.github/projections/*.json",
     "workspaceContains:.projections/*.json"
   ],
@@ -470,6 +474,8 @@
     "jsonValidation": [
       {
         "fileMatch": [
+          ".github/projections/*/projection.json",
+          ".projections/*/projection.json",
           ".github/projections/*.json",
           ".projections/*.json",
           "!.github/projections/environment.json",
@@ -527,28 +533,44 @@
       {
         "fileMatch": [
           "*.comparator.yaml",
-          "*.comparator.yml"
+          "*.comparator.yml",
+          "**/.github/projections/*/comparator.yaml",
+          "**/.github/projections/*/comparator.yml",
+          "**/.projections/*/comparator.yaml",
+          "**/.projections/*/comparator.yml"
         ],
         "url": "./dist/schemas/comparator/v0.json"
       },
       {
         "fileMatch": [
           "*.comparator.test.yaml",
-          "*.comparator.test.yml"
+          "*.comparator.test.yml",
+          "**/.github/projections/*/comparator.test.yaml",
+          "**/.github/projections/*/comparator.test.yml",
+          "**/.projections/*/comparator.test.yaml",
+          "**/.projections/*/comparator.test.yml"
         ],
         "url": "./dist/schemas/comparator-tests/v0.json"
       },
       {
         "fileMatch": [
           "*.rules.yaml",
-          "*.rules.yml"
+          "*.rules.yml",
+          "**/.github/projections/*/rules.yaml",
+          "**/.github/projections/*/rules.yml",
+          "**/.projections/*/rules.yaml",
+          "**/.projections/*/rules.yml"
         ],
         "url": "./dist/schemas/rules/v0.json"
       },
       {
         "fileMatch": [
           "*.rules.test.yaml",
-          "*.rules.test.yml"
+          "*.rules.test.yml",
+          "**/.github/projections/*/rules.test.yaml",
+          "**/.github/projections/*/rules.test.yml",
+          "**/.projections/*/rules.test.yaml",
+          "**/.projections/*/rules.test.yml"
         ],
         "url": "./dist/schemas/rule-tests/v0.json"
       }
@@ -1096,8 +1118,8 @@
         "tags": [
           "projections"
         ],
-        "userDescription": "Run custom comparator tests (the X.comparator.test.yaml beside a comparator file X.comparator.yaml), sandboxed, and report each case as pass, fail or skip, with each failure's expectation, message and diff.",
-        "modelDescription": "Run custom comparator tests (the X.comparator.test.yaml beside a comparator file X.comparator.yaml), sandboxed, and report each case as pass, fail or skip, with each failure's expectation, message and diff. Defaults to every test file; path selects one, cases some of its cases, projection one projection's run. coverage also reports rule coverage: which of the comparator file's functions, expressions and branches the cases run, and the line of each that none does. Never writes: update_snapshots rewrites snapshots.",
+        "userDescription": "Run custom comparator tests (the comparator.test.yaml beside a comparator file comparator.yaml, or X.comparator.test.yaml beside X.comparator.yaml), sandboxed, and report each case as pass, fail or skip, with each failure's expectation, message and diff.",
+        "modelDescription": "Run custom comparator tests (the comparator.test.yaml beside a comparator file comparator.yaml, or X.comparator.test.yaml beside X.comparator.yaml), sandboxed, and report each case as pass, fail or skip, with each failure's expectation, message and diff. Defaults to every test file; path selects one, cases some of its cases, projection one projection's run. coverage also reports rule coverage: which of the comparator file's functions, expressions and branches the cases run, and the line of each that none does. Never writes: update_snapshots rewrites snapshots.",
         "inputSchema": {
           "additionalProperties": false,
           "properties": {
@@ -1115,7 +1137,7 @@
               "type": "boolean"
             },
             "path": {
-              "description": "One test file, repository-relative (for example .github/projections/map/map.comparator.test.yaml)",
+              "description": "One test file, repository-relative (for example .github/projections/map/comparator.test.yaml)",
               "maxLength": 1024,
               "minLength": 1,
               "type": "string"
@@ -1445,8 +1467,8 @@
           "projections-write",
           "projections-onboarding"
         ],
-        "userDescription": "Adopt explore candidates the person chose: write each one's definition to .github/projections/<id>.json (never over a file) and bookmark the recent changes it showed most on when recent changes were last checked.",
-        "modelDescription": "Adopt explore candidates the person chose: write each one's definition to .github/projections/<id>.json (never over a file) and bookmark the recent changes it showed most on when recent changes were last checked. Never adopt on your own. The first call previews the files; nothing is written until the write is confirmed. Writing needs trust once the repository defines projections of its own.",
+        "userDescription": "Adopt explore candidates the person chose: write each one's definition to .github/projections/<id>/projection.json (never over a file) and bookmark the recent changes it showed most on when recent changes were last checked.",
+        "modelDescription": "Adopt explore candidates the person chose: write each one's definition to .github/projections/<id>/projection.json (never over a file) and bookmark the recent changes it showed most on when recent changes were last checked. Never adopt on your own. The first call previews the files; nothing is written until the write is confirmed. Writing needs trust once the repository defines projections of its own.",
         "inputSchema": {
           "additionalProperties": false,
           "properties": {
@@ -1489,8 +1511,8 @@
           "projections",
           "projections-write"
         ],
-        "userDescription": "Change parts of a projection's definition file, keeping its other fields and their order: the extractor (a built-in ID, or {command, sources?}), the comparator ({options: {order: {by, direction?}}} for the default one, or a comparator file: \"<path>.comparator.yaml\" or {file, sources?, options?}) or the renderer (a built-in name, or {bundle, sources?}); null removes an optional part.",
-        "modelDescription": "Change parts of a projection's definition file, keeping its other fields and their order: the extractor (a built-in ID, or {command, sources?}), the comparator ({options: {order: {by, direction?}}} for the default one, or a comparator file: \"<path>.comparator.yaml\" or {file, sources?, options?}) or the renderer (a built-in name, or {bundle, sources?}); null removes an optional part. The first call validates the new definition and previews the diff; writing needs trust. An omitted projection defaults to the one the current view shows (current_view).",
+        "userDescription": "Change parts of a projection's definition file, keeping its other fields and their order: the extractor (a built-in ID, or {command, sources?}), the comparator ({options: {order: {by, direction?}}} for the default one, or a comparator file: \".github/projections/<id>/comparator.yaml\" or {file, sources?, options?}) or the renderer (a built-in name, or {bundle, sources?}); null removes an optional part.",
+        "modelDescription": "Change parts of a projection's definition file, keeping its other fields and their order: the extractor (a built-in ID, or {command, sources?}), the comparator ({options: {order: {by, direction?}}} for the default one, or a comparator file: \".github/projections/<id>/comparator.yaml\" or {file, sources?, options?}) or the renderer (a built-in name, or {bundle, sources?}); null removes an optional part. The first call validates the new definition and previews the diff; writing needs trust. An omitted projection defaults to the one the current view shows (current_view).",
         "inputSchema": {
           "additionalProperties": false,
           "properties": {

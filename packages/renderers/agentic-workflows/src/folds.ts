@@ -1,9 +1,10 @@
 import {useCallback, useMemo, useState} from 'react'
+import type {Folded} from '@githubnext/projections-renderer-kit'
 import type {RendererProps} from '@githubnext/projections-renderer-kit/react'
 import type {WorkflowItem} from './model.js'
 
 /** A group's list under the Changes scope: a workflow it shows, or the fold standing for those it doesn't. */
-export type WorkflowEntry = {type: 'item'; item: WorkflowItem} | {type: 'fold'; key: string; count: number; open: boolean}
+export type WorkflowEntry = Folded<WorkflowItem>
 
 /**
  * A group's workflows as the Changes scope draws them: the ones it shows first, then one fold for the rest, opened in
@@ -30,7 +31,7 @@ export function useWorkflowFolds(workflows: readonly WorkflowItem[], scope: Rend
     const first = hidden[0]
     if (!first) return items(shown)
     const open = opened.has(first.row.id)
-    return [...items(shown), {type: 'fold', key: first.row.id, count: hidden.length, open}, ...(open ? items(hidden) : [])]
+    return [...items(shown), {type: 'fold', key: first.row.id, items: hidden, open}, ...(open ? items(hidden) : [])]
   }, [workflows, scope, opened])
   return {entries, toggle}
 }

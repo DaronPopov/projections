@@ -9,7 +9,7 @@ import {HostViews} from './view/host-views.js'
 import {DetailCard} from './detail-card.js'
 import {ComparatorLine, featureOn, spaceTogglesPlayback, type ProjectionFeatures} from './blocks.js'
 import {useViewChoice} from '../view-choice.js'
-import {viewControls, viewLabel, viewNotices} from '../view-model.js'
+import {viewAttributionLead, viewControls, viewLabel, viewNotices} from '../view-model.js'
 import {Alert, AlertDescription} from './components/alert.js'
 import {Button} from './components/button.js'
 import {ScopedRoot} from './components/scoped-root.js'
@@ -21,6 +21,7 @@ import {RendererPaneStatus} from './view/pane-status.js'
 import type {ProjectionViewProps} from './view/props.js'
 import {ViewToolbar} from './view/toolbar.js'
 import {Notices} from './view/notices.js'
+import {AttributionLead} from './view/attribution-lead.js'
 
 /**
  * The host's banner (`banner`), under the toolbar. Host chrome never shows without content: a banner that renders
@@ -60,6 +61,7 @@ function DefaultView({projection: p, props}: {projection: ProjectionController; 
   const controls = viewControls(p, {features, view, ...(props.playbackInViews ? {playbackInViews: props.playbackInViews} : {})})
   const showPlayback = controls.playback
   const notices = viewNotices(p, Boolean(props.rendererNotice))
+  const attributionLead = viewAttributionLead(p)
   const workspace = useRef<HTMLDivElement>(null)
   const space = showPlayback ? spaceTogglesPlayback(p) : undefined
   // With a utility area, playback floats over the stage (or the table or text view) instead of taking a toolbar row.
@@ -121,6 +123,8 @@ function DefaultView({projection: p, props}: {projection: ProjectionController; 
           <ComparatorLine comparator={props.comparator} />
         </div>
       )}
+      {/* What produced the extractions changed besides the code: it qualifies every change, so it leads. */}
+      <AttributionLead lead={attributionLead} className={band} />
       {props.rendererNotice && (
         <Alert role="status" className={cn('ph-notice', band)}>
           <Info className="pj:h-4 pj:w-4" />

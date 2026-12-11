@@ -1,10 +1,10 @@
 # One model for dependency injection
 
-Status: **adopted**. Three built-in extractors write this model —
+Status: **adopted**. Four built-in extractors write this model —
 [`dotnet-di`](../../packages/extractors/dotnet-di/README.md) (.NET),
-[`nestjs-di`](../../packages/extractors/nestjs-di/README.md) (NestJS), and
-[`spring-di`](../../packages/extractors/spring-di/README.md) (Spring Boot) — and
-the
+[`nestjs-di`](../../packages/extractors/nestjs-di/README.md) (NestJS),
+[`spring-di`](../../packages/extractors/spring-di/README.md) (Spring Boot), and
+[`effect-di`](../../packages/extractors/effect-di/README.md) (Effect) — and the
 [dependency-injection renderer](../../packages/renderers/dependency-injection/README.md)
 presents all of them.
 
@@ -14,18 +14,17 @@ that instance lives. Up close, they disagree on almost everything — what
 identifies a service, whether module boundaries exist, what "transient" means,
 and whether a factory is a black box.
 
-This document lays out the shared model Projections uses across all three, why
-its boundaries sit where they do, and how we handled the parts that don't line
-up neatly. We built the model against real containers (.NET's
+This document lays out the shared model Projections uses across these
+ecosystems, why its boundaries sit where they do, and how we handled the parts
+that don't line up neatly. We built the model against real containers (.NET's
 `Microsoft.Extensions.DependencyInjection`, NestJS's `@nestjs/core`, and
 Spring's `DefaultListableBeanFactory`) and adjusted it only when an ecosystem
 couldn't be expressed honestly.
 
 ## Ground rules
 
-Every extractor asks **the application's own container**, running the
-application's own version, what it will actually do. None of them parse source
-code for decorators or annotations and guess:
+The .NET, NestJS and Spring extractors ask **the application's own container**,
+running the application's own version, what it will actually do:
 
 - `dotnet-di` builds the application host the same way `dotnet ef` does, without
   starting it, and reads the resulting service collection.
@@ -39,6 +38,10 @@ code for decorators or annotations and guess:
 Because the model captures _what the container decided_, differences between
 ecosystems reflect real container semantics rather than extraction quirks. All
 three execute application code and therefore require `--trust`.
+
+The Effect extractor uses the application's TypeScript compiler to read Layer
+outputs, typed requirements and visible provision sites. It reports derived
+relationships from that static model and does not execute application code.
 
 ## The boundaries
 
@@ -89,7 +92,7 @@ the remaining fields are documented here and stay open.
 | `service` | `type` (the contract; the label otherwise), `key` (a keyed service's key), `name` (the container's own name for it), `aliases` (other names), `token`, `tokenKind`, `module`, `exported` |
 | `registration` | `lifetime` (`singleton`, `scoped` or `transient`; read case-insensitively), `scope` (the container's own name for it), `declaredLifetime` (when the container overrode the declared lifetime), `ordinal`, `registrationKind`, `implementation`, `factory`, `primary`, `fallback`, `qualifiers`, `lazy`, `proxied`, `conditions`, `initializedAfter`, `module`, `exported`, `role`, `origin` |
 | `implementation` | `type`, or `factory` for a factory function |
-| `registration` (service → registration) | The binding |
+| `registration` (service → registration) | The binding; `ordinal`, its place among its service's registrations (.NET; others may write it on the registration) |
 | `implements` (registration → implementation) | What the registration produces |
 | `dependsOn` (implementation → service) | `parameter`, `injection` (`constructor`, `property`, `field`, `method`, `factory`, `factory-method`), the requested `token` or `requestedType`, `qualifier`, `optional`, `collection`, `lazy` |
 | `aliases` (registration → service) | A registration that forwards to another service instead of producing an instance |
@@ -122,9 +125,16 @@ extraction (see each extractor's README).
 Because the model originated with .NET, the mapping is direct: a
 `ServiceDescriptor` becomes a registration, its service type and key identify
 the service, and its implementation or instance type is the implementation.
-Multiple registrations for the same service keep their order (`ordinal`), with
-the last one winning for single injections — shown by the renderer as a stacked
-`×n` card.
+Multiple registrations for the same service keep their order, with the last one
+winning for single injections — shown by the renderer as one row per
+registration on the service's card, the last marked resolved. A registration is
+identified by what it binds its service to (its implementation or instance type,
+or its factory method), and a binding registered again by its occurrence
+(`…:registration:Orders:OrderValidator#2`), never by its place: inserting one in
+the middle of a service's registrations would otherwise shift every later one's
+ID, and each would read as swapped. Its place is the `ordinal` of the service's
+link to it, so a registration that only moved changes its link, not itself.
+`dotnet-di`'s identity version is 2 since IDs took this form.
 
 Factory registrations are opaque delegates receiving an `IServiceProvider`.
 Because nothing records what they resolve at runtime, they appear as
@@ -184,11 +194,11 @@ requested type, and `@Primary`, `@Fallback`, qualifiers, or parameter names pick
 the winner.
 
 Because those are genuinely different mechanisms, we represent them differently:
-.NET stacks registrations with `ordinal` values, whereas Spring records the
-decision where it occurred — pointing `dependsOn` at the selected bean and
-attaching `primary`, `fallback`, and `qualifiers` to the registration. Moving
-`@Primary` from one bean to another then shows up as dependency arrows moving,
-which is exactly what changed at runtime.
+.NET stacks registrations, each link's `ordinal` its place, whereas Spring
+records the decision where it occurred — pointing `dependsOn` at the selected
+bean and attaching `primary`, `fallback`, and `qualifiers` to the registration.
+Moving `@Primary` from one bean to another then shows up as dependency arrows
+moving, which is exactly what changed at runtime.
 
 ### Collections
 

@@ -37,8 +37,9 @@ const cli =
   fileURLToPath(new URL(`../../../../cli/dist/projections${process.platform === 'win32' ? '.exe' : ''}`, import.meta.url))
 const repository = await createDemoRepository(cli)
 // A definition that uses the removed module comparator, uncommitted beside the valid one: it must fail alone.
+await mkdir(join(repository, '.github', 'projections', 'legacy'), {recursive: true})
 await writeFile(
-  join(repository, '.github', 'projections', 'legacy.json'),
+  join(repository, '.github', 'projections', 'legacy', 'projection.json'),
   `${JSON.stringify({id: 'legacy', title: 'Legacy', extractor: 'workspace-dependencies', renderer: 'graph', comparator: {module: 'dist/order.wasm'}}, null, 2)}\n`,
 )
 // Schemas are never downloaded: validation must come from the extension's bundled schemas.

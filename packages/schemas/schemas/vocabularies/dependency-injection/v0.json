@@ -68,7 +68,7 @@
                           "type": "string"
                         },
                         "ordinal": {
-                          "description": "Registration order; the container resolves the last registration of a service.",
+                          "description": "Registration order, for an extractor that writes it on the registration rather than on the service's `registration` relationship.",
                           "type": "number"
                         },
                         "implementation": {
@@ -103,26 +103,52 @@
         "relationships": {
           "type": "array",
           "items": {
-            "if": {"type": "object", "required": ["kind"], "properties": {"kind": {"enum": ["dependsOn"]}}},
-            "then": {
-              "type": "object",
-              "properties": {
-                "data": {
+            "type": "object",
+            "allOf": [
+              {
+                "if": {
+                  "type": "object",
+                  "required": ["kind"],
+                  "properties": {"kind": {"enum": ["registration"]}}
+                },
+                "then": {
                   "type": "object",
                   "properties": {
-                    "parameter": {
-                      "description": "The parameter, property or field that receives the service.",
-                      "type": "string"
-                    },
-                    "optional": {"description": "Whether the dependency may be missing.", "type": "boolean"},
-                    "collection": {
-                      "description": "Whether every registration of the service is injected, as a collection.",
-                      "type": "boolean"
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ordinal": {
+                          "description": "The registration's place among its service's registrations, from 0; the container resolves the last. On the link rather than the registration, so inserting one changes only the links after it.",
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {"type": "object", "required": ["kind"], "properties": {"kind": {"enum": ["dependsOn"]}}},
+                "then": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "parameter": {
+                          "description": "The parameter, property or field that receives the service.",
+                          "type": "string"
+                        },
+                        "optional": {"description": "Whether the dependency may be missing.", "type": "boolean"},
+                        "collection": {
+                          "description": "Whether every registration of the service is injected, as a collection.",
+                          "type": "boolean"
+                        }
+                      }
                     }
                   }
                 }
               }
-            }
+            ]
           }
         }
       }

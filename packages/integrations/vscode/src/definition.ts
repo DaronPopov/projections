@@ -14,6 +14,7 @@ import {parts} from './projections/rows.js'
 import {follow, type DefinitionNode} from './configuration-model.js'
 import {definitionItem} from './definition/tree-item.js'
 import type {BuildState} from './renderer-build-model.js'
+import {comparatorTestsWatchGlob} from './definition-layout.js'
 
 /** A projection as a tab shows it: its folder, and the extractions shown. */
 export interface DefinitionTarget {
@@ -78,7 +79,7 @@ export class DefinitionView implements vscode.TreeDataProvider<Node>, vscode.Dis
     this.sidebar = sidebar
     this.output = output
     this.view = vscode.window.createTreeView('projections.definition', {treeDataProvider: this})
-    const watchers = ['**/scenarios.json', '**/*.comparator.test.{yaml,yml}', '**/environment.json'].map(glob =>
+    const watchers = ['**/scenarios.json', comparatorTestsWatchGlob, '**/environment.json'].map(glob =>
       vscode.workspace.createFileSystemWatcher(glob),
     )
     const reread = () => {

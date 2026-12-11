@@ -1,7 +1,7 @@
 //! `package-lock.json` and `npm-shrinkwrap.json`, lockfileVersion 2 and 3.
 
 use super::{Builder, Entries, LOCKED_KINDS, Lockfile, Target, version_text};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail};
 use projections_extractor_sdk::parse_json;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -34,13 +34,17 @@ pub(super) fn npm_target(
     }
 }
 
+/// Why `version` isn't read: npm 7 and newer write 2 or 3.
+pub(super) fn unsupported(version: u64) -> Option<String> {
+    (!matches!(version, 2 | 3)).then(|| format!("lockfileVersion {version} is not supported; npm 7 or newer writes lockfileVersion 2 or 3"))
+}
+
 pub(super) fn npm(text: &str) -> Result<Lockfile> {
     let lock = parse_json(text)?;
     let version = lock["lockfileVersion"].as_u64().context("lockfileVersion must be a number")?;
-    ensure!(
-        matches!(version, 2 | 3),
-        "lockfileVersion {version} is not supported; npm 7 or newer writes lockfileVersion 2 or 3"
-    );
+    if let Some(problem) = unsupported(version) {
+        bail!(problem);
+    }
     let packages: BTreeMap<String, Value> = lock["packages"]
         .as_object()
         .context("packages must be an object")?

@@ -29,14 +29,7 @@ fn definitions_present(root: &Path) -> bool {
         let path = root.join(directory);
         match std::fs::symlink_metadata(&path) {
             Err(error) => error.kind() != std::io::ErrorKind::NotFound,
-            Ok(_) => std::fs::read_dir(&path).map_or(true, |entries| {
-                entries.into_iter().any(|entry| {
-                    entry.map_or(true, |entry| {
-                        entry.path().extension().is_some_and(|extension| extension == "json")
-                            && entry.file_name() != crate::runtime::ENVIRONMENT_FILE
-                    })
-                })
-            }),
+            Ok(_) => std::fs::read_dir(&path).is_err() || !crate::layout::definition_files_on_disk(root, directory).is_empty(),
         }
     })
 }

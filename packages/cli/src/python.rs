@@ -90,11 +90,15 @@ pub fn launch<'a>(argv: &'a [String], environment: &BTreeMap<String, String>) ->
 /// process's own `PATH`, for reports such as `projections doctor`: the
 /// interpreter or launcher's path, and its argument (`-3` for `py`).
 pub fn find(program: &str) -> Option<Vec<String>> {
-    let environment: BTreeMap<String, String> = ["PATH", "SystemRoot"]
+    interpreter(program, &std::env::var_os("PATH")?, &own_environment())
+}
+
+/// This process's `PATH` and `SystemRoot`, which a launcher needs to start, for reports such as `projections doctor`.
+fn own_environment() -> BTreeMap<String, String> {
+    ["PATH", "SystemRoot"]
         .into_iter()
         .filter_map(|name| Some((name.to_owned(), std::env::var(name).ok()?)))
-        .collect();
-    interpreter(program, &std::env::var_os("PATH")?, &environment)
+        .collect()
 }
 
 /// The argv prefix that runs Python 3 for `program` on `path`, remembered for
@@ -130,6 +134,28 @@ fn interpreter(program: &str, path: &OsStr, environment: &BTreeMap<String, Strin
 /// past a few seconds doesn't count. A plain argument suits every launcher,
 /// including the batch-file shims of version managers.
 fn is_python3(prefix: &[String], environment: &BTreeMap<String, String>) -> bool {
+    reported_version(prefix, environment).is_some_and(|version| version.starts_with("Python 3."))
+}
+
+/// The version an interpreter `prefix` (as [`find`] returns it, or an interpreter's path) reports with this process's
+/// `PATH`, as it prints it (`Python 3.12.3`), remembered for the life of the process; `None` when it doesn't run.
+pub fn version(prefix: &[String]) -> Option<String> {
+    type Reported = Mutex<HashMap<Vec<String>, Option<String>>>;
+    static REPORTED: OnceLock<Reported> = OnceLock::new();
+    if let Some(reported) = REPORTED.get_or_init(Reported::default).lock().expect("version lock").get(prefix) {
+        return reported.clone();
+    }
+    let reported = reported_version(prefix, &own_environment());
+    REPORTED
+        .get_or_init(Reported::default)
+        .lock()
+        .expect("version lock")
+        .insert(prefix.to_vec(), reported.clone());
+    reported
+}
+
+/// What `prefix --version` prints on stdout, trimmed, when it exits successfully within a few seconds.
+fn reported_version(prefix: &[String], environment: &BTreeMap<String, String>) -> Option<String> {
     let Ok(mut child) = Command::new(&prefix[0])
         .args(&prefix[1..])
         .arg("--version")
@@ -140,7 +166,7 @@ fn is_python3(prefix: &[String], environment: &BTreeMap<String, String>) -> bool
         .stderr(Stdio::null())
         .spawn()
     else {
-        return false;
+        return None;
     };
     let start = Instant::now();
     let status = loop {
@@ -150,7 +176,7 @@ fn is_python3(prefix: &[String], environment: &BTreeMap<String, String>) -> bool
             _ => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return false;
+                return None;
             }
         }
     };
@@ -159,7 +185,7 @@ fn is_python3(prefix: &[String], environment: &BTreeMap<String, String>) -> bool
         .stdout
         .take()
         .is_some_and(|mut stdout| stdout.read_to_string(&mut output).is_ok());
-    status.success() && read && output.trim().starts_with("Python 3.")
+    (status.success() && read).then(|| output.trim().to_owned())
 }
 
 #[cfg(test)]

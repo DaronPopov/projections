@@ -1,6 +1,8 @@
 // Which way the workflow runs: left to right, as github.com draws a run, where that fits the stage across at a readable
 // size, else top to bottom where that does.
 
+import {pixelTolerance} from './constants.js'
+
 /** Left to right (`'horizontal'`, a column per stage of the needs) or top to bottom (`'vertical'`, a row per stage). */
 export type Orientation = 'horizontal' | 'vertical'
 
@@ -13,7 +15,7 @@ export type Orientation = 'horizontal' | 'vertical'
  * could still open at the floor and scroll sideways once a short stage fits its height, so it doesn't count.
  */
 export function fitsAcross(width: number, stage: number, padding: number, floor: number): boolean {
-  return width * floor <= Math.max(0, stage - 2 * padding) + 0.5
+  return width * floor <= Math.max(0, stage - 2 * padding) + pixelTolerance
 }
 
 /**

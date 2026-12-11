@@ -5,6 +5,7 @@ import type {ViewScope} from '@githubnext/projections-renderer-sdk/presentation'
 import type {RendererControl} from '@githubnext/projections-renderer-sdk/protocol'
 import {comparisonModes, type ComparisonMode} from './modes.js'
 import type {ProjectionController} from './projection/types.js'
+import {isAttributionNotice, subjectAttribution} from './attribution.js'
 import {nothingHiddenTitle} from './scope.js'
 import {zoomControlGroup} from './settings.js'
 
@@ -152,9 +153,24 @@ export function viewControls(
   }
 }
 
-/** The informational notices a view shows, without the renderer notice when the host shows that apart. */
-export const viewNotices = (projection: Pick<ProjectionController, 'notices'>, rendererNoticeApart: boolean): string[] =>
-  projection.notices.slice(rendererNoticeApart ? 1 : 0)
+/**
+ * The informational notices a view shows in its list, without the renderer notice when the host shows that apart, and
+ * without its attribution lead (`viewAttributionLead`), which it shows before them; the note that a side doesn't record
+ * what produced it comes last.
+ */
+export function viewNotices(projection: Pick<ProjectionController, 'notices' | 'subject'>, rendererNoticeApart: boolean): string[] {
+  const attribution = subjectAttribution(projection.subject)
+  const others = projection.notices.slice(rendererNoticeApart ? 1 : 0).filter(notice => !isAttributionNotice(projection.subject, notice))
+  return attribution.note ? [...others, attribution.note] : others
+}
+
+/**
+ * What a comparison's view leads with, apart from and before its other notices, when what produced its extractions
+ * differs besides the code: "The extractor's configuration changed (`rewrite.yml`): these 52 changes may come from it
+ * rather than from the code." `undefined` otherwise.
+ */
+export const viewAttributionLead = (projection: Pick<ProjectionController, 'subject'>): string | undefined =>
+  subjectAttribution(projection.subject).lead
 
 /** Each scope's name and what choosing it shows. */
 export const scopeNames: Readonly<Record<ViewScope, {label: string; title: string}>> = {

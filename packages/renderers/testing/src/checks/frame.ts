@@ -9,6 +9,8 @@ import {summaryChecks} from './frame/summary.js'
 import {statusRoomChecks} from './frame/status-room.js'
 import {cardInsetChecks} from './frame/card-insets.js'
 import {stageFrameChecks} from './frame/stage-frame.js'
+import {headerCountChecks} from './frame/header-counts.js'
+import {scopeHiddenChecks} from './frame/scope-hidden.js'
 
 export const frameChecks: Pick<
   Checks,
@@ -24,6 +26,8 @@ export const frameChecks: Pick<
   | 'identifiers'
   | 'extraction-status'
   | 'card-insets'
+  | 'header-counts'
+  | 'scope-hidden'
   | 'link-routes'
   | 'drawn-reported'
   | 'link-craft'
@@ -37,4 +41,6 @@ export const frameChecks: Pick<
   ...statusRoomChecks,
   ...cardInsetChecks,
   ...stageFrameChecks,
+  ...headerCountChecks,
+  ...scopeHiddenChecks,
 }

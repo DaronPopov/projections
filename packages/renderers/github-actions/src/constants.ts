@@ -20,3 +20,13 @@ export const routeClearance = 8
 export const shaftClearance = 4
 /** How far from an arrow's ends other arrows may meet it: arrows into one card arrive at its edge together. */
 export const endReach = 12
+
+// direction.ts, straighten.ts
+
+/** Half a CSS pixel: widths or shifts within this are equal, apart from layout's rounding (as the kit's). */
+export const pixelTolerance = 0.5
+
+// view.tsx
+
+/** Where a view opens across before it is laid out, as a share of its width: centred. */
+export const centredAcross = 0.5

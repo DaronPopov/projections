@@ -1590,6 +1590,7 @@ dependencies = [
  "projections-extractor-dotnet-public-api",
  "projections-extractor-ecto-schema",
  "projections-extractor-efcore-schema",
+ "projections-extractor-effect-di",
  "projections-extractor-github-actions-jobs",
  "projections-extractor-github-agentic-workflows",
  "projections-extractor-go-dependencies",
@@ -1726,6 +1727,16 @@ dependencies = [
  "anyhow",
  "projections-extractor-dotnet-support",
  "projections-extractor-sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "projections-extractor-effect-di"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "projections-extractor-sdk",
+ "projections-extractor-typescript-support",
  "serde_json",
 ]
 

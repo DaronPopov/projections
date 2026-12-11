@@ -247,6 +247,19 @@ fn a_module_python_cannot_parse_fails_naming_its_line() {
 }
 
 #[test]
+fn a_module_newer_than_the_interpreter_fails_naming_the_required_python_and_the_input() {
+    let root = scratch();
+    fs::write(root.join(PYPROJECT), "[project]\nname = \"future\"\nrequires-python = \">=3.99\"\n").unwrap();
+    fs::write(root.join("future.py"), "def broken(:\n").unwrap();
+    let error = format!("{:#}", extract(&root, json!({})).unwrap_err());
+    assert!(error.contains("pyproject.toml requires Python >=3.99, but "), "{error}");
+    assert!(error.contains("install Python 3.99 or newer and set inputs.python"), "{error}");
+    // Where it fails is still told.
+    assert!(error.contains("future.py:1"), "{error}");
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
 fn a_computed_all_is_reported_and_the_naming_rule_applies() {
     let root = scratch();
     fs::write(root.join(PYPROJECT), "[project]\nname = \"dyn\"\n").unwrap();

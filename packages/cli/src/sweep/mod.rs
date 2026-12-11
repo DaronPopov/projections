@@ -59,7 +59,7 @@ pub use results::Results;
 pub use reuse::Swept;
 pub use run::{comparison, run};
 pub use timeouts::{keep_row, warn_timed_out};
-pub use window::{Window, shallow_note, shallow_window_note, since, spread, window_note};
+pub use window::{Window, partial_note, shallow_note, shallow_window_note, since, spread, window_note};
 
 /// Changes swept by default.
 pub const DEFAULT_LAST: usize = 20;

@@ -16,4 +16,7 @@ mountRenderer(DependencyInjectionRenderer, {
   nouns: dependencyInjectionNouns,
   facts: dependencyInjectionFacts,
   controls: zoomControls,
+  uncheckedSurfaces: {
+    '.di-row-rule': "A rule between a service's registration rows, inside its card: it divides the card's body and is no relationship",
+  },
 })

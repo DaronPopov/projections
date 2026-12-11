@@ -495,7 +495,11 @@ fn ruled(document: &Value, options: Value) -> Value {
 
 #[test]
 fn comparator_files_are_definitions_and_join_the_digest() {
-    for file in ["tools/order.comparator.yaml", "tools/order.comparator.yml"] {
+    for file in [
+        "tools/order.comparator.yaml",
+        "tools/order.comparator.yml",
+        ".github/projections/x/comparator.yaml",
+    ] {
         // A string names the file alone; `{file, options}` adds options. Both
         // normalize to the object form, so they have one digest.
         for comparator in [json!(file), json!({"file": file})] {
@@ -510,11 +514,16 @@ fn comparator_files_are_definitions_and_join_the_digest() {
         assert_eq!(definition["comparator"]["file"], file);
         assert_eq!(projections_cli::artifact::definition_sources(&definition), vec![file.to_owned()]);
     }
-    for file in ["tools/order.json", "tools/order.yaml", "tools/order.rules.yaml"] {
+    for file in [
+        "tools/order.json",
+        "tools/order.yaml",
+        "tools/order.rules.yaml",
+        "tools/mycomparator.yaml",
+    ] {
         error_contains(
             validate_definition(&json!({"id": "x", "renderer": "graph",
                 "extractor": "repository-map", "comparator": file})),
-            "comparator must name a comparator file, ending in `.comparator.yaml` or `.comparator.yml`",
+            "comparator must name a comparator file: `comparator.yaml` in the projection's folder, or a name ending in `.comparator.yaml` or `.comparator.yml`",
         );
         error_contains(
             validate_definition(&json!({"id": "x", "renderer": "graph",
@@ -655,5 +664,18 @@ fn missing_input_notices_and_presence_match_the_shared_cases() {
             "{}",
             case["id"]
         );
+    }
+}
+
+#[test]
+fn attribution_and_its_notices_match_the_shared_cases() {
+    let cases: Value = serde_json::from_str(include_str!("../../schemas/fixtures/attribution-notices.json")).unwrap();
+    for case in cases["cases"].as_array().unwrap() {
+        let attribution = projections_engine::attribution_of(&case["before"], &case["after"]).unwrap();
+        assert_eq!(attribution, case["attribution"], "{}", case["id"]);
+        let reviewable = usize::try_from(case["reviewable"].as_u64().unwrap()).unwrap();
+        let notices = projections_cli::artifact::attribution_notices(&attribution, reviewable);
+        assert_eq!(json!(notices.lead), case["lead"], "{}", case["id"]);
+        assert_eq!(json!(notices.note), case["note"], "{}", case["id"]);
     }
 }

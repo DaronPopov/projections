@@ -156,10 +156,12 @@ focus color as its accent.
 
 ![A comparator file in Light Modern: its CEL highlighted, with the hover of the file's own function](../../../docs/design/images/rules-editor-light.png)
 
-The extension activates on `workspaceContains:**/*.comparator.yaml` (and
-`.yml`), and edits custom comparator files, `*.comparator.yaml` and
-`*.comparator.yml`, and their tests (`*.comparator.test.yaml`), with the
-language service it ships, `dist/rules-editor.wasm`
+The extension activates on `workspaceContains:**/*.comparator.yaml` and on a
+`comparator.yaml` in a projection's folder (and `.yml`), and edits custom
+comparator files, `comparator.yaml` in a projection's folder or any
+`*.comparator.yaml` (and `.yml`), and their tests (`comparator.test.yaml`,
+`*.comparator.test.yaml`), with the language service it ships,
+`dist/rules-editor.wasm`
 ([`packages/comparators/rules/editor`](../../comparators/rules/editor): the
 rules interpreter's own reader and checker, built apart from the `rules.wasm`
 viewers download; see
@@ -195,8 +197,8 @@ validation, hovers and completions (below) work around them.
 
 The **Testing** view has one controller, **Projections**: an item per projection
 (by its title, its id beside it), whose children are its checks and its
-comparator tests. A comparator file's tests (`X.comparator.test.yaml` beside
-`X.comparator.yaml`; see
+comparator tests. A comparator file's tests (`comparator.test.yaml` beside
+`comparator.yaml`, `X.comparator.test.yaml` beside `X.comparator.yaml`; see
 [Comparator tests](../../../docs/runner/stdio-backend.md#comparator-tests)) used
 by no projection are an item of their own. The extension activates on
 `workspaceContains:**/*.comparator.test.yaml` (and `.yml`) and starts the
@@ -321,15 +323,19 @@ writes would bypass the extension's confirmation and shared backend.
 The extension bundles the Projections JSON Schemas (`packages/schemas/schemas/`,
 built into `dist/schemas/`), so validation works offline and needs no hosting:
 
-- `contributes.jsonValidation`: `.github/projections/*.json` and
-  `.projections/*.json` against `definition/v0`.
+- `contributes.jsonValidation`: `.github/projections/*/projection.json` and
+  `.projections/*/projection.json` (and, for the deprecated flat layout,
+  `.github/projections/*.json` and `.projections/*.json`) against
+  `definition/v0`, and `environment.json` in either against `environment/v0`.
 - `contributes.yamlValidation` (read by the
   [YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
-  when it is installed): `*.comparator.yaml` and `*.comparator.yml` against
-  `comparator/v0`, and their tests, `*.comparator.test.yaml` and
-  `*.comparator.test.yml`, against `comparator-tests/v0`; structural rules
-  files, `*.rules.yaml` and `*.rules.yml`, against `rules/v0`, and their tests,
-  `*.rules.test.yaml` and `*.rules.test.yml`, against `rule-tests/v0`.
+  when it is installed): comparator files, `comparator.yaml` in a projection's
+  folder and `*.comparator.yaml` anywhere, against `comparator/v0`, and their
+  tests, `comparator.test.yaml` and `*.comparator.test.yaml`, against
+  `comparator-tests/v0`; structural rules files, `rules.yaml` in a projection's
+  folder and `*.rules.yaml`, against `rules/v0`, and their tests,
+  `rules.test.yaml` and `*.rules.test.yaml`, against `rule-tests/v0` (each with
+  its `.yml` form too).
 
 The schemas' `$id`s name where they are published (`<base><name>/v<n>.json`);
 the build takes the base from the `$id`s rather than a fixed URL, rewrites

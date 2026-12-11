@@ -7,6 +7,8 @@ export async function collectBuiltin(context: ExtractorContext): Promise<Warned<
   switch (extractor) {
     case 'typescript-public-api':
       return (await import('./typescript.js')).collectTypeScript(context)
+    case 'effect-di':
+      return (await import('./effect.js')).collectEffect(context)
     case 'nestjs-di':
       return (await import('./nestjs.js')).collectNest(context)
     default:

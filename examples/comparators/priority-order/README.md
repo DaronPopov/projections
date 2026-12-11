@@ -10,7 +10,7 @@ untouched, so the result always covers the same changes as the baseline.
 
 ```json
 "comparator": {
-  "file": ".github/projections/priority-order.comparator.yaml",
+  "file": ".github/projections/dependencies/priority-order.comparator.yaml",
   "options": {"priority": ["package:@acme/core", "package:@acme/auth", "package:@acme/ui"]}
 }
 ```

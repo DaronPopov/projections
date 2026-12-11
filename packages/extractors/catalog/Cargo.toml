@@ -29,6 +29,7 @@ projections-extractor-scip-file-references = { path = "../scip-file-references" 
 projections-extractor-spring-di = { path = "../spring-di" }
 projections-extractor-mix-dependencies = { path = "../mix-dependencies" }
 projections-extractor-composer-dependencies = { path = "../composer-dependencies" }
+projections-extractor-effect-di = { path = "../effect-di" }
 projections-extractor-nestjs-di = { path = "../nestjs-di" }
 projections-extractor-nuget-dependencies = { path = "../nuget-dependencies" }
 projections-extractor-openrewrite-data-tables = { path = "../openrewrite-data-tables" }

@@ -39,24 +39,27 @@ const CORRESPONDENCES: [&str; 5] = ["exact", "declared", "split", "merge", "none
 const COLLECTIONS: [&str; 2] = ["entities", "relationships"];
 const KINDS: [&str; 3] = ["remove", "restructure", "add"];
 
-/// The test file beside a comparator file: `X.comparator.yaml` →
-/// `X.comparator.test.yaml` (`.yml` likewise); `None` for a path that isn't a
-/// comparator file.
+/// The test file beside a comparator file: `comparator.yaml` →
+/// `comparator.test.yaml`, `X.comparator.yaml` → `X.comparator.test.yaml`
+/// (`.yml` likewise); `None` for a path that isn't a comparator file.
 pub fn tests_path(rules: &str) -> Option<String> {
     ["yaml", "yml"].iter().find_map(|extension| {
-        rules
-            .strip_suffix(&format!(".comparator.{extension}"))
-            .map(|stem| format!("{stem}.comparator.test.{extension}"))
+        named_stem(rules, &format!("comparator.{extension}")).map(|stem| format!("{stem}comparator.test.{extension}"))
     })
 }
 
 /// The comparator file a test file is beside; `None` for a path that isn't a test file.
 pub fn rules_path(tests: &str) -> Option<String> {
     ["yaml", "yml"].iter().find_map(|extension| {
-        tests
-            .strip_suffix(&format!(".comparator.test.{extension}"))
-            .map(|stem| format!("{stem}.comparator.{extension}"))
+        named_stem(tests, &format!("comparator.test.{extension}")).map(|stem| format!("{stem}comparator.{extension}"))
     })
+}
+
+/// What comes before `name` in `path` when `name` is the whole file name or
+/// its suffix after a `.`: `dir/` for `dir/comparator.yaml`, `dir/x.` for
+/// `dir/x.comparator.yaml`.
+fn named_stem<'a>(path: &'a str, name: &str) -> Option<&'a str> {
+    path.strip_suffix(name).filter(|stem| stem.is_empty() || stem.ends_with(['/', '.']))
 }
 
 /// A comparison as a snapshot file holds it: pretty JSON with sorted keys and
