@@ -825,11 +825,12 @@ fn every_built_in_extracts_a_missing_declared_input_as_empty_and_names_it() {
             false,
             vec!["packages/core/src/index.ts", "packages/core/tsconfig.json"],
         ),
+        // Without a root module, its manifest (or a workspace's) is what's missing, before any package directory.
         (
             "go-public-api",
             json!({"patterns":["./services/api/..."]}),
             true,
-            vec!["services/api"],
+            vec!["go.mod", "go.work"],
         ),
     ];
     for (id, inputs, trusted, missing) in cases {

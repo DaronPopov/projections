@@ -347,8 +347,8 @@ fn native_go_request_flows_a_shared_helpers_new_write_is_one_changed_relationshi
 }
 
 /// An inline handler and a named handler share a helper, which gains a write: the helper is drawn once, called by
-/// both, so the write is one changed relationship; and the inline handler is gated by the flag it names through the
-/// module's own check.
+/// both, so the write is one changed relationship (to the database, new to the service); and the inline handler is
+/// gated by the flag it names through the module's own check.
 #[test]
 fn native_go_request_flows_an_inline_handlers_helper_and_flags_are_drawn_once() {
     if !enabled() {
@@ -379,11 +379,14 @@ fn native_go_request_flows_an_inline_handlers_helper_and_flags_are_drawn_once() 
         .collect();
     assert_eq!(
         changes,
-        [(
-            "relationships".to_owned(),
-            "added".to_owned(),
-            vec![json!(format!("writes:{archive}->sink:database:sql-database"))]
-        )]
+        [
+            ("entities".to_owned(), "added".to_owned(), vec![json!("sink:database:sql-database")]),
+            (
+                "relationships".to_owned(),
+                "added".to_owned(),
+                vec![json!(format!("writes:{archive}->sink:database:sql-database"))]
+            )
+        ]
     );
 }
 

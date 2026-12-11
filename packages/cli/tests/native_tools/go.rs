@@ -163,13 +163,17 @@ fn native_go_public_api_reads_a_module_below_the_root() {
     }
     assert_eq!(rerooted["entities"], expected["entities"]);
     assert_eq!(rerooted["relationships"], expected["relationships"]);
-    // Without the input, the root has no module to load.
+    // Without the input, the root has no module: no API, as for a revision before the module was added, naming the
+    // manifest it lacks.
     let root = definition(
         "go-public-api",
         json!({"goPath": go}),
         json!({"timeoutMs":300000,"environment":["HOME"],"network":false}),
     );
-    assert!(collect(&nested, &root, true).is_err());
+    let absent = collect(&nested, &root, true).unwrap();
+    assert_eq!(absent["presence"], "absent");
+    assert!(items(&absent, "entities").is_empty());
+    assert!(absent["missingInputs"].as_array().unwrap().contains(&json!("go.mod")), "{absent}");
     // A module of only `package main`, as a service's is, exports no API.
     fs::create_dir_all(nested.join("services/api")).unwrap();
     fs::write(nested.join("services/api/go.mod"), "module example.com/service\n\ngo 1.24\n").unwrap();
