@@ -137,6 +137,12 @@ don't show.
 <!-- generated: inputs -->
 <!-- end generated: inputs -->
 
+Build a `goHelperPath` helper with the project's own Go
+(`cd packages/extractors/go-support/helper && go build -o <destination> .`): it
+reads the export data that Go writes for each dependency, and a helper built
+with an older Go than the project's can't, so the extraction fails saying to
+rebuild it.
+
 ## What a comparison shows
 
 The [`architecture`](../renderers/graph.md) presentation animates the change:
