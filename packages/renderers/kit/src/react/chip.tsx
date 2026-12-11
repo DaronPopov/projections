@@ -12,6 +12,17 @@ import {ChipsContext} from './chips-context.js'
 import {useGrowSlack} from './grow-slack.js'
 import {signGrowth} from './step-sign.js'
 import {surfaceMark} from '../surfaces.js'
+import {breakable} from './breakable.js'
+
+/**
+ * A chip's label as drawn: a plain string is data text (an identifier, a name, a version) that wraps only between its
+ * words and identifier separators (`breakable`), never inside a word, whatever the chip allows around it
+ * (`overflow-wrap: anywhere`); a long word is set whole and cut with an ellipsis where the chip is narrower. Anything
+ * else (an element, a `ValueChange`) is drawn as given, breaking as it says.
+ */
+function chipLabel(label: ReactNode): ReactNode {
+  return breakable(label)
+}
 
 const signs: Partial<Record<ChangeClassification, string>> = {added: '+', removed: '−', modified: '~', renamed: '~'}
 
@@ -163,7 +174,7 @@ export function Chip({
         )}
         {said && <span className="sr-only">{said}: </span>}
         <span className="pk-chip-label pk-label" {...(font === 'code' ? identifierAttributes : {})} {...toneAttributes(tone)}>
-          {label}
+          {chipLabel(label)}
         </span>
         {Children.toArray(children).some(child => child !== '') && <span className="pk-chip-trailing pk-label">{children}</span>}
         {description && <span className="sr-only">, {description}</span>}

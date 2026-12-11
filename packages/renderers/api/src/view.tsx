@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode} from 'react'
+import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode} from 'react'
 import type {Entity} from '@githubnext/projections-schemas'
 import {identifier, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import type {RendererControl, RendererProjection} from '@githubnext/projections-renderer-sdk/protocol'
@@ -39,6 +39,8 @@ import {Attributes} from './attributes-view.js'
 import {DataChanges, DiffSignature, RevisionSignature} from './signature-view.js'
 import type {accepts} from './accepts.js'
 import {showsAfter} from '@githubnext/projections-renderer-sdk/crossover'
+import {useNameCuts} from './name-fit.js'
+import {DeclarationName} from './name-view.js'
 
 /** Offered when the comparison is classified: list only its breaking changes. */
 export const apiControls = [
@@ -137,16 +139,7 @@ function Declaration({
               <span aria-hidden="true"> →</span>
             </span>
           )}
-          <button
-            type="button"
-            className="entity-link pk-truncate"
-            {...identifier}
-            title={qualified ?? entity.label}
-            {...selectControl(selected)}
-            onClick={() => onSelect(row.id)}
-          >
-            {qualified ?? entity.label}
-          </button>
+          <DeclarationName label={entity.label} qualified={qualified} select={selectControl(selected)} onClick={() => onSelect(row.id)} />
         </span>
         {!qualified && <Identity ids={ids} labels={shown.map(item => item.label)} />}
       </div>
@@ -283,6 +276,11 @@ export function ApiView(props: RendererProps<typeof accepts>) {
   const parts = Math.max(1, ...rows.map(row => statusParts(row).length))
   const style = comparing ? ({'--pk-status-width': parts > 1 ? '21ch' : '11ch'} as CSSProperties) : undefined
   const compact = entries.filter(entry => entry.type === 'item').length > compactRows
+  const root = useRef<HTMLDivElement>(null)
+  // A compact name wraps where its row has room, and is cut only where wrapping would make a one-line row taller:
+  // measured again whenever what the list draws changes.
+  const drawnRows = useMemo(() => ({entries, side}), [entries, side])
+  useNameCuts(root, compact, drawnRows)
   const sectionOfEntry = (entry: Folded<EntityChange<Entity>>): SectionId => {
     const first = entry.type === 'item' ? entry.item : entry.items[0]
     return first ? sectionOf(first) : 'declarations'
@@ -350,7 +348,13 @@ export function ApiView(props: RendererProps<typeof accepts>) {
     )
   }
   return (
-    <div className="api-view pk-stage" data-highlighting={highlighting > 0 ? 'on' : 'off'} style={style} data-projections-content="">
+    <div
+      ref={root}
+      className="api-view pk-stage"
+      data-highlighting={highlighting > 0 ? 'on' : 'off'}
+      style={style}
+      data-projections-content=""
+    >
       {notices && (
         <div className="api-panel pk-frame">
           {compatibility && <CompatibilityNotices compatibility={compatibility} />}

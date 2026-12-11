@@ -11,7 +11,7 @@
 //   tool:<name>/<param>   one per parameter: its type, enum values and limits, whether it is required, and the
 //                         surfaces that take it when not all of the tool's do
 //
-// Each row's data holds the facts the comparator classifies (agent-tools.comparator.yaml); descriptions are left out,
+// Each row's data holds the facts the comparator classifies (comparator.yaml); descriptions are left out,
 // so a reworded description is no change here. Deterministic for a revision: it reads only files.
 import {readFileSync} from 'node:fs'
 import path from 'node:path'

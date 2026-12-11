@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=../../packages/schemas/schemas/rules/v0.json
+# yaml-language-server: $schema=../../../packages/schemas/schemas/rules/v0.json
 # The invariants of the open-source product's components, judged on each revision's self-topology extraction
 # (docs/guides/structural-verification.md). Self-topology's IDs are a kind and a package name, with nothing encoded,
 # so selecting by ID reads as plainly as by name.

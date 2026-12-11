@@ -1,7 +1,0 @@
-{
-  "id": "workspace-dependencies",
-  "title": "npm workspace dependencies",
-  "description": "The npm workspaces and the packages they install, with every declared dependency: what the layer table in workspace-dependencies.rules.yaml judges.",
-  "extractor": "workspace-dependencies",
-  "renderer": "graph"
-}

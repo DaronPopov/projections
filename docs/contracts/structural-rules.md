@@ -421,7 +421,7 @@ enforces rules on:
   "projection": "self-topology",
   "revision": "4f1c…",
   "extraction": {"digest": "sha256:…", "inputs": {}, "canonicalInputs": true, "completenessDeclared": false},
-  "rules": {"path": ".github/projections/self-topology.rules.yaml", "digest": "sha256:…"},
+  "rules": {"path": ".github/projections/self-topology/rules.yaml", "digest": "sha256:…"},
   "exceptions": {"current": true, "recordedWith": null, "extractor": null},
   "selectors": {"engine": {"collection": "entities", "description": "…", "matched": 5, "unmatchedGlobs": []}},
   "enforcement": "pass",

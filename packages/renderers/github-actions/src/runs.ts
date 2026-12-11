@@ -75,6 +75,10 @@ export const signature = (run: Run, axes: readonly string[]) =>
       .toSorted(byKey),
   ])
 
+/** Whether a run in both revisions reads differently in them (`signature`); one in only one revision hasn't changed. */
+export const runChanged = (was: Run | undefined, is: Run | undefined, axes: readonly string[]): boolean =>
+  was !== undefined && is !== undefined && signature(was, axes) !== signature(is, axes)
+
 /** A run outside the grid, by every value it has. */
 export const allValues = (run: Run) => JSON.stringify(Object.entries(run.values).toSorted(byKey))
 

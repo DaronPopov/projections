@@ -13,7 +13,7 @@ test('a chip is a dot, a monospace label and trailing content, in that order', (
   const markup = chip({label: 'bash', dot: 'var(--projections-chart-1)', children: '×3', tone: 'quiet'})
   assert.match(
     markup,
-    /^<span class="pk-chip" data-projections-surface="chip"><span class="pk-chip-body"><span class="pk-chip-dot" data-projections-category="var\(--projections-chart-1\)" style="background:var\(--projections-chart-1\)" aria-hidden="true"><\/span><span class="pk-chip-label pk-label" data-projections-identifier="" data-projections-tone="quiet">bash<\/span><span class="pk-chip-trailing pk-label">×3<\/span><\/span><\/span>$/u,
+    /^<span class="pk-chip" data-projections-surface="chip"><span class="pk-chip-body"><span class="pk-chip-dot" data-projections-category="var\(--projections-chart-1\)" style="background:var\(--projections-chart-1\)" aria-hidden="true"><\/span><span class="pk-chip-label pk-label" data-projections-identifier="" data-projections-tone="quiet"><span class="pk-breakable">bash<\/span><\/span><span class="pk-chip-trailing pk-label">×3<\/span><\/span><\/span>$/u,
   )
   assert.doesNotMatch(chip({label: 'Reads files', font: 'text'}), /data-projections-identifier/u)
   // Without its own emphasis a chip follows the item around it.
@@ -148,4 +148,15 @@ test("a fold is one of the kit's marked bands, in a list and as a grid's band al
     const markup = html(createElement(Fold, {as, count: 28, noun: 'middleware', onToggle: () => undefined, className: 'pk-grid-band'}))
     assert.match(markup, new RegExp(`^<${as} class="pk-fold pk-grid-band"[^>]* data-projections-surface="band"`, 'u'))
   }
+})
+
+test("a chip's plain-string label wraps only between its words; any other label is drawn as given", () => {
+  const label = markup => /<span class="pk-chip-label[^"]*"[^>]*>(.*?)<\/span><\/span>/u.exec(markup)?.[1] ?? markup
+  const named = renderToStaticMarkup(createElement(Chip, {label: 'notify_on_held_login', change: 'added', font: 'text'}))
+  assert.match(
+    named,
+    /<span class="pk-breakable">notify_<span class="pk-wbr"><\/span>on_<span class="pk-wbr"><\/span>held_<span class="pk-wbr"><\/span>login<\/span>/u,
+  )
+  const element = renderToStaticMarkup(createElement(Chip, {label: createElement('em', null, 'v1.2'), change: 'added'}))
+  assert.doesNotMatch(label(element), /pk-breakable/u)
 })

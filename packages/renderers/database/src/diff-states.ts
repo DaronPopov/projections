@@ -6,6 +6,7 @@ import {enumValues, isEnum} from './vocabulary.js'
 import type {SchemaModel, SchemaState} from './schema.js'
 import {roleChanges} from './role-lines.js'
 import {columnChanges, keyChanges, markerChanges, both, type ChangeLine} from './change-lines.js'
+import {presenceStatus} from '@githubnext/projections-renderer-kit/policy'
 
 /** An enum's values in both revisions: After's order, each removed value after the value it followed in Before. */
 export function mergeValues(before: readonly string[], after: readonly string[]): string[] {
@@ -89,7 +90,7 @@ export function analyse(model: ComparisonModel): Analysis {
       now = after.values.has(id)
     rows.set(id, {
       id,
-      status: was && now ? 'unchanged' : was ? 'removed' : 'added',
+      status: presenceStatus(was, now),
       ...(was ? {before: entity} : {}),
       ...(now ? {after: entity} : {}),
     })

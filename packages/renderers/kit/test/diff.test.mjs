@@ -305,7 +305,7 @@ test('change pills are chips carrying their sign, their change in words and, whe
   )
   assert.match(
     markup,
-    /<span class="pk-chip" data-projections-surface="chip"><span class="pk-chip-body"><span class="pk-chip-label pk-label">ILogger<\/span><\/span><\/span>/u,
+    /<span class="pk-chip" data-projections-surface="chip"><span class="pk-chip-body"><span class="pk-chip-label pk-label"><span class="pk-breakable">ILogger<\/span><\/span><\/span><\/span>/u,
     'unchanged pills are plain',
   )
 })

@@ -303,6 +303,13 @@
       "after": "fixtures/long-operations-after.json"
     },
     {
+      "id": "dotnet-overloads",
+      "title": "Redis hosting overloads (.NET)",
+      "description": "An Aspire-style .NET library whose extension methods and constructors are overloaded, one entity per overload, with more than 30 declarations so the list is compact: AddRedis's two overloads, WithHostPort's three (one added) and RedisResource's two constructors share their names, and each is told apart by its parameter types.",
+      "before": "fixtures/aspire-redis-before.json",
+      "after": "fixtures/aspire-redis-after.json"
+    },
+    {
       "id": "http-client-surface",
       "title": "HTTP client surface",
       "description": "The exported declarations of one release, with their signatures.",

@@ -78,9 +78,22 @@ wrapped layer's upper rows run down the gaps between the columns, each on a lane
 of its own, and the gaps between rows and columns grow to hold every arrow's run
 apart from the others. The view opens fitted to the viewport unless that would
 shrink the smallest text below 8 px, in which case it opens at 8 px at the top
-center so you can scroll. At most 400 cards are drawn: in a larger comparison,
-the changed registrations come first, then the ones they link to, then the most
-connected of the rest, and only those cards are laid out.
+center so you can scroll.
+
+A comparison of more than 150 registrations is grouped by module: its NestJS
+module, or else the .NET assembly or Java package of its implementation. Each
+module that holds a change is drawn in a dotted frame, with its changed
+registrations, the ones they link to, and one card folding the rest ("21
+unchanged registrations"). A module with nothing near a change folds into a
+single card in its own frame. Select a fold to open its module in place, and its
+frame's label to fold it again. Modules are stacked so every arrow points down,
+from the registrations that inject to the ones injected, and an arrow never
+crosses the frame of a module it doesn't join. Arrows between two folds aren't
+drawn, nor is an unchanged arrow that would point back up into a fold, which
+stands for registrations on both sides of a cycle. When even this would draw
+more than 150 cards (a large refactor), the comparison is drawn whole instead,
+at most 400 cards: the changed registrations come first, then the ones they link
+to, then the most connected of the rest, and only those cards are laid out.
 
 ## Options
 
@@ -172,10 +185,13 @@ at runtime" / "alias of").
 - It only shows registrations the extractor actually observes—conditional
   runtime registrations or code paths the extractor doesn't execute won't
   appear.
-- At most 400 cards are drawn, changes first; for larger containers, filter the
-  extraction (for example, with the NestJS and Spring extractors' `include`
-  input) to see the rest.
-- Layout is automatic; cards can't be grouped by module or feature.
+- At most 400 cards are drawn, changes first, when a large comparison's changes
+  are too many to group by module; for larger containers, filter the extraction
+  (for example, with the NestJS and Spring extractors' `include` input) to see
+  the rest.
+- Layout is automatic. Only a comparison of more than 150 registrations is
+  grouped by module, and only by the module, assembly or package its extractor
+  names.
 - It flags that a lifetime changed, but doesn't judge whether that change is
   safe (such as a singleton capturing a scoped service)—use a comparator file
   for those checks.

@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=../../packages/schemas/schemas/rules/v0.json
+# yaml-language-server: $schema=../../../packages/schemas/schemas/rules/v0.json
 # The crates' dependency rules, judged on each revision's cargo-dependencies extraction
 # (docs/guides/structural-verification.md): first-party crates use the same public SDKs as third parties.
 format: projections.rules

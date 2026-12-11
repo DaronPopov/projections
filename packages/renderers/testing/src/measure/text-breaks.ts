@@ -109,26 +109,33 @@ function characterBox(range: Range, node: Text, offset: number): DOMRect | undef
   return box.width || box.height ? box : undefined
 }
 
-/** HTML text whose lines break only between words: identifiers, the items of the kit's `ValueList` and a change's sides. */
-const wrapped = `[${identifierAttribute}], .pk-value-item, .pk-change-pill`
 /**
- * A value read on its own: an item of the kit's `ValueList`, or one side of a change (`ValueChange`'s pills, old and
- * new), which a line may break between, as between two items (paperless-ngx trial F-ada7b9547114).
+ * The items of a list, between which a line may break with no space: a kit `ValueList`'s items, its chips (a list of
+ * chips wraps between its pills, `flex-wrap`, so the last letter of one pill and the first of the next are never one
+ * word), and a change's sides (`ValueChange`'s pills, old and new, paperless-ngx trial F-ada7b9547114). Text holding
+ * them is read item by item, never as one value.
  */
-const valueItem = '.pk-value-item, .pk-change-pill'
+const listItem = '.pk-value-item, .pk-chip, .pk-change-pill'
+/**
+ * List items read as one value each: a `ValueList` item, one side of a change, and a chip's label that is data text
+ * (`BreakableText`). A chip's label that is structured (a stacked `ValueChange`) isn't: what it holds is read instead.
+ */
+const valueItem = '.pk-value-item, .pk-change-pill, .pk-chip-label:has(> .pk-breakable)'
+/** HTML text whose lines break only between words: identifiers, and list items read as one value (`valueItem`). */
+const wrapped = `[${identifierAttribute}], ${valueItem}`
 
 /**
- * Whether an element is read as one value: a `ValueList` item not inside another, or an identifier holding no list
- * items inside no other value read as one. An identifier holding items (a field's value marked as code around its
- * list, whose items each start a line of their own when stacked) isn't, but what it holds is: its items one by one,
- * and an identifier beside them.
+ * Whether an element is read as one value: a list item (`valueItem`) not inside another, or an identifier holding no
+ * list items inside no other value read as one. An identifier holding items (a field's value marked as code around its
+ * list, whose items each start a line of their own when stacked, or wrap between its chips) isn't, but what it holds
+ * is: its items one by one, and an identifier beside them.
  */
 function readAlone(element: Element): boolean {
   if (element.matches(valueItem)) return !element.parentElement?.closest(valueItem)
-  if (element.querySelector(valueItem)) return false
+  if (element.querySelector(listItem)) return false
   // Inside a value read as one (an item, or an identifier holding no items), it is read with it.
   for (let around = element.parentElement?.closest(wrapped); around; around = around.parentElement?.closest(wrapped)) {
-    if (around.matches(valueItem) || !around.querySelector(valueItem)) return false
+    if (around.matches(valueItem) || !around.querySelector(listItem)) return false
   }
   return true
 }
