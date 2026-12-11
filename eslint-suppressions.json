@@ -4143,6 +4143,11 @@
       "count": 4
     }
   },
+  "packages/renderers/kit/src/index.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 4
+    }
+  },
   "packages/renderers/kit/src/layout/alignment.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 10
@@ -4373,6 +4378,11 @@
       "count": 1
     }
   },
+  "packages/renderers/kit/src/react.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
   "packages/renderers/kit/src/react/absent.tsx": {
     "no-nested-ternary": {
       "count": 4
@@ -4456,6 +4466,9 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
     },
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    },
     "constants/no-bare-numbers": {
       "count": 4
     }
@@ -4471,6 +4484,9 @@
     }
   },
   "packages/renderers/kit/src/react/graph-canvas/card-lines.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
     },
@@ -4480,6 +4496,9 @@
   },
   "packages/renderers/kit/src/react/graph-canvas/cards.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-restricted-imports": {
       "count": 1
     },
     "constants/no-bare-numbers": {
@@ -4559,6 +4578,11 @@
   },
   "packages/renderers/kit/src/react/icons.tsx": {
     "constants/no-bare-numbers": {
+      "count": 1
+    }
+  },
+  "packages/renderers/kit/src/react/identifiers.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
       "count": 1
     }
   },
@@ -4906,6 +4930,11 @@
       "count": 6
     }
   },
+  "packages/renderers/sdk/src/presentation.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
   "packages/renderers/sdk/src/presentation/context.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
@@ -5074,6 +5103,9 @@
   "packages/renderers/sdk/src/summary.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
+    },
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 6
     },
     "no-nested-ternary": {
       "count": 1

@@ -34,6 +34,26 @@ const react = [
   'tools/storybook/{src,stories,harness}/**/*.{ts,tsx}',
 ]
 
+// No text heuristics (AGENTS.md#invariants): the SDK's and the kit's classifiers and word rules, which ESLint stops
+// shipped code importing, by package, facade or relative path.
+const textHeuristics = [
+  'readsAsProse',
+  'readsAsWords',
+  'codeIn',
+  'humanizeKind',
+  'kindWords',
+  'pluralWord',
+  'adjectivalKind',
+  'sentenceCase',
+  'pluralKind',
+  'identifierParts',
+  'entityKindLine',
+]
+const textHeuristicMessage =
+  'No text heuristics: take a font, casing or wording from what the extraction, vocabulary or definition declares (a label format, a kind noun), else a fixed default (AGENTS.md#invariants).'
+const guessedCodeMessage =
+  'No text heuristics: let the producer mark code (Prose reads backtick spans) instead of guessing it (AGENTS.md#invariants).'
+
 export default defineConfig(
   {
     ignores: [
@@ -278,44 +298,41 @@ export default defineConfig(
   },
   {
     // No text heuristics (AGENTS.md#invariants): what ships never picks a font, casing or wording by what text looks
-    // like, nor by word lists or English rules. These are the SDK's and the kit's classifiers and word rules; the
-    // uses left are recorded debt (docs/design/text-heuristics-audit.md) and only step down. A separate rule from
-    // `no-restricted-imports`, so neither block's options replace the other's.
+    // like, nor by word lists or English rules (`textHeuristics`, above). The uses and re-exports left are recorded
+    // debt (docs/design/text-heuristics-audit.md) and only step down. A separate rule from `no-restricted-imports`, so
+    // neither block's options replace the other's.
     files: ['packages/**/src/**/*.{ts,tsx}', 'examples/renderers/**/src/**/*.{ts,tsx}'],
     ignores: ['packages/renderers/testing/**', 'packages/renderers/harness/**', 'packages/sdk/src/**'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
-        ...[
-          '@githubnext/projections-renderer-sdk',
-          '@githubnext/projections-renderer-sdk/presentation',
-          '@githubnext/projections-renderer-kit',
-          '@githubnext/projections-sdk/renderer',
-          '@githubnext/projections-sdk/kit',
-        ].map(name => ({
-          name,
-          importNames: [
-            'readsAsProse',
-            'readsAsWords',
-            'codeIn',
-            'humanizeKind',
-            'kindWords',
-            'pluralWord',
-            'adjectivalKind',
-            'sentenceCase',
-            'pluralKind',
-            'identifierParts',
-            'entityKindLine',
+        {
+          paths: [
+            ...[
+              '@githubnext/projections-renderer-sdk',
+              '@githubnext/projections-renderer-sdk/presentation',
+              '@githubnext/projections-renderer-kit',
+              '@githubnext/projections-host',
+              '@githubnext/projections-sdk/renderer',
+              '@githubnext/projections-sdk/kit',
+            ].map(name => ({name, importNames: textHeuristics, message: textHeuristicMessage})),
+            ...['@githubnext/projections-renderer-kit/react', '@githubnext/projections-sdk/kit/react'].map(name => ({
+              name,
+              importNames: ['IdentifierText'],
+              message: guessedCodeMessage,
+            })),
           ],
-          message:
-            'No text heuristics: take a font, casing or wording from what the extraction, vocabulary or definition declares (a label format, a kind noun), else a fixed default (AGENTS.md#invariants).',
-        })),
-        ...['@githubnext/projections-renderer-kit/react', '@githubnext/projections-sdk/kit/react'].map(name => ({
-          name,
-          importNames: ['IdentifierText'],
-          message:
-            'No text heuristics: let the producer mark code (Prose reads backtick spans) instead of guessing it (AGENTS.md#invariants).',
-        })),
+          // Within the SDK and the kit, the same names by relative path from the modules that define them
+          // (`../../card-text.js`). Not any relative path: `importNames` flags every `export *`.
+          patterns: [
+            {
+              regex: String.raw`^\.{1,2}/(.*/)?(kind-nouns|code-text|card-text|counts|identifiers)\.js$`,
+              importNames: textHeuristics,
+              message: textHeuristicMessage,
+            },
+            {regex: String.raw`^\.{1,2}/(.*/)?identifiers\.js$`, importNames: ['IdentifierText'], message: guessedCodeMessage},
+          ],
+        },
       ],
     },
   },
