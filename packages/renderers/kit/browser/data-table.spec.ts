@@ -7,8 +7,8 @@ import type {TableMode} from './data-table-page.js'
 /**
  * A renderer that draws its items with the kit's `DataTable` in a `Group`, as the kit's guide composes them, passes the
  * label-centring and frame-edges checks by construction: a cell's text, a code column's identifiers and the pills a
- * changed value or a rename shows are centred on their capitals, a row's status is on whole pixels however tall the
- * row, and the group's edge is drawn as the check allows, in
+ * changed value or a rename shows are centred on their capitals, a row's status and pills are on whole pixels however
+ * tall the row, and the group's edge is drawn as the check allows, in
  * every comparison mode, measured by the checks' own probe, with folds in the table and around a card grid beside it.
  */
 const kit = fileURLToPath(new URL('../', import.meta.url))
@@ -43,6 +43,9 @@ function tablePage() {
   return page
 }
 
+/** The tallest holder the centred-pixels check measures a centred box in, CSS px (its `wholePixelLargest`). */
+const centredRoom = 48
+
 const modes: TableMode[] = [
   {diff: true, progress: 1, emphasis: 1},
   {diff: false, progress: 1, emphasis: 1},
@@ -51,7 +54,8 @@ const modes: TableMode[] = [
   // Folds: a fold's band in the table draws the frame's edge as its rows do, and cards between folds in a group are
   // set in from its edge.
   {diff: true, progress: 1, emphasis: 1, folded: true},
-  // Rows that wrap, as tall as their lines, whose height needn't be whole or even: the status still lands on whole pixels.
+  // Rows that wrap, as tall as their lines, whose height needn't be whole or even: the status and a changed version's
+  // pills beside a summary on two lines still land on whole pixels.
   {diff: true, progress: 1, emphasis: 1, long: true},
   {diff: false, progress: 1, emphasis: 1, long: true},
   // Rows in groups, under the Changes scope: each group's heading once, and its own fold.
@@ -90,9 +94,9 @@ test('a DataTable in a Group, and Tags, centre their labels on their capitals, a
     expect(await probe('labels'), JSON.stringify(mode)).toEqual([])
     expect(await probe('frames'), JSON.stringify(mode)).toEqual([])
     expect(await probe('pixels'), JSON.stringify(mode)).toEqual([])
-    // Each row's status (`pk-pixel-centred`) is a whole number of pixels from its cell's top, at most a pixel above
+    // Each row's status (centred on whole pixels, `pk-pixel-centred`) is a whole number of pixels from its cell's top, at most a pixel above
     // its centre: the gap below it is as large, and less than two pixels larger.
-    const statuses = await target.locator('.pk-pixel-centred').evaluateAll(each =>
+    const statuses = await target.locator('.pk-change-status.pk-pixel-centred').evaluateAll(each =>
       each.map(status => {
         const [box, cell] = [status.getBoundingClientRect(), (status.parentElement ?? status).getBoundingClientRect()]
         return {above: box.top - cell.top, below: cell.bottom - box.bottom}
@@ -103,6 +107,22 @@ test('a DataTable in a Group, and Tags, centre their labels on their capitals, a
       expect(Math.abs(above - Math.round(above)), JSON.stringify(mode)).toBeLessThan(0.02)
       expect(below - above, JSON.stringify(mode)).toBeGreaterThanOrEqual(-0.02)
       expect(below - above, JSON.stringify(mode)).toBeLessThan(2)
+    }
+    // So is every pill a changed cell centres in its row, a whole number of pixels below the row's inner top, in a row of
+    // one line or one a wrapped summary makes taller: its arrow, in another font, never carries it off them. Rows as
+    // tall as the centred-pixels check measures in (`centredRoom`): a change wrapped onto lines of its own fills its
+    // cell, as tall as its lines, and isn't centred.
+    const pills = await target.locator('.pk-table-row .pk-change-pill').evaluateAll((each, room) => {
+      return each.flatMap(pill => {
+        const row = pill.closest('.pk-table-row')
+        if (!row || getComputedStyle(pill).visibility === 'hidden' || row.getBoundingClientRect().height > room) return []
+        const inner = row.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(row).borderTopWidth)
+        return [{row: row.getAttribute('data-entity-id'), above: pill.getBoundingClientRect().top - inner}]
+      })
+    }, centredRoom)
+    if (mode.diff || mode.emphasis > 0) expect(pills.length, JSON.stringify(mode)).toBeGreaterThan(0)
+    for (const {row, above} of pills) {
+      expect(Math.abs(above - Math.round(above)), `${row} ${above}px ${JSON.stringify(mode)}`).toBeLessThan(0.02)
     }
   }
 })

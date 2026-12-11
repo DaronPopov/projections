@@ -113,14 +113,27 @@
 /*
  * Centred on whole pixels (`pk-pixel-centred`): a box its container centres down (`align-items: center`), whose
  * container's height needn't be whole or even, such as a table row as tall as its wrapped lines, moves up to the whole
- * pixel at or above its centre, as a table cell centres an odd leftover, so the icon in it is drawn on whole pixels (the
- * centred-pixels check). Its own height is `--pk-pixel-centred-height`, a change status's line by default; its
- * container has no block padding, and a definite height (a grid or flex item stretched to its row).
+ * pixel at or above its centre, as a table cell centres an odd leftover, so the pills or icon in it are drawn on whole
+ * pixels (the centred-pixels check) however tall the row and the box are. It lands the whole pixels below its
+ * container's middle, rounded down, less the whole pixels above its own, rounded down: its container's half comes from
+ * `top` (a percentage of the container's height), its own from `translate` (a percentage of its own box), so neither
+ * height is declared, and a box as tall as its container stays where it is. Its container has a definite height (a grid
+ * or flex item stretched to its row) and equal block padding, its content box starting on a whole pixel.
+ *
+ * A data table cell's reserve (`CellReserve`, `pk-table-reserve`) is as tall as its cell (table.css), and each version
+ * in it is centred so, whichever version's lines are the tallest. A value change centred so (a changed cell's pills, `ValueChange`) centres its pills and
+ * arrow on its line rather than on their baseline: each is a label centred on its capitals, so they still line up, and
+ * the change is as tall as its tallest pill, whole, where an arrow in another font on the pills' baseline would stick
+ * out of their line by a fraction of a pixel and carry them off whole pixels.
  */
-.pk .pk-pixel-centred {
-  --pk-pixel-centred-offset: calc(50% - var(--pk-pixel-centred-height, var(--pk-footer-height)) / 2);
+.pk .pk-pixel-centred,
+.pk .pk-table-reserve > * {
   position: relative;
-  top: calc(round(down, var(--pk-pixel-centred-offset), 1px) - var(--pk-pixel-centred-offset));
+  top: calc(round(down, 50%, 1px) - 50%);
+  translate: 0 calc(50% - round(down, 50%, 1px));
+}
+.pk .pk-value-change.pk-pixel-centred {
+  align-items: center;
 }
 .pk-truncate {
   display: inline-block;

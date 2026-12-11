@@ -29,6 +29,11 @@ export const coveredQuoted = 40
 export const cardInsetSlack = 2
 /** Steps per CSS px `cardInsets` rounds its insets to: tenths of a pixel. */
 export const cardInsetSteps = 10
+/**
+ * CSS px a block's content edge may fall outside the place its first or last line box could be and still be taken as
+ * that line's edge (`cardInsets`): the layout rounds text boxes and block edges to its own units, a fraction of a pixel.
+ */
+export const lineEdgeSlack = 0.25
 
 // checks/frame/opening.ts
 

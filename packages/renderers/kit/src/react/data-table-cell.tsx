@@ -39,7 +39,8 @@ export function ValuePill({
 /**
  * The version shown over the other, unseen, so the column keeps one width for the whole transition and nothing moves
  * when the value switches; and, for a changed cell, both versions as pills (`pills`), unseen, so marking it moves
- * nothing either.
+ * nothing either. It is as tall as its cell, and each version in it is centred on whole pixels (status.css), so its
+ * pill lands on them in a row a wrapped cell makes taller.
  */
 export function CellReserve({
   shown,
@@ -94,7 +95,7 @@ export function cellChangeLimit(column: {wrap?: boolean | undefined}): {limit?: 
 /**
  * A changed cell in the diff: its old and new versions, each in its own font (`codeCell`), whole in a wrapping column
  * (`cellChangeLimit`). When both are in one font, the pills' labels take it; when they differ, each version's code is
- * marked on its own.
+ * marked on its own. Its pills are centred on whole pixels (`pk-pixel-centred`, status.css), however tall the row.
  */
 export function CellChange<T>({row, column, toned}: {row: TableRow<T>; column: DataTableColumn<T>; toned: (version: T) => ReactNode}) {
   if (row.before === undefined || row.after === undefined) return null
@@ -111,6 +112,7 @@ export function CellChange<T>({row, column, toned}: {row: TableRow<T>; column: D
       before={side(toned(row.before), codeBefore)}
       after={side(toned(row.after), codeAfter)}
       {...cellChangeLimit(column)}
+      className="pk-pixel-centred"
     />
   )
 }

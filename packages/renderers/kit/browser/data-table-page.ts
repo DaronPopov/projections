@@ -105,6 +105,24 @@ const longRows: TableRow<Package>[] = [
     },
     status: 'added',
   },
+  // A row whose version changed and whose unchanged summary wraps onto a second line: a row taller than one line, whose
+  // height needn't be even, with the version's pills centred down it.
+  {
+    id: 'parser',
+    before: {
+      name: 'Parser',
+      version: '2.0.0',
+      files: 6,
+      summary: 'Reads each workflow file into a tree of jobs, steps and the actions every step uses',
+    },
+    after: {
+      name: 'Parser',
+      version: '2.1.0',
+      files: 6,
+      summary: 'Reads each workflow file into a tree of jobs, steps and the actions every step uses',
+    },
+    status: 'modified',
+  },
   // An identifier with no spaces, longer than its column, unchanged.
   {
     id: 'factory',

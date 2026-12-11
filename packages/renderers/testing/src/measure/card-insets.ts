@@ -1,6 +1,6 @@
 // How far a kit card's content sits from its top and bottom edges (probe call `cardInsets`).
 import type {CardInsets} from '../types.js'
-import {cardInsetSteps} from '../constants.js'
+import {cardInsetSteps, lineEdgeSlack} from '../constants.js'
 import {colorAlpha, describe, visible, visuallyHidden} from './paint.js'
 
 /** The kit's cards (`EntityCard`): flex columns, so each child keeps its own margins and the children stack in order. */
@@ -31,9 +31,43 @@ function lineOwner(element: Element): Element {
   return element
 }
 
+/** An element's content box, top and bottom, in the viewport: inside its borders and padding (`scale` times them). */
+function contentEdges(element: Element, scale: number): Extent {
+  const box = element.getBoundingClientRect()
+  const style = getComputedStyle(element)
+  return {
+    top: box.top + (px(style.borderTopWidth) + px(style.paddingTop)) * scale,
+    bottom: box.bottom - (px(style.borderBottomWidth) + px(style.paddingBottom)) * scale,
+  }
+}
+
+/** Whether `value` lies from `low` to `high`, give or take `lineEdgeSlack`. */
+const within = (value: number, low: number, high: number) => value >= low - lineEdgeSlack && value <= high + lineEdgeSlack
+
 /**
- * The line boxes of a card's visible text, outside its status footer (`foot`): each run's content area grown to its
- * line's height (`scale` times it).
+ * A line box's top and bottom, from a run of its text (`rect`, its content area) in the block that lays the line out
+ * (its edges `block`), whose line height is `lineHeight`. A line box holds its runs, and reaches past them by less than a
+ * line height (by its half-leading, or as far as a taller run on it reaches), so where the block's content edge lies
+ * within a line height above the run's top, or below its bottom, the run is on the block's first (or last) line and the
+ * block's edge is that line's. Anywhere else the run's content area is grown to the line's height about its middle, as
+ * a run in the block's own font sits. A run in another font sits on the line's baseline instead, not its middle: code in
+ * a line of words, set in a monospace face whose ascent is taller than its descent in proportion to the words' (as a
+ * platform's font metrics may give it), has its content area high in the line, and may make the line taller than its
+ * line height; grown about its middle it would end above the line's real bottom, as room under a card's last line
+ * that is the line's own. A block taller than its lines (a stretched grid item) by less than a line height has its
+ * blank foot taken as its last line's.
+ */
+function lineBox(rect: DOMRect, lineHeight: number, block: Extent): Extent {
+  const leading = (lineHeight - rect.height) / 2
+  return {
+    top: within(block.top, rect.top - lineHeight, rect.top) ? block.top : rect.top - leading,
+    bottom: within(block.bottom, rect.bottom, rect.bottom + lineHeight) ? block.bottom : rect.bottom + leading,
+  }
+}
+
+/**
+ * The line boxes of a card's visible text, outside its status footer (`foot`): each run's line box (`lineBox`), its
+ * line's height `scale` times its block's line height.
  */
 function lineBoxes(card: Element, scale: number, foot: Element | null): Extent[] {
   const boxes: Extent[] = []
@@ -45,12 +79,12 @@ function lineBoxes(card: Element, scale: number, foot: Element | null): Extent[]
     if (visuallyHidden(parent, style)) continue
     const range = document.createRange()
     range.selectNodeContents(node)
+    const owner = lineOwner(parent)
+    const line = getComputedStyle(owner).lineHeight
+    const block = contentEdges(owner, scale)
     for (const rect of range.getClientRects()) {
       if (!rect.height) continue
-      const line = getComputedStyle(lineOwner(parent)).lineHeight
-      const lineHeight = line === 'normal' ? rect.height : px(line) * scale
-      const leading = (lineHeight - rect.height) / 2
-      boxes.push({top: rect.top - leading, bottom: rect.bottom + leading})
+      boxes.push(lineBox(rect, line === 'normal' ? rect.height : px(line) * scale, block))
     }
   }
   return boxes

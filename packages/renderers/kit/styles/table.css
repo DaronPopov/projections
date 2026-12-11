@@ -367,9 +367,13 @@
   font-family: var(--font-mono);
 }
 
-/* A changed cell outside the diff: the version shown over the other, unseen, so the column's width never changes. */
+/*
+ * A changed cell outside the diff: the version shown over the other, unseen, so the column's width never changes. It
+ * is as tall as its cell, so each version in it is centred down the cell, on whole pixels (status.css).
+ */
 .pk .pk-table-reserve {
   display: inline-grid;
+  align-self: stretch;
   justify-items: start;
   /* The version shown is trimmed to its capitals, and centred where the other's line box makes the slot taller. */
   align-items: center;

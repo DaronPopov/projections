@@ -1,13 +1,15 @@
 import {expect, test} from '@playwright/test'
 import {build} from 'vite'
+import {readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {defaultThemeTokens} from '@githubnext/projections-renderer-sdk/protocol'
 
 /**
  * A kit card's content sits as far from its bottom edge as from its top (`--pk-card-inset-block`), however the card
- * ends: at its name, after facts, fields, a value list, chips, plain relationships, relationships drawn on several
- * lines or a renderer's own note; and, in a comparison, above its status band. Measured as the `card-insets` renderer
- * check measures it, at desktop and phone width.
+ * ends: at its name (in code too), after facts, fields, a value list (of code too), chips, plain relationships,
+ * relationships drawn on several lines or a renderer's own note; and, in a comparison, above its status band. Measured
+ * as the `card-insets` renderer check measures it, at desktop and phone width, and with a monospace face whose metrics
+ * set code high on its lines.
  */
 const kit = fileURLToPath(new URL('../', import.meta.url))
 
@@ -41,7 +43,30 @@ function insetsPage() {
 }
 
 /** The cards the page draws, one for each way a card ends. */
-const endings = ['no-body', 'facts', 'fields', 'value-list', 'chips', 'relationships', 'relationship-lines', 'note']
+const endings = [
+  'no-body',
+  'facts',
+  'fields',
+  'value-list',
+  'code-values',
+  'code-value-stack',
+  'code-title',
+  'chips',
+  'relationships',
+  'relationship-lines',
+  'note',
+]
+
+/**
+ * The theme's monospace face, Projector Mono, with an ascent of 130% and no descent: code sits on its line's baseline
+ * beside the words, its content area high in the line, as a platform's font metrics may set it (a trial's Linux
+ * sandbox measured a card ending in code 7.3px below its top and 10.5px above its bottom). The card's lines are where
+ * they always are.
+ */
+function highMono(): string {
+  const font = readFileSync(fileURLToPath(import.meta.resolve('@githubnext/projections-renderer-sdk/fonts/projector-mono.woff2')))
+  return `<style>@font-face{font-family:'High Mono';src:url(data:font/woff2;base64,${font.toString('base64')}) format('woff2');font-weight:400 700;ascent-override:130%;descent-override:0%} :root{--projections-font-family-mono:'High Mono'}</style>`
+}
 
 for (const width of [1280, 390]) {
   test(`a card's content is inset equally top and bottom however it ends, with no status band in an extraction (${width}px)`, async ({
@@ -51,6 +76,21 @@ for (const width of [1280, 390]) {
     await target.setContent(await insetsPage())
     await expect(target.locator('.pk-entity-card')).toHaveCount(endings.length)
     await expect(target.locator('[data-change-footer]')).toHaveCount(0)
+    const insets = await target.evaluate(() => globalThis.cardInsets())
+    expect(insets.map(({card}) => /data-entity-id="([^"]+)"/u.exec(card)?.[1])).toEqual(endings)
+    for (const {card, top, bottom} of insets) {
+      expect(Math.abs(top - bottom), `${card}: ${top}px above, ${bottom}px below`).toBeLessThanOrEqual(2)
+    }
+  })
+}
+
+for (const width of [1280, 390]) {
+  test(`a card ending in code, or named in code, is measured inset equally when the code sits high on its lines (${width}px)`, async ({
+    page: target,
+  }) => {
+    await target.setViewportSize({width, height: 900})
+    await target.setContent((await insetsPage()).replace('</head>', `${highMono()}</head>`))
+    await target.evaluate(() => document.fonts.ready)
     const insets = await target.evaluate(() => globalThis.cardInsets())
     expect(insets.map(({card}) => /data-entity-id="([^"]+)"/u.exec(card)?.[1])).toEqual(endings)
     for (const {card, top, bottom} of insets) {
