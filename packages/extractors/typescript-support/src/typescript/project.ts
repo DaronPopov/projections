@@ -5,7 +5,8 @@ import {compareIds} from '../values.js'
 import {entryMappings, inputs, native, slash, sourceExtension, strings, type Project} from './model.js'
 import {SourceFiles} from './files.js'
 import {createHosts, readLibraries} from './hosts.js'
-import {apiPackages} from './packages.js'
+import {apiPackages, declaresApi} from './packages.js'
+import {UNIDENTIFIED_API} from './entries.js'
 import {exposed, patternMatch} from './patterns.js'
 import {buildPrograms} from './programs.js'
 import {AddsNothingAlone, foundPackage, readAlone} from './alone.js'
@@ -129,7 +130,12 @@ function programSources(files: SourceFiles, programs: Project['programs']): Proj
   return sources.toSorted((a, b) => compareIds(a.source.fileName, b.source.fileName))
 }
 
-export async function projectFor(requested: ExtractorContext): Promise<Project> {
+/**
+ * The project a request reads. For the public API (`api`), a request that can't identify one fails before any program
+ * is built: no manifest declares it and `inputs.entrypoints` names none (`declaresApi`). Read alone (`--only`), one
+ * tsconfig that holds none of it adds nothing instead, as building its programs finds.
+ */
+export async function projectFor(requested: ExtractorContext, {api = false}: {api?: boolean} = {}): Promise<Project> {
   const root = await sourcePath(requested, '.')
   const files = new SourceFiles(requested, root)
   await loadTracked(requested, files)
@@ -148,6 +154,9 @@ export async function projectFor(requested: ExtractorContext): Promise<Project> 
   for (const file of [...configs, ...entryFiles]) {
     await containedPath(context, file)
     await files.load(path.join(root, file), true)
+  }
+  if (api && requested.only === undefined && options.entrypoints === undefined && !declaresApi(files)) {
+    throw new Error(UNIDENTIFIED_API)
   }
   const libraries = await readLibraries()
   const hosts = createHosts(files, libraries)

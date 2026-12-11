@@ -2,6 +2,7 @@ import path from 'node:path'
 import {record} from '../shared.js'
 import {compareIds} from '../values.js'
 import {code, slash, type Package} from './model.js'
+import {mappings} from './manifest.js'
 import type {SourceFiles} from './files.js'
 
 const deepestFirst = (a: Package, b: Package): number => b.directory.length - a.directory.length || compareIds(a.name, b.name)
@@ -25,6 +26,24 @@ function manifests(files: SourceFiles): Manifest[] {
     found.push({file, directory: slash(path.relative(root, path.dirname(file))), text})
   }
   return found.toSorted((a, b) => b.directory.length - a.directory.length || compareIds(a.directory, b.directory))
+}
+
+/**
+ * Whether any loaded repository manifest declares a public API (`exports`, `types` or `typings`). When none does and
+ * `inputs.entrypoints` names none, the extraction can't identify one (`apiEntries`), whatever programs it builds, so it
+ * fails before building them: the slow part. A manifest that isn't a JSON object counts as declaring one, so its own
+ * error is the one reported, as when the programs are built.
+ */
+export function declaresApi(files: SourceFiles): boolean {
+  return manifests(files).some(({text}) => {
+    let manifest: unknown
+    try {
+      manifest = JSON.parse(text)
+    } catch {
+      return true
+    }
+    return !manifest || typeof manifest !== 'object' || Array.isArray(manifest) || mappings(manifest as Record<string, unknown>).length > 0
+  })
 }
 
 /** The package an API package's manifest declares; a manifest that isn't a JSON object fails the extraction. */

@@ -1508,6 +1508,24 @@ test('actionable diagnostics and missing config/entrypoints fail instead of empt
     /Cannot identify the public API. Define \x60package.json\x60 \x60exports\x60 or \x60types\x60/u,
   )
 })
+test('a repository with no declared public API fails before any program is built', async t => {
+  // Building the program would fail on the reference leaving the repository; finding no public API comes first.
+  const files = {
+    'package.json': '{"name":"app"}',
+    'tsconfig.json': '{"references":[{"path":"../outside"}]}',
+    'index.ts': 'export const x = 1;',
+  }
+  await assert.rejects(collectTypeScript(await fixture(t, files, 'typescript-public-api')), /^Error: Cannot identify the public API\./u)
+  // Entry points, or a manifest that declares them, still build it, and fail on the reference.
+  await assert.rejects(
+    collectTypeScript(await fixture(t, files, 'typescript-public-api', {entrypoints: ['index.ts']})),
+    /references must stay within the repository/u,
+  )
+  await assert.rejects(
+    collectTypeScript(await fixture(t, {...files, 'package.json': '{"name":"app","types":"index.ts"}'}, 'typescript-public-api')),
+    /references must stay within the repository/u,
+  )
+})
 test('unsafe paths and symlinks leaving the repository are rejected; symlinks inside it are followed', async t => {
   const context = await fixture(t, {'index.ts': 'export const value = 1;'}, 'typescript-public-api')
   const escaping = structuredClone(context)

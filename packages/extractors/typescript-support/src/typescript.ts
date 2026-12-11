@@ -21,7 +21,7 @@ export async function collectTypeScript(context: ExtractorContext): Promise<Warn
   const start = startDirectory(context.toolchain, typeof configured === 'string' ? path.posix.dirname(configured) : undefined)
   selectTypeScript(loadTypeScript(context.toolchain, start, collector).ts)
   try {
-    const project = await projectFor(context)
+    const project = await projectFor(context, {api: true})
     const result = publicApi(project)
     if (context.only === undefined) return result
     // Read alone, it says which packages it read, so the native CLI can hold the group to one directory per name.

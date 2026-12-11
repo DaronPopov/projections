@@ -133,6 +133,10 @@ function explicitPattern(project: Project, subpath: string, relative: string): E
   }))
 }
 
+/** Why an extraction fails when no package declares its public API and `inputs.entrypoints` names none. */
+export const UNIDENTIFIED_API =
+  'Cannot identify the public API. Define `package.json` `exports` or `types`, or `inputs.entrypoints` (an array of paths or a subpath-to-path object).'
+
 export function apiEntries(project: Project): Entry[] {
   const explicit = inputs(project.context).entrypoints
   const entries: Entry[] = []
@@ -174,9 +178,7 @@ export function apiEntries(project: Project): Entry[] {
   }
   for (const pkg of project.packages) addPackage(project, resolve, entries, pkg, layout)
   if (!entries.length) {
-    throw new Error(
-      'Cannot identify the public API. Define `package.json` `exports` or `types`, or `inputs.entrypoints` (an array of paths or a subpath-to-path object).',
-    )
+    throw new Error(UNIDENTIFIED_API)
   }
   return entries
 }
