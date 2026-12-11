@@ -174,8 +174,10 @@ func (f *flows) output() (any, error) {
 			handlerNames = append(handlerNames, h.name)
 			for _, fn := range h.funcs {
 				g.relate("calls", id, component(fn), map[string]any{"role": "handler"})
-				for key := range f.reachedBy(f.funcs[fn]) {
-					reached[key] = true
+				if facts := f.funcs[fn]; facts != nil {
+					for key := range f.reachedBy(facts) {
+						reached[key] = true
+					}
 				}
 			}
 			for _, lit := range h.lits {

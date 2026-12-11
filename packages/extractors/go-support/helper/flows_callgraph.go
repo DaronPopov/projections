@@ -80,6 +80,14 @@ func (f *flows) implementations(method *types.Func) []*types.Func {
 	return found
 }
 
+// concrete is what calling fn runs: the implementations of a module interface method (see implementations), or fn.
+func (f *flows) concrete(fn *types.Func) []*types.Func {
+	if signature := fn.Type().(*types.Signature); signature.Recv() != nil && types.IsInterface(signature.Recv().Type()) {
+		return f.implementations(fn)
+	}
+	return []*types.Func{fn}
+}
+
 // callees are the module functions facts calls, interface calls resolved.
 func (f *flows) callees(facts *fnFacts) []*types.Func {
 	var out []*types.Func

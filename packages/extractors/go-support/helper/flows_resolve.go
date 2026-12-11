@@ -33,9 +33,10 @@ func (f *flows) resolveHandler(ref handlerRef, seen map[holder]bool) (handlerRef
 			middleware = append(middleware, wrapped...)
 		}
 	}
+	// An interface method handles with its implementations; the handler keeps its name, even when none is found.
 	for _, fn := range ref.funcs {
 		if !replaced[fn] {
-			out.funcs = append(out.funcs, fn)
+			out.funcs = append(out.funcs, f.concrete(fn)...)
 		}
 	}
 	if len(ref.held) > 0 && len(out.funcs)+len(out.lits) > 0 {
@@ -62,7 +63,7 @@ func (f *flows) resolveMiddleware(in []mwRef, seen map[holder]bool) []mwRef {
 	var out []mwRef
 	for _, m := range in {
 		if len(m.held) == 0 {
-			out = append(out, m)
+			out = append(out, f.concreteMiddleware(m)...)
 			continue
 		}
 		ref := handlerRef{name: m.name, held: m.held}
@@ -112,6 +113,21 @@ func (f *flows) resolveHeld() {
 	for _, literal := range literals {
 		f.mergeHeld(literal, merged)
 	}
+}
+
+// concreteMiddleware is m, or for an interface method one middleware per implementation, each keeping m's name.
+func (f *flows) concreteMiddleware(m mwRef) []mwRef {
+	if m.fn == nil {
+		return []mwRef{m}
+	}
+	var out []mwRef
+	for _, fn := range f.concrete(m.fn) {
+		out = append(out, mwRef{name: m.name, fn: fn})
+	}
+	if len(out) == 0 {
+		return []mwRef{{name: m.name}}
+	}
+	return out
 }
 
 func middlewareLiterals(middleware []mwRef) []*fnFacts {

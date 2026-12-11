@@ -14,6 +14,9 @@ func Serve() {
 	v2 := http.NewServeMux()
 	v2.HandleFunc("GET /status", status)
 	mux.Handle("/v2/", http.StripPrefix("/v2", v2))
+	// A method value of an interface handles with the module types that implement it.
+	var service itemService = items{}
+	mux.HandleFunc("GET /items", service.List)
 	http.ListenAndServe(":8080", mux)
 }
 
@@ -22,6 +25,14 @@ func register(mux *http.ServeMux) {
 	mux.Handle("POST /users", http.HandlerFunc(createUser))
 	mux.Handle("GET /files/", files{})
 }
+
+type itemService interface {
+	List(http.ResponseWriter, *http.Request)
+}
+
+type items struct{}
+
+func (items) List(http.ResponseWriter, *http.Request) {}
 
 type files struct{}
 

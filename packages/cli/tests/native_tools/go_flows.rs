@@ -55,19 +55,30 @@ fn native_go_request_flows_net_http_routes_patterns_and_stripped_prefixes() {
     if !enabled() {
         return;
     }
+    let extraction = extract("routers/nethttp");
     assert_eq!(
-        routes(&extract("routers/nethttp")),
+        routes(&extraction),
         [
             // The package-level HandleFunc registers on the default ServeMux; a pattern without a method is any.
             "ANY /legacy <- nethttp.legacy []",
             // A value whose type serves HTTP is handled by its ServeHTTP.
             "GET /files/ <- files.ServeHTTP []",
+            // An interface's method value keeps its name, and handles with the module type that implements it.
+            "GET /items <- itemService.List []",
             // Registered in a function the mux is passed to, with Go 1.22 method patterns.
             "GET /users/{id} <- nethttp.getUser []",
             // A mux mounted below another through http.StripPrefix.
             "GET /v2/status <- nethttp.status []",
             "POST /users <- nethttp.createUser []",
         ]
+    );
+    assert!(
+        find(
+            &extraction,
+            "relationships",
+            "calls:route:GET /items->func:(example.com/nethttp.items).List"
+        )
+        .is_some()
     );
 }
 
