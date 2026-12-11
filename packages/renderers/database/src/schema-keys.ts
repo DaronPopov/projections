@@ -86,12 +86,9 @@ export function keyRowsOf(
     const generated = `${type} (${covered.join(', ')})`
     // The columns as the index orders them: a descending column says so (`created_at desc`).
     const shown = declared.length ? keyColumnsShown(node) : covered
-    const name =
-      typeof node.data?.databaseName === 'string' && node.data.databaseName
-        ? node.data.databaseName
-        : node.label !== generated
-          ? node.label
-          : undefined
+    // Its name: the one the database knows it by, else its label where that isn't just the generated description.
+    const labelName = node.label !== generated ? node.label : undefined
+    const name = typeof node.data?.databaseName === 'string' && node.data.databaseName ? node.data.databaseName : labelName
     keyRows.set(id, {
       marker: code,
       title,

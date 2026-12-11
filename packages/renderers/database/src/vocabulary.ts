@@ -6,6 +6,16 @@ export const isEnum = (entity: Entity | undefined) => entity?.kind === 'enum'
 export const isCard = (entity: Entity | undefined) => isTable(entity) || isEnum(entity)
 export const isColumn = (entity: Entity | undefined) => entity?.kind === 'column'
 
+/** Whether a value is an object of fields: not null, and not an array. */
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** A declared item's name: the item itself when it is a string, else its `name` when it is an object with one. */
+function itemName(item: unknown): string[] {
+  if (typeof item === 'string') return [item]
+  if (isRecord(item) && typeof item.name === 'string') return [item.name]
+  return []
+}
+
 export function names(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 }
@@ -15,15 +25,7 @@ export function keyColumnNames(entity: Entity): string[] {
   const columns = names(entity.data?.columns)
   if (columns.length) return columns
   const fields = entity.data?.fields
-  return Array.isArray(fields)
-    ? fields.flatMap(field =>
-        typeof field === 'string'
-          ? [field]
-          : typeof field === 'object' && field !== null && !Array.isArray(field) && typeof field.name === 'string'
-            ? [field.name]
-            : [],
-      )
-    : []
+  return Array.isArray(fields) ? fields.flatMap(itemName) : []
 }
 
 /**
@@ -33,21 +35,19 @@ export function keyColumnNames(entity: Entity): string[] {
  */
 function sortDirection(data: NonNullable<Entity['data']>, name: string, index: number): string | undefined {
   const {order, orders, fields} = data
-  const field = Array.isArray(fields)
-    ? fields.find(item => typeof item === 'object' && item !== null && !Array.isArray(item) && item.name === name)
-    : undefined
-  const declared =
-    typeof order === 'string'
-      ? order
-      : typeof order === 'object' && order !== null && !Array.isArray(order)
-        ? order[name]
-        : Array.isArray(orders)
-          ? orders[index]
-          : typeof field === 'object' && field !== null && !Array.isArray(field)
-            ? field.sortOrder
-            : undefined
+  const field: unknown = Array.isArray(fields) ? fields.find(item => isRecord(item) && item.name === name) : undefined
+  const declared = declaredOrder(order, orders, field, name, index)
   const direction = typeof declared === 'string' ? declared.trim().toLowerCase() : ''
   return direction && direction !== 'asc' ? direction : undefined
+}
+
+/** The order declared for one column, in whichever of Rails', Django's or Prisma's shapes the extractor uses. */
+function declaredOrder(order: unknown, orders: unknown, field: unknown, name: string, index: number): unknown {
+  if (typeof order === 'string') return order
+  if (isRecord(order)) return order[name]
+  if (Array.isArray(orders)) return orders[index]
+  if (isRecord(field)) return field.sortOrder
+  return undefined
 }
 
 /** The columns a key or index declares, each with its sort direction when it isn't ascending: `created_at desc`. */
@@ -84,15 +84,7 @@ export const keyOrder = Object.keys(keyKinds)
 /** An enum's values: `data.values`, as strings or `{name}` objects. */
 export function enumValues(entity: Entity): string[] {
   const values = entity.data?.values
-  return Array.isArray(values)
-    ? values.flatMap(value =>
-        typeof value === 'string'
-          ? [value]
-          : typeof value === 'object' && value !== null && !Array.isArray(value) && typeof value.name === 'string'
-            ? [value.name]
-            : [],
-      )
-    : []
+  return Array.isArray(values) ? values.flatMap(itemName) : []
 }
 
 /** The row ID of an enum's value: stable across revisions, so a value that stays keeps its row. */

@@ -3,6 +3,13 @@ import type {SchemaColumnRole, SchemaLink, SchemaMarker, SchemaState} from './sc
 import {isEnum, names} from './vocabulary.js'
 import type {Cards} from './schema-model.js'
 
+/** The order a card lists its columns in: primary keys, foreign keys, the other columns, then folds. */
+const columnOrder = ['primary', 'foreign', 'other', 'fold'] as const
+/** The group a column's key role puts it in: a primary key that is also a foreign key is listed with the primary keys. */
+const columnGroup = {pk: 'primary', 'pk-fk': 'primary', fk: 'foreign', other: 'other'} as const
+/** What a key marker says on hover. */
+const roleTitles: Record<SchemaColumnRole, string> = {'pk-fk': 'Primary and foreign key', pk: 'Primary key', fk: 'Foreign key'}
+
 /** Foreign-key, enum and many-to-many links between cards, in key order, and the columns that are foreign keys. */
 export function linksOf(state: SchemaState, {nodes, tableSet, tableOf, columnNamed}: Cards) {
   const links = new Map<string, SchemaLink>()
@@ -91,18 +98,22 @@ export function columnMarkers(
   for (const table of tables) {
     // Keys first, then the other columns, and last the folds: of columns removed (or added) together, and of those the
     // Changes scope leaves out.
-    const rank = (id: string) => (isFold(id) || isMassFold(id) ? 3 : primary.has(id) ? 0 : foreign.has(id) ? 1 : 2)
+    const keyRole = (id: string): SchemaColumnRole | undefined => {
+      if (primary.has(id)) return foreign.has(id) ? 'pk-fk' : 'pk'
+      return foreign.has(id) ? 'fk' : undefined
+    }
+    const rank = (id: string) => columnOrder.indexOf(isFold(id) || isMassFold(id) ? 'fold' : columnGroup[keyRole(id) ?? 'other'])
     const columns = columnsOf
       .get(table)!
       .toSorted((a, b) => rank(a) - rank(b) || compareIds(nodes.get(a)!.label, nodes.get(b)!.label) || compareIds(a, b))
     ordered.set(table, columns)
     for (const id of columns) {
-      const role = primary.has(id) ? (foreign.has(id) ? 'pk-fk' : 'pk') : foreign.has(id) ? 'fk' : undefined
+      const role = keyRole(id)
       if (!role) continue
       roles.set(id, role)
       // A column in a composite primary key that is also a foreign key reads as FK: the composite key has its own row.
       const label = role === 'pk' || (role === 'pk-fk' && singlePrimary.has(id)) ? 'PK' : 'FK'
-      markers.set(id, {label, title: role === 'pk-fk' ? 'Primary and foreign key' : role === 'pk' ? 'Primary key' : 'Foreign key'})
+      markers.set(id, {label, title: roleTitles[role]})
     }
   }
   return {roles, markers, ordered}

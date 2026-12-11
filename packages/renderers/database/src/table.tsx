@@ -91,12 +91,21 @@ const grid = (slots: readonly number[] | undefined, lines: readonly ChangeLine[]
   // The row's own slot takes what its top border leaves; each change line its own height.
   lines && slots ? {gridTemplateRows: ['minmax(0, 1fr)', ...slots.slice(1).map(slot => `${slot}px`)].join(' ')} : {}
 
+/**
+ * The emphasis an enum value's change mark takes: the diff marks it in its own step; a pane that badges rows marks it in
+ * its enum's step, as its card's badge is; otherwise it is unmarked.
+ */
+function valueEmphasisOf({props, diff, rowBadges, change}: Card, column: FrameColumn['change']): number {
+  if (diff) return props.emphasis(column)
+  return rowBadges ? props.emphasis(column, change.id) : 0
+}
+
 /** An enum's value: a row of its card, added or removed with the enum's own change. */
 function ValueRow({card, row}: {card: Card; row: FrameColumn}) {
-  const {props, diff, rowBadges, change, wrap, text} = card
+  const {props, diff, change, wrap, text} = card
   const {change: column, entity: version, top, height, opacity} = row
   const fits = oneLine(row.slots?.[0] ?? height)
-  const valueEmphasis = diff ? props.emphasis(column) : rowBadges ? props.emphasis(column, change.id) : 0
+  const valueEmphasis = valueEmphasisOf(card, column)
   const marked = mark(card, column, undefined, valueEmphasis)
   return (
     // A row is a click target as wide as the card; the keyboard reaches its card's or its own button.
@@ -310,7 +319,8 @@ function ColumnRow({card, row}: {card: Card; row: FrameColumn}) {
   const keyed = !isChanged(column) && (markerChanged || roleSource !== undefined)
   const shown: EntityChange<Entity> = keyed ? {...column, status: 'modified'} : column
   // In the step of the key that changed: its marker's, else the change that gives or takes the role.
-  const emphasis = keyed ? (markerChanged ? markerEmphasis : props.emphasis(shown, roleSource)) : props.emphasis(column)
+  const keyEmphasis = () => (markerChanged ? markerEmphasis : props.emphasis(shown, roleSource))
+  const emphasis = keyed ? keyEmphasis() : props.emphasis(column)
   const marked = mark(card, shown, lines, emphasis)
   const glyph = {change: shown, emphasis: rowBadges ? emphasis : 0}
   return (
@@ -445,6 +455,18 @@ function MassFoldCard({table, props, diff}: {table: SchemaFrame['tables'][number
   )
 }
 
+/** What a card is called to assistive technology: a view, an enum, or else a table. */
+const cardNouns: Partial<Record<string, string>> = {view: 'View', enum: 'Enum'}
+const cardNoun = (entity: Entity) => cardNouns[entity.kind] ?? 'Table'
+
+/** The component that draws a card's row, by what the row is: a fold of rows, a fold, an enum value, a key or a column. */
+function tableRow(card: Card, row: FrameColumn) {
+  if (isMassFold(row.change.id)) return <MassFoldRow key={row.change.id} card={card} row={row} />
+  if (isFold(row.change.id)) return <FoldRow key={row.change.id} card={card} row={row} />
+  if (row.kind === 'value') return <ValueRow key={row.change.id} card={card} row={row} />
+  if (row.kind === 'key' && row.key) return <KeyRow key={row.change.id} card={card} row={row} keyRow={row.key} />
+  return <ColumnRow key={row.change.id} card={card} row={row} />
+}
 export function Table({table, props, diff, wrap}: {table: SchemaFrame['tables'][number]; props: RendererProps; diff: boolean; wrap: Wrap}) {
   if (isMassFold(table.change.id)) return <MassFoldCard table={table} props={props} diff={diff} />
   return <SchemaCard table={table} props={props} diff={diff} wrap={wrap} />
@@ -471,7 +493,7 @@ function SchemaCard({table, props, diff, wrap}: {table: SchemaFrame['tables'][nu
   return (
     <section
       className={`${classes}${props.selectedId === change.id ? ' selected' : ''}`}
-      aria-label={`${view ? 'View' : enumCard ? 'Enum' : 'Table'} ${entity.label}`}
+      aria-label={`${cardNoun(entity)} ${entity.label}`}
       data-entity-id={change.id}
       style={{
         left: box.x,
@@ -485,19 +507,7 @@ function SchemaCard({table, props, diff, wrap}: {table: SchemaFrame['tables'][nu
     >
       {/* The name is data, shown whole: the card is sized for it, and where the frame is too narrow it wraps, with the kind and status under it. */}
       <CardHeader card={card} entity={entity} header={header} status={status} />
-      {columns.map(row =>
-        isMassFold(row.change.id) ? (
-          <MassFoldRow key={row.change.id} card={card} row={row} />
-        ) : isFold(row.change.id) ? (
-          <FoldRow key={row.change.id} card={card} row={row} />
-        ) : row.kind === 'value' ? (
-          <ValueRow key={row.change.id} card={card} row={row} />
-        ) : row.kind === 'key' && row.key ? (
-          <KeyRow key={row.change.id} card={card} row={row} keyRow={row.key} />
-        ) : (
-          <ColumnRow key={row.change.id} card={card} row={row} />
-        ),
-      )}
+      {columns.map(row => tableRow(card, row))}
       {!columns.length && (
         <div className="database-empty" style={{top: header}}>
           <StatusNotice className="database-empty-note">{enumCard ? 'No values at this point.' : 'No columns at this point.'}</StatusNotice>

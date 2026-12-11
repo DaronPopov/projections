@@ -8,7 +8,7 @@ import type {LinkShape} from './links.js'
 import {columnKey, type fades} from './stages.js'
 import {roleSource} from './role-lines.js'
 import {showsAfter} from '@githubnext/projections-renderer-sdk/crossover'
-import {slideSpan, slideStart} from './constants.js'
+import {jumpFadeSpan, slideSpan, slideStart} from './constants.js'
 
 /** Everything a frame is interpolated from: the stages, their layouts and drawings, and every item's fade. */
 export interface Staged extends ReturnType<typeof fades> {
@@ -26,6 +26,16 @@ export interface Staged extends ReturnType<typeof fades> {
 }
 
 export type Stage = SchemaFrame['stage']
+
+/**
+ * How present a row is that changes order (a jumper) at this point of the change: it fades out over the first
+ * `jumpFadeSpan`, moves at the crossover and fades back in over the last, rather than sliding through its neighbours.
+ * Every other row is wholly present.
+ */
+function jumperOpacity(jumper: boolean, mix: number): number {
+  if (!jumper) return 1
+  return showsAfter(mix) ? smooth((mix - (1 - jumpFadeSpan)) / jumpFadeSpan) : 1 - smooth(mix / jumpFadeSpan)
+}
 
 /** Where something that exists in neither stage of a frame was last (or will next be) laid out. */
 export function nearest<T>({last}: Staged, from: number, pick: (stage: number) => T | undefined): T | undefined {
@@ -73,17 +83,20 @@ function frameColumns(
     // Rows aren't all one height (a row grows to show its text whole): place them by their offsets in each stage.
     const a = layouts[from]!.offsets.get(column),
       b = layouts[to]!.offsets.get(column)
-    const top = a !== undefined && b !== undefined ? (jumper ? (showsAfter(mix) ? b : a) : lerp(a, b, slide)) : (b ?? a ?? header)
+    // A row in both stages slides (or, changing order, jumps at the crossover); one in a single stage stays where it is.
+    const rowTop = () => {
+      if (a === undefined || b === undefined) return b ?? a ?? header
+      if (jumper) return showsAfter(mix) ? b : a
+      return lerp(a, b, slide)
+    }
+    const top = rowTop()
     placed.tops.set(column, top)
     const ha = layouts[from]!.heights.get(column),
       hb = layouts[to]!.heights.get(column)
     const height = ha !== undefined && hb !== undefined ? lerp(ha, hb, mix) : (hb ?? ha ?? schemaMetrics.row)
     // A row only one stage has is never more present than its card has room for it, so it never shows clipped.
     const room = a !== undefined && b !== undefined ? 1 : Math.max(0, Math.min(1, (card.height - top) / height))
-    const rowOpacity =
-      columnFade.get(columnKey(id, column))!(t) *
-      room *
-      (!jumper ? 1 : showsAfter(mix) ? smooth((mix - 0.75) / 0.25) : 1 - smooth(mix / 0.25))
+    const rowOpacity = columnFade.get(columnKey(id, column))!(t) * room * jumperOpacity(jumper, mix)
     placed.columnOpacity.set(column, rowOpacity)
     if (rowOpacity <= VISIBLE) continue
     const row = rows.get(column)!

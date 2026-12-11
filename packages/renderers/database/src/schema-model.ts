@@ -129,21 +129,16 @@ function cardTexts(
   for (const table of tables) {
     const entity = nodes.get(table)!
     texts.cards.set(table, {label: entity.label, kind: entity.kind === 'view' || entity.kind === 'enum' ? entity.kind : undefined})
-    for (const id of columns.get(table)!) {
+    // What a row's text is, by its kind. A fold, of the columns the Changes scope leaves out or of rows removed (or
+    // added) together, is one line of words, measured as a value is.
+    const rowText = (id: string) => {
       const key = keyRows.get(id)
-      texts.rows.set(
-        id,
-        // A fold, of the columns the Changes scope leaves out or of rows removed (or added) together, is one line of
-        // words, measured as a value is.
-        isFold(id) || isMassFold(id)
-          ? {kind: 'value', text: nodes.get(id)!.label}
-          : key
-            ? {kind: 'key', text: key.text, name: key.name}
-            : values.has(id)
-              ? {kind: 'value', text: values.get(id)!}
-              : {kind: 'column', name: nodes.get(id)!.label, type: columnType(nodes.get(id)!)},
-      )
+      if (isFold(id) || isMassFold(id)) return {kind: 'value', text: nodes.get(id)!.label} as const
+      if (key) return {kind: 'key', text: key.text, name: key.name} as const
+      if (values.has(id)) return {kind: 'value', text: values.get(id)!} as const
+      return {kind: 'column', name: nodes.get(id)!.label, type: columnType(nodes.get(id)!)} as const
     }
+    for (const id of columns.get(table)!) texts.rows.set(id, rowText(id))
   }
   return texts
 }

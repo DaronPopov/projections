@@ -81,18 +81,22 @@ export function frameLinks(staged: Staged, t: number, stage: Stage, tables: read
     const start = {x: sideX(source, sides[0]), y: fromPort}
     const end = {x: sideX(target, sides[1]), y: toPort}
     // A self link loops out from its card's side by a fixed distance wherever the card is; a gutter lane runs between its rows.
-    const route =
-      self && mode === 'columns'
-        ? [
-            {x: start.x + selfLoop, y: fromPort},
-            {x: start.x + selfLoop, y: toPort},
-          ]
-        : mode === 'stack' && shape.route.length === 2
-          ? [
-              {x: shape.route[0]!.x, y: fromPort},
-              {x: shape.route[0]!.x, y: toPort},
-            ]
-          : shape.route
+    const linkRoute = () => {
+      if (self && mode === 'columns') {
+        return [
+          {x: start.x + selfLoop, y: fromPort},
+          {x: start.x + selfLoop, y: toPort},
+        ]
+      }
+      if (mode === 'stack' && shape.route.length === 2) {
+        return [
+          {x: shape.route[0]!.x, y: fromPort},
+          {x: shape.route[0]!.x, y: toPort},
+        ]
+      }
+      return shape.route
+    }
+    const route = linkRoute()
     const points = [start, ...route, end]
     if (!(self && mode === 'columns') && mode === 'columns') {
       const fit = turnFit(points, sides)
