@@ -164,6 +164,17 @@
         }
       }
     },
+    "labelFormat": {
+      "description": "`code`: an identifier, a path, a route, a package ID, set in the code font. `text`: words people wrote (a display name, a task name, a schedule), set in the UI font.",
+      "enum": ["code", "text"]
+    },
+    "labelPart": {
+      "description": "A run of the label, in one format.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "format"],
+      "properties": {"text": {"type": "string", "minLength": 1}, "format": {"$ref": "#/$defs/labelFormat"}}
+    },
     "entity": {
       "type": "object",
       "additionalProperties": false,
@@ -172,6 +183,16 @@
         "id": {"$ref": "#/$defs/text"},
         "kind": {"$ref": "#/$defs/text"},
         "label": {"type": "string"},
+        "labelFormat": {
+          "$ref": "#/$defs/labelFormat",
+          "description": "What the whole label is, `code` or `text`. Absent: the default the item's kind has in a vocabulary the extraction declares, else `code`."
+        },
+        "labelParts": {
+          "description": "The label as runs of code and text, in order, for a label that mixes them, such as a route `GET /users` (text, then code). Their texts joined must equal `label`. Takes precedence over `labelFormat`.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/labelPart"},
+          "minItems": 1
+        },
         "data": {"$ref": "#/$defs/data"},
         "previousIds": {"$ref": "#/$defs/previousIds"},
         "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
@@ -188,11 +209,22 @@
         "from": {"$ref": "#/$defs/text"},
         "to": {"$ref": "#/$defs/text"},
         "label": {"type": "string"},
+        "labelFormat": {
+          "$ref": "#/$defs/labelFormat",
+          "description": "What the whole label is, `code` or `text`. Absent: the default the item's kind has in a vocabulary the extraction declares, else `code`."
+        },
+        "labelParts": {
+          "description": "The label as runs of code and text, in order, for a label that mixes them, such as a route `GET /users` (text, then code). Their texts joined must equal `label`. Takes precedence over `labelFormat`.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/labelPart"},
+          "minItems": 1
+        },
         "data": {"$ref": "#/$defs/data"},
         "previousIds": {"$ref": "#/$defs/previousIds"},
         "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
         "confidence": {"$ref": "#/$defs/confidence"}
-      }
+      },
+      "dependentRequired": {"labelParts": ["label"]}
     },
     "tolerance": {
       "description": "How much a numeric value may vary. Within when any declared bound holds; values that are not numbers on both sides are beyond.",

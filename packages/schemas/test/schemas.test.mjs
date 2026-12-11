@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {existsSync, readFileSync, readdirSync} from 'node:fs'
 import {test} from 'node:test'
 import Ajv2020 from 'ajv/dist/2020.js'
-import {schemaUrl} from '../dist/index.js'
+import {domainSchemas, kindLabelFormat, schemaUrl, vocabularies} from '../dist/index.js'
 
 // Extractor argv intentionally has an executable prefix and an open argument tail.
 const ajv = new Ajv2020({allErrors: true, strictTuples: false})
@@ -147,6 +147,51 @@ test('extraction text is nonblank as the engine requires, and labels follow the 
   assert.equal(validate('extraction', {...with_([entity]), relationships: [relationship]}), true)
   assert.equal(validate('extraction', {...with_([entity]), relationships: [{...relationship, label: ''}]}), true)
   assert.equal(validate('extraction', {...with_([entity]), relationships: [{...relationship, from: ' '}]}), false)
+})
+
+test('labels declare their format whole or in parts; a relationship has parts only with a label', () => {
+  const entity = {id: 'a', kind: 'route', label: 'GET /users'}
+  const with_ = entities => ({...extraction, entities})
+  const parts = [
+    {text: 'GET ', format: 'text'},
+    {text: '/users', format: 'code'},
+  ]
+  assert.equal(validate('extraction', with_([{...entity, labelFormat: 'text'}])), true)
+  assert.equal(validate('extraction', with_([{...entity, labelParts: parts}])), true)
+  for (const invalid of [
+    {...entity, labelFormat: 'prose'},
+    {...entity, labelParts: []},
+    {...entity, labelParts: [{text: '', format: 'code'}]},
+    {...entity, labelParts: [{text: 'GET /users', format: 'code', font: 'mono'}]},
+  ]) {
+    assert.equal(validate('extraction', with_([invalid])), false, JSON.stringify(invalid))
+  }
+  const relationship = {id: 'r', kind: 'calls', from: 'a', to: 'a', labelParts: [{text: 'calls', format: 'text'}]}
+  assert.equal(validate('extraction', {...with_([entity]), relationships: [relationship]}), false)
+  assert.equal(validate('extraction', {...with_([entity]), relationships: [{...relationship, label: 'calls'}]}), true)
+})
+
+test('vocabularies that apply to one schema never disagree on the label format of a kind', () => {
+  for (const schema of domainSchemas) {
+    const seen = new Map()
+    for (const [name, vocabulary] of Object.entries(vocabularies)) {
+      if (!vocabulary.schemas.includes(schema)) continue
+      for (const [collection, formats] of Object.entries(vocabulary.labelFormats ?? {})) {
+        for (const [kind, format] of Object.entries(formats)) {
+          const key = `${collection}/${kind}`
+          const earlier = seen.get(key)
+          assert.ok(earlier === undefined || earlier.format === format, `${name} and ${earlier?.name} disagree on ${key}`)
+          seen.set(key, {name, format})
+        }
+      }
+    }
+  }
+  assert.equal(kindLabelFormat(['scenarios/v0'], 'entities', 'scenario'), 'text')
+  assert.equal(kindLabelFormat(['infrastructure/v0'], 'entities', 'resource'), 'code')
+  assert.equal(kindLabelFormat(['infrastructure/v0'], 'entities', 'service'), undefined)
+  assert.equal(kindLabelFormat(['infrastructure/v0'], 'relationships', 'resource'), undefined)
+  assert.equal(kindLabelFormat(['unknown/v0', 'toString'], 'entities', 'scenario'), undefined)
+  assert.equal(kindLabelFormat(undefined, 'entities', 'scenario'), undefined)
 })
 
 test('public schemas accept extractions, any-language extractors, component definitions and saved documents', () => {

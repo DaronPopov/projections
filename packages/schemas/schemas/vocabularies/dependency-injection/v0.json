@@ -96,6 +96,22 @@
                     }
                   }
                 }
+              },
+              {
+                "if": {
+                  "type": "object",
+                  "required": ["kind"],
+                  "properties": {"kind": {"enum": ["service", "registration", "implementation", "module"]}}
+                },
+                "then": {
+                  "type": "object",
+                  "properties": {
+                    "labelFormat": {
+                      "description": "The vocabulary declares these kinds' labels `code`.",
+                      "default": "code"
+                    }
+                  }
+                }
               }
             ]
           }

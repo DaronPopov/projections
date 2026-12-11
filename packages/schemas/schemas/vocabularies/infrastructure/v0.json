@@ -22,26 +22,51 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": {
-              "data": {
+            "allOf": [
+              {
                 "type": "object",
                 "properties": {
-                  "type": {"description": "The ecosystem's resource type.", "type": "string"},
-                  "provider": {
-                    "description": "Terraform's provider source address, or ARM's resource provider namespace.",
-                    "type": "string"
-                  },
-                  "action": {
-                    "description": "The planned action: `create`, `update`, `replace`, `delete`, `read`, `import`, `forget` or `deploy`; absent when nothing happens.",
-                    "type": "string"
-                  },
-                  "replaceOrder": {
-                    "description": "`destroy-before-create` or `create-before-destroy`.",
-                    "type": "string"
+                  "data": {
+                    "type": "object",
+                    "properties": {
+                      "type": {"description": "The ecosystem's resource type.", "type": "string"},
+                      "provider": {
+                        "description": "Terraform's provider source address, or ARM's resource provider namespace.",
+                        "type": "string"
+                      },
+                      "action": {
+                        "description": "The planned action: `create`, `update`, `replace`, `delete`, `read`, `import`, `forget` or `deploy`; absent when nothing happens.",
+                        "type": "string"
+                      },
+                      "replaceOrder": {
+                        "description": "`destroy-before-create` or `create-before-destroy`.",
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "type": "object",
+                  "required": ["kind"],
+                  "properties": {
+                    "kind": {
+                      "enum": ["resource", "data-source", "module", "resource-group", "variable", "output", "local"]
+                    }
+                  }
+                },
+                "then": {
+                  "type": "object",
+                  "properties": {
+                    "labelFormat": {
+                      "description": "The vocabulary declares these kinds' labels `code`.",
+                      "default": "code"
+                    }
                   }
                 }
               }
-            }
+            ]
           }
         }
       }

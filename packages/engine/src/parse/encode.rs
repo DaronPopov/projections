@@ -3,7 +3,7 @@
 //! bytes written agree.
 
 use crate::model::{
-    Change, Comparison, Context, Entity, Evidence, Extraction, Fields, ItemRef, Location, Number, Relationship, Reverse, Step,
+    Change, Comparison, Context, Entity, Evidence, Extraction, Fields, ItemRef, LabelPart, Location, Number, Relationship, Reverse, Step,
 };
 use crate::volatility::{Declaration, Tolerance, Variation, Varied};
 use serde::ser::{Serialize, Serializer};
@@ -24,6 +24,7 @@ enum Field<'a> {
     Texts(&'a [String]),
     Names(&'a [&'static str]),
     Evidence(&'a [Evidence]),
+    LabelParts(&'a [LabelPart]),
     Location(&'a Location),
     Declarations(&'a [Declaration]),
     Tolerance(&'a Tolerance),
@@ -50,6 +51,7 @@ impl Serialize for Field<'_> {
             Field::Texts(texts) => serializer.collect_seq(*texts),
             Field::Names(names) => serializer.collect_seq(*names),
             Field::Evidence(evidence) => serializer.collect_seq(*evidence),
+            Field::LabelParts(parts) => serializer.collect_seq(*parts),
             Field::Location(location) => location.serialize(serializer),
             Field::Declarations(declarations) => serializer.collect_seq(*declarations),
             Field::Tolerance(tolerance) => tolerance.serialize(serializer),
@@ -97,12 +99,19 @@ entries!(Evidence, |this| [
     ("location", this.location.as_ref().map(Field::Location)),
 ]);
 
+entries!(LabelPart, |this| [
+    ("text", Some(Field::Text(&this.text))),
+    ("format", Some(Field::Text(this.format.name()))),
+]);
+
 entries!(ItemRef<'_>, |this| [
     ("id", Some(Field::Text(this.id))),
     ("kind", Some(Field::Text(this.kind))),
     ("label", this.label.map(Field::Text)),
     ("from", this.endpoints.map(|[from, _]| Field::Text(from))),
     ("to", this.endpoints.map(|[_, to]| Field::Text(to))),
+    ("labelFormat", this.label_format.map(|format| Field::Text(format.name()))),
+    ("labelParts", this.label_parts.map(Field::LabelParts)),
     ("data", Some(Field::Fields(this.data))),
     ("previousIds", this.previous_ids.map(Field::Texts)),
     ("evidence", this.evidence.map(Field::Evidence)),

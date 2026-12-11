@@ -401,6 +401,62 @@ fn confidence_is_one_of_three_levels() {
     }
 }
 
+#[test]
+fn a_label_format_is_code_or_text() {
+    for format in ["code", "text"] {
+        assert_eq!(accepts(&with("labelFormat", json!(format)))["entities"][0]["labelFormat"], format);
+    }
+    for invalid in [json!("prose"), json!(1), Value::Null] {
+        rejects(&with("labelFormat", invalid), "invalid-label-format", "/x/entities/0/labelFormat");
+    }
+}
+
+#[test]
+fn label_parts_join_to_the_label() {
+    let route = |parts: Value| {
+        let mut entity = json!({"id": "a", "kind": "route", "label": "GET /users"});
+        entity["labelParts"] = parts;
+        graph(json!([entity]), json!([]))
+    };
+    let parts = json!([{"text": "GET ", "format": "text"}, {"text": "/users", "format": "code"}]);
+    assert_eq!(accepts(&route(parts.clone()))["entities"][0]["labelParts"], parts);
+    let message = rejects(
+        &route(json!([{"text": "GET", "format": "text"}, {"text": "/users", "format": "code"}])),
+        "invalid-label-parts",
+        "/x/entities/0/labelParts",
+    );
+    assert_eq!(message, "The runs' texts joined must equal label");
+    rejects(&route(json!([])), "invalid-label-parts", "/x/entities/0/labelParts");
+    rejects(
+        &route(json!([{"text": "", "format": "text"}, {"text": "GET /users", "format": "code"}])),
+        "invalid-label-parts",
+        "/x/entities/0/labelParts/0/text",
+    );
+    rejects(
+        &route(json!([{"text": "GET /users", "format": "words"}])),
+        "invalid-label-format",
+        "/x/entities/0/labelParts/0/format",
+    );
+    rejects(
+        &route(json!([{"text": "GET /users", "format": "code", "font": "mono"}])),
+        "unknown-field",
+        "/x/entities/0/labelParts/0/font",
+    );
+}
+
+#[test]
+fn relationship_label_parts_need_a_label() {
+    let mut relationship = edge("r", "a", "b");
+    relationship["labelParts"] = json!([{"text": "calls", "format": "text"}]);
+    rejects(
+        &graph(json!([node("a"), node("b")]), json!([relationship.clone()])),
+        "invalid-label-parts",
+        "/x/relationships/0/labelParts",
+    );
+    relationship["label"] = json!("calls");
+    accepts(&graph(json!([node("a"), node("b")]), json!([relationship])));
+}
+
 /// `data` nested `levels` objects deep under one entity. The entity's data
 /// object is at depth 3 below the document root.
 fn deep(levels: usize) -> Value {

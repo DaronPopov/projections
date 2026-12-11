@@ -30,6 +30,7 @@ import type {
   EntitySchema,
   EvidenceSchema,
   ExtractionSchema,
+  LabelPartSchema,
   RelationshipSchema,
   ToleranceSchema,
   VolatileSchema,
@@ -51,13 +52,16 @@ export {
   kindColors,
   kindHues,
   kindTones,
+  labelFormats,
   protocolVersion,
   schemaBaseUrl,
   schemaUrl,
+  undeclaredLabelFormat,
   vocabularyNames,
   type DomainSchema,
   type Json,
   type KindColor,
+  type LabelFormat,
   type Vocabulary,
 } from './constants.js'
 
@@ -81,9 +85,14 @@ export type Reproducibility = 'hermetic' | 'pinned-toolchain' | 'local' | 'unkno
  */
 export interface Evidence extends Static<typeof EvidenceSchema> {}
 /**
+ * One run of a label in one format (`text` with its `format`): an item's `labelParts`, which join to its `label`.
+ */
+export interface LabelPart extends Static<typeof LabelPartSchema> {}
+/**
  * A thing an extraction describes: a unique nonblank `id`, its `kind`, a `label` (required, may be empty) and optional
- * `data`, `previousIds` (identity continuity, never fuzzy matching), `evidence` and `confidence`. IDs are unique
- * across entities and relationships.
+ * `labelFormat` or `labelParts` (whether the label is code or text, which renderers set it by), `data`, `previousIds`
+ * (identity continuity, never fuzzy matching), `evidence` and `confidence`. IDs are unique across entities and
+ * relationships.
  */
 export interface Entity extends Static<typeof EntitySchema> {}
 /** Data an extraction declares may vary between runs at one revision, and how much. */
@@ -108,9 +117,21 @@ export interface Extraction extends Omit<Static<typeof ExtractionSchema>, 'entit
 
 // Domain schemas ------------------------------------------------------------------------------------------------
 
-export {dataRules, domainDescriptions, fieldTypes, vocabularies} from './domains.js'
+export {dataRules, domainDescriptions, fieldTypes, kindLabelFormat, vocabularies} from './domains.js'
 export {apiDeclarationKinds, apiDeclarations} from './api-contract.js'
-export type {DataOf, DataRule, FieldRule, FieldType, FieldValues, PrimitiveType, Shape, TypedData, TypedKind, ValueOf} from './domains.js'
+export type {
+  DataOf,
+  DataRule,
+  FieldRule,
+  FieldType,
+  FieldValues,
+  KindLabelFormats,
+  PrimitiveType,
+  Shape,
+  TypedData,
+  TypedKind,
+  ValueOf,
+} from './domains.js'
 
 /**
  * An entity of an extraction in domain schema `S` that declares vocabularies `V`, as the engine guarantees

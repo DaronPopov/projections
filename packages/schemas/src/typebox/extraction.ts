@@ -1,5 +1,5 @@
 import Type from 'typebox'
-import {domainSchemas, vocabularyNames, type Json} from '../constants.js'
+import {domainSchemas, labelFormats, vocabularyNames, type Json} from '../constants.js'
 import {annotated, Closed, define, Dictionary, NonBlank} from './support.js'
 
 const document = 'extraction'
@@ -62,14 +62,58 @@ const annotations = {
   confidence: Type.Optional(ConfidenceLevel),
 }
 
+/**
+ * What a label or a part of one is, `code` or `text` (see `labelFormats`); the extraction schema's `$defs/labelFormat`.
+ * "Format", not "font": the extraction says what the label is, and renderers choose how to set it.
+ */
+export const LabelFormatSchema = define(
+  document,
+  'labelFormat',
+  Type.Enum([...labelFormats], {
+    description:
+      '`code`: an identifier, a path, a route, a package ID, set in the code font. `text`: words people wrote (a display name, a task name, a schedule), set in the UI font.',
+  }),
+)
+/** One run of a label in one format; the extraction schema's `$defs/labelPart`. */
+export const LabelPartSchema = define(
+  document,
+  'labelPart',
+  Closed({text: Type.String({minLength: 1}), format: LabelFormatSchema}, {description: 'A run of the label, in one format.'}),
+)
+
+// A label's format is presentation: it never changes the item's content, so a comparison doesn't count a change of
+// format alone. The engine checks what JSON Schema can't: that the parts join to the label.
+const labelFormatting = {
+  labelFormat: Type.Optional(
+    annotated(LabelFormatSchema, {
+      description:
+        "What the whole label is, `code` or `text`. Absent: the default the item's kind has in a vocabulary the extraction declares, else `code`.",
+    }),
+  ),
+  labelParts: Type.Optional(
+    Type.Array(LabelPartSchema, {
+      minItems: 1,
+      description:
+        'The label as runs of code and text, in order, for a label that mixes them, such as a route `GET /users` (text, then code). Their texts joined must equal `label`. Takes precedence over `labelFormat`.',
+    }),
+  ),
+}
+
 // The engine requires entity labels and allows empty ones; relationship labels are optional.
 /** The JSON Schema of an `Entity`, the extraction schema's `$defs/entity`. */
-export const EntitySchema = define(document, 'entity', Closed({id: Text, kind: Text, label: Type.String(), ...annotations}))
-/** The JSON Schema of a `Relationship`, the extraction schema's `$defs/relationship`. */
+export const EntitySchema = define(
+  document,
+  'entity',
+  Closed({id: Text, kind: Text, label: Type.String(), ...labelFormatting, ...annotations}),
+)
+/** The JSON Schema of a `Relationship`, the extraction schema's `$defs/relationship`: `labelParts` only with a `label`. */
 export const RelationshipSchema = define(
   document,
   'relationship',
-  Closed({id: Text, kind: Text, from: Text, to: Text, label: Type.Optional(Type.String()), ...annotations}),
+  Closed(
+    {id: Text, kind: Text, from: Text, to: Text, label: Type.Optional(Type.String()), ...labelFormatting, ...annotations},
+    {dependentRequired: {labelParts: ['label']}},
+  ),
 )
 
 const Pointer = Type.String({

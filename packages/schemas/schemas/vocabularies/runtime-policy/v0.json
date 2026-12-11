@@ -105,6 +105,36 @@
                     }
                   }
                 }
+              },
+              {
+                "if": {
+                  "type": "object",
+                  "required": ["kind"],
+                  "properties": {
+                    "kind": {"enum": ["policy", "probe", "hook", "selector", "subject", "workload", "kernel"]}
+                  }
+                },
+                "then": {
+                  "type": "object",
+                  "properties": {
+                    "labelFormat": {
+                      "description": "The vocabulary declares these kinds' labels `code`.",
+                      "default": "code"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {"type": "object", "required": ["kind"], "properties": {"kind": {"enum": ["agent"]}}},
+                "then": {
+                  "type": "object",
+                  "properties": {
+                    "labelFormat": {
+                      "description": "The vocabulary declares these kinds' labels `text`.",
+                      "default": "text"
+                    }
+                  }
+                }
               }
             ]
           }

@@ -24,6 +24,16 @@ export const vocabularyNames = [
 /** A vocabulary name, such as `dependency-injection/v0`, from `vocabularyNames`. */
 export type Vocabulary = (typeof vocabularyNames)[number]
 /**
+ * What a label, or a part of one, is: `code` (an identifier, a path, a route, a package ID), which renderers set in the
+ * code font, or `text` (words people wrote: a display name, a task name, a schedule), set in the UI font. An item
+ * declares it with `labelFormat` or `labelParts`; a vocabulary can declare it for a kind; undeclared is `code`.
+ */
+export const labelFormats = ['code', 'text'] as const
+/** What a label or a label part is, `code` or `text`; see `labelFormats`. */
+export type LabelFormat = (typeof labelFormats)[number]
+/** The format of a label nothing declares one for: the item's own fields, nor its kind in a declared vocabulary. */
+export const undeclaredLabelFormat: LabelFormat = 'code'
+/**
  * A JSON value as the protocol carries it, such as `data` values and `parseJson` results. The engine rejects
  * nonfinite numbers and integers outside the safe range rather than rounding them.
  */

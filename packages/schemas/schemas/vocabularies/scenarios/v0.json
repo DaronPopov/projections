@@ -107,6 +107,18 @@
                     }
                   }
                 }
+              },
+              {
+                "if": {"type": "object", "required": ["kind"], "properties": {"kind": {"enum": ["scenario"]}}},
+                "then": {
+                  "type": "object",
+                  "properties": {
+                    "labelFormat": {
+                      "description": "The vocabulary declares these kinds' labels `text`.",
+                      "default": "text"
+                    }
+                  }
+                }
               }
             ]
           }

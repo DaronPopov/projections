@@ -22,6 +22,33 @@ impl Confidence {
     }
 }
 
+/// What a label, or a run of one, is: code (an identifier, a path, a route)
+/// or text (words people wrote). Presentation only: never part of an item's
+/// content, so a change of format alone is no change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LabelFormat {
+    Code,
+    Text,
+}
+
+impl LabelFormat {
+    pub const ALL: [LabelFormat; 2] = [LabelFormat::Code, LabelFormat::Text];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            LabelFormat::Code => "code",
+            LabelFormat::Text => "text",
+        }
+    }
+}
+
+/// One run of a label in one format; an item's runs join to its label.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LabelPart {
+    pub text: String,
+    pub format: LabelFormat,
+}
+
 /// A position in a source file: positive integers, kept in the form written.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Location {
@@ -45,6 +72,10 @@ pub struct Item<S> {
     pub kind: String,
     pub shape: S,
     pub data: Fields,
+    /// What the whole label is, when declared.
+    pub label_format: Option<LabelFormat>,
+    /// The label as runs, when declared; they join to the label.
+    pub label_parts: Option<Vec<LabelPart>>,
     /// Distinct nonblank IDs, in UTF-16 order once normalized.
     pub previous_ids: Option<Vec<String>>,
     pub evidence: Option<Vec<Evidence>>,
@@ -78,6 +109,8 @@ pub struct ItemRef<'a> {
     pub label: Option<&'a str>,
     pub endpoints: Option<[&'a str; 2]>,
     pub data: &'a Fields,
+    pub label_format: Option<LabelFormat>,
+    pub label_parts: Option<&'a [LabelPart]>,
     pub previous_ids: Option<&'a [String]>,
     pub evidence: Option<&'a [Evidence]>,
     pub confidence: Option<Confidence>,
@@ -92,6 +125,8 @@ impl<S> Item<S> {
             label,
             endpoints,
             data: &self.data,
+            label_format: self.label_format,
+            label_parts: self.label_parts.as_deref(),
             previous_ids: self.previous_ids.as_deref(),
             evidence: self.evidence.as_deref(),
             confidence: self.confidence,

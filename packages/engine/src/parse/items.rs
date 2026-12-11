@@ -3,7 +3,7 @@
 
 use super::datum::{fields as data_fields, number};
 use super::fields::{array, fields, name, object, optional, text};
-use crate::model::{Confidence, Entity, Evidence, Fields, Item, Link, Location, Node, Number, Relationship};
+use crate::model::{Confidence, Entity, Evidence, Fields, Item, LabelFormat, LabelPart, Link, Location, Node, Number, Relationship};
 use crate::{Failure, fail, pointer};
 use serde_json::Value;
 use std::collections::HashSet;
@@ -12,7 +12,17 @@ pub(super) fn entity(value: &Value, path: &str) -> Result<Entity, Failure> {
     item(
         value,
         path,
-        &["id", "kind", "label", "data", "previousIds", "evidence", "confidence"],
+        &[
+            "id",
+            "kind",
+            "label",
+            "labelFormat",
+            "labelParts",
+            "data",
+            "previousIds",
+            "evidence",
+            "confidence",
+        ],
         |value, path| {
             Ok(Node {
                 label: text(&value["label"], &pointer(path, "label"), false)?.to_owned(),
@@ -25,7 +35,19 @@ pub(super) fn relationship(value: &Value, path: &str) -> Result<Relationship, Fa
     item(
         value,
         path,
-        &["id", "kind", "label", "from", "to", "data", "previousIds", "evidence", "confidence"],
+        &[
+            "id",
+            "kind",
+            "label",
+            "labelFormat",
+            "labelParts",
+            "from",
+            "to",
+            "data",
+            "previousIds",
+            "evidence",
+            "confidence",
+        ],
         |value, path| {
             Ok(Link {
                 label: optional(value, "label", path, |label, path| text(label, path, false).map(str::to_owned))?,
@@ -37,7 +59,8 @@ pub(super) fn relationship(value: &Value, path: &str) -> Result<Relationship, Fa
 }
 
 /// One item: its known fields, ID and kind, then its own part (`shape`),
-/// data, identity claims, evidence and confidence.
+/// its label's format and parts, data, identity claims, evidence and
+/// confidence.
 fn item<S>(
     value: &Value,
     path: &str,
@@ -48,12 +71,18 @@ fn item<S>(
     let id = name(&value["id"], &pointer(path, "id"))?;
     let kind = name(&value["kind"], &pointer(path, "kind"))?;
     let shape = shape(value, path)?;
+    let label_format = optional(value, "labelFormat", path, label_format)?;
+    let label_parts = optional(value, "labelParts", path, |parts, path| {
+        label_parts(parts, value.get("label"), path)
+    })?;
     let data = optional(value, "data", path, |data, path| data_fields(object(data, path)?, path))?.unwrap_or_else(Fields::new);
     Ok(Item {
         id,
         kind,
         shape,
         data,
+        label_format,
+        label_parts,
         previous_ids: optional(value, "previousIds", path, previous_ids)?,
         evidence: optional(value, "evidence", path, evidence)?,
         confidence: optional(value, "confidence", path, confidence)?,
@@ -132,4 +161,52 @@ fn confidence(value: &Value, path: &str) -> Result<Confidence, Failure> {
         .into_iter()
         .find(|confidence| value.as_str() == Some(confidence.name()))
         .ok_or_else(|| fail("invalid-confidence", path, "Expected authoritative, derived, or inferred"))
+}
+
+fn label_format(value: &Value, path: &str) -> Result<LabelFormat, Failure> {
+    LabelFormat::ALL
+        .into_iter()
+        .find(|format| value.as_str() == Some(format.name()))
+        .ok_or_else(|| fail("invalid-label-format", path, "Expected code or text"))
+}
+
+/// A label's runs: at least one, each a nonempty `text` with its `format`,
+/// whose texts joined are exactly the item's `label` (which it must have).
+fn label_parts(value: &Value, label: Option<&Value>, path: &str) -> Result<Vec<LabelPart>, Failure> {
+    let mut parts = Vec::new();
+    for (index, part) in array(value, path)?.iter().enumerate() {
+        let path = pointer(path, &index.to_string());
+        fields(part, &["text", "format"], &path)?;
+        let text = text(&part["text"], &pointer(&path, "text"), false)?;
+        if text.is_empty() {
+            return Err(fail(
+                "invalid-label-parts",
+                &pointer(&path, "text"),
+                "Expected a nonempty run of the label",
+            ));
+        }
+        parts.push(LabelPart {
+            text: text.to_owned(),
+            format: label_format(&part["format"], &pointer(&path, "format"))?,
+        });
+    }
+    if parts.is_empty() {
+        return Err(fail(
+            "invalid-label-parts",
+            path,
+            "Expected at least one run; omit labelParts for none",
+        ));
+    }
+    let Some(label) = label.and_then(Value::as_str) else {
+        return Err(fail(
+            "invalid-label-parts",
+            path,
+            "labelParts needs a label for the runs to join to",
+        ));
+    };
+    let joined: String = parts.iter().map(|part| part.text.as_str()).collect();
+    if label != joined {
+        return Err(fail("invalid-label-parts", path, "The runs' texts joined must equal label"));
+    }
+    Ok(parts)
 }

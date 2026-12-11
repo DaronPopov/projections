@@ -59,9 +59,9 @@ fn accepts(before: &Value, after: &Value, comparison: &Value) {
 }
 
 #[test]
-fn the_semantic_part_drops_identity_claims_and_evidence_only() {
+fn the_semantic_part_drops_identity_claims_evidence_and_label_formats_only() {
     let item = json!({"id": "a", "kind": "k", "label": "", "data": {}, "previousIds": ["z"],
-        "evidence": [], "confidence": "derived"});
+        "evidence": [], "confidence": "derived", "labelFormat": "text", "labelParts": [{"text": "x", "format": "code"}]});
     assert_eq!(
         semantic(&item),
         json!({"id": "a", "kind": "k", "label": "", "data": {}, "confidence": "derived"})

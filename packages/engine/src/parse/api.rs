@@ -39,8 +39,8 @@ pub fn normalize(extraction: &Value, path: &str) -> Result<Value, Failure> {
 }
 
 /// Canonical bytes and lowercase SHA-256 digest of a normalized extraction.
-/// Everything but `metadata`, evidence and identity claims is covered,
-/// including volatile declarations and volatile values.
+/// Everything but `metadata`, evidence, identity claims and label formats is
+/// covered, including volatile declarations and volatile values.
 pub fn canonicalize(extraction: &Value) -> Result<(String, String), Failure> {
     let mut value = extraction.clone();
     value.as_object_mut().unwrap().remove("metadata");
@@ -65,13 +65,16 @@ pub fn check_comparison(before: &Extraction, after: &Extraction, comparison: &Va
     check(before, after, comparison)
 }
 
-/// The semantic part of an entity or relationship: evidence and identity
-/// claims never change semantic equality.
+/// The semantic part of an entity or relationship: evidence, identity claims
+/// and how its label is set (`labelFormat`, `labelParts`) never change
+/// semantic equality.
 pub fn semantic(item: &Value) -> Value {
     let mut value = item.clone();
     let fields = value.as_object_mut().unwrap();
     fields.remove("previousIds");
     fields.remove("evidence");
+    fields.remove("labelFormat");
+    fields.remove("labelParts");
     value
 }
 

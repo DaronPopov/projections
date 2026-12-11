@@ -81,6 +81,16 @@ fn evidence_and_metadata_never_make_a_change() {
 }
 
 #[test]
+fn a_label_format_alone_never_makes_a_change() {
+    let before = extraction("graph/v0", json!([entity("a")]), json!([]));
+    let mut after = before.clone();
+    after["entities"][0]["labelFormat"] = json!("text");
+    assert_eq!(run(&before, &after).unwrap()["changes"], json!([]));
+    after["entities"][0]["labelParts"] = json!([{"text": "a", "format": "code"}]);
+    assert_eq!(run(&before, &after).unwrap()["changes"], json!([]));
+}
+
+#[test]
 fn simultaneous_rename_modification_and_edge_endpoint_correspondence_reverse() {
     let before = extraction(
         "graph/v0",
