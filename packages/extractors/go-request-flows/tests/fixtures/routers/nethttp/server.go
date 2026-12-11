@@ -24,6 +24,11 @@ func Serve() {
 	ops.HandleFunc("/ping", ping)
 	ops.HandleFunc("POST /restart", restart)
 	mux.Handle("GET /ops/", http.StripPrefix("/ops", ops))
+	// The stripped mux kept in a variable before it is mounted.
+	billing := http.NewServeMux()
+	billing.HandleFunc("GET /invoices", invoices)
+	stripped := http.StripPrefix("/billing", billing)
+	mux.Handle("/billing/", stripped)
 	// A method value of an interface handles with the module types that implement it.
 	var service itemService = items{}
 	mux.HandleFunc("GET /items", service.List)
@@ -56,6 +61,7 @@ func status(http.ResponseWriter, *http.Request)     {}
 func getUser(http.ResponseWriter, *http.Request)    {}
 func createUser(http.ResponseWriter, *http.Request) {}
 
-func uptime(http.ResponseWriter, *http.Request)  {}
-func ping(http.ResponseWriter, *http.Request)    {}
-func restart(http.ResponseWriter, *http.Request) {}
+func uptime(http.ResponseWriter, *http.Request)   {}
+func ping(http.ResponseWriter, *http.Request)     {}
+func restart(http.ResponseWriter, *http.Request)  {}
+func invoices(http.ResponseWriter, *http.Request) {}

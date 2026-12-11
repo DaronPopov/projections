@@ -10,7 +10,8 @@ import (
 // mounted is the router a handler argument holds, through wrappers, the prefix http.StripPrefix removes, and the
 // middleware wrapped round it, outermost first. A call that takes a handler and returns a handler that isn't a router
 // type (`auth(http.StripPrefix("/api", sub))`) wraps what it is passed; StripPrefix rewrites the path, and a conversion
-// changes nothing.
+// changes nothing. A local set once from such a call (`h := http.StripPrefix("/api", sub)`) is followed into it, so
+// the stored form mounts as the inline one does.
 func (r *routes) mounted(expr ast.Expr) (*alias, string, []mwRef) {
 	strip := ""
 	var wrappers []mwRef
@@ -35,12 +36,43 @@ func (r *routes) mounted(expr ast.Expr) (*alias, string, []mwRef) {
 				continue
 			}
 		}
+		if stored := r.storedWrapping(expr); stored != nil {
+			expr = stored
+			continue
+		}
 		if sub := r.eval(expr); sub != nil {
 			return sub, strip, wrappers
 		}
 		return nil, "", nil
 	}
 	return nil, "", nil
+}
+
+// storedWrapping is the call a local is set from, once, when it wraps or rewrites a handler (a conversion,
+// http.StripPrefix, or a wrapper returning a handler that isn't a router type), or nil.
+func (r *routes) storedWrapping(expr ast.Expr) ast.Expr {
+	ident, ok := unparen(expr).(*ast.Ident)
+	if !ok {
+		return nil
+	}
+	v, ok := r.object(ident).(*types.Var)
+	if !ok || len(r.assigned[v]) != 1 {
+		return nil
+	}
+	call, ok := unparen(r.assigned[v][0]).(*ast.CallExpr)
+	if !ok {
+		return nil
+	}
+	if tv, ok := r.info.Types[call.Fun]; ok && tv.IsType() {
+		return call
+	}
+	if callee := r.callee(call); callee != nil && callee.Pkg() != nil && callee.Pkg().Path() == "net/http" && callee.Name() == "StripPrefix" {
+		return call
+	}
+	if r.handlerArg(call) != nil && routerType(r.info.TypeOf(call)) == nil {
+		return call
+	}
+	return nil
 }
 
 // wrapper names a call that wraps a handler, as middleware: a function, or what a function-typed holder holds.
