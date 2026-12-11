@@ -416,6 +416,9 @@ test('flags are the attributes besides a kind, drawn as dots inside the circle a
     for (let index = 1; index < dots.length; index++) assert.ok(dots[index].x - dots[index - 1].x >= 2 * dots[index].r, 'dots never touch')
   }
   assert.equal(flagDots(20, 9).length, 4, 'at most four dots')
+  // A changed file's dots keep to its fill inside the ring and gap, and a circle large enough for dots keeps them.
+  for (const dot of flagDots(9, 2, 3.6)) assert.ok(Math.hypot(Math.abs(dot.x) + dot.r, dot.y + dot.r) <= 9 - 3.6, 'inside the fill')
+  assert.ok(flagDots(9, 2, 3.6).length > 0, 'a changed circle keeps its dots')
   assert.equal(listWords(['hidden']), 'hidden')
   assert.equal(listWords(['hidden', 'secret', 'pre-release']), 'hidden, secret and pre-release')
 })

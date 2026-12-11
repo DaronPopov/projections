@@ -163,17 +163,19 @@ export interface DrawnFlag {
 
 /**
  * Where a circle's flag dots go: a centred row near the bottom, inside the change ring, as many as fit (the
- * accessible name lists every flag); none on tiny circles.
+ * accessible name lists every flag); none on tiny circles. A changed file's dots keep to its fill, `inset` in from its
+ * edge past the ring and its gap (`fillInset`), but whether it carries any is the whole circle's size.
  */
-export function flagDots(r: number, count: number): {x: number; y: number; r: number}[] {
+export function flagDots(r: number, count: number, inset = 0): {x: number; y: number; r: number}[] {
   if (!count || r < 6) return []
-  const dot = Math.max(1.5, Math.min(5, r * 0.16))
+  const inner = r - inset
+  const dot = Math.max(1.5, Math.min(5, inner * 0.16))
   const step = dot * 2.5
-  const reach = r - ringClearance - dot
+  const reach = inner - ringClearance - dot
   let shown = Math.min(count, flagLimit)
   while (shown > 1 && ((shown - 1) / 2) * step > reach * 0.85) shown--
   const half = ((shown - 1) / 2) * step
-  const y = Math.min(r - dot * 1.9, Math.sqrt(reach * reach - half * half))
+  const y = Math.min(inner - dot * 1.9, Math.sqrt(reach * reach - half * half))
   return Array.from({length: shown}, (_, index) => ({x: (index - (shown - 1) / 2) * step, y, r: dot}))
 }
 
@@ -182,8 +184,8 @@ export function flagDots(r: number, count: number): {x: number; y: number; r: nu
  * same colors as the kinds of those names, so the legend names both; marked as a category of their own (`flag:<kind>`),
  * as a dot is the kind's full color while a circle of that kind is filled with it muted (`mutedPaint`).
  */
-function FlagDots({flags, r}: {flags: readonly DrawnFlag[]; r: number}) {
-  const dots = flagDots(r, flags.length)
+function FlagDots({flags, r, inset}: {flags: readonly DrawnFlag[]; r: number; inset: number}) {
+  const dots = flagDots(r, flags.length, inset)
   if (!dots.length) return null
   return (
     <g className="fp-flags" aria-hidden="true">
@@ -319,7 +321,7 @@ export const Circles = memo(
                   }
                 />
                 {gap && <circle className="fp-gap" r={gap.r} strokeWidth={gap.width} opacity={Math.min(1, emphasis)} />}
-                {!folder && flags.length > 0 && <FlagDots flags={flags} r={r - inset} />}
+                {!folder && flags.length > 0 && <FlagDots flags={flags} r={r} inset={inset} />}
                 {isDrawn(emphasis) && changed && (
                   <circle
                     className={`fp-emphasis ${classifyChange(row)}${holdsChanges ? ' pk-holds-changes' : ''}`}

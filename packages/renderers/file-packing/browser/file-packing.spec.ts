@@ -122,6 +122,8 @@ test('depth and folder controls collapse and hide folders', async ({page}) => {
 })
 
 test('the diff keeps removed files where they were and marks every change', async ({page}) => {
+  // Wide enough for the status lines this names: a phone's smaller circles state them as glyphs.
+  await page.setViewportSize({width: 1280, height: 800})
   const renderer = await openStage(page, harnessInspector(), {scenario: 'file-packing/sample-app', comparisonMode: 'diff'})
   const removed = renderer.frame.locator('[data-entity-id="file:src/vendor/moment.js"]')
   await expect(removed).toHaveAttribute('aria-label', /Removed/u)
