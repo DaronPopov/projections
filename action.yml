@@ -166,8 +166,9 @@ runs:
         INPUT_CLI_REPOSITORY: ${{ inputs.cli-repository }}
         INPUT_BUILD_FROM_SOURCE: ${{ inputs.build-from-source }}
         INPUT_CLI_PATH: ${{ inputs.cli-path }}
-        # The runner leaves GITHUB_ACTION_REF empty in a composite action's run steps; the expression has the ref.
+        # The runner leaves GITHUB_ACTION_REF empty in a composite action's run steps; the expressions have them.
         ACTION_REF: ${{ github.action_ref }}
+        ACTION_REPOSITORY: ${{ github.action_repository }}
       run: node "$GITHUB_ACTION_PATH/packages/integrations/github-action/src/install.mjs"
     - id: collect
       shell: bash

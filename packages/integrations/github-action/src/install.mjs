@@ -139,7 +139,8 @@ if (given) {
     // @v0 installs v0's newest stable release, never a later major's: the Action's own version when it runs from that
     // tag, which takes no API request; else the newest the releases API lists.
     const major = tag
-    const checkout = majorFromCheckout(major, process.env.ACTION_REF, actionVersion())
+    const action = {ref: process.env.ACTION_REF, repository: process.env.ACTION_REPOSITORY, version: actionVersion()}
+    const checkout = majorFromCheckout(major, action, repository)
     if (checkout.tag) {
       tag = checkout.tag
       console.log(`${major} is ${tag}, the Action's own version`)

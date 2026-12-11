@@ -126,14 +126,21 @@ test('the install sends its token to github.com only from a job on github.com, d
   )
   assert.throws(() => attestationBundles({attestations: []}), /no attestation bundle/u)
   // @v0 reads the release from the Action's own checkout; anything else asks the releases API, saying why.
-  assert.deepEqual(majorFromCheckout('v0', 'v0', '0.4.0'), {tag: 'v0.4.0'})
-  assert.match(majorFromCheckout('v0', 'main', '0.4.0').reason, /runs from main, not v0/u)
-  assert.match(majorFromCheckout('v0', 'v0.3.0', '0.3.0').reason, /runs from v0\.3\.0/u)
-  assert.match(majorFromCheckout('v0', '', '0.4.0').reason, /an unknown ref/u)
-  assert.match(majorFromCheckout('v0', 'v0', undefined).reason, /\(unreadable\) is not a stable v0\.x\.y/u)
-  assert.match(majorFromCheckout('v0', 'v0', '0.5.0-beta.1').reason, /not a stable v0\.x\.y/u)
-  assert.match(majorFromCheckout('v1', 'v1', '0.4.0').reason, /not a stable v1\.x\.y/u)
-  assert.match(majorFromCheckout('v1', 'v1', '10.0.0').reason, /not a stable v1\.x\.y/u)
+  const own = (ref, version, from = 'githubnext/projections') => ({ref, version, repository: from})
+  assert.deepEqual(majorFromCheckout('v0', own('v0', '0.4.0'), 'githubnext/projections'), {tag: 'v0.4.0'})
+  assert.deepEqual(majorFromCheckout('v0', own('v0', '0.4.0', 'GitHubNext/Projections'), 'githubnext/projections'), {tag: 'v0.4.0'})
+  assert.match(
+    majorFromCheckout('v0', own('v0', '0.4.0'), 'octo-org/projections-mirror').reason,
+    /comes from githubnext\/projections, not octo-org/u,
+  )
+  assert.match(majorFromCheckout('v0', own('v0', '0.4.0', ''), 'githubnext/projections').reason, /an unknown repository/u)
+  assert.match(majorFromCheckout('v0', own('main', '0.4.0'), 'githubnext/projections').reason, /runs from main, not v0/u)
+  assert.match(majorFromCheckout('v0', own('v0.3.0', '0.3.0'), 'githubnext/projections').reason, /runs from v0\.3\.0/u)
+  assert.match(majorFromCheckout('v0', own('', '0.4.0'), 'githubnext/projections').reason, /an unknown ref/u)
+  assert.match(majorFromCheckout('v0', own('v0', undefined), 'githubnext/projections').reason, /\(unreadable\) is not a stable v0\.x\.y/u)
+  assert.match(majorFromCheckout('v0', own('v0', '0.5.0-beta.1'), 'githubnext/projections').reason, /not a stable v0\.x\.y/u)
+  assert.match(majorFromCheckout('v1', own('v1', '0.4.0'), 'githubnext/projections').reason, /not a stable v1\.x\.y/u)
+  assert.match(majorFromCheckout('v1', own('v1', '10.0.0'), 'githubnext/projections').reason, /not a stable v1\.x\.y/u)
 })
 
 test('events: a pull request projects the checked-out merge commit, a push its commit; others are refused', () => {
@@ -765,6 +772,7 @@ globalThis.fetch = async (url, init = {}) => {
             RUNNER_OS: process.platform === 'darwin' ? 'macOS' : 'Linux',
             RUNNER_ARCH: process.arch === 'arm64' ? 'ARM64' : 'X64',
             ACTION_REF: 'v0.1.0',
+            ACTION_REPOSITORY: 'githubnext/projections',
             GITHUB_OUTPUT: path.join(directory, 'outputs'),
             GITHUB_SERVER_URL: 'https://github.com',
             GH_TOKEN: 'job-token',
@@ -854,6 +862,15 @@ test('a job on another GitHub host installs a verified release without sending i
     'https://api.github.com/repos/githubnext/projections/releases?per_page=100&page=1',
     ...downloads('v0.2.0'),
   ])
+
+  // So does @v0 of an Action from another repository than cli-repository: its version says nothing about that one's releases.
+  const fork = fixture.install(
+    {...enterprise, ACTION_REF: 'v0', ACTION_REPOSITORY: 'octo-org/projections-fork', GITHUB_ACTION_PATH: fixture.actionPath},
+    'v0.2.0',
+  )
+  assert.equal(fork.status, 0, fork.stderr)
+  assert.match(fork.stdout, /to resolve v0: the Action comes from octo-org\/projections-fork, not githubnext\/projections/u)
+  assert.equal(fixture.fetched()[0], 'https://api.github.com/repos/githubnext/projections/releases?per_page=100&page=1')
 
   // A release from before the bundle was attached (v0.4.0 and earlier): its attestations come from the API, and the log says so.
   const routes = Object.fromEntries(Object.entries(fixture.routes('v0.1.0')).filter(([url]) => url !== downloads('v0.1.0')[2]))
@@ -973,6 +990,7 @@ test('action.yml passes inputs through the environment, pins its actions and kee
   // The install step's token goes to github.com, so only a job on github.com gets it (issue #873).
   assert.equal(install.env.GH_TOKEN, "${{ github.server_url == 'https://github.com' && inputs.token || '' }}")
   assert.equal(install.env.INPUT_CLI_PATH, '${{ inputs.cli-path }}')
+  assert.equal(install.env.ACTION_REPOSITORY, '${{ github.action_repository }}')
   const collectStep = action.runs.steps.find(step => step.id === 'collect')
   assert.equal(collectStep.env.ACTION_REPOSITORY, '${{ github.action_repository }}')
   assert.equal(collectStep.env.ACTION_REF, '${{ github.action_ref }}')

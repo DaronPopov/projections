@@ -250,11 +250,11 @@ request: `@v0` installs the Action's own version, read from its checkout. Two
 cases do call the public API (`api.github.com`), which limits requests without a
 token. A release up to v0.4.0 has no bundle, so its attestations come from the
 attestations API. An explicit `version: v0` on an Action pinned to a branch or
-commit lists the releases. Verification is never skipped. If it can't be done
-(for example, because the job can't reach those hosts or has hit github.com's
-rate limit for requests without a token), the step fails. In that case, set
-`build-from-source: true`, or install and verify the CLI in an earlier step and
-pass its path as `cli-path`:
+commit, or `@v0` with another `cli-repository`, lists the releases. Verification
+is never skipped. If it can't be done (for example, because the job can't reach
+those hosts or has hit github.com's rate limit for requests without a token),
+the step fails. In that case, set `build-from-source: true`, or install and
+verify the CLI in an earlier step and pass its path as `cli-path`:
 
 ```yaml
 - run: |
