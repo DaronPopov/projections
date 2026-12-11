@@ -34,11 +34,20 @@ pub(in crate::explore) fn candidates(
         .collect();
     let mut seen = std::collections::BTreeSet::new();
     let mut proposals = Vec::new();
+    // Whether each source serves HTTP, read once however many modules (or patterns matching one go.mod) ask.
+    let mut read = std::collections::HashMap::<&str, bool>::new();
     for (pattern, module) in matched.iter().map(|(pattern, _)| *pattern).zip(&modules) {
-        let Some(serving) = files.iter().find(|file| {
-            source(file, module, &modules).is_some()
-                && super::super::tetragon::read(&project.join(file.as_str())).is_some_and(|text| serves(&text))
-        }) else {
+        let mut serving = None;
+        for file in files.iter().filter(|file| source(file, module, &modules).is_some()) {
+            let serves_http = *read
+                .entry(file.as_str())
+                .or_insert_with(|| super::super::tetragon::read(&project.join(file.as_str())).is_some_and(|text| serves(&text)));
+            if serves_http {
+                serving = Some(file);
+                break;
+            }
+        }
+        let Some(serving) = serving else {
             continue;
         };
         let mut definition = descriptor["template"].clone();
