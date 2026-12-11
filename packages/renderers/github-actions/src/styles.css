@@ -131,6 +131,11 @@
   color: var(--muted);
   font-size: var(--projections-font-size-xs);
 }
+/* A job's needs the Changes scope leaves out, counted under its facts, in line with them. */
+.gha-hidden-needs {
+  margin: var(--projections-space-2) 0 0;
+  padding-inline: var(--projections-space-3);
+}
 .pk-value-list + .gha-note {
   margin-left: var(--projections-space-1);
 }
@@ -153,7 +158,8 @@
   gap: var(--projections-space-2);
   max-width: 40rem;
   margin: 0;
-  padding: var(--projections-space-3);
+  /* Below, the card keeps its own inset (the kit's `--pk-card-inset-block`), as after whatever ends a card. */
+  padding: var(--projections-space-3) var(--projections-space-3) 0;
 }
 .gha-event {
   display: grid;
@@ -178,7 +184,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--projections-space-3);
-  margin: 0 var(--projections-space-3) var(--projections-space-3);
+  /* Below, the card keeps its own inset (the kit's `--pk-card-inset-block`), or its status footer does. */
+  margin: 0 var(--projections-space-3);
 }
 
 /* A matrix's caption (one grid of several), a change region when its combination arrives or leaves. */

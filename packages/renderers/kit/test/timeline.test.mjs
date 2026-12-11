@@ -9,6 +9,7 @@ import {
   DirectionLatch,
   scheduleSteps,
   stepEnds,
+  stepWindows,
   stepHoldShare,
   stepHolds,
   stepProgress,
@@ -505,4 +506,41 @@ test('present lists a row only where it exists, while current keeps a fading row
   const removed = rows.find(row => row.id === 'old0')
   assert.equal(current(added, 0).id, 'new0')
   assert.equal(current(removed, 1).id, 'old0')
+})
+
+test('a step that adds or removes only rows a renderer draws (no entity) makes room before they arrive and closes gaps after they leave', async () => {
+  const before = extraction('graph/v0', [entity('root'), entity('kind', 'enum', {data: {values: ['a', 'c']}})])
+  const after = extraction('graph/v0', [entity('root'), entity('kind', 'enum', {data: {values: ['a', 'b', 'c']}})])
+  const model = comparisonModel(before, after, await compare(before, after))
+  const schedule = scheduleSteps(model)
+  assert.deepEqual(
+    schedule.map(step => step.kind),
+    ['restructure'],
+  )
+  const windowsOf = parts => createStagedTimeline(model, schedule, parts ? {parts: [parts]} : {}).windows[0]
+  const start = window => window.time - window.radius,
+    end = window => window.time + window.radius
+  // Without parts, a restructure crossfades around its centre while its layout moves.
+  const plain = windowsOf()
+  assert.equal(plain.easing, 'restructure')
+  assert.ok(start(plain.fadeIn) > start(plain.move) && end(plain.fadeIn) < end(plain.move))
+  const adds = windowsOf({adds: true})
+  assert.equal(adds.easing, 'add')
+  assert.ok(start(adds.fadeIn) >= end(adds.move) - 1e-12, 'an arrival waits for room')
+  const removes = windowsOf({removes: true})
+  assert.equal(removes.easing, 'remove')
+  assert.ok(end(removes.fadeOut) <= start(removes.move) + 1e-12, 'a departure leaves before its gap closes')
+  const both = windowsOf({adds: true, removes: true})
+  assert.ok(end(both.fadeOut) <= start(both.move) + 1e-12 && start(both.fadeIn) >= end(both.move) - 1e-12)
+  // A step of its own kind that adds or removes drawn rows the other way does both, in order.
+  for (const [kind, parts] of [
+    ['remove', {adds: true}],
+    ['add', {removes: true}],
+  ]) {
+    const mixed = stepWindows({...schedule[0], kind, entities: []}, new Map(), parts)
+    assert.ok(
+      end(mixed.fadeOut) <= start(mixed.move) + 1e-12 && start(mixed.fadeIn) >= end(mixed.move) - 1e-12,
+      `${kind} with ${Object.keys(parts)}`,
+    )
+  }
 })

@@ -625,6 +625,32 @@ const story = (name: string): [Extraction, Extraction] => {
   return [side('before'), side('after')]
 }
 
+test('a new enum value and a key that becomes a row wait for room: no two visible rows of a card overlap, either way', async ({page}) => {
+  test.setTimeout(180_000)
+  const [a, b] = story('enum-value')
+  for (const [from, to] of [
+    [a, b],
+    [b, a],
+  ] as const) {
+    const renderer = await openRenderer(page, {renderer: 'database', before: from, after: to, progress: 0})
+    await renderer.scrub(samples(200, {roundTrip: true}), async progress => {
+      const overlapping = await renderer.frame.locator('.database-view').evaluate(view =>
+        [...view.querySelectorAll<HTMLElement>('.database-table')].flatMap(card => {
+          const rows = [...card.querySelectorAll<HTMLElement>('.database-row')]
+            .filter(row => Number(getComputedStyle(row).opacity) > 0)
+            .map(row => ({id: row.dataset.entityId ?? row.textContent, box: row.getBoundingClientRect()}))
+            .toSorted((x, y) => x.box.top - y.box.top)
+          return rows.flatMap((row, index) => {
+            const next = rows[index + 1]
+            return next && row.box.bottom > next.box.top + 0.5 ? [`${row.id} / ${next.id}`] : []
+          })
+        }),
+      )
+      expect(overlapping, `rows overlap at ${progress}`).toEqual([])
+    })
+  }
+})
+
 /**
  * Every link as drawn, from the renderer document: whether it leaves and
  * enters its tables' sides between their tops and bottoms, and whether its

@@ -18,6 +18,8 @@ export interface Frame {
   strength: (row: EntityChange<Entity>) => number
   /** The cards a changed link the side draws starts or ends at (`changedLinkEnds`). */
   joined?: ReadonlySet<string>
+  /** How many of each shown job's needs the Changes scope leaves out (`hiddenNeeds`), by row ID. */
+  hiddenNeeds?: ReadonlyMap<string, number>
 }
 
 /** A mark as this frame shows it: the diff marks everything; a side-by-side pane only its side's (`paneChange`). */

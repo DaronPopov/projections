@@ -90,7 +90,10 @@ adding a constructor parameter adds one dependency rather than changing every
 later one. `IEnumerable<T>` parameters, open generics, and `[FromKeyedServices]`
 resolve the same way the container resolves them. The snapshot is complete and
 includes host and framework registrations. Entity IDs use the assembly and full
-type name, so renaming or moving a class appears as a removal and an addition.
+type name, so renaming or moving a class appears as a removal and an addition. A
+keyed service's ID holds its key's identity, and its `key` the key as C# writes
+it: `"paypal"`, `PaymentKind.Card`, `typeof(Gateway)` or
+`Route { Name = "orders" }`.
 
 ## Options
 

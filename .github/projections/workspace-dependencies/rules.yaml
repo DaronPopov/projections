@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=../../packages/schemas/schemas/rules/v0.json
+# yaml-language-server: $schema=../../../packages/schemas/schemas/rules/v0.json
 # The npm workspaces' layering and the host UI's design-system boundary, judged on each revision's
 # workspace-dependencies extraction (docs/guides/structural-verification.md). tools/scripts/check-boundaries.mjs
 # keeps checking imports against declarations, which no rule over manifests can see.

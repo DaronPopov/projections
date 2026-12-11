@@ -6,6 +6,7 @@ import {ValueChange, ValueText} from './diff-components.js'
 import {memberMark} from './changed-value.js'
 import {Chip} from './chip.js'
 import {Chips} from './chips.js'
+import {DeclaredChipFontContext} from './chips-context.js'
 import {breakable} from './breakable.js'
 import {holdsSeparator, separatorInside, ValueSeparator, type ValueListLayout, type ValueListSeparator} from './value-separator.js'
 import {Prose} from './components.js'
@@ -112,7 +113,8 @@ export function ValueList({
   className?: string
 }) {
   const code = (font ?? (codeProp ? 'code' : 'text')) === 'code'
-  const declared = declaredFont(declaredFontOf(font, codeProp))
+  const declaredOwn = declaredFontOf(font, codeProp)
+  const declared = declaredFont(declaredOwn)
   // Where nothing can be selected, the items are text, not buttons (a chip sees to its own).
   const selectable = useSelectable()
   const pane = useHeldPane()
@@ -137,24 +139,28 @@ export function ValueList({
   if (display === 'chips') {
     // Chips wrap in a row, so `layout` and `separator` don't apply; everything else does.
     return (
-      <Chips label={label} {...(className !== undefined ? {className} : {})}>
-        {items.map(item => {
-          const change = item.change ?? 'unchanged'
-          const id = item.entityId
-          return (
-            <Chip
-              key={item.key}
-              label={<span {...declared}>{chipLabel(item)}</span>}
-              font={code ? 'code' : 'text'}
-              change={change}
-              sign={chipSign(item, sign)}
-              paint={item.paint ?? true}
-              {...(strength !== undefined ? {emphasis: strength} : {})}
-              {...(id !== undefined && onSelect ? {id, onSelect, selected: selectedId === id} : {})}
-            />
-          )
-        })}
-      </Chips>
+      // Each chip's label is marked with the declared font (`DeclaredChipFontContext`) rather than wrapped in an element
+      // of its own, so a plain string still reaches `Chip` as data text, which breaks only between its words.
+      <DeclaredChipFontContext value={declaredOwn}>
+        <Chips label={label} {...(className !== undefined ? {className} : {})}>
+          {items.map(item => {
+            const change = item.change ?? 'unchanged'
+            const id = item.entityId
+            return (
+              <Chip
+                key={item.key}
+                label={chipLabel(item)}
+                font={code ? 'code' : 'text'}
+                change={change}
+                sign={chipSign(item, sign)}
+                paint={item.paint ?? true}
+                {...(strength !== undefined ? {emphasis: strength} : {})}
+                {...(id !== undefined && onSelect ? {id, onSelect, selected: selectedId === id} : {})}
+              />
+            )
+          })}
+        </Chips>
+      </DeclaredChipFontContext>
     )
   }
   // An item wraps only between its words and separators (`BreakableText`), never inside a word; a line of prose wraps

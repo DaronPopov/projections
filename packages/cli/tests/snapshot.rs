@@ -980,6 +980,7 @@ fn a_workflow_wider_than_the_image_widens_to_show_every_job() {
         let png = fs::read(&png).unwrap();
         (dimensions(&png).0, png, String::from_utf8_lossy(&drawn.stderr).into_owned())
     };
+    // Everything, not the Changes scope, which lays out only the changed job and what its changes connect.
     let compare = [
         "compare",
         "--before-extraction",
@@ -988,6 +989,8 @@ fn a_workflow_wider_than_the_image_widens_to_show_every_job() {
         &after,
         "-p",
         "jobs",
+        "--focus",
+        "all",
     ];
     let side_by_side = [&compare[..], &["--mode", "side-by-side"]].concat();
     for (args, count) in [
@@ -1062,6 +1065,9 @@ fn a_workflow_taller_than_its_frame_widens_to_its_own_width() {
             &side("after"),
             "-p",
             "jobs",
+            // Every job, not the Changes scope's few.
+            "--focus",
+            "all",
             "--png",
             &png,
         ];

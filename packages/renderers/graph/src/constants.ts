@@ -35,3 +35,5 @@ export const reachNoteNameLimit = 16
 export const choiceLength = 64
 /** Most fields offered per control, within the protocol's 50 choices beside `none` and `kind`. */
 export const fieldLimit = 40
+/** Hex digits of a Git commit a package card shows, as Git abbreviates one. */
+export const shortCommitLength = 12

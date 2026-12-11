@@ -225,3 +225,33 @@
 .di-listing:has(.di-zone-contract:focus-visible) .di-tint-contract {
   fill: var(--pk-part-tint);
 }
+/* A large container's modules (src/module-cards.tsx): an open module's frame is a dotted outline, as the kit's compound
+   boundaries are, and a folded module's card stands on a stack, the registrations it holds. */
+.di-module-frame {
+  fill: none;
+  stroke: var(--divider);
+  stroke-width: var(--stroke);
+  stroke-dasharray: 1.5 3;
+  stroke-linecap: round;
+  rx: var(--projections-radius-lg);
+}
+.di-module-label[role='button'] {
+  cursor: pointer;
+}
+/* A fold's card, one quiet line (src/module-cards.tsx): the kit's compact card. TODO(#660): drop these for the kit's
+   graph.css rules once #660 lands. */
+.di-fold.pk-compact .di-card-surface {
+  fill: var(--stage);
+}
+.di-fold .node-compact-label {
+  fill: var(--muted);
+  font-size: var(--projections-font-size-xs);
+}
+.di-fold .node-expander {
+  color: var(--muted);
+  pointer-events: none;
+}
+.di-fold:is(:hover, :focus-visible) :is(.node-compact-label, .node-expander) {
+  fill: var(--text);
+  color: var(--text);
+}

@@ -381,3 +381,45 @@ test('a 22-job workflow opens at a readable size, every column in view, and grow
   expect(read.across, 'every column fits across').toBeLessThanOrEqual(1)
   expect(read.down, 'the stacked jobs scroll down').toBeGreaterThan(0)
 })
+
+test('the Changes scope of a job added beside many others draws that job and its trigger, not every job', async ({page}) => {
+  // laravel/framework#62610 (trials#379, F-a47a0731627d): databases.yml runs 15 independent database jobs, and adding
+  // PostgreSQL 19 drew all 16 cards.
+  const job = (name: string) => ({id: `job:${name}`, kind: 'job', label: name, data: {runsOn: ['ubuntu-24.04'], actions: [], commands: 3}})
+  const workflow = (names: string[]): Extraction => ({
+    protocolVersion: 0,
+    schema: 'dag/v0',
+    entities: [{id: 'trigger:on', kind: 'trigger', label: 'databases', data: {events: [{event: 'push'}]}}, ...names.map(job)],
+    relationships: names.map(name => ({id: `triggers:${name}`, kind: 'triggers', from: 'trigger:on', to: `job:${name}`})),
+  })
+  const databases = [
+    'mysql_57',
+    'mysql_8',
+    'mysql_9',
+    'mariadb_10',
+    'mariadb_11',
+    'pgsql_14',
+    'pgsql_15',
+    'pgsql_16',
+    'pgsql_17',
+    'pgsql_18',
+    'mssql_2019',
+    'mssql_2022',
+    'sqlite',
+    'sqlite_wal',
+    'mongodb',
+  ]
+  const renderer = await openRenderer(page, {
+    renderer: 'github-actions',
+    before: workflow(databases),
+    after: workflow([...databases, 'pgsql_19']),
+    comparisonMode: 'diff',
+    filter: {query: '', changesOnly: true, ids: null},
+  })
+  const cards = renderer.frame.locator('.gha-node [data-entity-id]')
+  await expect(cards).toHaveCount(2)
+  expect((await cards.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-entity-id') ?? ''))).toSorted()).toEqual([
+    'job:pgsql_19',
+    'trigger:on',
+  ])
+})

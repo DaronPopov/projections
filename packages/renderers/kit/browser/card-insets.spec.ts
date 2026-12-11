@@ -5,8 +5,9 @@ import {defaultThemeTokens} from '@githubnext/projections-renderer-sdk/protocol'
 
 /**
  * A kit card's content sits as far from its bottom edge as from its top (`--pk-card-inset-block`), however the card
- * ends: at its name, after facts, fields, a value list, chips, plain relationships or relationships drawn on several
- * lines. Measured as the `card-insets` renderer check measures it, at desktop and phone width.
+ * ends: at its name, after facts, fields, a value list, chips, plain relationships, relationships drawn on several
+ * lines or a renderer's own note; and, in a comparison, above its status band. Measured as the `card-insets` renderer
+ * check measures it, at desktop and phone width.
  */
 const kit = fileURLToPath(new URL('../', import.meta.url))
 
@@ -40,7 +41,7 @@ function insetsPage() {
 }
 
 /** The cards the page draws, one for each way a card ends. */
-const endings = ['no-body', 'facts', 'fields', 'value-list', 'chips', 'relationships', 'relationship-lines']
+const endings = ['no-body', 'facts', 'fields', 'value-list', 'chips', 'relationships', 'relationship-lines', 'note']
 
 for (const width of [1280, 390]) {
   test(`a card's content is inset equally top and bottom however it ends, with no status band in an extraction (${width}px)`, async ({
@@ -52,6 +53,23 @@ for (const width of [1280, 390]) {
     await expect(target.locator('[data-change-footer]')).toHaveCount(0)
     const insets = await target.evaluate(() => globalThis.cardInsets())
     expect(insets.map(({card}) => /data-entity-id="([^"]+)"/u.exec(card)?.[1])).toEqual(endings)
+    for (const {card, top, bottom} of insets) {
+      expect(Math.abs(top - bottom), `${card}: ${top}px above, ${bottom}px below`).toBeLessThanOrEqual(2)
+    }
+  })
+}
+
+for (const width of [1280, 390]) {
+  test(`in a comparison a card's content is inset as far above its status band as below its top, or above its edge when it has none (${width}px)`, async ({
+    page: target,
+  }) => {
+    await target.setViewportSize({width, height: 900})
+    await target.setContent(await insetsPage())
+    await target.evaluate(() => globalThis.showCardInsets(true))
+    await expect(target.locator('.pk-entity-card')).toHaveCount(endings.length + 1)
+    await expect(target.locator('.pk-entity-card-foot')).toHaveCount(endings.length)
+    const insets = await target.evaluate(() => globalThis.cardInsets())
+    expect(insets.map(({card}) => /data-entity-id="([^"]+)"/u.exec(card)?.[1])).toEqual([...endings, 'note-hugging'])
     for (const {card, top, bottom} of insets) {
       expect(Math.abs(top - bottom), `${card}: ${top}px above, ${bottom}px below`).toBeLessThanOrEqual(2)
     }

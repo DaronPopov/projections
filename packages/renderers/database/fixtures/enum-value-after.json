@@ -1,0 +1,194 @@
+{
+  "protocolVersion": 0,
+  "schema": "database/v0",
+  "entities": [
+    {
+      "id": "table:orders",
+      "kind": "table",
+      "label": "orders"
+    },
+    {
+      "id": "column:orders.id",
+      "kind": "column",
+      "label": "id",
+      "data": {
+        "type": "uuid",
+        "nullable": false
+      }
+    },
+    {
+      "id": "column:orders.placed_at",
+      "kind": "column",
+      "label": "placed_at",
+      "data": {
+        "type": "timestamptz",
+        "nullable": false
+      }
+    },
+    {
+      "id": "column:orders.status",
+      "kind": "column",
+      "label": "status",
+      "data": {
+        "type": "order_status",
+        "nullable": false
+      }
+    },
+    {
+      "id": "column:orders.total_cents",
+      "kind": "column",
+      "label": "total_cents",
+      "data": {
+        "type": "bigint",
+        "nullable": false
+      }
+    },
+    {
+      "id": "key:orders_pkey",
+      "kind": "primary-key",
+      "label": "orders_pkey",
+      "data": {
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": "enum:order_status",
+      "kind": "enum",
+      "label": "order_status",
+      "data": {
+        "values": [
+          "pending",
+          "paid",
+          "shipped",
+          "refunded",
+          "cancelled"
+        ]
+      }
+    },
+    {
+      "id": "table:subscriptions",
+      "kind": "table",
+      "label": "subscriptions"
+    },
+    {
+      "id": "column:subscriptions.id",
+      "kind": "column",
+      "label": "id",
+      "data": {
+        "type": "uuid",
+        "nullable": false
+      }
+    },
+    {
+      "id": "column:subscriptions.plan",
+      "kind": "column",
+      "label": "plan",
+      "data": {
+        "type": "text",
+        "nullable": false
+      }
+    },
+    {
+      "id": "column:subscriptions.tenant_id",
+      "kind": "column",
+      "label": "tenant_id",
+      "data": {
+        "type": "uuid",
+        "nullable": false
+      }
+    },
+    {
+      "id": "key:subscriptions_pkey",
+      "kind": "primary-key",
+      "label": "subscriptions_pkey",
+      "data": {
+        "columns": [
+          "tenant_id",
+          "id"
+        ]
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "id": "contains:orders.id",
+      "kind": "contains",
+      "from": "table:orders",
+      "to": "column:orders.id"
+    },
+    {
+      "id": "contains:orders.placed_at",
+      "kind": "contains",
+      "from": "table:orders",
+      "to": "column:orders.placed_at"
+    },
+    {
+      "id": "contains:orders.status",
+      "kind": "contains",
+      "from": "table:orders",
+      "to": "column:orders.status"
+    },
+    {
+      "id": "contains:orders.total_cents",
+      "kind": "contains",
+      "from": "table:orders",
+      "to": "column:orders.total_cents"
+    },
+    {
+      "id": "constraint:orders_pkey",
+      "kind": "constraint",
+      "from": "table:orders",
+      "to": "key:orders_pkey"
+    },
+    {
+      "id": "key-column:orders_pkey.id",
+      "kind": "key-column",
+      "from": "key:orders_pkey",
+      "to": "column:orders.id"
+    },
+    {
+      "id": "type:orders.status",
+      "kind": "type",
+      "from": "column:orders.status",
+      "to": "enum:order_status"
+    },
+    {
+      "id": "contains:subscriptions.id",
+      "kind": "contains",
+      "from": "table:subscriptions",
+      "to": "column:subscriptions.id"
+    },
+    {
+      "id": "contains:subscriptions.plan",
+      "kind": "contains",
+      "from": "table:subscriptions",
+      "to": "column:subscriptions.plan"
+    },
+    {
+      "id": "contains:subscriptions.tenant_id",
+      "kind": "contains",
+      "from": "table:subscriptions",
+      "to": "column:subscriptions.tenant_id"
+    },
+    {
+      "id": "constraint:subscriptions_pkey",
+      "kind": "constraint",
+      "from": "table:subscriptions",
+      "to": "key:subscriptions_pkey"
+    },
+    {
+      "id": "key-column:subscriptions_pkey.tenant_id",
+      "kind": "key-column",
+      "from": "key:subscriptions_pkey",
+      "to": "column:subscriptions.tenant_id"
+    },
+    {
+      "id": "key-column:subscriptions_pkey.id",
+      "kind": "key-column",
+      "from": "key:subscriptions_pkey",
+      "to": "column:subscriptions.id"
+    }
+  ]
+}

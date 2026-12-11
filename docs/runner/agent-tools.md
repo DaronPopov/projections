@@ -133,12 +133,12 @@ handled by the viewer, and `compare`, `check`, `describe_part`, `set_part`, and
 projection tab.
 
 **Reviewing a change to the tools.** This repository's own `agent-tools`
-projection (`.github/projections/agent-tools.json`) extracts every tool, its
-parameters, and every surface that exposes it (`projections mcp`, VS Code's
-`languageModelTools`, and the Copilot app canvas) directly from source at each
-revision. Its comparator classifies changes the way calling agents experience
-them—removing, narrowing, or making a parameter required is breaking—and flags
-drift across surfaces such as a stale VS Code manifest. Run
+projection (`.github/projections/agent-tools/projection.json`) extracts every
+tool, its parameters, and every surface that exposes it (`projections mcp`, VS
+Code's `languageModelTools`, and the Copilot app canvas) directly from source at
+each revision. Its comparator classifies changes the way calling agents
+experience them—removing, narrowing, or making a parameter required is
+breaking—and flags drift across surfaces such as a stale VS Code manifest. Run
 `projections compare main.. -p agent-tools --trust` to review changes.
 
 ## The viewer

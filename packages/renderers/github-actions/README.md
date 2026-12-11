@@ -77,6 +77,13 @@ on them, so a large workflow's changes are in view rather than past its edge. In
 Side by side mode, each pane renders its own revision and tints what differs
 from the other side when the host's change highlighting is on.
 
+Comparisons open on the Changes scope: only the changed jobs, the jobs at either
+end of a changed need, and the trigger of a changed start are laid out, so
+adding one job to a large CI file draws that job and what its new needs connect
+rather than every job. A shown job whose other needs are left out counts them
+under its facts (`+ 9 more needs, jobs not shown`); All draws the whole
+workflow, and the CLI's PNG of a comparison uses the scope.
+
 ## Development
 
 ```sh

@@ -12,6 +12,13 @@
       "after": "fixtures/prisma-shop-after.json"
     },
     {
+      "id": "enum-value",
+      "title": "An enum value and a key row arrive in a restructure",
+      "description": "The order_status enum gains refunded between shipped and cancelled, and the subscriptions primary key grows from id to tenant_id, id, so it becomes a row of its own: neither is an entity that arrives, yet each waits for its card to make room, and leaves before its gap closes when played back.",
+      "before": "fixtures/enum-value-before.json",
+      "after": "fixtures/enum-value-after.json"
+    },
+    {
       "id": "prisma-lists",
       "title": "Prisma: list columns",
       "description": "Prisma list columns read by prisma-schema: webhook events stay an enum list (WebhookEvent[]), webhook headers become a list (String to String[]) and retries stop being one (Int[] to Int), and teams trade an optional domain for a list of domains stored as varchar(253)[]. Each list reads as the schema writes it, and a column that becomes or stops being a list reads as a type change.",

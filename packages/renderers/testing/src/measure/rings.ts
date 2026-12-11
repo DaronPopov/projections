@@ -46,6 +46,9 @@ export async function ringNeutral(id: string): Promise<void> {
 }
 
 export async function ringFailures(target: {id: string; state: RingState}, only?: Element): Promise<string[]> {
+  // Selection reaches the renderer through its own message channel, so its pulse may be queued after this probe's
+  // frame: settle (two frames) so the pulse has started before `still()` finishes it.
+  if (target.state === 'selected') await settle()
   await still()
   return measuredRingFailures(target, only)
 }

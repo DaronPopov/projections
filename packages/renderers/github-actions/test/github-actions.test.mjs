@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {createNativeEngine} from '@githubnext/projections-engine/native'
-import {comparisonModel, extractionModel, stepEmphasis} from '@githubnext/projections-renderer-kit'
+import {changesScope, comparisonModel, extractionModel, scopedModel, stepEmphasis} from '@githubnext/projections-renderer-kit'
 import {summaryCountText} from '@githubnext/projections-renderer-sdk/presentation'
 import {matrixView} from '../node_modules/.cache/test/grid.js'
 import {asText, entries, jobData, mergeOrder} from '../node_modules/.cache/test/model.js'
@@ -16,6 +16,7 @@ import {changesFirst} from '../node_modules/.cache/test/order.js'
 import {direction} from '../node_modules/.cache/test/direction.js'
 import {changedLinkEnds} from '../node_modules/.cache/test/arrows.js'
 import {valueText} from '../node_modules/.cache/test/runs.js'
+import {hiddenNeeds} from '../node_modules/.cache/test/scope.js'
 
 const engine = createNativeEngine()
 const fixture = name =>
@@ -687,4 +688,31 @@ test('a run listed beside the grid without a shared key says so, and a grid excl
     ['experimental true'],
   )
   assert.equal(alone.constantsOf, 'runs')
+})
+
+test("the Changes scope draws a job added to an alls-green job's needs, not the whole workflow, and counts the needs it leaves out", async () => {
+  // A CI workflow like pydantic's: ten jobs, each started by the trigger, and an alls-green `check` that needs them all.
+  const names = Array.from({length: 10}, (_, index) => `test-${index}`)
+  const jobEntity = name => ({id: `job:${name}`, kind: 'job', label: name, data: {runsOn: ['ubuntu-latest'], actions: [], commands: 1}})
+  const workflow = jobs => ({
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    entities: [{id: 'trigger:on', kind: 'trigger', label: 'CI', data: {events: [{event: 'push'}]}}, ...[...jobs, 'check'].map(jobEntity)],
+    relationships: [
+      ...jobs.map(name => ({id: `triggers:${name}`, kind: 'triggers', from: 'trigger:on', to: `job:${name}`})),
+      ...jobs.map(name => ({id: `precedes:${name}:check`, kind: 'precedes', from: `job:${name}`, to: 'job:check'})),
+    ],
+  })
+  const before = workflow(names),
+    after = workflow([...names, 'graalpy'])
+  const model = comparisonModel(before, after, await engine.compare(before, after))
+  const scope = changesScope(model, {query: '', changesOnly: true, ids: null})
+  const laidOut = scopedModel(model, scope.shown).model
+  // The added job and the ends of its changed needs and start: 3 of 12 cards.
+  assert.deepEqual(laidOut.entities.map(row => row.id).toSorted(), ['job:check', 'job:graalpy', 'trigger:on'])
+  const shown = new Set(laidOut.entities.map(row => row.id))
+  assert.deepEqual([...hiddenNeeds({...scope, all: model}, shown, 'diff')], [['job:check', 10]])
+  // A pane counts its own revision's needs; without a scope, nothing is hidden.
+  assert.deepEqual([...hiddenNeeds({...scope, all: model}, shown, 'before')], [['job:check', 10]])
+  assert.equal(hiddenNeeds(undefined, shown, 'diff').size, 0)
 })

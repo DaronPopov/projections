@@ -5,7 +5,7 @@ import type {ReactNode} from 'react'
 import {classifyChange, isChanged, isDrawn} from '@githubnext/projections-renderer-kit'
 import {EntityCard, Facts as FactList} from '@githubnext/projections-renderer-kit/react'
 import type {Entity} from '@githubnext/projections-schemas'
-import {identifier, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
+import {contextAttribute, identifier, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {entries, hasExpression, jobData, revision, shortRef, type JobData} from './model.js'
 import {matrixView, type MatrixView} from './grid.js'
 import {runnerKey} from './runs.js'
@@ -167,6 +167,19 @@ function jobKey(id: string): string {
   }
 }
 
+/**
+ * The needs of a job the Changes scope draws no card for, counted rather than drawn (`hiddenNeeds`): a note about the
+ * view around the card (`contextAttribute`), not the job's change, so it reads the same at either end of a comparison.
+ */
+function HiddenNeeds({count}: {count: number | undefined}) {
+  if (count === undefined || count === 0) return null
+  return (
+    <p className="gha-note gha-hidden-needs" {...{[contextAttribute]: ''}}>
+      + {plural(count, 'more need', 'more needs')}, jobs not shown
+    </p>
+  )
+}
+
 const kind = (job: JobData) => (job.uses !== undefined ? 'Reusable workflow' : job.matrix ? 'Matrix job' : 'Job')
 
 /** One job: its kind and name, what sums it up, its facts, and its matrix's runs. */
@@ -209,6 +222,7 @@ export function JobCard({row, frame}: {row: EntityChange<Entity>; frame: Frame})
       joinsChanges={frame.joined?.has(row.id)}
     >
       <Facts before={before} after={after} view={view} frame={frame} strength={marked} />
+      <HiddenNeeds count={frame.hiddenNeeds?.get(row.id)} />
       {view?.kind === 'grid' && <Runs view={view} frame={frame} job={key} />}
     </EntityCard>
   )

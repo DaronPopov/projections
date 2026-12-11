@@ -426,7 +426,11 @@ compared and what you couldn't verify.
    `--definition-revision working-tree` does.
 
 5. **Check it end to end** before you say it works (the `check` tool runs
-   the same checks, and `render: true` adds the renderer checks):
+   the same checks, and `render: true` adds the renderer checks). While editing
+   the definition, extractor, or comparator, use
+   `projections check -p <id> --trust --no-render`. For renderer changes, use
+   `projections check -p <id> --trust --scenario working-tree` to check one
+   scenario. Run the full check before committing:
 
    ```sh
    projections check -p <id> --trust                       # every check, pass/fail/warn/skip

@@ -5,10 +5,10 @@ import type {RendererProps} from '@githubnext/projections-renderer-kit/react'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {revision, type Side} from './model.js'
 import {linkChange, type Link} from './arrows.js'
+import {onSide} from '@githubnext/projections-renderer-kit/policy'
 
 /** Whether a row is drawn on this side: the diff draws both revisions. */
-const present = (row: EntityChange<unknown>, side: Side) =>
-  side === 'diff' ? true : side === 'before' ? row.before !== undefined : row.after !== undefined
+const present = (row: EntityChange<unknown>, side: Side) => onSide(row, side)
 
 /**
  * The cards and arrows a side draws, and the graph the layout places them by. A relationship names its endpoints by

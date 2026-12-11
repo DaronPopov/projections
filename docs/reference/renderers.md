@@ -54,7 +54,7 @@ Built-in Projections database renderer: relationship-aware ERD cards with staged
 - Handles: `database`, `schema`
 - Comparison modes: `diff`, `side-by-side`, `animated`, `swipe`
 - Package: `@githubnext/projections-renderer-database`
-- Example scenarios ([`scenarios.json`](../../packages/renderers/database/scenarios.json)): Prisma: addresses and order states; Prisma: list columns; Prisma: an existing column becomes a foreign key; Prisma: two columns' defaults change; Django: publishers and loans; Django migrations: ratings and ingredients; Ecto: order statuses and customer segments; Go ORM: runner groups join a forge's xorm models; Prisma: tables that reference each other; Prisma: a partner program retired; Postgres extensions beside the tables; Organizations arrive; Users table removed, types tightened; An index turns descending; Invoicing schema; A column name longer than its line; Tables without columns; A schema too large to stack
+- Example scenarios ([`scenarios.json`](../../packages/renderers/database/scenarios.json)): Prisma: addresses and order states; An enum value and a key row arrive in a restructure; Prisma: list columns; Prisma: an existing column becomes a foreign key; Prisma: two columns' defaults change; Django: publishers and loans; Django migrations: ratings and ingredients; Ecto: order statuses and customer segments; Go ORM: runner groups join a forge's xorm models; Prisma: tables that reference each other; Prisma: a partner program retired; Postgres extensions beside the tables; Organizations arrive; Users table removed, types tightened; An index turns descending; Invoicing schema; A column name longer than its line; Tables without columns; A schema too large to stack
 
 ## `dependency-injection`
 
@@ -63,7 +63,7 @@ Built-in Projections dependency-injection renderer: composed registrations with 
 - Handles: `dependency-injection`
 - Comparison modes: `diff`, `side-by-side`, `animated`, `swipe`
 - Package: `@githubnext/projections-renderer-dependency-injection`
-- Example scenarios ([`scenarios.json`](../../packages/renderers/dependency-injection/scenarios.json)): Scoring: a normalizer joins the chain; Scoring: normalizer first (custom order); Orders: pricing replaced, repository shared; Orders: new pricing first (custom order); Orders with long type names; NestJS: a gateway swapped, a logger shared; Spring Boot: a gateway swapped, an audit log shared; Forwarded headers: registrations appended and inserted; Effect: an order service with a scoped database; Orders: one revision; Seventeen command handlers in one wrapped layer
+- Example scenarios ([`scenarios.json`](../../packages/renderers/dependency-injection/scenarios.json)): Scoring: a normalizer joins the chain; Scoring: normalizer first (custom order); Orders: pricing replaced, repository shared; Orders: new pricing first (custom order); Orders with long type names; NestJS: a gateway swapped, a logger shared; Spring Boot: a gateway swapped, an audit log shared; Forwarded headers: registrations appended and inserted; Effect: an order service with a scoped database; Orders: one revision; Seventeen command handlers in one wrapped layer; Shop: a singleton captures the DbContext; Shop: the captive DbContext is released; Shop: one service, three registrations; Shop: keyed gateways and an open generic repository; Shop: orders and inventory depend on each other; A shop of 62 services in seven feature modules; An application that registers nothing; A large NestJS container grouped by module
 
 ## `file-packing`
 

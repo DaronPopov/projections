@@ -1,6 +1,6 @@
 import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
-import {compareIds, type ComparisonModel, type StagedTimeline, type StepWindows} from '@githubnext/projections-renderer-kit'
+import {compareIds, type ComparisonModel, type StagedTimeline, type StepParts, type StepWindows} from '@githubnext/projections-renderer-kit'
 import {buildModel} from './schema-model.js'
 import type {SchemaLayout, SchemaModel, SchemaState} from './schema.js'
 import {fader} from './fading.js'
@@ -33,6 +33,33 @@ export function stagedModels(model: ComparisonModel, timeline: StagedTimeline) {
     })
   }
   return {rows, states, models, owner}
+}
+
+/**
+ * Whether each step adds or removes a row of a card on both of its sides, or a tag. Not every row is an entity (an
+ * enum's values are its data), so a step the comparison calls a restructure can still insert one: it makes room
+ * before the row arrives, and the row leaves before its gap closes, as for an entity.
+ */
+export function drawnParts(models: readonly SchemaModel[]): StepParts[] {
+  const steps: StepParts[] = []
+  let before: SchemaModel | undefined
+  for (const after of models) {
+    if (before) {
+      const parts: StepParts = {}
+      const compare = (a: readonly string[], b: readonly string[]) => {
+        if (b.some(id => !a.includes(id))) parts.adds = true
+        if (a.some(id => !b.includes(id))) parts.removes = true
+      }
+      for (const [card, rows] of before.columns) {
+        const next = after.columns.get(card)
+        if (next) compare(rows, next)
+      }
+      compare(before.others, after.others)
+      steps.push(parts)
+    }
+    before = after
+  }
+  return steps
 }
 
 export const columnKey = (table: string, column: string) => `${table}\u0000${column}`

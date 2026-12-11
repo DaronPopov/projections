@@ -1,0 +1,618 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "type": "Shop:Shop.AuditEventSink"
+      },
+      "evidence": [],
+      "id": "implementation:Shop:Shop.AuditEventSink",
+      "kind": "implementation",
+      "label": "Shop.AuditEventSink"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "type": "Shop:Shop.InventoryService"
+      },
+      "evidence": [],
+      "id": "implementation:Shop:Shop.InventoryService",
+      "kind": "implementation",
+      "label": "Shop.InventoryService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "type": "Shop:Shop.OrderService"
+      },
+      "evidence": [],
+      "id": "implementation:Shop:Shop.OrderService",
+      "kind": "implementation",
+      "label": "Shop.OrderService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "type": "Shop:Shop.OrdersController"
+      },
+      "evidence": [],
+      "id": "implementation:Shop:Shop.OrdersController",
+      "kind": "implementation",
+      "label": "Shop.OrdersController"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "type": "Shop:Shop.PricingService"
+      },
+      "evidence": [],
+      "id": "implementation:Shop:Shop.PricingService",
+      "kind": "implementation",
+      "label": "Shop.PricingService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "type": "Shop:Shop.ShopDbContext"
+      },
+      "evidence": [],
+      "id": "implementation:Shop:Shop.ShopDbContext",
+      "kind": "implementation",
+      "label": "Shop.ShopDbContext"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "type": "Shop:Shop.SmtpEmailSender"
+      },
+      "evidence": [],
+      "id": "implementation:Shop:Shop.SmtpEmailSender",
+      "kind": "implementation",
+      "label": "Shop.SmtpEmailSender"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "type": "Shop:Shop.SqlOrderRepository"
+      },
+      "evidence": [],
+      "id": "implementation:Shop:Shop.SqlOrderRepository",
+      "kind": "implementation",
+      "label": "Shop.SqlOrderRepository"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "type": "Shop:Shop.SystemClock"
+      },
+      "evidence": [],
+      "id": "implementation:Shop:Shop.SystemClock",
+      "kind": "implementation",
+      "label": "Shop.SystemClock"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "key": "unkeyed",
+        "type": "Shop:Shop.IClock"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.IClock:unkeyed",
+      "kind": "service",
+      "label": "Shop.IClock"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "implementation": "Shop:Shop.SystemClock",
+        "keyed": false,
+        "lifetime": "Singleton",
+        "registrationKind": "type"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.IClock:unkeyed:registration:Shop:Shop.SystemClock",
+      "kind": "registration",
+      "label": "IClock: SystemClock"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "key": "unkeyed",
+        "type": "Shop:Shop.IEmailSender"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.IEmailSender:unkeyed",
+      "kind": "service",
+      "label": "Shop.IEmailSender"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "implementation": "Shop:Shop.SmtpEmailSender",
+        "keyed": false,
+        "lifetime": "Transient",
+        "registrationKind": "type"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.IEmailSender:unkeyed:registration:Shop:Shop.SmtpEmailSender",
+      "kind": "registration",
+      "label": "IEmailSender: SmtpEmailSender"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "key": "unkeyed",
+        "type": "Shop:Shop.IEventSink"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.IEventSink:unkeyed",
+      "kind": "service",
+      "label": "Shop.IEventSink"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "implementation": "Shop:Shop.AuditEventSink",
+        "keyed": false,
+        "lifetime": "Singleton",
+        "registrationKind": "type"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.IEventSink:unkeyed:registration:Shop:Shop.AuditEventSink",
+      "kind": "registration",
+      "label": "IEventSink: AuditEventSink"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "key": "unkeyed",
+        "type": "Shop:Shop.IInventoryService"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.IInventoryService:unkeyed",
+      "kind": "service",
+      "label": "Shop.IInventoryService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "implementation": "Shop:Shop.InventoryService",
+        "keyed": false,
+        "lifetime": "Scoped",
+        "registrationKind": "type"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.IInventoryService:unkeyed:registration:Shop:Shop.InventoryService",
+      "kind": "registration",
+      "label": "IInventoryService: InventoryService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "key": "unkeyed",
+        "type": "Shop:Shop.IOrderRepository"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.IOrderRepository:unkeyed",
+      "kind": "service",
+      "label": "Shop.IOrderRepository"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "implementation": "Shop:Shop.SqlOrderRepository",
+        "keyed": false,
+        "lifetime": "Scoped",
+        "registrationKind": "type"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.IOrderRepository:unkeyed:registration:Shop:Shop.SqlOrderRepository",
+      "kind": "registration",
+      "label": "IOrderRepository: SqlOrderRepository"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "key": "unkeyed",
+        "type": "Shop:Shop.IOrderService"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.IOrderService:unkeyed",
+      "kind": "service",
+      "label": "Shop.IOrderService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "implementation": "Shop:Shop.OrderService",
+        "keyed": false,
+        "lifetime": "Scoped",
+        "registrationKind": "type"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.IOrderService:unkeyed:registration:Shop:Shop.OrderService",
+      "kind": "registration",
+      "label": "IOrderService: OrderService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "key": "unkeyed",
+        "type": "Shop:Shop.IPricingService"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.IPricingService:unkeyed",
+      "kind": "service",
+      "label": "Shop.IPricingService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "implementation": "Shop:Shop.PricingService",
+        "keyed": false,
+        "lifetime": "Scoped",
+        "registrationKind": "type"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.IPricingService:unkeyed:registration:Shop:Shop.PricingService",
+      "kind": "registration",
+      "label": "IPricingService: PricingService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "key": "unkeyed",
+        "type": "Shop:Shop.OrdersController"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.OrdersController:unkeyed",
+      "kind": "service",
+      "label": "Shop.OrdersController"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "implementation": "Shop:Shop.OrdersController",
+        "keyed": false,
+        "lifetime": "Transient",
+        "registrationKind": "type"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.OrdersController:unkeyed:registration:Shop:Shop.OrdersController",
+      "kind": "registration",
+      "label": "OrdersController: OrdersController"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "key": "unkeyed",
+        "type": "Shop:Shop.ShopDbContext"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.ShopDbContext:unkeyed",
+      "kind": "service",
+      "label": "Shop.ShopDbContext"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "implementation": "Shop:Shop.ShopDbContext",
+        "keyed": false,
+        "lifetime": "Scoped",
+        "registrationKind": "type"
+      },
+      "evidence": [],
+      "id": "service:Shop:Shop.ShopDbContext:unkeyed:registration:Shop:Shop.ShopDbContext",
+      "kind": "registration",
+      "label": "ShopDbContext: ShopDbContext"
+    }
+  ],
+  "metadata": {
+    "limitations": [
+      "Factory registrations are recorded, not invoked. Instance state is not serialized. Registration ordinal is scoped to service type and key.",
+      "Constructor dependencies are derived by applying the container's own constructor selection to type registrations; factory, instance and open generic registrations contribute no dependency edges."
+    ]
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "derived",
+      "data": {
+        "collection": false,
+        "optional": false,
+        "parameter": "clock"
+      },
+      "from": "implementation:Shop:Shop.AuditEventSink",
+      "id": "edge:dependsOn:[\"implementation:Shop:Shop.AuditEventSink\",\"service:Shop:Shop.IClock:unkeyed\",\"clock\"]",
+      "kind": "dependsOn",
+      "to": "service:Shop:Shop.IClock:unkeyed"
+    },
+    {
+      "confidence": "derived",
+      "data": {
+        "collection": false,
+        "optional": false,
+        "parameter": "orders"
+      },
+      "from": "implementation:Shop:Shop.InventoryService",
+      "id": "edge:dependsOn:[\"implementation:Shop:Shop.InventoryService\",\"service:Shop:Shop.IOrderService:unkeyed\",\"orders\"]",
+      "kind": "dependsOn",
+      "to": "service:Shop:Shop.IOrderService:unkeyed"
+    },
+    {
+      "confidence": "derived",
+      "data": {
+        "collection": false,
+        "optional": false,
+        "parameter": "db"
+      },
+      "from": "implementation:Shop:Shop.InventoryService",
+      "id": "edge:dependsOn:[\"implementation:Shop:Shop.InventoryService\",\"service:Shop:Shop.ShopDbContext:unkeyed\",\"db\"]",
+      "kind": "dependsOn",
+      "to": "service:Shop:Shop.ShopDbContext:unkeyed"
+    },
+    {
+      "confidence": "derived",
+      "data": {
+        "collection": false,
+        "optional": false,
+        "parameter": "email"
+      },
+      "from": "implementation:Shop:Shop.OrderService",
+      "id": "edge:dependsOn:[\"implementation:Shop:Shop.OrderService\",\"service:Shop:Shop.IEmailSender:unkeyed\",\"email\"]",
+      "kind": "dependsOn",
+      "to": "service:Shop:Shop.IEmailSender:unkeyed"
+    },
+    {
+      "confidence": "derived",
+      "data": {
+        "collection": true,
+        "optional": false,
+        "parameter": "sinks"
+      },
+      "from": "implementation:Shop:Shop.OrderService",
+      "id": "edge:dependsOn:[\"implementation:Shop:Shop.OrderService\",\"service:Shop:Shop.IEventSink:unkeyed\",\"sinks\"]",
+      "kind": "dependsOn",
+      "to": "service:Shop:Shop.IEventSink:unkeyed"
+    },
+    {
+      "confidence": "derived",
+      "data": {
+        "collection": false,
+        "optional": false,
+        "parameter": "inventory"
+      },
+      "from": "implementation:Shop:Shop.OrderService",
+      "id": "edge:dependsOn:[\"implementation:Shop:Shop.OrderService\",\"service:Shop:Shop.IInventoryService:unkeyed\",\"inventory\"]",
+      "kind": "dependsOn",
+      "to": "service:Shop:Shop.IInventoryService:unkeyed"
+    },
+    {
+      "confidence": "derived",
+      "data": {
+        "collection": false,
+        "optional": false,
+        "parameter": "repository"
+      },
+      "from": "implementation:Shop:Shop.OrderService",
+      "id": "edge:dependsOn:[\"implementation:Shop:Shop.OrderService\",\"service:Shop:Shop.IOrderRepository:unkeyed\",\"repository\"]",
+      "kind": "dependsOn",
+      "to": "service:Shop:Shop.IOrderRepository:unkeyed"
+    },
+    {
+      "confidence": "derived",
+      "data": {
+        "collection": false,
+        "optional": false,
+        "parameter": "orders"
+      },
+      "from": "implementation:Shop:Shop.OrdersController",
+      "id": "edge:dependsOn:[\"implementation:Shop:Shop.OrdersController\",\"service:Shop:Shop.IOrderService:unkeyed\",\"orders\"]",
+      "kind": "dependsOn",
+      "to": "service:Shop:Shop.IOrderService:unkeyed"
+    },
+    {
+      "confidence": "derived",
+      "data": {
+        "collection": false,
+        "optional": false,
+        "parameter": "pricing"
+      },
+      "from": "implementation:Shop:Shop.OrdersController",
+      "id": "edge:dependsOn:[\"implementation:Shop:Shop.OrdersController\",\"service:Shop:Shop.IPricingService:unkeyed\",\"pricing\"]",
+      "kind": "dependsOn",
+      "to": "service:Shop:Shop.IPricingService:unkeyed"
+    },
+    {
+      "confidence": "derived",
+      "data": {
+        "collection": false,
+        "optional": false,
+        "parameter": "db"
+      },
+      "from": "implementation:Shop:Shop.PricingService",
+      "id": "edge:dependsOn:[\"implementation:Shop:Shop.PricingService\",\"service:Shop:Shop.ShopDbContext:unkeyed\",\"db\"]",
+      "kind": "dependsOn",
+      "to": "service:Shop:Shop.ShopDbContext:unkeyed"
+    },
+    {
+      "confidence": "derived",
+      "data": {
+        "collection": false,
+        "optional": false,
+        "parameter": "db"
+      },
+      "from": "implementation:Shop:Shop.SqlOrderRepository",
+      "id": "edge:dependsOn:[\"implementation:Shop:Shop.SqlOrderRepository\",\"service:Shop:Shop.ShopDbContext:unkeyed\",\"db\"]",
+      "kind": "dependsOn",
+      "to": "service:Shop:Shop.ShopDbContext:unkeyed"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "service:Shop:Shop.IClock:unkeyed:registration:Shop:Shop.SystemClock",
+      "id": "edge:implements:[\"service:Shop:Shop.IClock:unkeyed:registration:Shop:Shop.SystemClock\",\"implementation:Shop:Shop.SystemClock\"]",
+      "kind": "implements",
+      "to": "implementation:Shop:Shop.SystemClock"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "service:Shop:Shop.IEmailSender:unkeyed:registration:Shop:Shop.SmtpEmailSender",
+      "id": "edge:implements:[\"service:Shop:Shop.IEmailSender:unkeyed:registration:Shop:Shop.SmtpEmailSender\",\"implementation:Shop:Shop.SmtpEmailSender\"]",
+      "kind": "implements",
+      "to": "implementation:Shop:Shop.SmtpEmailSender"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "service:Shop:Shop.IEventSink:unkeyed:registration:Shop:Shop.AuditEventSink",
+      "id": "edge:implements:[\"service:Shop:Shop.IEventSink:unkeyed:registration:Shop:Shop.AuditEventSink\",\"implementation:Shop:Shop.AuditEventSink\"]",
+      "kind": "implements",
+      "to": "implementation:Shop:Shop.AuditEventSink"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "service:Shop:Shop.IInventoryService:unkeyed:registration:Shop:Shop.InventoryService",
+      "id": "edge:implements:[\"service:Shop:Shop.IInventoryService:unkeyed:registration:Shop:Shop.InventoryService\",\"implementation:Shop:Shop.InventoryService\"]",
+      "kind": "implements",
+      "to": "implementation:Shop:Shop.InventoryService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "service:Shop:Shop.IOrderRepository:unkeyed:registration:Shop:Shop.SqlOrderRepository",
+      "id": "edge:implements:[\"service:Shop:Shop.IOrderRepository:unkeyed:registration:Shop:Shop.SqlOrderRepository\",\"implementation:Shop:Shop.SqlOrderRepository\"]",
+      "kind": "implements",
+      "to": "implementation:Shop:Shop.SqlOrderRepository"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "service:Shop:Shop.IOrderService:unkeyed:registration:Shop:Shop.OrderService",
+      "id": "edge:implements:[\"service:Shop:Shop.IOrderService:unkeyed:registration:Shop:Shop.OrderService\",\"implementation:Shop:Shop.OrderService\"]",
+      "kind": "implements",
+      "to": "implementation:Shop:Shop.OrderService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "service:Shop:Shop.IPricingService:unkeyed:registration:Shop:Shop.PricingService",
+      "id": "edge:implements:[\"service:Shop:Shop.IPricingService:unkeyed:registration:Shop:Shop.PricingService\",\"implementation:Shop:Shop.PricingService\"]",
+      "kind": "implements",
+      "to": "implementation:Shop:Shop.PricingService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "service:Shop:Shop.OrdersController:unkeyed:registration:Shop:Shop.OrdersController",
+      "id": "edge:implements:[\"service:Shop:Shop.OrdersController:unkeyed:registration:Shop:Shop.OrdersController\",\"implementation:Shop:Shop.OrdersController\"]",
+      "kind": "implements",
+      "to": "implementation:Shop:Shop.OrdersController"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "service:Shop:Shop.ShopDbContext:unkeyed:registration:Shop:Shop.ShopDbContext",
+      "id": "edge:implements:[\"service:Shop:Shop.ShopDbContext:unkeyed:registration:Shop:Shop.ShopDbContext\",\"implementation:Shop:Shop.ShopDbContext\"]",
+      "kind": "implements",
+      "to": "implementation:Shop:Shop.ShopDbContext"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "ordinal": 0
+      },
+      "from": "service:Shop:Shop.IClock:unkeyed",
+      "id": "edge:registration:[\"service:Shop:Shop.IClock:unkeyed\",\"service:Shop:Shop.IClock:unkeyed:registration:Shop:Shop.SystemClock\"]",
+      "kind": "registration",
+      "to": "service:Shop:Shop.IClock:unkeyed:registration:Shop:Shop.SystemClock"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "ordinal": 0
+      },
+      "from": "service:Shop:Shop.IEmailSender:unkeyed",
+      "id": "edge:registration:[\"service:Shop:Shop.IEmailSender:unkeyed\",\"service:Shop:Shop.IEmailSender:unkeyed:registration:Shop:Shop.SmtpEmailSender\"]",
+      "kind": "registration",
+      "to": "service:Shop:Shop.IEmailSender:unkeyed:registration:Shop:Shop.SmtpEmailSender"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "ordinal": 0
+      },
+      "from": "service:Shop:Shop.IEventSink:unkeyed",
+      "id": "edge:registration:[\"service:Shop:Shop.IEventSink:unkeyed\",\"service:Shop:Shop.IEventSink:unkeyed:registration:Shop:Shop.AuditEventSink\"]",
+      "kind": "registration",
+      "to": "service:Shop:Shop.IEventSink:unkeyed:registration:Shop:Shop.AuditEventSink"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "ordinal": 0
+      },
+      "from": "service:Shop:Shop.IInventoryService:unkeyed",
+      "id": "edge:registration:[\"service:Shop:Shop.IInventoryService:unkeyed\",\"service:Shop:Shop.IInventoryService:unkeyed:registration:Shop:Shop.InventoryService\"]",
+      "kind": "registration",
+      "to": "service:Shop:Shop.IInventoryService:unkeyed:registration:Shop:Shop.InventoryService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "ordinal": 0
+      },
+      "from": "service:Shop:Shop.IOrderRepository:unkeyed",
+      "id": "edge:registration:[\"service:Shop:Shop.IOrderRepository:unkeyed\",\"service:Shop:Shop.IOrderRepository:unkeyed:registration:Shop:Shop.SqlOrderRepository\"]",
+      "kind": "registration",
+      "to": "service:Shop:Shop.IOrderRepository:unkeyed:registration:Shop:Shop.SqlOrderRepository"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "ordinal": 0
+      },
+      "from": "service:Shop:Shop.IOrderService:unkeyed",
+      "id": "edge:registration:[\"service:Shop:Shop.IOrderService:unkeyed\",\"service:Shop:Shop.IOrderService:unkeyed:registration:Shop:Shop.OrderService\"]",
+      "kind": "registration",
+      "to": "service:Shop:Shop.IOrderService:unkeyed:registration:Shop:Shop.OrderService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "ordinal": 0
+      },
+      "from": "service:Shop:Shop.IPricingService:unkeyed",
+      "id": "edge:registration:[\"service:Shop:Shop.IPricingService:unkeyed\",\"service:Shop:Shop.IPricingService:unkeyed:registration:Shop:Shop.PricingService\"]",
+      "kind": "registration",
+      "to": "service:Shop:Shop.IPricingService:unkeyed:registration:Shop:Shop.PricingService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "ordinal": 0
+      },
+      "from": "service:Shop:Shop.OrdersController:unkeyed",
+      "id": "edge:registration:[\"service:Shop:Shop.OrdersController:unkeyed\",\"service:Shop:Shop.OrdersController:unkeyed:registration:Shop:Shop.OrdersController\"]",
+      "kind": "registration",
+      "to": "service:Shop:Shop.OrdersController:unkeyed:registration:Shop:Shop.OrdersController"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "ordinal": 0
+      },
+      "from": "service:Shop:Shop.ShopDbContext:unkeyed",
+      "id": "edge:registration:[\"service:Shop:Shop.ShopDbContext:unkeyed\",\"service:Shop:Shop.ShopDbContext:unkeyed:registration:Shop:Shop.ShopDbContext\"]",
+      "kind": "registration",
+      "to": "service:Shop:Shop.ShopDbContext:unkeyed:registration:Shop:Shop.ShopDbContext"
+    }
+  ],
+  "schema": "architecture/v0",
+  "vocabularies": [
+    "dependency-injection/v0"
+  ]
+}

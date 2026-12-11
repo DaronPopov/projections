@@ -228,8 +228,18 @@ projection code to both sides:
 
 ```sh
 projections compare v1..v2 -p service-map --trust --definition-revision working-tree
-projections check -p service-map --trust
 ```
+
+While editing the definition, extractor, or comparator, run the checks that do
+not need a browser:
+
+```sh
+projections check -p service-map --trust --no-render
+```
+
+Run `projections check -p service-map --trust` before committing to include the
+renderer checks. When working on a renderer, use `--scenario working-tree` to
+check the current revision without running every saved scenario.
 
 Save any revision pairs worth revisiting in `.projections-bookmarks.json` (see
 [bookmarks](../runner/commands.md)), then run `projections bookmark run` to

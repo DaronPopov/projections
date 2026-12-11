@@ -14,6 +14,7 @@ import type {Point} from '../../edge-arrows.js'
 import {crossedCards, routeMark, surfaceMark, type RouteObstacle} from '../../surfaces.js'
 import {edgeDescription, type Drawing} from './drawing.js'
 import {isDrawn} from '../../policy/emphasis.js'
+import {presenceStatus} from '../../policy/presence.js'
 import {obstacleOpacity} from '../../constants.js'
 
 /** The defaults for optional list and set props: one each, so a default never changes between renders. */
@@ -49,7 +50,7 @@ export function drawnLinks(
   const end = (id: string) => edgeEnd(nodeById.get(id)!, blockOf.get(id))
   // In the diff a rewired relationship is drawn twice: its old route is removed and its new one added.
   const edgeChange = (edge: TransitionEdge): ChangeClassification =>
-    edge.part === 'before' ? 'removed' : edge.part === 'after' ? 'added' : classifyChange(edge)
+    edge.part ? presenceStatus(edge.part === 'before', edge.part === 'after') : classifyChange(edge)
   // The cards a route could cross: shown ones, not boundaries (which hold what they enclose).
   const cards: RouteObstacle[] = [...nodeById.values()].filter(node => !node.group && node.opacity > obstacleOpacity)
   return edges.map(edge => {

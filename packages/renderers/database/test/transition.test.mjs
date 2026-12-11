@@ -739,3 +739,61 @@ test('where a cycle is broken depends on the graph alone, not on the order its t
   const reverse = layerDepths(['a', 'c', 'b'], [...brokenLinks, ...cycleLinks].toReversed())
   assert.deepEqual(new Map([...reverse].toSorted()), new Map([...forward].toSorted()))
 })
+
+test('a row that is no entity (a new enum value, a key that becomes a row) waits for room, and leaves before its gap closes', async () => {
+  const {readFile} = await import('node:fs/promises')
+  const load = async name => JSON.parse(await readFile(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'))
+  const [a, b] = [await load('enum-value-before'), await load('enum-value-after')]
+  const arrivals = [
+    ['enum:order_status', 'enum:order_status\u0000value:refunded'],
+    ['table:subscriptions', 'key:subscriptions_pkey'],
+  ]
+  for (const [from, to, direction] of [
+    [a, b, 'arrives'],
+    [b, a, 'leaves'],
+  ]) {
+    const {transition} = await transitionOf(from, to)
+    const final = transition(direction === 'arrives' ? 1 : 0)
+    // The step whose stages differ by each row: the one that adds or removes it.
+    const steps = arrivals.map(
+      ([card, id]) =>
+        transition.models.findIndex(
+          (model, index) =>
+            index > 0 && model.columns.get(card).includes(id) !== transition.models[index - 1].columns.get(card).includes(id),
+        ) - 1,
+    )
+    assert.ok(
+      steps.every(step => step >= 0),
+      'each row changes in a step',
+    )
+    for (const progress of samples(2000)) {
+      const frame = transition(progress)
+      for (const card of frame.tables) {
+        // No two rows a viewer can see share any height of the card, however faint.
+        const rows = card.columns.toSorted((x, y) => x.top - y.top)
+        for (const [index, row] of rows.entries()) {
+          const next = rows[index + 1]
+          if (next) {
+            assert.ok(
+              row.top + row.height <= next.top + 0.5,
+              `${row.change.id} (${row.opacity.toFixed(3)}) overlaps ${next.change.id} (${next.opacity.toFixed(3)}) in ${card.change.id} at ${progress}`,
+            )
+          }
+        }
+      }
+      for (const [index, [card, id]] of arrivals.entries()) {
+        // The row shows only while its card's rows stand still: never during the move of the step that adds or removes it.
+        const row = tableCard(frame, card.replace(/^table:/u, '')).columns.find(item => item.change.id === id)
+        const {from: stageFrom, to: stageTo, mix} = frame.stage
+        const moving = stageFrom === steps[index] && stageTo === steps[index] + 1 && mix > 0 && mix < 1
+        assert.ok(!(row && moving), `${id} ${direction} while ${card} reflows (mix ${mix.toFixed(3)}) at ${progress}`)
+      }
+    }
+    for (const [card, id] of arrivals) {
+      assert.ok(
+        tableCard(final, card.replace(/^table:/u, '')).columns.some(row => row.change.id === id && row.opacity === 1),
+        `${id} is a row of ${card} where it exists`,
+      )
+    }
+  }
+})

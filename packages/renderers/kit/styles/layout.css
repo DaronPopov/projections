@@ -310,15 +310,17 @@
 .pk .pk-entity-card-subtitle {
   overflow-wrap: anywhere;
 }
-/*
- * Facts, chips and value lists straight in a card line up with its name and keep the card's inset below them, so a
- * chip never touches the card's edge.
- */
+/* Facts, chips and value lists straight in a card line up with its name, so a chip never touches the card's edge. */
 .pk .pk-entity-card > :is(.pk-facts:not(.pk-fields), .pk-chips, .pk-value-list) {
   margin-top: var(--projections-space-2);
   padding-inline: var(--projections-space-3);
 }
-.pk .pk-entity-card > :is(.pk-facts, .pk-chips, .pk-value-list):last-child {
+/*
+ * Whatever ends a card's body keeps the card's inset below it, as its select button keeps it above (the `card-insets`
+ * check): the kit's facts, chips or value lists, or a renderer's own content, such as a note it adds under its facts, so
+ * a card's last line never sits on its edge. A card with status ends at its footer, which keeps the gap itself.
+ */
+.pk .pk-entity-card > :last-child:not(.pk-entity-card-select, .pk-entity-card-foot) {
   margin-bottom: var(--pk-card-inset-block);
 }
 /*
@@ -332,6 +334,14 @@
   .pk-entity-card
   > .pk-relationship-list:last-child:has(> .pk-relationship:last-child > button > .pk-label > :is(div, p, ul, ol, dl, .pk-stack)) {
   margin-bottom: calc(var(--pk-card-inset-block) - var(--projections-space-1));
+}
+/* Above a status footer, which keeps the inset itself, the list gives back that step. */
+.pk
+  .pk-entity-card
+  > .pk-relationship-list:has(+ .pk-entity-card-foot):has(
+    > .pk-relationship:last-child > button > .pk-label > :is(div, p, ul, ol, dl, .pk-stack)
+  ) {
+  margin-bottom: calc(-1 * var(--projections-space-1));
 }
 /* A card with no body ends at its name: the button keeps the inset below it too. */
 .pk .pk-entity-card > .pk-entity-card-select:last-child {
@@ -352,8 +362,8 @@
  */
 /*
  * A card's content sits as far from its bottom edge as from its top (`--pk-card-inset-block`, the `card-insets` check):
- * its select button pads its top by it, and whatever ends the card keeps it below: facts, chips or a value list, or the
- * button itself in a card with no body. In a comparison the footer band ends the card, with the same gap above it.
+ * its select button pads its top by it, and whatever ends the card keeps it below: its body's last child (the kit's or a
+ * renderer's own), or the button itself in a card with no body. In a comparison the footer band ends the card, with the same gap above it.
  */
 .pk .pk-entity-card {
   --pk-card-inset-block: var(--projections-space-2);

@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=../../packages/schemas/schemas/rule-tests/v0.json
+# yaml-language-server: $schema=../../../packages/schemas/schemas/rule-tests/v0.json
 format: projections.rule-tests
 version: 0
 cases:

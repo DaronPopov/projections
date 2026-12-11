@@ -5,7 +5,7 @@ import {allValues, constants, index, policy, runChanged, runnerKey, telling, unk
 import {axes, type Pair} from './axes.js'
 import {apartFrom, sharedBy, sharedOnlyByGrid, unlike, type Shared} from './shared.js'
 import {grids, notExpanded} from './panels.js'
-import {presenceStatus} from '@githubnext/projections-renderer-kit/policy'
+import {presenceStatus, sideOf} from '@githubnext/projections-renderer-kit/policy'
 
 /** One run: what tells it apart beyond its place in the grid (nothing when its row and column say it all), its name and runner. */
 export interface GridCell {
@@ -68,7 +68,7 @@ function cells(pair: Pair, keys: readonly string[], order: readonly string[], pl
   const runnerShown = runner !== undefined && placed.has(runner)
   return (key: string, was: Run | undefined, is: Run | undefined, shared?: Shared): GridCell | null => {
     const onGrid = shared === undefined
-    const run = side === 'before' ? was : (is ?? (side === 'diff' ? was : undefined))
+    const run = sideOf({before: was, after: is}, side)
     if (!run) return null
     const mark: Mark = presenceStatus(was !== undefined, is !== undefined, runChanged(was, is, keys))
     const mine = run === is ? nowTelling : oldTelling
@@ -101,7 +101,7 @@ function cells(pair: Pair, keys: readonly string[], order: readonly string[], pl
  */
 export function matrixView(before: JobData, after: JobData, side: Side): MatrixView | undefined {
   // A pane shows its own revision's matrix; the diff After's, or Before's when the job no longer has one.
-  const shown = side === 'before' ? before.matrix : side === 'after' ? after.matrix : (after.matrix ?? before.matrix)
+  const shown = sideOf({before: before.matrix, after: after.matrix}, side)
   if (!shown) return undefined
   const shownJob = shown === after.matrix ? after : before
   const policies = entries(policy(before.matrix), policy(after.matrix), side)

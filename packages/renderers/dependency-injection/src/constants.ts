@@ -74,6 +74,67 @@ export const listingUnionForm =
  */
 export const reorderShares = {fade: 0.2}
 
+/**
+ * Units a composition has, of both revisions together, above which it groups them by module and folds every unchanged
+ * module into one card (`foldModules`, deck decision 2026-12-08-large-di-legibility): 150 cards is about a screen of
+ * them at the kit's opening floor, where a layered drawing still reads as a picture rather than a wall.
+ */
+export const diFoldThreshold = 150
+
+/**
+ * Cards a composition grouped by module draws at most (`foldModules`): when the units near its changes are more, a large
+ * refactor, no fold makes it a picture to read at a glance, and its arrows between modules, each routed round the
+ * frames it passes, would cost far more than the layered composition's, so it is drawn as before, capped (`diCap`).
+ * The threshold's size, about a screen of cards at the kit's opening floor.
+ */
+export const diGroupLimit = diFoldThreshold
+
+/** The prefix of a folded module's card ID, which no extraction's entity ID has (it isn't a `kind:` ID). */
+export const diFoldPrefix = 'fold:'
+
+/**
+ * A module's frame around its cards, in card units: `pad` from the cards to its edge on every side but the top, where
+ * its label's band is `header` tall; modules are `gap` apart, room for the arrows that run between them.
+ */
+export const moduleFrameMetrics = {pad: 16, header: 32, gap: 48}
+
+/**
+ * The shape modules are packed into (`layoutDiGroups`), width over height: a little wider than tall, as a screen and
+ * the image `--png` draws are, so a container of many modules is a block of them rather than a column or a strip.
+ */
+export const moduleShelfAspect = 1.6
+
+/**
+ * Where a module's frame label sits in its band, from the frame's top left: the kit's compound boundary heading's; how
+ * far above and below its baseline its text reaches; and how far right of it arrows into the cards below it arrive, so
+ * none runs over it (`frameHeadings`).
+ */
+export const moduleFrameLabel = {x: 16, baseline: 22, ascent: 12, descent: 4, clearance: 8}
+
+/**
+ * A fold's card, one line (the kit's compact card, #660's `compactCardMetrics`): its height, the room inside its edges,
+ * the gap between its label and its expander, and the expander's size, in card units; and its line's baseline below
+ * the card's middle, so the line's capitals are centred in it (the kit's `capMiddle`, where its card icons sit).
+ */
+export const foldCardMetrics = {height: 28, inset: 10, gap: 6, expander: 14, baseline: 4.4}
+
+/**
+ * Room round a composition's cards and frames inside the stage's own padding, in card units, and the box it fits
+ * when it has no cards.
+ */
+export const compositionMargin = 28
+export const emptyComposition = {x: 0, y: 0, width: 960, height: 420}
+
+/** How far in from the stage's edge a transition that opens at the text floor places its top-left card, in card units. */
+export const openingInset = 12
+
+/**
+ * Keeping the view on a module the person opened or folded again (`useOpenModules`): how near the held drawn scale a
+ * drawn one must be to count as it, and how many layouts the view waits for it before keeping the module in place
+ * anyway (the zoom range may keep it from being drawn exactly).
+ */
+export const foldPlace = {tolerance: 1e-6, waits: 3}
+
 // transition.ts
 
 /** How near 0 or 1 a crossfade's progress counts as settled at that end, so rounding never leaves a unit a hair short of it. */

@@ -34,6 +34,17 @@ export interface StepWindows {
 }
 
 /**
+ * What a step does to rows a renderer draws that aren't entity rows of the
+ * comparison (an enum's values, say): whether some arrive or leave.
+ */
+export interface StepParts {
+  /** Some drawn row arrives in this step. */
+  adds?: boolean
+  /** Some drawn row leaves in this step. */
+  removes?: boolean
+}
+
+/**
  * Sub-windows of one step's motion (`motionWindow`, after any reading lead in
  * which removals stay fully present while their emphasis is read). Removals
  * fade out over the first 35% of the motion, then the layout closes their gap
@@ -42,20 +53,14 @@ export interface StepWindows {
  * rewired relationships around its centre. A step that both removes and adds
  * entities (only custom comparators produce one) fades out for 20%, moves for
  * 60% and fades in for 20%. Motion spans most of each step, and nothing fades
- * while the cards around it move.
+ * while the cards around it move. `parts` counts rows the renderer draws that
+ * aren't entities (a modified enum's new value) as arrivals and departures too,
+ * so they wait for room and leave before their gap closes.
  */
-export function stepWindows(step: ScheduledStep, rows: ReadonlyMap<string, EntityChange<Entity>>): StepWindows {
+export function stepWindows(step: ScheduledStep, rows: ReadonlyMap<string, EntityChange<Entity>>, parts: StepParts = {}): StepWindows {
   const {time, radius} = motionWindow(step)
-  const removes = step.entities.some(id => !rows.get(id)?.after)
-  const adds = step.entities.some(id => !rows.get(id)?.before)
-  if (step.kind === 'remove' || (removes && !adds)) {
-    const fade = {time: time - radius * 0.65, radius: radius * 0.35}
-    return {step, fadeOut: fade, fadeIn: fade, move: {time: time + radius * 0.35, radius: radius * 0.65}, easing: 'remove', rewire: fade}
-  }
-  if (step.kind === 'add' || (adds && !removes)) {
-    const fade = {time: time + radius * 0.65, radius: radius * 0.35}
-    return {step, fadeOut: fade, fadeIn: fade, move: {time: time - radius * 0.35, radius: radius * 0.65}, easing: 'add', rewire: fade}
-  }
+  const removes = !!parts.removes || step.kind === 'remove' || step.entities.some(id => !rows.get(id)?.after)
+  const adds = !!parts.adds || step.kind === 'add' || step.entities.some(id => !rows.get(id)?.before)
   if (removes && adds) {
     return {
       step,
@@ -65,6 +70,14 @@ export function stepWindows(step: ScheduledStep, rows: ReadonlyMap<string, Entit
       easing: 'restructure',
       rewire: {time, radius: radius * 0.6},
     }
+  }
+  if (removes) {
+    const fade = {time: time - radius * 0.65, radius: radius * 0.35}
+    return {step, fadeOut: fade, fadeIn: fade, move: {time: time + radius * 0.35, radius: radius * 0.65}, easing: 'remove', rewire: fade}
+  }
+  if (adds) {
+    const fade = {time: time + radius * 0.65, radius: radius * 0.35}
+    return {step, fadeOut: fade, fadeIn: fade, move: {time: time - radius * 0.35, radius: radius * 0.65}, easing: 'add', rewire: fade}
   }
   const center = {time, radius: Math.min(fadeRadius, radius)}
   return {step, fadeOut: center, fadeIn: center, move: {time, radius}, easing: 'restructure', rewire: center}
@@ -121,15 +134,17 @@ export interface StagedTimeline {
  * layouts (trees, circle packings, lists). Compute one layout per stage, then draw
  * a frame by interpolating `stages[from]` to `stages[to]` by `mix`. Only one
  * step's move window is ever active, so layouts are never blended three ways.
+ * `parts[k]` says whether step `k` adds or removes rows the renderer draws
+ * that aren't entities (see `stepWindows`); compare its stages to find out.
  */
 export function createStagedTimeline(
   model: ComparisonModel,
   schedule: readonly ScheduledStep[],
-  options: {include?: ReadonlySet<string>} = {},
+  options: {include?: ReadonlySet<string>; parts?: readonly StepParts[]} = {},
 ): StagedTimeline {
   const rows = new Map(model.entities.map(row => [row.id, row]))
   const included = (id: string) => !options.include || options.include.has(id)
-  const windows = schedule.map(step => stepWindows(step, rows))
+  const windows = schedule.map((step, index) => stepWindows(step, rows, options.parts?.[index]))
   const stepOf = new Map<string, StepWindows>()
   for (const entry of windows) for (const id of [...entry.step.entities, ...entry.step.relationships]) stepOf.set(id, entry)
 
