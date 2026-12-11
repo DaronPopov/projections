@@ -95,7 +95,9 @@ test('the token rule: a parameter type moves to the next line whole, not broken 
   expect((await target.evaluate(() => globalThis.signatureLines())).slice(0, 2)).toEqual(['function:', 'WithInfo'])
 })
 
-test("a change's old and new values may break between them: no line breaks inside a word", async ({page: target}) => {
+test("a change's old and new values may break between them, and a side's list items each: no line breaks inside a word", async ({
+  page: target,
+}) => {
   await target.setContent(await textCutPage())
   for (const width of [200, 320]) {
     await target.evaluate(shown => globalThis.showChange(shown), width)

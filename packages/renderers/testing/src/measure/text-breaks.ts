@@ -117,10 +117,11 @@ function characterBox(range: Range, node: Text, offset: number): DOMRect | undef
  */
 const listItem = '.pk-value-item, .pk-chip, .pk-change-pill'
 /**
- * List items read as one value each: a `ValueList` item, one side of a change, and a chip's label that is data text
- * (`BreakableText`). A chip's label that is structured (a stacked `ValueChange`) isn't: what it holds is read instead.
+ * List items read as one value each: a `ValueList` item, one side of a change holding no list items, and a chip's label
+ * that is data text (`BreakableText`). A chip's label that is structured (a stacked `ValueChange`) isn't, nor a side
+ * of a change holding a list (`alpha`, `beta` stacked): what it holds is read instead, item by item.
  */
-const valueItem = '.pk-value-item, .pk-change-pill, .pk-chip-label:has(> .pk-breakable)'
+const valueItem = '.pk-value-item, .pk-change-pill:not(:has(.pk-value-item, .pk-chip)), .pk-chip-label:has(> .pk-breakable)'
 /** HTML text whose lines break only between words: identifiers, and list items read as one value (`valueItem`). */
 const wrapped = `[${identifierAttribute}], ${valueItem}`
 

@@ -7,6 +7,7 @@ import {textCuts} from '../../testing/src/measure/text-cuts.js'
 import {CardGrid, ContentView, EntityCard, Group} from '../src/react/layout-components.js'
 import {Fact, Facts} from '../src/react/facts.js'
 import {ValueChange} from '../src/react/diff-components.js'
+import {ValueList} from '../src/react/value-list.js'
 import {densityCut} from '../src/cut.js'
 import {Identifier} from '../src/react/components.js'
 import {BreakableText} from '../src/react/breakable.js'
@@ -156,6 +157,15 @@ globalThis.showChange = width => {
             code: true,
             before: ['paperless.settings.CONVERT_BINARY', 'paperless.settings.CONVERT_TMPDIR'],
             after: ['paperless.settings.CONVERT_TMPDIR'],
+          }),
+        }),
+        // Sides that are lists, stacked: each item read on its own, not one side as one word (`alpha|beta`).
+        h(Fact, {
+          key: 'stages',
+          label: 'stages',
+          children: h(ValueChange, {
+            before: h(ValueList, {label: 'Before', layout: 'stack', items: ['alpha', 'beta'].map(label => ({key: label, label}))}),
+            after: h(ValueList, {label: 'After', layout: 'stack', items: ['alpha', 'gamma'].map(label => ({key: label, label}))}),
           }),
         }),
       ],
