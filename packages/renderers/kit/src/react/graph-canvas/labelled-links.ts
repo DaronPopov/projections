@@ -1,15 +1,23 @@
 // The graph canvas's edge labels (design study, #739): its links labelled, parallel ones merged, and their labels placed.
 import {edgeLabels, type EdgeLabel, type EdgeLabelKey, type EdgeLabelStudy, type LabelledEdge} from '../../graph-canvas/edge-labels.js'
-import {canvasTextMeasure, placeEdgeLabels, type LabelBox, type PlacedEdgeLabel} from '../../graph-canvas/edge-label-placement.js'
+import {
+  canvasTextMeasure,
+  compactShapes,
+  placeEdgeLabels,
+  type LabelBox,
+  type PlacedEdgeLabel,
+  type ShapeLimit,
+} from '../../graph-canvas/edge-label-placement.js'
 import {kindsBetween} from '../../graph-canvas/relationship-fields.js'
 import {relationshipLines} from '../../diff/relationship-lines.js'
 import {cardBox, drawnEdge, edgeEnd} from '../../graph-canvas/edges.js'
 import {cardBorderOutset, type BorderWidths} from '../../border.js'
 import {interpolateSpline, type Spline} from '../../splines.js'
-import type {GraphFrame, TransitionBlock, TransitionNode} from '../../graph-transition.js'
+import type {GraphFrame, GraphTransition, TransitionBlock, TransitionNode} from '../../graph-transition.js'
 import type {ComparisonModel} from '../../model.js'
 import type {GraphCanvasProps} from './props.js'
-import type {DrawnLink} from './graph-link.js'
+import {drawnLinks, type DrawnLink} from './graph-link.js'
+import type {Drawing} from './drawing.js'
 
 /** What the canvas draws for its edge labels: its links (parallel ones merged), the placed labels and the key's. */
 export interface LabelledLinks {
@@ -51,6 +59,8 @@ export function labelLinks(
     blocks: readonly TransitionBlock[]
     blockOf: ReadonlyMap<string, TransitionBlock>
     borders: BorderWidths
+    /** The most each label may be through the transition (`compactShapes`). */
+    limits?: ReadonlyMap<string, ShapeLimit> | undefined
   },
 ): LabelledLinks {
   if (study.scope === 'off') return {links: [...links], placed: [], hidden: [], keys: []}
@@ -103,8 +113,34 @@ export function labelLinks(
       outlines: shown.filter(node => node.group).map(centredBox),
       lines: routes,
       measure: canvasTextMeasure(),
+      ...(context.limits ? {limits: context.limits} : {}),
     },
     study.fallback,
   )
   return {links: drawn, placed, hidden, keys: key}
+}
+
+/**
+ * The most each label may be through an animated transition: its most compact shape at either endpoint layout
+ * (`compactShapes`), so a label never flips between pill and marker while cards reflow between them.
+ */
+export function endpointLimits(
+  transition: GraphTransition,
+  study: EdgeLabelStudy,
+  context: Omit<Parameters<typeof labelLinks>[2], 'nodes' | 'nodeById' | 'blocks' | 'blockOf' | 'limits'> & {
+    drawing: Drawing
+    labelsIn: Parameters<typeof drawnLinks>[3]
+  },
+): Map<string, ShapeLimit> | undefined {
+  if (study.scope === 'off') return undefined
+  return compactShapes(
+    [0, 1].map(progress => {
+      const frame = transition(progress)
+      const nodeById = new Map(frame.nodes.map(node => [node.id, node]))
+      const blockOf = new Map(frame.blocks.flatMap(block => block.members.map(id => [id, block] as const)))
+      const edges = frame.edges.filter(edge => !edge.containment && nodeById.has(edge.fromId) && nodeById.has(edge.toId))
+      const links = drawnLinks(edges, nodeById, context.drawing, context.labelsIn, context.borders, blockOf)
+      return labelLinks(links, study, {...context, nodes: frame.nodes, nodeById, blocks: frame.blocks, blockOf})
+    }),
+  )
 }

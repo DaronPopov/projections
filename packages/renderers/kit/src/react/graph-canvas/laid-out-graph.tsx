@@ -22,7 +22,7 @@ import {useSelectable} from '../shell/frame.js'
 import {useDrawnPart} from '../drawn-report.js'
 import {changedEnds, drawnSize} from '../../drawn.js'
 import {edgeLabelStudy} from '../../graph-canvas/edge-labels.js'
-import {drawnKinds, labelLinks} from './labelled-links.js'
+import {drawnKinds, endpointLimits, labelLinks} from './labelled-links.js'
 import {EdgeLabelKeyNote, EdgeLabelLayer} from './edge-labels.js'
 
 export function LaidOutGraph(props: LaidOutGraphProps) {
@@ -108,15 +108,16 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
   // Edge labels (design study): parallel relationships may be merged into one route, and labels placed on the routes.
   const study = props.edgeLabels ?? edgeLabelStudy()
   const kinds = useMemo(() => drawnKinds(transition.diff), [transition])
+  const labelContext = {props, model: props.model, kinds, borders}
+  // While animated, each label keeps its most compact shape at either end (the diff is one layout).
+  const limits = diff ? undefined : endpointLimits(transition, study, {...labelContext, drawing: draw, labelsIn})
   const labelled = labelLinks(drawnLinks(edges, nodeById, draw, labelsIn, borders, blockOf), study, {
-    props,
-    model: props.model,
-    kinds,
+    ...labelContext,
     nodes,
     nodeById,
     blocks: frame.blocks,
     blockOf,
-    borders,
+    limits,
   })
   const links = labelled.links
   const linkByKey = new Map(links.map(link => [link.edge.key, link]))

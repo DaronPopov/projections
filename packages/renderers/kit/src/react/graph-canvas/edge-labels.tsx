@@ -65,7 +65,7 @@ export function EdgeLabelKeyNote({
   const markers = placed.some(label => label.shape === 'marker')
   if (!markers && !hidden.length) return null
   const count = hidden.length
-  const left = count ? `${count} edge ${count === 1 ? 'label' : 'labels'} left out at this size: hover an edge for its kind.` : ''
+  const left = count ? `${count} edge ${count === 1 ? 'label' : 'labels'} had no room: hover an edge for its kind.` : ''
   return (
     <div className="pk-edge-label-key" role="note" data-edge-label-fallback={fallback}>
       {markers && (
