@@ -23,10 +23,6 @@ const diFixedCards =
 const filePackingCells =
   "The file-packing renderer sizes each cell by its data, so a label can't grow its cell, and cuts a file or folder's name to one line even in a cell tall enough to hold it on two or three."
 
-/** Why the API renderer fails `wrap-before-cut` at phone width, until #751 and #763 wrap its names. */
-const apiOneLineNames =
-  "The API renderer cuts a declaration's name on one line (Identifier truncate) where its row could take another; githubnext/projections#751 and #763 wrap them, marking the compact rows that stay one line with densityCut."
-
 /** Every database scenario: each presents an extraction with that room (`databaseStatusRoom`). */
 const databaseScenarios = everyScenario.filter(({directory}) => directory === 'database').map(({key}) => key)
 
@@ -46,7 +42,7 @@ const knownIssues: Record<string, Partial<Record<CheckId, string>>> = {
     'neutral-endpoints':
       'Cards share one width from both revisions, so at After @rspack/plugin-react-refresh wraps its name at a different dot than After alone draws it.',
   },
-  'api/phoenix-storefront': {'wrap-before-cut': apiOneLineNames},
+  'dependency-injection/forwarded-headers': {'wrap-before-cut': diFixedCards},
   'dependency-injection/long-names': {'wrap-before-cut': diFixedCards},
   ...Object.fromEntries(
     ['opensource-tree', 'sample-app', 'sample-app-lines', 'settings-map', 'snapshot'].map(id => [
