@@ -42,7 +42,21 @@
   stroke-width: var(--stroke);
 }
 .fp-file .fp-surface {
+  /* How much of its language's color an unchanged file keeps in a comparison, mixed into its ground. */
+  --fp-muted-share: 42%;
+  fill: var(--fp-paint);
   stroke: none;
+}
+/*
+ * In a comparison (`fileBody`) an unchanged file's language color is muted toward its ground, as context, and a changed
+ * file's body is neutral (the band surface, apart from the folder and stage around it) under its change ring and
+ * status: so a change hue only ever touches neutral.
+ */
+.fp-file .fp-surface[data-body='muted'] {
+  fill: color-mix(in oklab, var(--fp-paint) var(--fp-muted-share), var(--fp-ground));
+}
+.fp-file .fp-surface[data-body='neutral'] {
+  fill: var(--band);
 }
 /* Flags: dots in their colors (set inline) on a ring of the ground's color, so they read on any fill. */
 .fp-flag {

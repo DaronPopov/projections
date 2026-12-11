@@ -12,6 +12,7 @@ import {
 } from '@githubnext/projections-renderer-kit'
 import type {RendererProjection} from '@githubnext/projections-renderer-sdk/protocol'
 import {labelInk, type Ink} from './ink.js'
+import {fileBody} from './body.js'
 import {
   categoryOf,
   excluded,
@@ -189,12 +190,14 @@ export interface DrawContext {
   diff: boolean
   /** The host theme's tokens over the defaults, which `labelInk` reads a fill's color from. */
   tokens: Readonly<Record<string, string>>
+  /** Whether this is a comparison, where an unchanged file's color is muted and a changed one's body neutral (`fileBody`). */
+  comparing: boolean
 }
 
 /** One circle's drawing: its paint, emphasis, accessible name and placed name and status. */
 export function drawCircle(
   circle: Circle,
-  {doc, decorations, emphasisOf, palette, onSelect, describeSize, changesOf, diff, tokens}: DrawContext,
+  {doc, decorations, emphasisOf, palette, onSelect, describeSize, changesOf, diff, tokens, comparing}: DrawContext,
 ): Drawn {
   const {id, row, r} = circle
   const entity: Entity = (circle.local >= 0.5 ? (row.after ?? row.before) : (row.before ?? row.after))!
@@ -219,8 +222,11 @@ export function drawCircle(
   const flagText = flags.length ? `, flagged ${listWords(flags.map(flag => flag.label))}` : ''
   const label = `${folder || collapsedFolder ? 'Folder' : 'File'} ${(path ?? '') || name}, ${sizes.now}${flagText}${statusText}${changeSuffix}`
   const ground = circle.parent === undefined ? 'stage' : 'folder'
+  const body = fileBody({folder, comparing, emphasized})
   return {
-    ink: inkOf({folder, removedGhost, paint}, tokens),
+    // A muted or neutral body is close to the ground, so it takes the text color.
+    ink: body === 'language' ? inkOf({folder, removedGhost, paint}, tokens) : 'text',
+    body,
     circle,
     id,
     row,
