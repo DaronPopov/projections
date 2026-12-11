@@ -119,6 +119,7 @@ function lifetimeOf(binding: LayerBinding, runs: Provision, local: boolean) {
   if (binding.boundary) return {lifetime: 'transient', scope: 'Layer.fresh'}
   if (local) return {lifetime: 'transient', scope: 'Effect.provide local'}
   if (runs === 'call') return {lifetime: 'scoped', scope: 'provided per call'}
+  if (runs === 'deferred') return {lifetime: 'scoped', scope: 'memoized per run'}
   return {lifetime: 'singleton', scope: 'memoized Layer'}
 }
 

@@ -63,6 +63,11 @@ function effectReference(type: ts.Type, name: string): type is ts.TypeReference 
   return symbol?.getName() === name && (symbol.declarations?.some(node => effectFile(node, name)) ?? false)
 }
 
+/** Whether evaluating `expression` produces an Effect program. */
+export function isEffect(checker: ts.TypeChecker, expression: ts.Expression): boolean {
+  return effectReference(checker.getTypeAtLocation(expression), 'Effect')
+}
+
 /** Whether `expression` is an effect that requires Effect's `Scope`: one that acquires a resource with a finalizer. */
 export function requiresScope(checker: ts.TypeChecker, expression: ts.Expression): boolean {
   const type = checker.getTypeAtLocation(expression)

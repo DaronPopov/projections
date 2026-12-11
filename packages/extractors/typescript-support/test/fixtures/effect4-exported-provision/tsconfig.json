@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": {
+      "effect": ["../../../../../../node_modules/effect4/dist/index.d.ts"],
+      "effect/*": ["../../../../../../node_modules/effect4/dist/*.d.ts"]
+    }
+  },
+  "include": ["*.ts"]
+}

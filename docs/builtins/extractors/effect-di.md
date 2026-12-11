@@ -78,16 +78,18 @@ registrations and implementations.
   provision's Layers apart from any its program already built, so they're
   transient too, with the scope `Effect.provide local`.
 
-The lifetime comes from where and how a Layer is provided. A provision at module
-top level runs once, as does one in a function the project only calls directly
-from such code (a `main` bootstrap), so its Layers are singletons. A provision
-in any other function, such as a request handler passed to a server, an exported
-function the project never calls itself, or a method, runs on every call, so its
-Layers are scoped to that call. A Layer that acquires a resource with a
-finalizer keeps its lifetime, and the registration records how as
-`resourceScope`: in Effect 3 that's `Layer.scoped` or an `Effect.Service` with
-`scoped`, and in Effect 4, which has no `Layer.scoped`, it's a `Layer.effect`
-whose effect requires `Scope` (`Layer.effect scoped`).
+The lifetime comes from where and how a Layer is provided. A named module-level
+export that holds an Effect value builds its Layers when it runs. The graph
+marks those Layers as scoped and memoized per run. Other module-level provisions
+are treated as startup, as are provisions in functions called directly from
+startup code such as a `main` bootstrap. A provision in any other function, such
+as a request handler passed to a server, an exported function the project never
+calls itself, or a method, runs on every call, so its Layers are scoped to that
+call. A Layer that acquires a resource with a finalizer keeps its lifetime, and
+the registration records how as `resourceScope`: in Effect 3 that's
+`Layer.scoped` or an `Effect.Service` with `scoped`, and in Effect 4, which has
+no `Layer.scoped`, it's a `Layer.effect` whose effect requires `Scope`
+(`Layer.effect scoped`).
 
 The graph describes statically visible wiring. Where a factory or an expression
 hides the internal graph, the extractor shows its typed Layer boundary. Runtime

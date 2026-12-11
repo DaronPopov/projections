@@ -1,11 +1,11 @@
 import ts from 'typescript'
-import {effectFile, symbolAt} from './types.js'
+import {effectFile, isEffect, symbolAt} from './types.js'
 
 /**
  * How often a provision runs, which is how often Effect builds the Layers it provides: once (`startup`), so they are
- * app-wide, or on every `call` of the function it is written in, so they are scoped to that call.
+ * app-wide, on every `call` of its function, or as part of a `deferred` Effect value that can be run again.
  */
-export type Provision = 'startup' | 'call'
+export type Provision = 'startup' | 'call' | 'deferred'
 
 interface Reference {
   node: ts.Identifier
@@ -13,7 +13,8 @@ interface Reference {
 }
 
 /**
- * Where provisions run. A provision at module top level runs once. So does one in a function the project only ever
+ * Where provisions run. A provision at module top level is treated as startup unless it produces an exported Effect.
+ * A provision also runs at startup in a function the project only ever
  * calls directly from such code, as a `main` bootstrap is. Any other function (a handler passed to a server, an
  * exported function the project never calls itself, a method) may run many times, and its provision with it. A
  * function passed to Effect (`Effect.gen`, `Layer.effect`) is part of the program it builds, so it runs when that does.
@@ -35,6 +36,7 @@ export class Sites {
 
   private context(node: ts.Node, checker: ts.TypeChecker, visiting: Set<ts.Node>): Provision {
     for (let current = node.parent; !ts.isSourceFile(current); current = current.parent) {
+      if (exportedEffect(checker, current)) return 'deferred'
       if (!ts.isFunctionLike(current) || passedToEffect(checker, current)) continue
       return this.function(current, checker, visiting)
     }
@@ -65,6 +67,18 @@ export class Sites {
     const direct = uses.map(reference => reference.node).filter(use => ts.isCallExpression(use.parent) && use.parent.expression === use)
     return direct.length === uses.length ? direct : undefined
   }
+}
+
+/** A top-level declaration that exports an Effect value for a caller to evaluate. */
+function exportedEffect(checker: ts.TypeChecker, node: ts.Node): boolean {
+  if (!ts.isVariableDeclaration(node) || !node.initializer) return false
+  const statement = node.parent.parent
+  return (
+    ts.isVariableStatement(statement) &&
+    ts.isSourceFile(statement.parent) &&
+    Boolean(ts.getModifiers(statement)?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)) &&
+    isEffect(checker, node.initializer)
+  )
 }
 
 /** The name a function is declared with: its own, or that of the variable it initializes. */

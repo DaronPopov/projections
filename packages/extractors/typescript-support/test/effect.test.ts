@@ -117,11 +117,11 @@ test('Effect services are keyed by their tag, and each provision registers what 
   const {registrations, dependencies} = wiring(extraction)
   assert.deepEqual(registrations, [
     // A class property's Layer is read through, and `Effect.Service`'s `Default` is named for its class.
-    'app: orders/Database <- DatabaseLive (singleton, Layer.scoped)',
-    'app: orders/Mailer <- MailerLive (singleton)',
-    'app: orders/Orders <- Orders.Default (singleton)',
+    'app: orders/Database <- DatabaseLive (scoped, Layer.scoped)',
+    'app: orders/Mailer <- MailerLive (scoped)',
+    'app: orders/Orders <- Orders.Default (scoped)',
     // A fresh Layer is built apart from the same Layer beside it.
-    'combined #2: orders/Database <- DatabaseLive (singleton, Layer.scoped)',
+    'combined #2: orders/Database <- DatabaseLive (scoped, Layer.scoped)',
     'combined: orders/Database <- DatabaseLive (transient, Layer.scoped)',
     // Within one fresh memo map, the Layer both branches reach is built once.
     'freshComposite: orders/Database <- DatabaseLive (transient, Layer.scoped)',
@@ -132,14 +132,14 @@ test('Effect services are keyed by their tag, and each provision registers what 
     'listen: orders/Orders <- Orders.Default (scoped)',
     'main: orders/Database <- DatabaseLive (singleton, Layer.scoped)',
     // A service's `dependencies` are built with its Default.
-    'reports: orders/Database <- DatabaseLive (singleton, Layer.scoped)',
-    'reports: orders/Orders <- Orders.Default (singleton)',
-    'reports: orders/Reports <- Reports.Default (singleton)',
-    'serve: orders/Database <- DatabaseLive (singleton, Layer.scoped)',
-    'serve: orders/Orders <- Orders.Default (singleton)',
+    'reports: orders/Database <- DatabaseLive (scoped, Layer.scoped)',
+    'reports: orders/Orders <- Orders.Default (scoped)',
+    'reports: orders/Reports <- Reports.Default (scoped)',
+    'serve: orders/Database <- DatabaseLive (scoped, Layer.scoped)',
+    'serve: orders/Orders <- Orders.Default (scoped)',
     // `Orders.Default`, reached twice, is one Layer.
-    'twice: orders/Database <- DatabaseLive (singleton, Layer.scoped)',
-    'twice: orders/Orders <- Orders.Default (singleton)',
+    'twice: orders/Database <- DatabaseLive (scoped, Layer.scoped)',
+    'twice: orders/Orders <- Orders.Default (scoped)',
   ])
   assert.deepEqual(dependencies, [
     'app: Orders.Default -> orders/Database',
@@ -179,8 +179,8 @@ test('Swapping the Layer a site provides keeps its registrations and changes the
     ['service:orders%2FDatabase:registration:app.ts:serve:1:1', 'DatabaseTest'],
   ])
   assert.deepEqual(wiring(after).registrations, [
-    'refresh: orders/Database <- DatabaseTest (singleton)',
-    'serve: orders/Database <- DatabaseTest (singleton)',
+    'refresh: orders/Database <- DatabaseTest (scoped)',
+    'serve: orders/Database <- DatabaseTest (scoped)',
   ])
 })
 
@@ -211,6 +211,19 @@ test('Effect 4: a Context.Service provided through Layer.effect depends on the s
   })
 })
 
+test('an exported Effect defers its provision until each evaluation (#903)', async () => {
+  const extraction = await extract('effect4-exported-provision', ['app.ts'], await effect4Checkout())
+  assert.equal(extraction.warnings, undefined)
+  const registrations = extraction.entities.filter(item => item.kind === 'registration')
+  assert.deepEqual(
+    registrations.map(item => [item.label, item.data?.lifetime, item.data?.scope, item.data?.resourceScope]).toSorted(byText),
+    [
+      ['deferred', 'scoped', 'memoized per run', 'Layer.effect scoped'],
+      ['startup', 'singleton', 'memoized Layer', 'Layer.effect scoped'],
+    ],
+  )
+})
+
 /** Compares an extraction with the golden one beside its fixture; `PROJECTIONS_UPDATE_GOLDEN=1` writes it instead. */
 async function golden(fixture: string, extraction: Extraction): Promise<void> {
   const file = fileURLToPath(new URL(`./fixtures/${fixture}/expected.json`, import.meta.url))
@@ -237,10 +250,10 @@ test('Effect 4 services are keyed by their tag, and each provision registers wha
   const {registrations, dependencies} = wiring(extraction)
   assert.deepEqual(registrations, [
     // A `Layer.effect` whose effect requires `Scope` acquires a resource with a finalizer.
-    'app: orders/Database <- DatabaseLive (singleton, Layer.effect scoped)',
-    'app: orders/Mailer <- MailerLive (singleton)',
-    'app: orders/Orders <- Orders.layer (singleton)',
-    'combined #2: orders/Database <- DatabaseLive (singleton, Layer.effect scoped)',
+    'app: orders/Database <- DatabaseLive (scoped, Layer.effect scoped)',
+    'app: orders/Mailer <- MailerLive (scoped)',
+    'app: orders/Orders <- Orders.layer (scoped)',
+    'combined #2: orders/Database <- DatabaseLive (scoped, Layer.effect scoped)',
     'combined: orders/Database <- DatabaseLive (transient, Layer.effect scoped)',
     'freshComposite: orders/Database <- DatabaseLive (transient, Layer.effect scoped)',
     'freshComposite: orders/Orders <- Orders.layer (transient)',
@@ -250,13 +263,13 @@ test('Effect 4 services are keyed by their tag, and each provision registers wha
     // `{local: true}` builds the provision's Layers apart from any its program already built.
     'localized: orders/Database <- DatabaseLive (transient, Layer.effect scoped)',
     'main: orders/Database <- DatabaseLive (singleton, Layer.effect scoped)',
-    'reports: orders/Database <- DatabaseLive (singleton, Layer.effect scoped)',
-    'reports: orders/Orders <- Orders.layer (singleton)',
-    'reports: orders/Reports <- Reports.layerNoDeps (singleton)',
-    'serve: orders/Database <- DatabaseLive (singleton, Layer.effect scoped)',
-    'serve: orders/Orders <- Orders.layer (singleton)',
-    'twice: orders/Database <- DatabaseLive (singleton, Layer.effect scoped)',
-    'twice: orders/Orders <- Orders.layer (singleton)',
+    'reports: orders/Database <- DatabaseLive (scoped, Layer.effect scoped)',
+    'reports: orders/Orders <- Orders.layer (scoped)',
+    'reports: orders/Reports <- Reports.layerNoDeps (scoped)',
+    'serve: orders/Database <- DatabaseLive (scoped, Layer.effect scoped)',
+    'serve: orders/Orders <- Orders.layer (scoped)',
+    'twice: orders/Database <- DatabaseLive (scoped, Layer.effect scoped)',
+    'twice: orders/Orders <- Orders.layer (scoped)',
   ])
   assert.deepEqual(dependencies, [
     'app: Orders.layer -> orders/Database',
