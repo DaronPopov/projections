@@ -631,21 +631,18 @@
   border-bottom: var(--projections-border-width) solid var(--database-box-rule);
   border-bottom-right-radius: 0;
 }
-.database-glyph > .pk-status-text:has(> .pk-status-part.added) {
-  --database-box-fill: var(--green-highlight);
-  --database-box-rule: var(--green-border);
+/*
+ * The box's tint and rule are the row's change's, as the kit sets them: its highlight and edge, a step stronger than
+ * the row's tint. A modified row holding changes is drawn neutral (nesting.css), all but its band: its box is that band.
+ */
+.database-column .database-glyph > .pk-status-text {
+  --database-box-fill: var(--pk-change-highlight);
+  --database-box-rule: var(--pk-region-edge);
 }
 .database-glyph > .pk-status-text:has(> .pk-status-part.removed) {
-  --database-box-fill: var(--red-highlight);
-  --database-box-rule: var(--red-border);
   border-left-style: dashed;
 }
-/* As a modified card's status band (nesting.css): the light amber, under its amber icon. */
-.database-glyph > .pk-status-text:has(> .pk-status-part.modified) {
-  --database-box-fill: var(--amber-soft);
-  --database-box-rule: var(--amber-border);
-}
-.database-glyph > .pk-status-text:has(> .pk-status-part:is(.renamed, .moved)) {
-  --database-box-fill: var(--violet-highlight);
-  --database-box-rule: var(--violet-border);
+.database-column:is([data-change='modified'], [data-status='modified']) .database-glyph > .pk-status-text:has(> .pk-status-part.modified) {
+  --database-box-fill: var(--pk-band-fill, var(--pk-change-highlight));
+  --database-box-rule: var(--pk-band-edge, var(--pk-region-edge));
 }
