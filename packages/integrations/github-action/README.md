@@ -31,13 +31,14 @@ and hosted views.
   `GITHUB_API_URL`), or one with no token, never sends its token to github.com
   (`action.yml` doesn't even pass it to the step): it downloads the asset, its
   `.sha256` and its attestation bundle (`<asset>.sigstore.json`, which the
-  release workflow attaches) from github.com and verifies the bundle offline
+  release workflow attaches) from github.com and verifies the bundle locally
   (`gh attestation verify --bundle`, against the same repository, pinned to the
   approved job's workflow (`release-approval.yml`) and the installed tag, and
   requiring githubnext/projections's repository ID, 1457238537, which no renamed
-  or impostor repository has), with no GitHub API request. Those requests go
-  through `curl`, which honours the runner's `HTTPS_PROXY` and `NO_PROXY`, and
-  carry no credential. A release without the bundle (v0.4.0 and earlier) has its
+  or impostor repository has), with no GitHub API request: gh fetches only
+  Sigstore's trust roots, from their TUF CDNs. The downloads go through `curl`,
+  which honours the runner's `HTTPS_PROXY` and `NO_PROXY`, and carry no
+  credential. A release without the bundle (v0.4.0 and earlier) has its
   attestations fetched from the public attestations API instead. `@v0` installs
   the Action's own version from its `package.json` (when `cli-repository` is the
   Action's own repository), without listing releases. If that verification can't

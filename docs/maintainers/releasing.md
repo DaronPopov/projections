@@ -225,13 +225,14 @@ first release:
 
    The approved job's attestation covers every asset in one Sigstore bundle,
    which it attaches beside each `gh-projections-*` executable as
-   `<asset>.sigstore.json` after verifying each one offline with
-   `gh attestation verify --bundle`. The Action installs without a token on
-   GitHub Enterprise Cloud (`*.ghe.com`), so it verifies that bundle instead of
-   querying the attestations API. Prereleases skip the approved job, so they
-   have no bundle; the Action then falls back to the attestations API. The `@v0`
-   tag needs no API request either, because the Action reads its own version
-   from `packages/integrations/github-action/package.json` at the tag, which
+   `<asset>.sigstore.json` after verifying each one without a token or a GitHub
+   API request using `gh attestation verify --bundle`. The Action installs
+   without a token on GitHub Enterprise Cloud (`*.ghe.com`), so it verifies that
+   bundle instead of querying the attestations API. Prereleases skip the
+   approved job, so they have no bundle; the Action then falls back to the
+   attestations API. The `@v0` tag needs no API request either, because the
+   Action reads its own version from
+   `packages/integrations/github-action/package.json` at the tag, which
    `tools version --tag` holds to the release tag.
 
    `githubnext-projections-sdk-<version>.tgz` bundles both the renderer SDK and

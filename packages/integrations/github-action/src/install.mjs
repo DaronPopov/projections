@@ -213,8 +213,8 @@ if (given) {
   if (actual !== expected) throw new Error(`${asset} has SHA-256 ${actual}, but ${asset}.sha256 lists ${expected}`)
   // Build provenance: the asset was built by this repository's release workflow. Checked with or without a token.
   if (withoutToken) {
-    // The release's own attestation bundle, downloaded like the asset, verified offline: with --bundle, gh calls no
-    // GitHub API and needs no token, only Sigstore's trust roots. The policy (--repo) is the same as with a token.
+    // The release's own attestation bundle, downloaded like the asset, verified locally: with --bundle, gh calls no
+    // GitHub API and needs no token, only Sigstore's trust roots, which it fetches from their TUF CDNs. The policy (--repo) is the same as with a token.
     await tokenless(`verify the build provenance of ${asset}`, async () => {
       let bundle = path.join(directory, bundleAsset(asset))
       if (!tokenlessGet(releaseDownloadUrl(repository, tag, bundleAsset(asset)), bundle, {missing: true})) {
