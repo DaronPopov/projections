@@ -100,7 +100,7 @@ export function MemberChange({
         )}
         <span className={pill ? 'pk-label' : undefined} {...label}>
           {/* Broken only between its words, as every value is (paperless-ngx trial F-ada7b9547114). */}
-          {breakable(shown)}
+          {breakable(shown, {title: whole})}
         </span>
       </Tag>
     )

@@ -46,6 +46,22 @@ test('a value change marks what it draws as a changed value, cut to its limit wi
   assert.equal(plain(html(createElement(ValueChange, {before: long, after: 'x', limit: false}))).includes(long), true)
 })
 
+test('a cut value long enough to be set whole keeps the whole value in every tooltip, never the cut', () => {
+  const long = 'abcdefghijklmnopqrstuvwx'
+  const titles = props =>
+    [...html(createElement(ValueChange, {limit: 16, ...props})).matchAll(/title="([^"]*)"/gu)].map(([, title]) => title)
+  for (const props of [
+    {before: [long], after: []},
+    {before: [long], after: [], variant: 'text'},
+    {before: long, after: 'x'},
+    {before: long, after: 'x', variant: 'text'},
+  ]) {
+    const found = titles(props)
+    assert.ok(found.length > 1, 'the value and its long segment both have a tooltip')
+    assert.deepEqual(new Set(found), new Set([long]), JSON.stringify(props))
+  }
+})
+
 test("a list's change shows the members it gained and lost by name, not the two lists whole", () => {
   const markup = html(createElement(ValueChange, {before: ['checkout', 'upload-artifact'], after: ['checkout', 'cache'], variant: 'text'}))
   assert.match(markup, /data-members=""/u)

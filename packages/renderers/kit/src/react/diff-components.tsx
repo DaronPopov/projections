@@ -93,12 +93,13 @@ export function ValueChange({
   if (pane && variant === 'pills') {
     const shown = paneValue(was.shown, now.shown, pane)
     if (!shown) return null
+    const whole = pane === 'before' ? was.whole : now.whole
     return (
       <span className={`pk-value-change${className ? ` ${className}` : ''}`} data-layout={layout}>
-        <span className="pk-change-pill" data-change={shown.change} title={pane === 'before' ? was.whole : now.whole}>
+        <span className="pk-change-pill" data-change={shown.change} title={whole}>
           <span className="sr-only">{statusLabels[shown.change]}: </span>
           <span className="pk-label" {...label}>
-            {breakable(shown.value)}
+            {breakable(shown.value, {title: whole})}
           </span>
         </span>
       </span>
@@ -108,8 +109,8 @@ export function ValueChange({
     // Each side as text: code whole (`CodeValue`) or words, with its whole value as its title where it is cut.
     const text = (value: ReactNode, whole: string | undefined) => {
       if (!has(value)) return undefined
-      if (isCode) return <CodeValue title={whole}>{breakable(value)}</CodeValue>
-      return <span title={whole}>{breakable(value)}</span>
+      if (isCode) return <CodeValue title={whole}>{breakable(value, {title: whole})}</CodeValue>
+      return <span title={whole}>{breakable(value, {title: whole})}</span>
     }
     return (
       <ValueText before={text(was.shown, was.whole)} after={text(now.shown, now.whole)} {...(className !== undefined ? {className} : {})} />
@@ -121,7 +122,7 @@ export function ValueChange({
         <del className="pk-change-pill" data-change="removed" title={was.whole}>
           <span className="sr-only">was </span>
           <span className="pk-label" {...label}>
-            {breakable(was.shown)}
+            {breakable(was.shown, {title: was.whole})}
           </span>
         </del>
       )}
@@ -135,7 +136,7 @@ export function ValueChange({
         <ins className="pk-change-pill" data-change="added" title={now.whole}>
           <span className="sr-only">{has(was.shown) ? ', now ' : 'now '}</span>
           <span className="pk-label" {...label}>
-            {breakable(now.shown)}
+            {breakable(now.shown, {title: now.whole})}
           </span>
         </ins>
       )}

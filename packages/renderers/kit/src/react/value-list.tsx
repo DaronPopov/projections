@@ -175,7 +175,7 @@ export function ValueList({
   const prose = layout === 'lines'
   const text = (content: ReactNode, suffix?: Suffix) => {
     if (prose) return typeof content === 'string' ? <Prose>{content}</Prose> : content
-    const value = breakable(content, suffix?.node, suffix?.length)
+    const value = breakable(content, {suffix: suffix?.node, suffixLength: suffix?.length})
     return code ? <CodeValue>{value}</CodeValue> : value
   }
   /**

@@ -44,7 +44,7 @@ function Unbreakable({
   segment: string
   title: string
   suffix?: ReactNode
-  suffixLength?: number
+  suffixLength?: number | undefined
 }) {
   const word = segment.trim()
   const start = segment.indexOf(word)
@@ -92,7 +92,8 @@ function breaksAfter(text: string, next: string | undefined): boolean {
  * Data text (an identifier, a path, a value) that wraps in HTML only where the kit's `wrapText` breaks it: a break
  * opportunity (`pk-wbr`) after each space or `, . _ / - :` and before a capital inside a camelCase name or a bracket opening arguments, an index or a generic (`textSegments`), and nowhere inside a
  * word. Its element (`pk-breakable`) turns off breaking anywhere else, and a long segment is set whole
- * (`pk-unbreakable`): where a line is too narrow for it, it ends in an ellipsis and its title has the whole text. Text
+ * (`pk-unbreakable`): where a line is too narrow for it, it ends in an ellipsis and its title has the whole text (`title`,
+ * the value `text` was cut from where it is a cut, so it never hides that value's own tooltip behind the cut). Text
  * that is one run of a longer value (a changed run of a signature) ends in a break opportunity when the value may
  * break after it: pass the text that follows it in `next` (or the rest of the value from there), so the break follows
  * the same rules across runs. A `suffix` (a list's separator) stays on its last line, inside its last segment, which is
@@ -106,12 +107,15 @@ export function BreakableText({
   next,
   suffix,
   suffixLength,
+  title = text,
 }: {
   text: string
   next?: string | undefined
   suffix?: ReactNode
   /** How many characters `suffix` draws: a component such as a list's separator has no text of its own to count. */
-  suffixLength?: number
+  suffixLength?: number | undefined
+  /** The whole text a long segment's tooltip shows: `text` itself, or the value it was cut from. */
+  title?: string | undefined
 }) {
   const segments = textSegments(text)
   const trailing = breaksAfter(text, next) && !endsInLineBreak(text) ? <Break /> : null
@@ -134,7 +138,7 @@ export function BreakableText({
   }
   const draw = (segment: string, index: number) =>
     whole(segment, index) ? (
-      <Unbreakable segment={segment} title={text} {...(inside && index === segments.length - 1 ? {suffix, suffixLength} : {})} />
+      <Unbreakable segment={segment} title={title} {...(inside && index === segments.length - 1 ? {suffix, suffixLength} : {})} />
     ) : (
       <Segment segment={segment} />
     )
@@ -203,10 +207,17 @@ function tokensOf(segments: readonly string[]): Token[] {
   return tokens
 }
 
+/** What `breakable` passes on to `BreakableText`: a suffix and its length, and the whole text a cut value stands for. */
+export interface BreakableOptions {
+  suffix?: ReactNode
+  suffixLength?: number | undefined
+  title?: string | undefined
+}
+
 /** A value as data text: a string wraps only between its words (`BreakableText`); anything else is drawn as it is. */
-export function breakable(value: ReactNode, suffix?: ReactNode, suffixLength?: number): ReactNode {
+export function breakable(value: ReactNode, options: BreakableOptions = {}): ReactNode {
   if (typeof value !== 'string') return value
-  return <BreakableText text={value} {...(suffix !== undefined ? {suffix} : {})} {...(suffixLength !== undefined ? {suffixLength} : {})} />
+  return <BreakableText text={value} {...options} />
 }
 
 /** Children as React lays them out: an array, a fragment's children spread in place, or one child. */
