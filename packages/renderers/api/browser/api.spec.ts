@@ -714,17 +714,19 @@ test("a union's added members are marked whole, and its members wrap between the
 })
 
 test("an added or marked run's tokens are underlined like the rest of it, so the change never rests on color alone", async ({page}) => {
-  const operation = (security: string) => ({
-    ...declaration('operation:get', 'get(itemId) → 200: Item', 'operation'),
-    data: {signature: 'get(itemId) → 200: Item', attributes: [{name: 'security', value: security}]},
+  const operation = (signature: string, security: string) => ({
+    ...declaration('operation:get', signature, 'operation'),
+    data: {signature, attributes: [{name: 'security', value: security}]},
   })
   const [was, now] = [
-    extraction('api/v0', [operation('oauth(items:read)')]),
-    extraction('api/v0', [operation('oauth(items:read, items:write)')]),
+    extraction('api/v0', [operation('get(itemId) → 200: Item', 'oauth(items:read)')]),
+    extraction('api/v0', [operation('get(itemId, includeArchived: ArchiveFilterOptions) → 200: Item', 'oauth(items:read, items:write)')]),
   ]
+  // The diff's added runs, and the After pane's marked ones, as a host holds that pane.
   for (const comparisonMode of ['diff', 'side-by-side'] as const) {
-    const renderer = await openRenderer(page, {renderer: 'api', before: was, after: now, comparisonMode})
-    const words = renderer.frame.locator('.api-attribute-value :is(ins, mark) :is(.pk-token, .pk-unbreakable-text)')
+    const pane = comparisonMode === 'side-by-side' ? ({pane: 'after', highlighting: 1} as const) : {}
+    const renderer = await openRenderer(page, {renderer: 'api', before: was, after: now, comparisonMode, progress: 1, ...pane})
+    const words = renderer.frame.locator(':is(.api-attribute-value, .api-signature) :is(ins, mark) :is(.pk-token, .pk-unbreakable-text)')
     const drawn = await words.evaluateAll(nodes => nodes.map(node => `${node.textContent}:${getComputedStyle(node).textDecorationLine}`))
     expect(drawn.length, comparisonMode).toBeGreaterThan(0)
     expect(
