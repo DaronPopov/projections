@@ -5,6 +5,7 @@ import {linkEnds, linkPortOffsets, linkTracks} from './links.js'
 import type {FrameLink} from './frame.js'
 import type {Analysis} from './diff-states.js'
 import {presenceStatus} from '@githubnext/projections-renderer-kit/policy'
+import {lastBend, laneRoutePoints} from './constants.js'
 
 /** Every link of either revision, with its status, spread over its rows' ports and drafted on its own track. */
 export function diffLinks(model: ComparisonModel, {before, after, union}: Analysis, layout: SchemaLayout, showLinks: boolean): FrameLink[] {
@@ -58,7 +59,7 @@ export function diffLinks(model: ComparisonModel, {before, after, union}: Analys
           key: link.key,
           end: 'to' as const,
           group: `${link.principal}\u0000${link.principalColumn ?? ''}\u0000${link.sides[1]}`,
-          approach: link.points.at(-2)!.y,
+          approach: link.points.at(lastBend)!.y,
           room: room(link.principal, link.principalColumn, last.y),
         },
       ]
@@ -69,7 +70,7 @@ export function diffLinks(model: ComparisonModel, {before, after, union}: Analys
     if (!offsets) continue
     const [first, last] = [link.points[0]!.y, link.points.at(-1)!.y]
     // Ends move to their ports; a self link's loop or a gutter lane runs between them, wherever they are.
-    const lane = link.points.length === 4 && (link.shape === 'orthogonal' || link.dependent === link.principal)
+    const lane = link.points.length === laneRoutePoints && (link.shape === 'orthogonal' || link.dependent === link.principal)
     link.points = link.points.map((point, index) => {
       if (index === 0 || (lane && index === 1 && point.y === first)) return {x: point.x, y: point.y + offsets.from}
       if (index === link.points.length - 1 || (lane && index === 2 && point.y === last)) return {x: point.x, y: point.y + offsets.to}

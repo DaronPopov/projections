@@ -122,3 +122,84 @@ export const jumpFadeSpan = 0.25
 
 /** Half a CSS pixel: a height within this of a measure is that measure, apart from layout's rounding (as the kit's). */
 export const pixelTolerance = 0.5
+
+// diff-links.ts
+
+/** A link's last bend before its end: its second-to-last point. */
+export const lastBend = -2
+/** Points in a route that runs along a gutter lane: its two ends and the lane's two turns. */
+export const laneRoutePoints = 4
+
+// fading.ts
+
+/** A link drawn another way in the next stage fades out over this first share of the move and in over the same last share. */
+export const redrawFade = 0.35
+
+// link-geometry.ts
+
+/** Points closer than this are one: no straight piece is drawn between them. */
+export const pointEpsilon = 0.01
+/** A quarter circle's cubic handles, as a share of its radius. */
+export const quarterCircleHandle = 0.5523
+/** Points a cubic segment adds past its start: two handles and its end. */
+export const cubicPoints = 3
+
+// links-view.tsx
+
+/** A link's stroke weight, as the kit's edge paint takes it. */
+export const linkWeight = 1.5
+
+// links.ts
+
+/** Columns past its loop a self link's arrowhead takes to the right of its card. */
+export const selfLoopClearance = 4
+
+// measure.tsx
+
+/** A status part's icon and the space before its word, in ems: 1em square, then 0.3em. */
+export const statusIconEms = 1.3
+/** The theme tokens' default sizes, CSS px, where a token doesn't resolve: the status gap, a label's padding and space-1. */
+export const tokenFallbacks = {statusGap: 8, labelPaddingX: 7, space1: 4}
+
+// tags.tsx
+
+/** A renamed tag's label crossfades over this window of its own change. */
+export const renameFade = [0.1, 0.9] as const
+
+// text.ts
+
+/** A card's chrome before it is measured (tests, server rendering), CSS px. */
+export const chromeEstimate = {
+  headerPad: 12,
+  headerGap: 12,
+  headerIcon: 22,
+  statusIcon: 15.6,
+  statusGap: 8,
+  rowPadLeft: 8,
+  rowPadRight: 12,
+  rowGap: 8,
+  marker: 21,
+  glyph: 16,
+  pillPad: 16,
+  valueGap: 4,
+}
+/** The text estimate's font sizes, CSS px: a name's or column's, then the rest. */
+export const estimateFont = {large: 14, small: 12}
+/** Ems a character advances in the text estimate: kind and status words, then names and data. */
+export const estimateAdvance = {words: 0.6, names: 0.62}
+/** Space between stacked pills (a rename's old and new names, a value's two sides), CSS px. */
+export const pillStackGap = 4
+
+// view-size.ts
+
+/** The width a schema is laid out for before its view is measured, CSS px. */
+export const unmeasuredWidth = 1100
+
+// view.tsx
+
+/** The fewest painted frames a move spans, however long each takes. */
+export const moveFrames = 8
+/** The power of the move's ease-out: cubic. */
+export const moveEasePower = 3
+/** The least opacity at which a card counts toward where a view opens. */
+export const openingOpacity = 0.01

@@ -2951,9 +2951,6 @@
   "packages/renderers/database/src/diff-links.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 11
-    },
-    "constants/no-bare-numbers": {
-      "count": 2
     }
   },
   "packages/renderers/database/src/diff-start.ts": {
@@ -2979,9 +2976,6 @@
   "packages/renderers/database/src/fading.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 6
-    },
-    "constants/no-bare-numbers": {
-      "count": 4
     }
   },
   "packages/renderers/database/src/geometry.ts": {
@@ -3007,30 +3001,16 @@
   "packages/renderers/database/src/link-geometry.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 18
-    },
-    "constants/no-bare-numbers": {
-      "count": 5
-    }
-  },
-  "packages/renderers/database/src/links-view.tsx": {
-    "constants/no-bare-numbers": {
-      "count": 1
     }
   },
   "packages/renderers/database/src/links.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 8
-    },
-    "constants/no-bare-numbers": {
-      "count": 1
     }
   },
   "packages/renderers/database/src/measure.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 5
-    },
-    "constants/no-bare-numbers": {
-      "count": 4
     }
   },
   "packages/renderers/database/src/morph.ts": {
@@ -3077,14 +3057,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "constants/no-bare-numbers": {
-      "count": 2
-    }
-  },
-  "packages/renderers/database/src/text.ts": {
-    "constants/no-bare-numbers": {
-      "count": 18
     }
   },
   "packages/renderers/database/src/transition.ts": {
@@ -3100,16 +3072,8 @@
       "count": 1
     }
   },
-  "packages/renderers/database/src/view-size.ts": {
-    "constants/no-bare-numbers": {
-      "count": 1
-    }
-  },
   "packages/renderers/database/src/view.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
-    },
-    "constants/no-bare-numbers": {
       "count": 3
     }
   },

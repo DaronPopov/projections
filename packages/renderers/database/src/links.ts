@@ -10,7 +10,7 @@ import {
   type SchemaPoint,
 } from './schema.js'
 import type {FrameLink} from './frame.js'
-import {selfLoop, rowPortInset} from './constants.js'
+import {selfLoop, rowPortInset, selfLoopClearance} from './constants.js'
 export {selfLoop, turnRoom} from './constants.js'
 
 /**
@@ -110,7 +110,7 @@ export function linkTracks(links: readonly {key: string; points: readonly Schema
 }
 
 /** Extra width a self-link's loop takes to the right of its card, in columns. */
-export const selfLoopRoom = selfLoop + 4
+export const selfLoopRoom = selfLoop + selfLoopClearance
 
 /*
  * Each stage's own drawing of each link, from its own layout: the sides it

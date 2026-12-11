@@ -14,7 +14,7 @@ import {
 import {useSelectControl, type RendererProps} from '@githubnext/projections-renderer-kit/react'
 import type {FrameLink, SchemaFrame} from './frame.js'
 import {linkHead, linkPath, linkRoute} from './link-geometry.js'
-import {obstacleOpacity} from './constants.js'
+import {obstacleOpacity, linkWeight} from './constants.js'
 
 /** The tables each link's route passes through, by link key (the kit's `crossedCards`): shown tables but its own two. */
 export function linkCrossings(frame: Pick<SchemaFrame, 'tables' | 'links'>): Map<string, string[]> {
@@ -33,7 +33,7 @@ function linkPaint(link: FrameLink, props: RendererProps) {
     own ||
     (props.selectedId !== null && [link.dependent, link.principal, link.dependentColumn, link.principalColumn].includes(props.selectedId))
   const emphasis = props.emphasis(link)
-  const paint = selected ? {stroke: 'var(--accent)', strokeWidth: 'var(--stroke-strong)'} : edgePaint(link, emphasis, 1.5)
+  const paint = selected ? {stroke: 'var(--accent)', strokeWidth: 'var(--stroke-strong)'} : edgePaint(link, emphasis, linkWeight)
   return {selected, emphasis, paint}
 }
 

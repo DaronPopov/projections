@@ -1,11 +1,12 @@
 import {useLayoutEffect, useState, type RefObject} from 'react'
+import {unmeasuredWidth} from './constants.js'
 
 /**
  * The width the schema is laid out for (the view's, with or without a scrollbar, so zoom never reflows it) and the
  * stage's inner size and vertical padding, measured before paint and on resize.
  */
 export function useViewSize(view: RefObject<HTMLDivElement | null>) {
-  const [available, setAvailable] = useState(1100)
+  const [available, setAvailable] = useState(unmeasuredWidth)
   const [stage, setStage] = useState<{width: number; height: number; padding: number}>()
   useLayoutEffect(() => {
     const element = view.current

@@ -9,7 +9,7 @@ import {
   type Spline,
 } from '@githubnext/projections-renderer-kit'
 import type {FrameLink} from './frame.js'
-import {linkRadius} from './constants.js'
+import {linkRadius, cubicPoints, pointEpsilon, quarterCircleHandle} from './constants.js'
 export {linkRadius} from './constants.js'
 
 /**
@@ -64,9 +64,8 @@ export function linkRoute(link: FrameLink): Spline {
       }
       const enter = toward(before, radius),
         leave = toward(after, radius)
-      if (Math.hypot(enter.x - cursor.x, enter.y - cursor.y) > 0.01) route = joinSplines(route, lineSpline(cursor, enter))
-      // A quarter circle's cubic handles are 0.5523 of its radius.
-      const k = 0.5523
+      if (Math.hypot(enter.x - cursor.x, enter.y - cursor.y) > pointEpsilon) route = joinSplines(route, lineSpline(cursor, enter))
+      const k = quarterCircleHandle
       route = joinSplines(route, [
         enter,
         {x: enter.x + (corner.x - enter.x) * k, y: enter.y + (corner.y - enter.y) * k},
@@ -75,7 +74,7 @@ export function linkRoute(link: FrameLink): Spline {
       ])
       cursor = leave
     })
-    if (Math.hypot(lead.x - cursor.x, lead.y - cursor.y) > 0.01) route = joinSplines(route, lineSpline(cursor, lead))
+    if (Math.hypot(lead.x - cursor.x, lead.y - cursor.y) > pointEpsilon) route = joinSplines(route, lineSpline(cursor, lead))
     return joinSplines(route, lineSpline(lead, end))
   }
   const axis = {x: link.sides[0] === 'left' ? -1 : 1, y: 0}
@@ -98,5 +97,5 @@ export function linkPath(link: FrameLink, outset = 0): string {
   if (!link.points.length) return ''
   const route = linkRoute(link)
   const head = linkHead(link, outset)
-  return splinePath(joinSplines(route.slice(0, -3), lineSpline(route.at(-4)!, head.base)))
+  return splinePath(joinSplines(route.slice(0, -cubicPoints), lineSpline(route.at(-cubicPoints - 1)!, head.base)))
 }

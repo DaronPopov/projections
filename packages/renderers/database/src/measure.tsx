@@ -2,6 +2,7 @@ import {useLayoutEffect, useRef, useState, type ReactNode} from 'react'
 import {identifier, keyed} from '@githubnext/projections-renderer-sdk/presentation'
 import {ChangeStatus} from '@githubnext/projections-renderer-kit/react'
 import {defaultChrome, wrapCut, type MeasureText, type TextChrome, type TextRole} from './text.js'
+import {statusIconEms, tokenFallbacks} from './constants.js'
 
 /**
  * Text drawn in exactly the lines the layout counted (see text.ts): each line whole, and each after the first starting
@@ -65,13 +66,15 @@ export function useTextMeasure(): {probe: ReactNode; measure?: MeasureText; chro
         headerGap: px('header', 'column-gap'),
         headerIcon: width('.database-header-icon') + px('.database-header-icon', 'margin-inline-end'),
         // A status part: an icon 1em square, 0.3em before its word (the kit's .pk-status-part); parts are a gap apart.
-        statusIcon: 1.3 * Number.parseFloat(status.fontSize),
-        statusGap: Number.parseFloat(status.columnGap) || 8,
+        statusIcon: statusIconEms * Number.parseFloat(status.fontSize),
+        statusGap: Number.parseFloat(status.columnGap) || tokenFallbacks.statusGap,
         // A value pill (the kit's .pk-change-pill): label padding and a border each side; values a space-1 apart.
         pillPad:
-          2 * (Number.parseFloat(getComputedStyle(element).getPropertyValue('--projections-label-padding-x')) || 7) +
+          2 *
+            (Number.parseFloat(getComputedStyle(element).getPropertyValue('--projections-label-padding-x')) ||
+              tokenFallbacks.labelPaddingX) +
           2 * (Number.parseFloat(getComputedStyle(element).getPropertyValue('--projections-border-width')) || 1),
-        valueGap: Number.parseFloat(getComputedStyle(element).getPropertyValue('--projections-space-1')) || 4,
+        valueGap: Number.parseFloat(getComputedStyle(element).getPropertyValue('--projections-space-1')) || tokenFallbacks.space1,
         rowPadLeft: px('.database-measure-row.column', 'padding-left'),
         rowPadRight: px('.database-measure-row.column', 'padding-right'),
         rowGap: px('.database-measure-row.column', 'column-gap'),

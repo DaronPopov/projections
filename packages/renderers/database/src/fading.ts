@@ -1,13 +1,12 @@
-import {ramp, type StepWindows} from '@githubnext/projections-renderer-kit'
+import {ramp, smoothstep, type StepWindows} from '@githubnext/projections-renderer-kit'
 import type {SchemaBox} from './schema.js'
 import {showsAfter} from '@githubnext/projections-renderer-sdk/crossover'
+import {redrawFade} from './constants.js'
 export {VISIBLE} from './constants.js'
 
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
-export const smooth = (value: number) => {
-  const t = Math.max(0, Math.min(1, value))
-  return t * t * (3 - 2 * t)
-}
+/** Smoothstep, clamped: the kit's. */
+export const smooth = smoothstep
 
 /** Indexes of one longest increasing subsequence of `values`. */
 export function longestIncreasing(values: readonly number[]): Set<number> {
@@ -37,7 +36,7 @@ export const lerpBox = (a: SchemaBox, b: SchemaBox, t: number): SchemaBox => ({
 
 /** A link drawn another way in the next stage fades out on its old drawing, is absent mid-move, and fades in on its new one. */
 export function redrawPresence(mix: number): number {
-  return showsAfter(mix) ? smooth(Math.max(0, (mix - 0.65) / 0.35)) : 1 - smooth(Math.min(1, mix / 0.35))
+  return showsAfter(mix) ? smooth(Math.max(0, (mix - (1 - redrawFade)) / redrawFade)) : 1 - smooth(Math.min(1, mix / redrawFade))
 }
 
 /**
