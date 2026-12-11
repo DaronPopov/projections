@@ -63,11 +63,23 @@ async function tokenless(what, step) {
 /**
  * A GET to github.com that carries no credential, written to `file`: a public repository serves its releases and
  * attestations to anyone. It runs curl, which every hosted runner image has, because curl honours the runner's
- * HTTPS_PROXY and NO_PROXY, as Node's fetch doesn't. With `missing`, a 404 is `false` rather than a failure.
+ * HTTPS_PROXY and NO_PROXY, as Node's fetch doesn't. `--disable` must come first: it stops curl reading a `.curlrc`,
+ * which could add credentials of its own. With `missing`, a 404 is `false` rather than a failure.
  */
 function tokenlessGet(url, file, {api = false, missing = false} = {}) {
   const headers = api ? ['--header', 'Accept: application/vnd.github+json', '--header', 'X-GitHub-Api-Version: 2022-11-28'] : []
-  const args = ['--silent', '--show-error', '--location', '--proto', '=https', '--proto-redir', '=https', '--retry', String(retries)]
+  const args = [
+    '--disable',
+    '--silent',
+    '--show-error',
+    '--location',
+    '--proto',
+    '=https',
+    '--proto-redir',
+    '=https',
+    '--retry',
+    String(retries),
+  ]
   const result = spawnSync('curl', [...args, '--user-agent', userAgent, ...headers, '--output', file, '--write-out', '%{http_code}', url], {
     stdio: ['ignore', 'pipe', 'pipe'],
     encoding: 'utf8',

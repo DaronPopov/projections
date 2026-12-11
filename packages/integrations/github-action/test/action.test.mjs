@@ -729,7 +729,8 @@ fi
 const {appendFileSync, readFileSync, writeFileSync} = require('node:fs')
 const args = process.argv.slice(2)
 const url = args.at(-1)
-const authorized = args.some((arg, index) => (args[index - 1] === '--header' && /^authorization:/iu.test(arg)) || ['--user', '--netrc', '--oauth2-bearer'].includes(arg))
+// Without --disable first, curl reads the runner's .curlrc, which can add credentials of its own.
+const authorized = args[0] !== '--disable' || args.some((arg, index) => (args[index - 1] === '--header' && /^authorization:/iu.test(arg)) || ['--user', '--netrc', '--oauth2-bearer'].includes(arg))
 appendFileSync(${JSON.stringify(fetches)}, (authorized ? 'authorized ' : '') + url + '\\n')
 if (process.env.FAKE_UNREACHABLE) {
   process.stderr.write('curl: (6) Could not resolve host: github.com\\n')
