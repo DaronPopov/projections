@@ -385,3 +385,8 @@ del.api-attribute-change .api-attribute-value,
   color: var(--muted);
   font-size: var(--projections-font-size-xs);
 }
+
+/* Zebra stripes, for reading across a long table: every other declaration on the subtle canvas. Styling only, no meaning. */
+.api-declarations > .api-declaration:nth-child(even of .api-declaration) {
+  background: var(--canvas);
+}
