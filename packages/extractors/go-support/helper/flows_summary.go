@@ -29,6 +29,9 @@ type fnFacts struct {
 	// sinks are what it reaches directly, by sink key, and access how: reads, writes or calls.
 	sinks  map[string]bool
 	access map[string]map[string]bool
+	// clients are the client libraries it reaches each sink with: a sink's card lists those of the functions the graph
+	// draws, never of one no route reaches.
+	clients map[string]map[string]bool
 	// flags are the feature flags it checks, by key, with their provider; flagParams the parameters it passes to a
 	// flag check as the key, so a caller passing a constant there checks that flag.
 	flags      map[string]string
@@ -53,10 +56,7 @@ type argument struct {
 }
 
 // sink is one place flows leave the module.
-type sink struct {
-	kind, system string
-	clients      map[string]bool
-}
+type sink struct{ kind, system string }
 
 func (s *sink) key() string { return s.kind + ":" + s.system }
 
@@ -151,12 +151,14 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 	for _, call := range calls {
 		systems := f.clientSystems(call, stringNames{hosts, services}, facts.pkg.Path())
 		for _, system := range systems {
-			key := f.sink(call.kind, system, call.client)
+			key := f.sink(call.kind, system)
 			facts.sinks[key] = true
 			if facts.access[key] == nil {
 				facts.access[key] = map[string]bool{}
+				facts.clients[key] = map[string]bool{}
 			}
 			facts.access[key][call.access] = true
+			facts.clients[key][call.client] = true
 		}
 	}
 }

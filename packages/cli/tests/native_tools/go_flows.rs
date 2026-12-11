@@ -464,6 +464,11 @@ fn native_go_request_flows_each_client_call_names_its_own_host() {
     // the URL it was built with, not one a header names.
     assert_eq!(extraction["metadata"]["reaches"]["route:POST /hooks"], json!(["hooks.example.com"]));
     assert_eq!(extraction["metadata"]["reaches"]["route:GET /prices"], json!(["pricing.example.com"]));
+    // A sink lists the clients the drawn functions reach it with: not resty, which only an unreachable function uses.
+    assert_eq!(
+        find(&extraction, "entities", "sink:web-service:outbound-http").unwrap()["data"]["clients"],
+        json!(["net/http"])
+    );
 }
 
 /// A handler that checks a feature flag through the module's own wrapper is gated by the flag the call names.

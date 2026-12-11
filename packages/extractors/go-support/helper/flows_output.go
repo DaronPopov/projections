@@ -110,14 +110,15 @@ func (f *flows) output() (any, error) {
 		return id
 	}
 	sinkClients := map[string]map[string]bool{}
-	sinkID := func(key string) string {
+	// sinkID draws a sink, listing the clients the drawn functions reach it with.
+	sinkID := func(key string, clients map[string]bool) string {
 		s := f.sinks[key]
 		system := f.system(s)
 		id := "sink:" + s.kind + ":" + slug(system)
 		if sinkClients[id] == nil {
 			sinkClients[id] = map[string]bool{}
 		}
-		for client := range s.clients {
+		for client := range clients {
 			sinkClients[id][client] = true
 		}
 		g.entity(&flowEntity{ID: id, Kind: s.kind, Label: system, Data: map[string]any{}}).Data["clients"] = sortedKeys(sinkClients[id])
@@ -140,7 +141,7 @@ func (f *flows) output() (any, error) {
 				for _, kind := range []string{accessReads, accessWrites, accessCalls} {
 					// A client's other calls (Prepare, Next, Close) are part of reading or writing it.
 					if uses[kind] && (kind != accessCalls || !uses[accessReads] && !uses[accessWrites]) {
-						g.relate(kind, from, sinkID(key), map[string]any{"sink": f.sinks[key].kind})
+						g.relate(kind, from, sinkID(key, facts.clients[key]), map[string]any{"sink": f.sinks[key].kind})
 					}
 				}
 			}

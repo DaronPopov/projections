@@ -26,14 +26,11 @@ func (f *flows) use(facts *fnFacts, fn *types.Func) (sinkCall, bool) {
 }
 
 // sink registers a sink and returns its key.
-func (f *flows) sink(kind, system, client string) string {
-	s := &sink{kind: kind, system: system, clients: map[string]bool{}}
-	if known, ok := f.sinks[s.key()]; ok {
-		s = known
-	} else {
+func (f *flows) sink(kind, system string) string {
+	s := &sink{kind: kind, system: system}
+	if _, ok := f.sinks[s.key()]; !ok {
 		f.sinks[s.key()] = s
 	}
-	s.clients[client] = true
 	return s.key()
 }
 
@@ -42,7 +39,7 @@ func newFacts(obj *types.Func, pkg *types.Package, position token.Position) *fnF
 	return &fnFacts{
 		obj: obj, pkg: pkg, file: position.Filename, line: position.Line,
 		calls: map[*types.Func]bool{}, dynamic: map[*types.Func]bool{}, sinks: map[string]bool{},
-		access: map[string]map[string]bool{}, flags: map[string]string{}, flagParams: map[int]string{},
+		access: map[string]map[string]bool{}, clients: map[string]map[string]bool{}, flags: map[string]string{}, flagParams: map[int]string{},
 		held: map[holder]bool{},
 	}
 }
