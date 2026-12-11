@@ -40,7 +40,7 @@ const IDENTITY_VERSIONS: &[(&str, &str)] = &[
     // 0.4.1 (#784): a dependency is its requested type and occurrence (`dependsOn:constructor:com.example.Repository#2`),
     // not its parameter position.
     ("spring-di", "2"),
-    // 0.4.1 (F-535f2547c6b5): a factory that is an anonymous function is named by the member that declares it and its
+    // 0.4.1 (#909): a factory that is an anonymous function is named by the member that declares it and its
     // occurrence there (`…:registration:factory:App:App.Setup::AddCore:lambda#2`), not by the closure and method names
     // its compiler numbers by their place, which shifted whenever the registering library was recompiled. Version 2
     // (#728): a registration is `<service>:registration:<binding>[#n]`, its position its link's `ordinal`.

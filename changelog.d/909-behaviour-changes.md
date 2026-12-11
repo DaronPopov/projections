@@ -1,0 +1,5 @@
+---
+section: behaviour-changes
+---
+
+- **`dotnet-di` names a lambda factory by the member that registers it, not by its compiler's names (identity version 3)** (#909). A factory registration that is a lambda (`AddSingleton<IClock>(sp => …)`) was identified by the closure class and method names the C# compiler makes up and numbers by their place (`<>c__DisplayClass18_0`, `<AddCore>b__19_0`), which shift whenever the registering code is recompiled, so a framework or library upgrade showed its unchanged factory registrations as removed and added again. It is now `…:registration:factory:<type>::<member>:lambda`, with the registering member's type arguments, and `#2`, `#3` for the member's next ones for the same service; its `factory` reads `lambda in Setup.AddCore`, and a named method's `Setup.Create<Order>`. The registration's `factoryTargetType`, the closure's type, is gone. Structural rules exceptions recorded against `dotnet-di` identity version 2 are reported as needing re-recording (`projections enforce --record`).
