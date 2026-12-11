@@ -11,6 +11,13 @@ const cardSelector = '.pk-entity-card'
  */
 const footSelector = ':scope > .pk-entity-card-foot'
 const bandSelector = '[data-change-footer]'
+/**
+ * The room the kit reserves for a change's status in a card's body, drawn or not: a row's `ChangeStatus` or
+ * `ChangeGlyph` (marked `data-change-footer`, as the card's band is). An unchanged row's status draws nothing, but its
+ * room is the row's, as the card's own band is the card's (`bodyEnd`): where it wraps onto a line of its own after the
+ * row's text, it is still what ends the row, not blank at the card's foot.
+ */
+const statusSelector = '[data-change-footer]'
 
 const px = (value: string) => Number.parseFloat(value) || 0
 
@@ -120,12 +127,15 @@ function paintedExtents(element: Element): Extent[] {
 
 /**
  * The extents a card's descendants paint (`paintedExtents`), outside any drawing and its status footer (`foot`): chips,
- * tints, rules, icons.
+ * tints, rules, icons; and the room a row reserves for its status (`statusSelector`), whole, whether it shows one.
  */
 function paintedBoxes(card: Element, foot: Element | null): Extent[] {
   return [...card.querySelectorAll('*')].flatMap(element => {
     if (element.parentElement?.closest('svg') || !visible(element) || foot?.contains(element)) return []
-    return visuallyHidden(element, getComputedStyle(element)) ? [] : paintedExtents(element)
+    if (visuallyHidden(element, getComputedStyle(element))) return []
+    if (!element.matches(statusSelector)) return paintedExtents(element)
+    const {top, bottom, height} = element.getBoundingClientRect()
+    return height ? [{top, bottom}] : []
   })
 }
 

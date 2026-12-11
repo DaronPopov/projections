@@ -11,6 +11,7 @@ import {Chips} from '../src/react/chips.js'
 import {Fact, Facts, ValueList} from '../src/react/facts.js'
 import {Field, Fields} from '../src/react/fields.js'
 import {CardGrid, ContentView, EntityCard, RelationshipItem, RelationshipList, Stack} from '../src/react/layout-components.js'
+import {ChangeStatus} from '../src/react/components.js'
 import {Comparing} from '../src/react/shell/frame.js'
 import {Text} from '../src/react/type.js'
 import '../react.css'
@@ -44,7 +45,33 @@ const note = [
   h('p', {key: 'note', style: {marginTop: 8, paddingInline: 12, fontSize: 12}}, '+ 13 more needs, jobs not shown'),
 ]
 
-const bodies: [string, ReactNode?][] = [
+/**
+ * Relationships whose last row, unchanged, is drawn on lines of its own with its change status after them, as a
+ * renderer's comparison draws every row's (`ChangeStatus`): its status draws nothing, but keeps its room on a line of its
+ * own at the card's foot.
+ */
+const statusRow = (comparing: boolean) =>
+  h(RelationshipList, {
+    label: 'Options',
+    children: h(RelationshipItem, {
+      id: 'option:a',
+      selected: false,
+      onSelect: noop,
+      children: [
+        h(Stack, {
+          key: 'lines',
+          gap: 1,
+          children: [
+            h(Text, {key: 'name', variant: 'value', children: 'An option'}),
+            h(Text, {key: 'note', variant: 'meta', children: 'unchanged'}),
+          ],
+        }),
+        comparing ? h(ChangeStatus, {key: 'status', change: {status: 'unchanged'}, emphasis: 0}) : null,
+      ],
+    }),
+  })
+
+const bodies: [string, (ReactNode | ((comparing: boolean) => ReactNode))?][] = [
   ['no-body'],
   ['facts', h(Facts, {children: h(Fact, {label: 'Not covered', children: 'credentials or secret stores'})})],
   ['fields', h(Fields, {children: h(Field, {name: 'timeout', children: '30m'})})],
@@ -94,15 +121,21 @@ const bodies: [string, ReactNode?][] = [
     }),
   ],
   ['note', note],
+  // In a comparison, a row's status room on a line of its own ends the card.
+  ['status-row', statusRow],
 ]
 
 const container = document.getElementById('root')
 if (!container) throw new Error('The page has no #root')
 const root = createRoot(container)
 globalThis.showCardInsets = comparing => {
-  const cards = bodies.map(([id, body]) => card(id, body, {status: comparing ? 'modified' : 'unchanged'}))
+  const cards = bodies.map(([id, body]) =>
+    card(id, typeof body === 'function' ? body(comparing) : body, {status: comparing ? 'modified' : 'unchanged'}),
+  )
   // An unchanged card in the diff is given no change, so it reserves no band and ends at its body.
   if (comparing) cards.push(card('note-hugging', note, undefined))
+  // An unchanged card in the diff, its status band reserved, ending in its unchanged row's status room.
+  if (comparing) cards.push(card('status-row-unchanged', statusRow(true), {status: 'unchanged'}))
   flushSync(() =>
     root.render(h(Comparing, {value: comparing}, h('div', {className: 'pk'}, h(ContentView, null, h(CardGrid, null, cards))))),
   )
