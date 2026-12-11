@@ -53,6 +53,12 @@ type flows struct {
 	held map[holder][]heldValue
 	// flagChecks are the module's own flag-check functions inputs.flagChecks names (see markFlagChecks).
 	flagChecks names
+	// imports are the module packages each module package imports; mains the main packages; registering the packages
+	// that register routes; and scope, once set, the packages interface calls may resolve into (see limitScope).
+	imports     map[string][]string
+	mains       map[string]bool
+	registering map[string]bool
+	scope       map[string]bool
 }
 
 func flowsMode() mode {
@@ -60,6 +66,7 @@ func flowsMode() mode {
 		funcs: map[*types.Func]*fnFacts{}, sinks: map[string]*sink{}, implemented: map[*types.Func][]*types.Func{},
 		hosts: map[string]map[string]bool{}, services: map[string]map[string]bool{}, drivers: map[string]bool{},
 		vars: map[*types.Var]*alias{}, results: map[resultKey]*alias{}, held: map[holder][]heldValue{},
+		imports: map[string][]string{}, mains: map[string]bool{}, registering: map[string]bool{},
 	}
 	return mode{
 		visit: func(program *loaded, pkg *types.Package, files []*ast.File, info *types.Info) {
@@ -76,8 +83,19 @@ func flowsMode() mode {
 	}
 }
 
-// visit summarizes one package's functions and walks it for routes.
+// visit summarizes one package's functions and walks it for routes. Test support is skipped (see testSupport).
 func (f *flows) visit(pkg *types.Package, files []*ast.File, info *types.Info) {
+	if testSupport(pkg) {
+		return
+	}
+	for _, imported := range pkg.Imports() {
+		if f.program.Matched[imported.Path()] {
+			f.imports[pkg.Path()] = append(f.imports[pkg.Path()], imported.Path())
+		}
+	}
+	if pkg.Name() == "main" {
+		f.mains[pkg.Path()] = true
+	}
 	hosts, services := map[string]bool{}, map[string]bool{}
 	for _, file := range files {
 		for _, spec := range file.Imports {
@@ -128,7 +146,11 @@ func (f *flows) visit(pkg *types.Package, files []*ast.File, info *types.Info) {
 	}
 	walker := &routes{f: f, pkg: pkg, info: info, calls: map[*ast.CallExpr]*alias{},
 		routes: map[*ast.CallExpr]*gorillaBuilder{}, assigned: map[*types.Var][]ast.Expr{}, resulted: map[*types.Var][]holder{}}
+	registered := len(f.registrations)
 	walker.walkPackage(files)
+	if len(f.registrations) > registered {
+		f.registering[pkg.Path()] = true
+	}
 }
 
 func stringValue(tv types.TypeAndValue) (string, bool) {

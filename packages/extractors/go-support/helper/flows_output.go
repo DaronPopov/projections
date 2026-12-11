@@ -50,6 +50,7 @@ func (f *flows) output() (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	f.limitScope()
 	f.resolveHeld()
 	f.resolveSQL()
 	f.markFlagChecks()

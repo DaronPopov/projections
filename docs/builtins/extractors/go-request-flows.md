@@ -173,8 +173,12 @@ touches, stays open.
   field, package variable or constructor result holds everything the module ever
   stores or returns there; a call's `reads` or `writes` is told by the client
   method's name, and an unrecognized one only `calls`; interface calls reach
-  every module type that implements the interface, so a flow may include an
-  implementation a request never takes.
+  every module type that implements the interface in the packages the `main`
+  packages serving the routes import (anywhere, in a module without one), so a
+  flow may include an implementation a request never takes.
+- A package whose name ends in `test` (`storetest`, as `net/http/httptest`) is
+  taken as test support and skipped, and a URL on this machine (`localhost`,
+  `127.0.0.1`, `::1`) never names an outside service.
 - A flow is followed only through the packages `patterns` matches; a client
   library not listed above isn't a sink, so its calls end the flow unseen.
 - Build tags and the host platform decide which files are loaded, and every

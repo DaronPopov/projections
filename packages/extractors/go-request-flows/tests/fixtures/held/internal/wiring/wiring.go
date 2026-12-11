@@ -7,6 +7,7 @@ import (
 
 	"example.com/held/internal/audit"
 	"example.com/held/internal/gateway"
+	"example.com/held/internal/memcache"
 	"example.com/held/internal/reports"
 	"example.com/held/internal/server"
 )
@@ -19,7 +20,7 @@ func Serve() error {
 	}
 	server.Legacy = http.HandlerFunc(gone)
 	routes := server.Routes{
-		Hosted: &gateway.Gateway{Reports: reports.New(db), Audit: audit.New(db).Record},
+		Hosted: &gateway.Gateway{Reports: reports.New(db), Audit: audit.New(db).Record, Cache: memcache.New()},
 		Health: func(w http.ResponseWriter, r *http.Request) {
 			h, err := reports.NewChecked(db)
 			if err != nil {

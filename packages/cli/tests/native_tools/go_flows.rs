@@ -368,12 +368,27 @@ fn native_go_request_flows_handlers_held_in_fields_variables_and_results_resolve
     ] {
         assert!(find(&extraction, "relationships", &id).is_some(), "{id}");
     }
-    for route in ["ANY /hosted/", "ANY /private/", "GET /health"] {
-        assert_eq!(
-            extraction["metadata"]["reaches"][format!("route:{route}")],
-            json!(["SQL database"]),
-            "{route}"
-        );
+    // The cache interface resolves only to the implementation the server links: not to test support (gatewaytest),
+    // nor to a package the server never imports (offline). The cache's sidecar on 127.0.0.1 isn't an outside service
+    // by name.
+    let cache = format!("calls:{gateway}->func:(*example.com/held/internal/memcache.Cache).Get");
+    assert!(find(&extraction, "relationships", &cache).is_some(), "{cache}");
+    let reached: Vec<&str> = items(&extraction, "relationships")
+        .iter()
+        .filter(|relationship| relationship["from"] == gateway)
+        .map(|relationship| relationship["to"].as_str().unwrap())
+        .collect();
+    assert!(
+        reached.iter().all(|to| !to.contains("gatewaytest") && !to.contains("offline")),
+        "{reached:?}"
+    );
+    assert!(items(&extraction, "entities").iter().all(|entity| entity["label"] != "127.0.0.1"));
+    for (route, reaches) in [
+        ("ANY /hosted/", json!(["Outbound HTTP", "SQL database"])),
+        ("ANY /private/", json!(["Outbound HTTP", "SQL database"])),
+        ("GET /health", json!(["SQL database"])),
+    ] {
+        assert_eq!(extraction["metadata"]["reaches"][format!("route:{route}")], reaches, "{route}");
     }
 }
 

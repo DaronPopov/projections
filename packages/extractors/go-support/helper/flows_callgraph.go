@@ -58,6 +58,9 @@ func (f *flows) implementations(method *types.Func) []*types.Func {
 	iface, ok := recv.Underlying().(*types.Interface)
 	if ok {
 		for _, named := range f.named_ {
+			if !f.inScope(named.Obj().Pkg()) {
+				continue
+			}
 			for _, candidate := range []types.Type{named, types.NewPointer(named)} {
 				if !types.Implements(candidate, iface) {
 					continue
