@@ -48,7 +48,11 @@ folds them into one card:
 
 - **Service and implementation.** The top line names the service contract (or
   `Self-registered` when a class is registered as its own type), with the
-  implementation right underneath to show what satisfies it.
+  implementation right underneath to show what satisfies it. Anonymous Effect
+  service contracts use the last part of their tag, such as `BridgeHealth` for
+  `adobe-mcp/BridgeHealth`. When two tags in a comparison end the same, each
+  keeps the leading parts that tell it apart, such as `billing/Cache` and
+  `search/Cache`.
 - **Lifetime mark.** A stroke beside the lines encodes the lifetime visually:
   solid for singleton, dashed for scoped, and dotted for transient. The lifetime
   name also appears on the top right (`Singleton`, `Scoped`, `Transient`, or a

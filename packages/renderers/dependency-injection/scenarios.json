@@ -92,6 +92,54 @@
       "after": "test/fixtures/wide-after.json"
     },
     {
+      "id": "captive-introduced",
+      "title": "Shop: a singleton captures the DbContext",
+      "description": "Extracted by dotnet-di from a small shop. PricingService becomes a singleton but still injects the scoped ShopDbContext, a captive dependency; the email sender becomes a singleton SendGridEmailSender, and a scoped outbox arrives. Lifetimes get longer: scoped and transient to singleton.",
+      "before": "test/fixtures/shop.json",
+      "after": "test/fixtures/shop-captive.json"
+    },
+    {
+      "id": "captive-fixed",
+      "title": "Shop: the captive DbContext is released",
+      "description": "The same shop the other way round: PricingService goes back to scoped, so it no longer holds the scoped ShopDbContext, the email sender goes back to a transient SmtpEmailSender and the outbox leaves. Lifetimes get shorter: singleton to scoped and to transient.",
+      "before": "test/fixtures/shop-captive.json",
+      "after": "test/fixtures/shop.json"
+    },
+    {
+      "id": "several-registrations",
+      "title": "Shop: one service, three registrations",
+      "description": "Extracted by dotnet-di. Two more event sinks are registered for IEventSink, which OrderService injects as a collection: its card stacks three registrations, the last of them (WebhookEventSink, transient) the one the container resolves.",
+      "before": "test/fixtures/shop.json",
+      "after": "test/fixtures/shop-sinks.json"
+    },
+    {
+      "id": "keyed-generic",
+      "title": "Shop: keyed gateways and an open generic repository",
+      "description": "Extracted by dotnet-di. A checkout controller arrives that injects two payment gateways by key (stripe and paypal) and IRepository<Order>, served by the open generic registration IRepository<> to EfRepository<>, whose own dependencies the extractor can't derive.",
+      "before": "test/fixtures/shop.json",
+      "after": "test/fixtures/shop-keyed.json"
+    },
+    {
+      "id": "cycle",
+      "title": "Shop: orders and inventory depend on each other",
+      "description": "Extracted by dotnet-di. OrderService starts injecting IInventoryService, whose InventoryService injects IOrderService back: a dependency cycle, which the container can only report when it resolves one.",
+      "before": "test/fixtures/shop.json",
+      "after": "test/fixtures/shop-cycle.json"
+    },
+    {
+      "id": "large-shop",
+      "title": "A shop of 62 services in seven feature modules",
+      "description": "Extracted by dotnet-di: seven feature modules of eight services each and six shared ones. Reviews leave and Loyalty arrives, BillingService becomes a singleton (holding its scoped repository and tenant context), CatalogCache becomes scoped, ShippingValidator becomes scoped, AccountsClient is replaced by CachedAccountsClient and OrdersService starts injecting ILoyaltyService.",
+      "before": "test/fixtures/large.json",
+      "after": "test/fixtures/large-changed.json"
+    },
+    {
+      "id": "empty",
+      "title": "An application that registers nothing",
+      "description": "Extracted by dotnet-di from a composition with no registrations: the renderer says so rather than drawing an empty canvas.",
+      "extraction": "test/fixtures/empty.json"
+    },
+    {
       "id": "grouped-modules",
       "title": "A large NestJS container grouped by module",
       "description": "Two hundred providers in eight NestJS modules, three of them changed: the four modules near a change are drawn open in frames, each with its changes, the providers they link to and one card folding the rest, and the four untouched modules fold whole. Every arrow points down and none crosses the frame of a module it doesn't join.",

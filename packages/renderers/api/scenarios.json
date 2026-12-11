@@ -310,6 +310,20 @@
       "after": "fixtures/aspire-redis-after.json"
     },
     {
+      "id": "go-long-import-paths",
+      "title": "Long import paths (Go)",
+      "description": "A Go package with a long import path, like traefik's config/dynamic, whose types each have DeepCopy and DeepCopyInto, with more than 30 declarations so the list is compact: each row is named from its package down (dynamic.RequestMirror.DeepCopyInto), the package row giving the rest, and a name too long for its column is cut at its start so its end, where names differ, stays.",
+      "before": "fixtures/go-long-paths-before.json",
+      "after": "fixtures/go-long-paths-after.json"
+    },
+    {
+      "id": "rails-locale-routes",
+      "title": "Routes under a locale scope (Rails)",
+      "description": "Rails routes all under an optional (/locale/:locale) scope, as Forem's are, more than 30 of them so the list is compact: the prefix every route shares is shown once on the Routes section, and each row names the rest of its path.",
+      "before": "fixtures/rails-locale-before.json",
+      "after": "fixtures/rails-locale-after.json"
+    },
+    {
       "id": "http-client-surface",
       "title": "HTTP client surface",
       "description": "The exported declarations of one release, with their signatures.",

@@ -8,6 +8,7 @@ import {badgeIconNames} from '@githubnext/projections-renderer-sdk/protocol'
 import {dependencyFacts, dependencyNouns} from '../node_modules/.cache/test/dependencies/facts.js'
 import {versionBump, versionStatus} from '../node_modules/.cache/test/dependencies/versions.js'
 import {rootChanges} from '../node_modules/.cache/test/dependencies/project-data.js'
+import {packageFields} from '../node_modules/.cache/test/dependencies/package-fields.js'
 import {actionPart, attributeChanges, infrastructureStatus, presentsPlan} from '../node_modules/.cache/test/infrastructure/resources.js'
 import {infrastructureFacts, planFacts} from '../node_modules/.cache/test/infrastructure/facts.js'
 import {graphNouns} from '../node_modules/.cache/test/nouns.js'
@@ -301,4 +302,31 @@ test("a DAG's summary bar counts its precedes relationships as dependencies, not
   )
   const one = summaryItems({mode: 'extraction', extraction: {...extraction, relationships: [precedes('build', 'test')]}}, graphNouns)
   assert.equal(summaryCountText(one[1].count, one[1].noun), '1 dependency')
+})
+
+test("a package's card shows what changed beside its version, but not what only restates it", () => {
+  const cobra = data => ({id: 'package:cobra', kind: 'package', label: 'github.com/spf13/cobra', data})
+  const row = (before, after) => ({id: 'package:cobra', status: 'modified', before: cobra(before), after: cobra(after)})
+  // A Go replace directive dropped in the same change as a version bump.
+  assert.deepEqual(
+    packageFields(row({version: 'v1.8.1', replace: 'github.com/example/cobra v1.8.1-ledger.1'}, {version: 'v1.9.1'})).map(
+      ({key, before, after}) => ({key, before, after}),
+    ),
+    [{key: 'replace', before: 'github.com/example/cobra v1.8.1-ledger.1', after: undefined}],
+  )
+  // Where the new version resolved from, its hash and its Git pin only repeat the version.
+  const pinned = version => ({
+    version,
+    resolved: `https://registry.example/cobra-${version}.tgz`,
+    integrity: `sha-${version}`,
+    revision: `${version}0`.padEnd(40, 'a'),
+  })
+  assert.deepEqual(packageFields(row(pinned('1.8.1'), pinned('1.9.1'))), [])
+  // With the version unchanged, a Git revision is the change, shortened as Git shortens it.
+  assert.deepEqual(
+    packageFields(row({version: '4.9.4', revision: 'a'.repeat(40)}, {version: '4.9.4', revision: 'b'.repeat(40)})).map(
+      ({key, before, after}) => ({key, before, after}),
+    ),
+    [{key: 'revision', before: 'a'.repeat(12), after: 'b'.repeat(12)}],
+  )
 })

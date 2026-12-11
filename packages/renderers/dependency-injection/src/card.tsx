@@ -73,6 +73,16 @@ export function useDiPadding(): {x: number; y: number; top: number} {
 }
 
 /**
+ * What the view says when it draws no cards: that this end of the transition has none, or, when neither end has any,
+ * that nothing is registered at all.
+ */
+export function emptyMessage(composed: boolean, comparing: boolean): {title: string; text: string} {
+  if (composed) return {title: 'No registrations at this point', text: 'Move the transition to see the container.'}
+  if (comparing) return {title: 'No registrations', text: 'Neither revision registers a service.'}
+  return {title: 'No registrations', text: 'This composition registers no services.'}
+}
+
+/**
  * Says a composition draws only some of its units (`diCap`): how many of how many, and that changes come first, or how
  * many of them are left out when they alone are more than the limit.
  */

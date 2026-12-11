@@ -29,6 +29,7 @@ A projection rendered by its renderer.
 | `width` | integer | Yes | At least 0. At most 9007199254740991. |
 | `height` | integer | Yes | At least 0. At most 9007199254740991. |
 | `notices` | array of string | Yes |  |
+| `complete` | boolean |  | False when the renderer did not finish painting in time: the image shows only what it had drawn, and the command fails. |
 | `bytes` | integer | Yes | At least 0. At most 9007199254740991. |
 | `defaults` | string |  | Which of the projection and revisions came from what the viewer shows. |
 

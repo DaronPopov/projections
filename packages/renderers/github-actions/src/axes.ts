@@ -2,7 +2,7 @@
 import {orderFor, type MatrixData, type Run, type Side} from './model.js'
 import {valueText} from './runs.js'
 import type {Axis, AxisValue} from './grid.js'
-import {presenceStatus} from '@githubnext/projections-renderer-kit/policy'
+import {presenceStatus, statusOnSide} from '@githubnext/projections-renderer-kit/policy'
 
 /** The two revisions a grid compares (the same one twice when they can't be compared), and the side it draws. */
 export interface Pair {
@@ -32,7 +32,10 @@ export function axes(pair: Pair) {
   const was = (key: string) => valuesOf(old, oldRuns, key)
   const is = (key: string) => valuesOf(now, nowRuns, key)
   // The diff lays out both revisions' values; a pane only its own, as it would with nothing to compare.
-  const mine = (key: string) => (side === 'before' ? was(key) : side === 'after' ? is(key) : orderFor(was(key), is(key), side))
+  const mine = (key: string) => {
+    if (side === 'diff') return orderFor(was(key), is(key), side)
+    return side === 'before' ? was(key) : is(key)
+  }
   const keys = orderFor(
     old.dimensions.map(item => item.key),
     now.dimensions.map(item => item.key),
@@ -49,7 +52,7 @@ export function axes(pair: Pair) {
     runner: key === runner,
     values: orderFor(was(key), is(key), side)
       .map((text): AxisValue => ({text, mark: presenceStatus(was(key).includes(text), is(key).includes(text))}))
-      .filter(value => (side === 'before' ? value.mark !== 'added' : side === 'after' ? value.mark !== 'removed' : true)),
+      .filter(value => statusOnSide(value.mark, side)),
   })
   const rowKey = across ? undefined : first
   const columnKey = across ? first : second

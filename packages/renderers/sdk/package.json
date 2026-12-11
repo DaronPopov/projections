@@ -46,6 +46,10 @@
       "types": "./dist/order.d.ts",
       "import": "./dist/order.js"
     },
+    "./timing": {
+      "types": "./dist/timing.d.ts",
+      "import": "./dist/timing.js"
+    },
     "./languages": {
       "types": "./dist/languages.d.ts",
       "import": "./dist/languages.js"

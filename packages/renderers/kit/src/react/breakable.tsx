@@ -101,6 +101,8 @@ function breaksAfter(text: string, next: string | undefined): boolean {
  * a hash set whole keeps room for beside it (`pk-hash`). A line
  * break is its own break opportunity, with none drawn after it (`endsInLineBreak`), so it reads as a space where text
  * collapses white space and still ends the line where text keeps it.
+ * A `title` names what the text stands for when it shows less (a name without the prefix its list shows once): a long
+ * segment's title has it rather than the text, so hovering it says what hovering what holds it says.
  */
 export function BreakableText({
   text,

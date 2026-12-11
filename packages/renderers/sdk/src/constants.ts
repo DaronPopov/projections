@@ -204,6 +204,11 @@ export const crossover = 0.5
 /** The middle of a comparison's progress, around which its steps are centred. */
 export const timelineMiddle = 0.5
 
+// timing.ts
+
+/** The progress at a window's centre: a window's motion is half done at its time. */
+export const windowMiddle = 0.5
+
 // interactions/geometry.ts
 
 /** How far apart, in CSS px, two anchors' edges may be and still be the same anchor: half a pixel. */

@@ -12,6 +12,7 @@ import {swapTrunks} from './trunk-swaps.js'
 
 export function untangleConverging(ctx: RoutingContext): void {
   for (const [target, list] of ctx.incoming) {
+    if (!ctx.polishing()) return
     if (list.length < 2) continue
     // Ports in the order the routes come from (where they leave their sources), as `assign` placed them first.
     const ordered = byLeaving(ctx, list)
@@ -24,6 +25,7 @@ export function untangleConverging(ctx: RoutingContext): void {
       for (let i = 0; i < ordered.length; i++) {
         // Once the staggers are spent, only neighbouring ports can change places: farther pairs need no test.
         for (let j = i + 1; j < (staggers > 0 ? ordered.length : Math.min(ordered.length, i + 2)); j++) {
+          if (!ctx.polishing()) return
           const [a, b] = [ordered[i], ordered[j]]
           if (!a || !b || !crosses(a, b)) continue
           // Keep the order they come from: turn one before the other, or route one another way.

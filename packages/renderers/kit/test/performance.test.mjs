@@ -257,3 +257,54 @@ test('a graph of a few hundred cards lays out within its budget', async () => {
   assert.equal(layout.routes.size, large.relationships.length)
   assert.ok(compared <= 14_000_000, `${compared} segment pairs compared`)
 })
+
+/**
+ * Infrastructure as Terraform declares it: example modules, each calling one module (a hub) that a hundred locals feed
+ * and eighty outputs read, every output also reading a local of its own, and a root module whose wrapper call reads
+ * 250 variables. Polishing every route around those hubs walked over a billion samples; past the polish budget
+ * (`routePolishSamples`) the rest take their plain courses, and every route is still drawn.
+ */
+function terraformShaped() {
+  const entities = [],
+    relationships = []
+  const add = (id, kind, boundary) => {
+    entities.push(entity(id, kind))
+    if (boundary) relationships.push(relationship(`${boundary}/${id}`, boundary, id, 'contains'))
+  }
+  const reads = (from, to) => relationships.push(relationship(`${from}->${to}`, from, to, 'references'))
+  add('module:.', 'module')
+  add('module.wrapper', 'module', 'module:.')
+  for (let index = 0; index < 250; index++) {
+    add(`var.wrapped-${index}`, 'variable', 'module:.')
+    reads('module.wrapper', `var.wrapped-${index}`)
+  }
+  for (let example = 0; example < 6; example++) {
+    const boundary = `module:examples/${example}`
+    const hub = `examples/${example}:module.vpc`
+    add(boundary, 'module')
+    add(hub, 'module', boundary)
+    for (let index = 0; index < 100; index++) {
+      add(`examples/${example}:local.${index}`, 'local', boundary)
+      reads(hub, `examples/${example}:local.${index}`)
+    }
+    for (let index = 0; index < 80; index++) {
+      const output = `examples/${example}:output.${index}`
+      add(output, 'output', boundary)
+      reads(output, hub)
+      reads(output, `examples/${example}:local.${index}`)
+    }
+  }
+  return {entities, relationships}
+}
+
+test('a graph whose hubs hundreds of routes share lays out within its polish budget', async () => {
+  const {entities, relationships} = terraformShaped()
+  const before = {...crossingWork}
+  const layout = await layoutGraph(await sizedNodes(entities), relationships, {compound: ['module']})
+  const compared = crossingWork.compared - before.compared
+  const drawn = relationships.filter(row => row.kind !== 'contains')
+  assert.equal(layout.routes.size, drawn.length)
+  assert.ok([...layout.routes.values()].every(route => route.every(point => Number.isFinite(point.x) && Number.isFinite(point.y))))
+  // Polished in full, about 200 million.
+  assert.ok(compared <= 100_000_000, `${compared} segment pairs compared`)
+})

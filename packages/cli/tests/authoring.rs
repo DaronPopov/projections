@@ -83,6 +83,9 @@ fn init_scaffolds_an_extractor_with_a_built_in_renderer_that_runs_from_a_subdire
         "{report}"
     );
     assert!(report.contains("projections show -p service-map --trust"));
+    assert!(report.contains("projections check -p service-map --trust --no-render"));
+    assert!(report.contains("projections check -p service-map --trust --scenario working-tree"));
+    assert!(report.contains("Run the full check before committing:\n    projections check -p service-map --trust\n"));
     // The scope hint shows execution as a top-level field, beside extractor.
     assert!(
         report.contains("a top-level field of the definition beside \"extractor\""),

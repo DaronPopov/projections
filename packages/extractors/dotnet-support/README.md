@@ -406,11 +406,13 @@ assemblies, including its dependency injection, from the installed framework.
   versions report every registration as unkeyed. Supported stable keys are
   primitives, enums, Guid, Type and `KeyedService.AnyKey`, and records and
   structs that keep their default equality whose fields are all stable keys
-  themselves, identified by those fields. A key compared by reference or by
-  custom equality has no stable identity: its registration is skipped and listed
-  in `metadata.unidentifiedKeyedRegistrations`. A service resolved manually
-  through `IServiceProvider` will not appear as a constructor dependency; an
-  offline pre-exported extraction can explicitly declare an
+  themselves, identified by those fields. That identity is part of the service's
+  ID; its `key` is the key as C# writes it (`"paypal"`, `PaymentKind.Card`,
+  `typeof(Gateway)`, `Route { Name = "orders" }`). A key compared by reference
+  or by custom equality has no stable identity: its registration is skipped and
+  listed in `metadata.unidentifiedKeyedRegistrations`. A service resolved
+  manually through `IServiceProvider` will not appear as a constructor
+  dependency; an offline pre-exported extraction can explicitly declare an
   implementation-to-service `resolves` relationship for a known runtime lookup.
   The dependency-injection renderer distinguishes that dashed runtime link from
   constructor injection. Compiler-generated factory method names can change when

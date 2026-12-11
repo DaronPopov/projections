@@ -314,6 +314,27 @@ test('a compact name wraps where its row has room, and is a density cut only whe
         [...button.querySelectorAll('.pk-unbreakable-text')].every(segment => getComputedStyle(segment).display === 'inline'),
     ),
   ).toBe(true)
+  // It is cut at its start: its last character is in view, at the button's right edge, and its first is past its left.
+  const ends = await name('flat').evaluate(button => {
+    const text = button.querySelector('.pk-breakable')
+    const nodes = document.createTreeWalker(text ?? button, NodeFilter.SHOW_TEXT)
+    const texts: Text[] = []
+    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) if (node instanceof Text && node.length) texts.push(node)
+    const character = (node: Text | undefined, at: number) => {
+      const range = document.createRange()
+      if (node) {
+        range.setStart(node, at)
+        range.setEnd(node, at + 1)
+      }
+      return range.getBoundingClientRect()
+    }
+    const first = character(texts[0], 0)
+    const lastText = texts.at(-1)
+    const last = character(lastText, (lastText?.length ?? 1) - 1)
+    const box = button.getBoundingClientRect()
+    return {firstHidden: first.left < box.left, lastShown: last.right <= box.right + 1 && last.left >= box.left}
+  })
+  expect(ends).toEqual({firstHidden: true, lastShown: true})
   // Stacked under its name in a narrow frame, a row is more than a line anyway: the name wraps.
   await page.setViewportSize({width: 390, height: 900})
   await expect(name('flat')).not.toHaveAttribute('data-projections-cut')

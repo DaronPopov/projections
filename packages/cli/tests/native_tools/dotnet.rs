@@ -473,7 +473,7 @@ fn native_dotnet_roslyn_service_collection_and_ef_model_integration() {
         .iter()
         .filter(|node| node["kind"] == "registration")
         .collect();
-    assert_eq!(registrations.len(), 15);
+    assert_eq!(registrations.len(), 19);
     let registration_ids: Vec<_> = registrations.iter().filter_map(|node| node["id"].as_str()).collect();
     assert!(
         registration_ids
@@ -501,21 +501,37 @@ fn native_dotnet_roslyn_service_collection_and_ef_model_integration() {
             .iter()
             .filter(|node| node["data"]["keyed"].as_bool().unwrap_or(false) || node["data"]["keyed"].is_string())
             .count(),
-        5
+        9
     );
-    let routes: Vec<_> = items(&di, "entities")
+    let services: Vec<_> = items(&di, "entities").iter().filter(|node| node["kind"] == "service").collect();
+    let routes: Vec<_> = services
         .iter()
-        .filter(|node| node["kind"] == "service")
-        .filter_map(|node| node["data"]["key"].as_str())
-        .filter(|key| key.starts_with("Fixture:Fixture.Route"))
+        .filter_map(|node| node["id"].as_str())
+        .filter(|id| id.contains(":Fixture:Fixture.Route{"))
         .collect();
     assert!(
-        routes.contains(
-            &r#"Fixture:Fixture.Route{"Instance":"System.Private.CoreLib:System.String:primary","Name":"System.Private.CoreLib:System.String:orders"}"#
-        ),
+        routes.iter().any(|id| id.ends_with(
+            r#":Fixture:Fixture.Route{"Instance":"System.Private.CoreLib:System.String:primary","Name":"System.Private.CoreLib:System.String:orders"}"#
+        )),
         "a record key is identified by its fields: {routes:?}"
     );
     assert_eq!(routes.len(), 3, "unequal keys never share an identity: {routes:?}");
+    let keys: Vec<_> = services.iter().filter_map(|node| node["data"]["key"].as_str()).collect();
+    assert!(keys.contains(&r#""blue""#), "a string key reads as C# writes it: {keys:?}");
+    assert!(
+        keys.contains(&r#"Route { Instance = "primary", Name = "orders" }"#),
+        "a record key reads as C# writes it, field by field: {keys:?}"
+    );
+    assert!(keys.contains(&r"'\n'"), "a character key is escaped as C# writes it: {keys:?}");
+    assert!(keys.contains(&"42L"), "a number key keeps its type's suffix: {keys:?}");
+    assert!(
+        keys.contains(&"typeof(List<int>[])"),
+        "a type key keeps its generic arguments and array rank: {keys:?}"
+    );
+    assert!(
+        keys.contains(&"typeof(Dictionary<string, int>.KeyCollection)"),
+        "a nested type key names the type that declares it, with its own arguments: {keys:?}"
+    );
     assert_eq!(
         di["metadata"]["unidentifiedKeyedRegistrations"],
         json!([

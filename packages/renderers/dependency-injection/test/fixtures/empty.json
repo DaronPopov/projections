@@ -1,0 +1,16 @@
+{
+  "entities": [],
+  "metadata": {
+    "limitations": [
+      "Factory registrations are recorded, not invoked. Instance state is not serialized. Registration ordinal is scoped to service type and key.",
+      "Constructor dependencies are derived by applying the container's own constructor selection to type registrations; factory, instance and open generic registrations contribute no dependency edges."
+    ]
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [],
+  "schema": "architecture/v0",
+  "vocabularies": [
+    "dependency-injection/v0"
+  ]
+}

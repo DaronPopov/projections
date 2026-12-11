@@ -122,6 +122,7 @@ function crossingsBetween(pa: readonly Point[], pb: readonly Point[], ignore: re
   const contacts: Contact[] = []
   // Routes whose bounds don't meet never cross.
   if (!ca.runs.length || !cb.runs.length || apart(ca.box, cb.box)) return result
+  crossingWork.walked += pa.length + pb.length
   // Routes from one point (a trunk) or into one point run together at first (or last): no crossing there.
   const together = (a: readonly Point[], b: readonly Point[], reversed: boolean) => {
     // Both walk the same course from the shared point, so the nearest of `b`'s samples only moves forward.

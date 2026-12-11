@@ -9,6 +9,12 @@
 //! user configuration's `ciWorkflows` (or `--ci-workflow`) names, else one
 //! whose file on the default branch uses `githubnext/projections`. Its
 //! conclusion doesn't matter ([`Stage`]).
+//!
+//! When no run was accepted, but a rejected one ran a workflow file that uses
+//! the Action at the commit it ran for, the reason names that run and why it
+//! wasn't counted ([`Unrecognized`]): its file isn't on the default branch, or
+//! doesn't use the Action there, or the configuration doesn't name it.
+//! Discovery itself never trusts a branch's own copy of a workflow file.
 
 use super::Origin;
 use crate::{
@@ -19,7 +25,7 @@ use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
 use std::{
     cell::RefCell,
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
 };
@@ -32,15 +38,18 @@ pub enum Download {
     /// The downloaded artifact's directory.
     Found(PathBuf),
     /// Why there is none: a run still queued or in progress, one that finished
-    /// without publishing it, or no run of the Projections workflow at all
-    /// ([`NOT_RUN`]).
+    /// without publishing it, a run of a workflow file using the Action that
+    /// wasn't counted as the Projections workflow ([`Unrecognized`]), or no
+    /// run of the Projections workflow at all ([`NOT_RUN`]).
     Absent(String),
 }
 
 /// Why CI has no artifact for a commit no run of the Projections workflow ran
 /// for. GitHub lists no run its triggers skipped (a `pull_request` `paths`
 /// filter that matches none of the pull request's files, say), so that is the
-/// usual cause; a commit never pushed has none either.
+/// usual cause; a commit never pushed has none either. A run that did run, of
+/// a workflow file not counted as the Projections workflow, is said instead
+/// when its file uses the Action ([`Unrecognized`]).
 pub const NOT_RUN: &str = "no run of the Projections workflow ran for it (its triggers, such as a `paths` filter, may have skipped it), so CI has no extraction of it";
 
 /// How far a run of the Projections workflow has got, as GitHub's API
@@ -80,8 +89,40 @@ pub struct GitHub<'a> {
     environment: BTreeMap<String, String>,
     root: PathBuf,
     workflows: &'a [String],
-    /// Whether a workflow file on the default branch uses the Action, by path.
-    uses_action: RefCell<BTreeMap<String, bool>>,
+    /// What each workflow file read on the default branch is, by path.
+    default_branch: RefCell<BTreeMap<String, OnDefaultBranch>>,
+}
+
+/// What a workflow file on the default branch is, as far as the Projections
+/// Action goes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum OnDefaultBranch {
+    /// It isn't there (GitHub's 404).
+    Absent,
+    /// It's there, but doesn't use the Action.
+    WithoutAction,
+    /// It's there and uses the Action.
+    WithAction,
+}
+
+/// A run whose workflow file is a candidate ([`candidate`]) but wasn't
+/// accepted as the Projections workflow.
+struct Rejected {
+    id: u64,
+    workflow: String,
+    /// The commit it ran for, where its workflow file is read.
+    commit: String,
+}
+
+/// The runs of `rejected` (newest first) that ran a workflow file revision no
+/// earlier one did: a workflow file is read once at each commit a run ran for,
+/// so a merge commit's copy and its second parent's are each checked.
+fn file_revisions(rejected: &[Rejected]) -> Vec<&Rejected> {
+    let mut read = BTreeSet::new();
+    rejected
+        .iter()
+        .filter(|run| read.insert((run.workflow.as_str(), run.commit.as_str())))
+        .collect()
 }
 
 impl<'a> GitHub<'a> {
@@ -112,7 +153,7 @@ impl<'a> GitHub<'a> {
             environment,
             root: runner.repository_root()?,
             workflows,
-            uses_action: RefCell::default(),
+            default_branch: RefCell::default(),
         })
     }
 
@@ -155,27 +196,64 @@ impl<'a> GitHub<'a> {
     /// Projections Action: not when it's absent there (GitHub's 404), and an
     /// error when it can't be read (authentication, rate limits, transport).
     fn runs_action(&self, path: &str) -> Result<bool> {
-        if let Some(known) = self.uses_action.borrow().get(path) {
+        Ok(self.on_default_branch(path)? == OnDefaultBranch::WithAction)
+    }
+
+    /// What the workflow file at `path` is on the default branch, read once.
+    fn on_default_branch(&self, path: &str) -> Result<OnDefaultBranch> {
+        if let Some(known) = self.default_branch.borrow().get(path) {
             return Ok(*known);
         }
-        let action = regex::Regex::new(r#"(?m)^\s*(?:-\s+)?uses:\s*["']?githubnext/projections@"#).expect("pattern");
+        let state = match self.workflow_uses_action(path, None) {
+            Ok(None) => OnDefaultBranch::Absent,
+            Ok(Some(false)) => OnDefaultBranch::WithoutAction,
+            Ok(Some(true)) => OnDefaultBranch::WithAction,
+            Err(error) => {
+                return Err(error.context(format!("couldn't read {path} on the default branch of {}", self.repository)));
+            }
+        };
+        self.default_branch.borrow_mut().insert(path.to_owned(), state);
+        Ok(state)
+    }
+
+    /// Whether the workflow file at `path` uses the Projections Action at
+    /// `reference` (the default branch without one): `None` when it's absent
+    /// there (GitHub's 404), and an error when it can't be read.
+    fn workflow_uses_action(&self, path: &str, reference: Option<&str>) -> Result<Option<bool>> {
+        let mut contents = format!("repos/{}/contents/{path}", self.repository);
         // Without a ref, the contents API reads the default branch.
-        let uses = match self.gh(&[
+        if let Some(reference) = reference {
+            contents.push_str(&format!("?ref={reference}"));
+        }
+        match self.gh(&[
             "api",
             "--hostname",
             &self.host,
             "-H",
             "Accept: application/vnd.github.raw+json",
-            &format!("repos/{}/contents/{path}", self.repository),
+            &contents,
         ]) {
-            Ok(text) => action.is_match(&text),
-            Err(error) if not_found(&error) => false,
-            Err(error) => {
-                return Err(error.context(format!("couldn't read {path} on the default branch of {}", self.repository)));
+            Ok(text) => Ok(Some(uses_action(&text))),
+            Err(error) if not_found(&error) => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Why no run of `rejected` (newest first) counted, when one of them ran a
+    /// workflow file that uses the Action at the commit it ran for: the first
+    /// such run's [`Unrecognized`] reason. Best effort: a file that can't be
+    /// read there says nothing, and `None` leaves [`NOT_RUN`] to explain.
+    fn unrecognized(&self, rejected: &[Rejected]) -> Option<String> {
+        for run in file_revisions(rejected) {
+            let Ok(Some(true)) = self.workflow_uses_action(&run.workflow, Some(&run.commit)) else {
+                continue;
+            };
+            let default_branch = self.default_branch.borrow().get(&run.workflow).copied();
+            if let Some(reason) = Unrecognized::of(!self.workflows.is_empty(), default_branch) {
+                return Some(reason.explain(run.id, &run.workflow));
             }
-        };
-        self.uses_action.borrow_mut().insert(path.to_owned(), uses);
-        Ok(uses)
+        }
+        None
     }
 
     /// Downloads into `base/<run>` the `projections` artifact of the newest
@@ -196,6 +274,7 @@ impl<'a> GitHub<'a> {
         }
         let mut pending = Vec::new();
         let mut unpublished = Vec::new();
+        let mut rejected = Vec::new();
         let mut ran = false;
         for (head_sha, pull_requests_only) in lookups {
             let runs = self.api(&format!("repos/{}/actions/runs?head_sha={head_sha}&per_page=20", self.repository))?;
@@ -207,6 +286,13 @@ impl<'a> GitHub<'a> {
                     continue;
                 }
                 let Some((workflow, basis)) = self.accepted(run)? else {
+                    if let Some(workflow) = candidate(run, &self.repository) {
+                        rejected.push(Rejected {
+                            id,
+                            workflow,
+                            commit: head_sha.clone(),
+                        });
+                    }
                     continue;
                 };
                 ran = true;
@@ -226,6 +312,10 @@ impl<'a> GitHub<'a> {
                     None => unpublished.push(format!("run {id} finished {conclusion}")),
                 }
             }
+        }
+        // Only when nothing counted, so finding an artifact costs no more calls.
+        if !ran && let Some(reason) = self.unrecognized(&rejected) {
+            return Ok(Download::Absent(reason));
         }
         Ok(Download::Absent(absent(ran, &pending, &unpublished)))
     }
@@ -361,6 +451,58 @@ impl Basis {
     }
 }
 
+/// Why a run that ran a workflow file using the Projections Action, at the
+/// commit it ran for, wasn't counted as the Projections workflow.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Unrecognized {
+    /// With no workflows configured: the file isn't on the default branch.
+    NotOnDefaultBranch,
+    /// With no workflows configured: the file on the default branch doesn't
+    /// use the Action (it's added on a branch not merged yet, say).
+    WithoutActionOnDefaultBranch,
+    /// `ciWorkflows` or `--ci-workflow` names other workflow files.
+    NotNamed,
+}
+
+impl Unrecognized {
+    /// The reason, from whether workflows are `configured` and what the run's
+    /// file is on the default branch (`None` when it wasn't read there);
+    /// `None` when neither explains it.
+    pub fn of(configured: bool, default_branch: Option<OnDefaultBranch>) -> Option<Self> {
+        if configured {
+            return Some(Self::NotNamed);
+        }
+        if default_branch == Some(OnDefaultBranch::Absent) {
+            return Some(Self::NotOnDefaultBranch);
+        }
+        if default_branch == Some(OnDefaultBranch::WithoutAction) {
+            return Some(Self::WithoutActionOnDefaultBranch);
+        }
+        None
+    }
+
+    /// Says run `id` of `workflow` ran for the commit, why it wasn't counted
+    /// and what would count it.
+    pub fn explain(self, id: u64, workflow: &str) -> String {
+        let name = workflow.rsplit('/').next().unwrap_or(workflow);
+        let (why, remedy) = match self {
+            Self::NotOnDefaultBranch => (
+                "that workflow file isn't on the repository's default branch",
+                format!("merge it to the default branch, or name it with `--ci-workflow {name}`"),
+            ),
+            Self::WithoutActionOnDefaultBranch => (
+                "that workflow file doesn't use `githubnext/projections` on the repository's default branch",
+                format!("merge its change to the default branch, or name it with `--ci-workflow {name}`"),
+            ),
+            Self::NotNamed => (
+                "the configured workflows (`ciWorkflows` or `--ci-workflow`) don't name it",
+                format!("name it in `ciWorkflows` or with `--ci-workflow {name}`"),
+            ),
+        };
+        format!("run {id} of `{workflow}` ran for it, but {why}, so `--ci` doesn't count it as the Projections workflow: {remedy}")
+    }
+}
+
 /// Why no run published a commit's artifact, from what looking found: whether
 /// any run of the Projections workflow `ran` for it, those still `pending` and
 /// the completed ones that published none (`unpublished`). A run still to come
@@ -376,6 +518,12 @@ fn absent(ran: bool, pending: &[String], unpublished: &[String]) -> String {
         return format!("{} without publishing it", unpublished.join(", "));
     }
     "no run of the Projections workflow published it".to_owned()
+}
+
+/// Whether a workflow file's `text` runs the Projections Action.
+fn uses_action(text: &str) -> bool {
+    let action = regex::Regex::new(r#"(?m)^\s*(?:-\s+)?uses:\s*["']?githubnext/projections@"#).expect("pattern");
+    action.is_match(text)
 }
 
 /// Whether a failed `gh api` call was GitHub's 404: what it answers for a file

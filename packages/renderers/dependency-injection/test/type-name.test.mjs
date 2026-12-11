@@ -1,6 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {buildDiModel} from '../node_modules/.cache/test/model.js'
+import {effectTagNames} from '../node_modules/.cache/test/effect-tags.js'
+import {diComposition} from '../node_modules/.cache/test/union.js'
+import {compared} from './engine.mjs'
 import {shortTypeName} from '../node_modules/.cache/test/type-name.js'
 
 test('a closed generic type reads with its arguments, each without its namespace', () => {
@@ -50,4 +53,102 @@ test("a closed generic service's card names it whole", () => {
   })
   const unit = model.units.find(item => item.id === 'service:options')
   assert.equal(unit.implementation, 'IOptions<InventoryOptions>')
+})
+
+test('anonymous Effect service cards show readable names from their tags', () => {
+  const model = buildDiModel({
+    entities: [
+      {
+        id: 'service:health',
+        kind: 'service',
+        label: '__type',
+        data: {type: '__type', token: 'adobe-mcp/BridgeHealth', tokenKind: 'effect-tag'},
+      },
+      {
+        id: 'service:bridge',
+        kind: 'service',
+        label: '__object',
+        data: {type: '__object', token: 'example.com/adobe/PremiereBridge', tokenKind: 'effect-tag'},
+      },
+      {
+        id: 'service:named',
+        kind: 'service',
+        label: 'Named',
+        data: {type: 'Example.Named', token: 'example.com/Named', tokenKind: 'effect-tag'},
+      },
+      {id: 'service:no-tag', kind: 'service', label: '__type', data: {type: '__type', tokenKind: 'effect-tag'}},
+      {id: 'registration:health', kind: 'registration', label: 'health', data: {implementation: 'HealthLive'}},
+      {id: 'registration:bridge', kind: 'registration', label: 'bridge', data: {}},
+    ],
+    relationships: [
+      {id: 'list:health', kind: 'registration', from: 'service:health', to: 'registration:health'},
+      {id: 'list:bridge', kind: 'registration', from: 'service:bridge', to: 'registration:bridge'},
+    ],
+  })
+  const [bridge, health, named, noTag] = model.units
+  assert.equal(bridge.id, 'service:bridge')
+  assert.equal(bridge.implementation, 'PremiereBridge')
+  assert.equal(bridge.entries[0].implementation, 'PremiereBridge')
+  assert.equal(health.contract, 'BridgeHealth')
+  assert.equal(health.implementation, 'HealthLive')
+  assert.equal(named.service, 'Named')
+  assert.equal(noTag.service, '__type')
+})
+
+test('Effect tags that would read the same keep the leading parts that tell them apart', () => {
+  const names = effectTagNames([
+    'billing/Cache',
+    'search/Cache',
+    'app/a/Store',
+    'app/b/Store',
+    'Clock',
+    'time/Clock',
+    'adobe-mcp/BridgeHealth',
+  ])
+  assert.equal(names.get('billing/Cache'), 'billing/Cache')
+  assert.equal(names.get('search/Cache'), 'search/Cache')
+  assert.equal(names.get('app/a/Store'), 'a/Store')
+  assert.equal(names.get('app/b/Store'), 'b/Store')
+  assert.equal(names.get('Clock'), 'Clock')
+  assert.equal(names.get('time/Clock'), 'time/Clock')
+  assert.equal(names.get('adobe-mcp/BridgeHealth'), 'BridgeHealth')
+  const empty = effectTagNames(['Cache', '/Cache', 'billing/', 'billing//Cache'])
+  assert.equal(empty.get('Cache'), 'Cache')
+  assert.equal(empty.get('/Cache'), '/Cache')
+  assert.equal(empty.get('billing/'), 'billing/')
+  assert.equal(empty.get('billing//Cache'), 'billing//Cache')
+})
+
+const effectService = (name, token) => ({
+  id: `service:${name}`,
+  kind: 'service',
+  label: '__type',
+  data: {type: '__type', token, tokenKind: 'effect-tag'},
+})
+const effectExtraction = entities => ({
+  protocolVersion: 0,
+  schema: 'architecture/v0',
+  vocabularies: ['dependency-injection/v0'],
+  entities,
+  relationships: [],
+})
+
+test("anonymous Effect services whose tags end the same show their tags' prefixes; a lone one keeps its short name", () => {
+  const model = buildDiModel({
+    entities: [effectService('billing', 'billing/Cache'), effectService('search', 'search/Cache'), effectService('clock', 'time/Clock')],
+    relationships: [],
+  })
+  const names = Object.fromEntries(model.units.map(unit => [unit.id, unit.implementation]))
+  assert.deepEqual(names, {'service:billing': 'billing/Cache', 'service:clock': 'Clock', 'service:search': 'search/Cache'})
+})
+
+test('an Effect service reads the same in both revisions when only one of them has a tag it collides with', async () => {
+  const before = effectExtraction([effectService('billing', 'billing/Cache')])
+  const after = effectExtraction([effectService('billing', 'billing/Cache'), effectService('search', 'search/Cache')])
+  const composition = diComposition((await compared(before, after)).model)
+  const billing = composition.ids.find(id => composition.before.get(id)?.serviceId !== undefined)
+  assert.equal(composition.before.get(billing).implementation, 'billing/Cache')
+  assert.equal(composition.after.get(billing).implementation, 'billing/Cache')
+  assert.equal(composition.statuses.get(billing).status, 'unchanged')
+  assert.equal(buildDiModel(before).units[0].implementation, 'Cache')
 })

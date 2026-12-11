@@ -69,6 +69,7 @@ pub async fn page(request: PageRequest) -> Result<Snapshot> {
         png,
         notices: if settled { Vec::new() } else { vec![UNSETTLED.to_owned()] },
         warnings: Vec::new(),
+        incomplete: None,
     })
 }
 

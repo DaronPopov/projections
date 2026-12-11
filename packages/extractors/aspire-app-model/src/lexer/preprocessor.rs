@@ -3,6 +3,9 @@
 
 use super::directives::{Condition, Symbols};
 
+/// The test of an `#else` branch, which has no expression of its own.
+const ELSE: &str = "else";
+
 /// One `#if … #endif`: whether what encloses it is read at all, and its branches so far, each with its own condition.
 struct Group {
     /// Unique within the file.
@@ -64,6 +67,21 @@ impl Preprocessor {
             }
         }
         clauses
+    }
+
+    /// The own tests of the undecided branches enclosing the lines after the last directive, outermost first: what its
+    /// directive tests, as the known symbols leave it (`UseSqlServer` for `#elif UseSqlServer`), or `else` for an
+    /// `#else` (or an `#elif` the symbols make true). Unlike [`Self::clauses`], a branch's test doesn't mention its
+    /// siblings, so adding or deleting one leaves the others' tests as they were.
+    pub fn tests(&self) -> Vec<String> {
+        self.groups
+            .iter()
+            .filter(|group| matches!(group.current(), Condition::Depends(_)))
+            .map(|group| match group.branches.last() {
+                Some(Condition::Depends(own)) => own.test(),
+                _ => ELSE.to_owned(),
+            })
+            .collect()
     }
 
     /// The undecided branches enclosing the lines after the last directive, outermost first: each group's ID and the

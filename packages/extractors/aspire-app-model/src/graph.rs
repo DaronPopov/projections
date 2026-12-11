@@ -4,7 +4,6 @@
 use crate::model::AppHost;
 use projections_extractor_sdk::{extraction, relationship};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
 
 /// The limits of reading an AppHost's source rather than running it.
 pub(crate) const LIMITATIONS: [&str; 7] = [
@@ -12,7 +11,7 @@ pub(crate) const LIMITATIONS: [&str; 7] = [
     "Helper methods (extension methods, including C# 14 extension blocks', and local functions) are followed when the AppHost's project declares them; calls into packages or other projects are read as the integration methods they name.",
     "Enum members, extension properties, switch expressions on constants and LINQ's Select, ToDictionary and ForEach over known collections are evaluated; any other lambda is read once, conditionally, with its parameters unknown.",
     "Conditions and loops aren't evaluated: what they add is included and marked conditional, a value a condition chooses (a variable assigned in a branch, a conditional expression, a helper's returns) is each alternative, conditionally, and a loop's resources are only found when their names are constant.",
-    "#if, #elif and #else are evaluated against the symbols the project defines (DefineConstants) and the file's #define and #undef. Any other symbol (DEBUG, a template's options) is unknown: each branch it decides is conditional, with its condition in data.condition, and a name several branches add is one resource per branch.",
+    "#if, #elif and #else are evaluated against the symbols the project defines (DefineConstants) and the file's #define and #undef. Any other symbol (DEBUG, a template's options) is unknown: each branch it decides is conditional, with its full condition in data.condition, and each resource it adds is that branch's, named with its own test (db [UseSqlServer], db [else]).",
     "Kinds come from the Add method's name: an integration Projections doesn't know is a resource, with its method in data.method. Default images, ports and companion containers that integrations add (WithPgAdmin, WithRedisInsight) aren't modeled; their calls are listed in data.calls.",
     "Parameter and connection-string values are never read, only whether a parameter is secret.",
 ];
@@ -48,22 +47,10 @@ pub(crate) fn graph(apps: &[AppHost]) -> Value {
             "evidence": app.files.iter().map(|file| json!({"kind": "file", "source": file})).collect::<Vec<_>>(),
             "confidence": "authoritative",
         }));
-        // A resource is named by its name, unless conditional compilation branches add others of that name: then each
-        // is named with its branch's condition too (`db [UsePostgreSQL]`).
-        let mut named: BTreeMap<&str, usize> = BTreeMap::new();
-        for resource in app.resources.values() {
-            *named.entry(resource.name.as_str()).or_default() += 1;
-        }
-        let label = |key: &str| {
-            let resource = &app.resources[key];
-            if named[resource.name.as_str()] > 1 {
-                key.to_owned()
-            } else {
-                resource.name.clone()
-            }
-        };
+        // A resource is named by its key: its name, with its conditional compilation branch's own test when one adds it
+        // (`db [UseSqlServer]`, see `Evaluator::branch_key`).
         for (key, resource) in &app.resources {
-            let label = label(key);
+            let label = key.clone();
             let id = resource_id(app, &label);
             let mut data = resource.data.clone();
             if !resource.endpoints.is_empty() {
@@ -93,7 +80,7 @@ pub(crate) fn graph(apps: &[AppHost]) -> Value {
             if !app.resources.contains_key(from) || !app.resources.contains_key(to) {
                 continue;
             }
-            let mut item = relationship(kind, &resource_id(app, &label(from)), &resource_id(app, &label(to)));
+            let mut item = relationship(kind, &resource_id(app, from), &resource_id(app, to));
             let mut data = json!({"via": edge.via});
             if edge.conditional {
                 data["conditional"] = json!(true);

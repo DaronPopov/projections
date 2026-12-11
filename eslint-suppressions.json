@@ -3530,16 +3530,6 @@
   },
   "packages/renderers/github-actions/src/axes.ts": {
     "no-nested-ternary": {
-      "count": 3
-    }
-  },
-  "packages/renderers/github-actions/src/graph.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
-  "packages/renderers/github-actions/src/grid.ts": {
-    "no-nested-ternary": {
       "count": 1
     }
   },
@@ -3667,11 +3657,6 @@
     },
     "no-nested-ternary": {
       "count": 2
-    }
-  },
-  "packages/renderers/graph/src/dependencies/view.tsx": {
-    "constants/no-bare-numbers": {
-      "count": 1
     }
   },
   "packages/renderers/graph/src/facts.ts": {
@@ -4206,10 +4191,10 @@
   },
   "packages/renderers/kit/src/layout/routing/bundles.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 18
+      "count": 14
     },
     "constants/no-bare-numbers": {
-      "count": 10
+      "count": 4
     }
   },
   "packages/renderers/kit/src/layout/routing/clearance.ts": {
@@ -4476,9 +4461,6 @@
   "packages/renderers/kit/src/react/graph-canvas/graph-link.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/kit/src/react/graph-canvas/group-node.tsx": {
@@ -4647,10 +4629,7 @@
       "count": 1
     },
     "constants/no-bare-numbers": {
-      "count": 15
-    },
-    "no-nested-ternary": {
-      "count": 1
+      "count": 14
     }
   },
   "packages/renderers/kit/src/summary.ts": {
@@ -4988,10 +4967,10 @@
       "count": 5
     },
     "constants/no-bare-numbers": {
-      "count": 6
+      "count": 5
     },
     "no-nested-ternary": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/sdk/src/statistics.ts": {

@@ -12,7 +12,8 @@
   errors on purpose (a wrapper, an edge drawn outside the box, a positioned
   header painting over the edge, rows that don't
   take their group's inner radius, an unmarked SVG edge, an unmarked edge drawn over the marked one): the `rings` check
-  must name the fix for each.
+  must name the fix for each. `ringLate` selects an item the way a slow renderer does: drawn a frame late, then pulsed
+  a frame after that, so the check must wait for the pulse rather than measure its drop-shadow.
 -->
 <html lang="en">
   <head>
@@ -214,6 +215,29 @@
           for (const element of document.querySelectorAll(`[data-entity-id="${id}"]`)) element.setAttribute('data-ring', '')
         }
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      }
+      // Selection drawn a frame late, as by a renderer that redraws on its next frame, then pulsed a frame after that
+      // with the SDK's selection pulse (a drop-shadow, `data-projections-pulse`). It returns at once, as a selection
+      // message would, so a probe call made right after it queues its first frame before the pulse's.
+      const pulse = document.createElement('style')
+      pulse.textContent = `@keyframes projections-pulse {
+        0% { filter: drop-shadow(0 0 0 var(--projections-color-focus)); }
+        35% { filter: drop-shadow(0 0 6px var(--projections-color-focus)); }
+        100% { filter: none; }
+      }
+      [data-projections-pulse] { animation: projections-pulse 900ms ease-out 1; }`
+      document.head.append(pulse)
+      window.ringLate = id => {
+        const units = [...document.querySelectorAll(`[data-entity-id="${id}"]`)]
+        units[0]?.scrollIntoView({block: 'center', inline: 'center'})
+        requestAnimationFrame(() => {
+          rings?.set({selected: id, hovered: null})
+          for (const unit of units) unit.setAttribute('data-ring', '')
+          requestAnimationFrame(() => {
+            for (const unit of units) unit.setAttribute('data-projections-pulse', '')
+            setTimeout(() => units.forEach(unit => unit.removeAttribute('data-projections-pulse')), 900)
+          })
+        })
       }
       document.documentElement.dataset.ready = 'true'
     </script>

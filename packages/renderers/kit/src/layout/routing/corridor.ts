@@ -43,8 +43,10 @@ export function corridorRoute(ctx: RoutingContext, segment: Segment, own: readon
     .filter(value => !blocked(value))
     .toSorted((a, b) => Math.abs(a - across(start)) + Math.abs(a - across(end)) - Math.abs(b - across(start)) - Math.abs(b - across(end)))
     .slice(0, 8)
-  // Shortest first: the first with no crossings, no lane on another's and nothing beside it is the best there is.
+  // Shortest first: the first with no crossings, no lane on another's and nothing beside it is the best there is. Once
+  // the polish budget is spent, the best found so far is taken (`RoutingContext.polishing`).
   for (const value of nearest) {
+    if (!ctx.polishing()) break
     const tried = attempt.route(value, first, last, best?.score)
     if (tried && better(tried.score, best?.score)) best = tried
     if (best && !best.crossings && !best.hidden && !best.close) break
@@ -89,6 +91,7 @@ function shiftTurns(
     )
   // A crossing or a hidden line is worth the whole search; crowding alone, the few least crowded.
   for (const {jog, turn} of best.crossings || best.hidden ? pairs : pairs.slice(0, 6)) {
+    if (!ctx.polishing()) break
     const tried = attempt.route(value, jog, turn, best.score)
     if (tried && better(tried.score, best.score)) best = tried
     if (!best.crossings && !best.close && !best.hidden) break

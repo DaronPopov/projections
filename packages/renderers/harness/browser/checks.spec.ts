@@ -23,6 +23,21 @@ const diFixedCards =
 const filePackingCells =
   "The file-packing renderer sizes each cell by its data, so a label can't grow its cell, and cuts a file or folder's name to one line even in a cell tall enough to hold it on two or three."
 
+/**
+ * Why the dependency-injection scenarios of real `dotnet-di` extractions fail `diff-changes`: an implementation is an
+ * entity of its own there, so swapping one removes an implementation and adds another, and the diff card draws only
+ * the implementation its registration now names, with no alias for the one it replaced.
+ */
+const diImplementationSwap =
+  'The diff card draws only the implementation its registration now names: the implementation it replaced (a .NET extraction gives each its own entity) has no element or alias of its own.'
+
+/**
+ * Why they fail `nested-accents`: a card that gained a registration (or an implementation) tints that part added,
+ * and the lifetime or implementation it shows changed beneath it, struck through in the removed hue and new in the added.
+ */
+const diPartUnderChange =
+  "A diff card tints a part that arrived (a registration, an implementation) in the added hue and draws the lifetime or implementation it changed inside it, struck through and new: the card holds changes, but the arriving part's tint isn't drained."
+
 /** Every database scenario: each presents an extraction with that room (`databaseStatusRoom`). */
 const databaseScenarios = everyScenario.filter(({directory}) => directory === 'database').map(({key}) => key)
 
@@ -55,6 +70,9 @@ const knownIssues: Record<string, Partial<Record<CheckId, string>>> = {
     'neutral-endpoints':
       "A card's service name is truncated to leave room for its lifetime pill as wide as either revision draws it: ArchiveTaskHandler's lifetime changes from Scoped to Transient, so at Before its IRequestHandler<ArchiveTaskCommand> is cut shorter than Before alone cuts it. (Its wrapped layer's arrows may also share runs, which the renderer's routing test lists.)",
   },
+  'dependency-injection/captive-introduced': {'diff-changes': diImplementationSwap, 'nested-accents': diPartUnderChange},
+  'dependency-injection/captive-fixed': {'diff-changes': diImplementationSwap, 'nested-accents': diPartUnderChange},
+  'dependency-injection/large-shop': {'diff-changes': diImplementationSwap, 'nested-accents': diPartUnderChange},
   ...Object.fromEntries(databaseScenarios.map(key => [key, {'extraction-status': databaseStatusRoom}])),
   'database/prisma-licensing': {
     'neutral-endpoints':

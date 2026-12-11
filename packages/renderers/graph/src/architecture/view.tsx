@@ -6,6 +6,7 @@ import {defineControls, type SubjectIconName} from '@githubnext/projections-rend
 import {FactGraph} from '../fact-graph.js'
 import {drawnKinds, withRelationships} from '../facts.js'
 import {architectureBoundaryKinds, architectureView, isSynthetic} from './collapse.js'
+import {aspireSubtitle, conditionFields} from './conditions.js'
 import {replacement} from './replacement.js'
 
 /**
@@ -138,6 +139,9 @@ export function ArchitectureRenderer(props: RendererProps) {
     },
     [view.cards, view.model, model, aspire],
   )
+  // An Aspire resource's card says when it applies, unless the diff lists its condition's change (`aspireSubtitle`).
+  const diff = props.diff && props.comparing
+  const kindSubtitle = useMemo(() => (aspire ? aspireSubtitle(model, diff) : undefined), [aspire, model, diff])
   const syntheticAction = (entity: Entity) => {
     const card = view.cards.get(entity.id)
     if (!card) return undefined
@@ -163,6 +167,8 @@ export function ArchitectureRenderer(props: RendererProps) {
         compound={architectureBoundaryKinds}
         kindLine={kindLine}
         kindIcon={kindIcon}
+        kindSubtitle={kindSubtitle}
+        leadingFields={aspire ? conditionFields : undefined}
         prose={entity => (entity.kind === 'collapse' || entity.kind === 'unchanged') && isSynthetic(entity.id)}
         synthetic={isSynthetic}
         syntheticAction={syntheticAction}

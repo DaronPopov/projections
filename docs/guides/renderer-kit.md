@@ -298,12 +298,12 @@ step's motion (0 for unchanged rows), which you can use for label crossfades and
 before/after selection.
 
 Renderers with custom layouts get the same choreography from
-`createStagedTimeline(model, schedule, {include})`. It exposes `stages` (active
-and settled rows after each step), `at(progress) → {from, to, mix}`,
-`presence(id, progress)`, `local(id, progress)`,
-`rowPresence(id, progress) → {size, opacity}` (fading out before collapsing on
-removal, opening before fading in on addition), `version(row, stage)`, and
-`relationships(stage)`.
+`createStagedTimeline(model, schedule, {include, parts})` (`parts`: per step,
+`{adds?, removes?}` for drawn rows that aren't entities, so they wait for room).
+It exposes `stages`, `at(progress) → {from, to, mix}`, `presence(id, progress)`,
+`local(id, progress)`, `rowPresence(id, progress) → {size, opacity}` (fading out
+before collapsing on removal, opening before fading in on addition),
+`version(row, stage)`, and `relationships(stage)`.
 
 For easing and sub-window timing, the kit exports `stepWindows`, `moveEasing`,
 `ease`, `easeWithin`, `smootherstep`, `smoothstep`, `settle`, `fadeIn`,

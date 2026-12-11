@@ -20,7 +20,7 @@ bundles. It has no design-system, GitHub or network dependency.
 |---|---|
 | `@githubnext/projections-sdk/kit` (`.`, `src/index.ts`) | Framework-free: the comparison model, step timeline and staged motion, ELK graph layout and arrow routing, diff mode, card text metrics, change status, palettes and presentation helpers |
 | `@githubnext/projections-sdk/kit/react` (`./react`, `src/react.ts`) | React: `mountRenderer` and `RendererProps`, the graph canvas, presentation and layout components, and the hooks (`useStageZoom`, `useFitScale`, `useLegend`, …). React and react-dom are optional peers |
-| `@githubnext/projections-renderer-kit/policy` (`./policy`, `src/policy.ts`) | Internal to the built-in renderers: drawing policies they share but authors don't need (`presenceStatus`). Not part of `@githubnext/projections-sdk` |
+| `@githubnext/projections-renderer-kit/policy` (`./policy`, `src/policy.ts`) | Internal to the built-in renderers: drawing policies they share but authors don't need (`presenceStatus`, `sideOf`, `onSide`, `statusOnSide`). Not part of `@githubnext/projections-sdk` |
 | `@githubnext/projections-sdk/kit/base.css` (`./base.css`) | Plain CSS, the shared look for any renderer: the `.pk` root's aliases of the host's theme tokens (with the icon tokens), change regions, content buttons, badges, status lines and text |
 | `@githubnext/projections-sdk/kit/react.css` (`./react.css`) | `base.css`, then the React components' rules: generated fields, the graph canvas, diff mode and the layout components |
 | `browser/` (this workspace) | Playwright helpers for graph-family renderers' browser suites, and the badge icons' pixel suite |

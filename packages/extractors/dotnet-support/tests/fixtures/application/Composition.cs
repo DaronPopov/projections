@@ -92,6 +92,12 @@ public static class Composition
         services.AddKeyedSingleton<IMessage, Message>(new Route("y,Name=System.Private.CoreLib:System.String:z", "x"));
         services.AddKeyedSingleton<IMessage, OtherMessage>(new OpaqueKey());
         services.AddKeyedSingleton<IMessage, OtherMessage>(new OpaqueKey());
+        // Keys whose C# form escapes a character, keeps a number's type, or names an array of a closed generic type or
+        // a type nested in a generic one.
+        services.AddKeyedSingleton<IMessage, Message>('\n');
+        services.AddKeyedSingleton<IMessage, Message>(42L);
+        services.AddKeyedSingleton<IMessage, Message>(typeof(System.Collections.Generic.List<int>[]));
+        services.AddKeyedSingleton<IMessage, Message>(typeof(System.Collections.Generic.Dictionary<string, int>.KeyCollection));
         services.AddKeyedSingleton<IMessage, Message>(new CaseInsensitiveRoute("orders"));
         // Closed generic factories are told apart by their type arguments, not their occurrence.
         services.AddTransient<IMessage>(Build<Message>);

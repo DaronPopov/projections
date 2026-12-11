@@ -18,6 +18,9 @@ const crowded = new Map([
   ['graph/npm-express-5', 'its gaps hold more runs than the layer gap can grow to fit'],
   // A dependency-injection row's gap is fixed; a card whose arrows it can't hold apart keeps one trunk.
   ['dependency-injection/spring-orders', "the order service's row gap can't hold its arrows' tracks apart"],
+  ['dependency-injection/large-shop', "its row gaps can't hold the arrows of seven feature modules on tracks apart"],
+  // The layered layout's depths stop at a cycle, so what the cycle reaches shares the entry point's row.
+  ['dependency-injection/cycle', "what its cycle reaches shares the entry point's row, and their arrows run back up through one gap"],
 ])
 
 for (const {key} of scenarios) {

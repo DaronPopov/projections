@@ -2,7 +2,7 @@
 // check). What counts as code and as words is `codeIn` and `readsAsProse`.
 import {canvasContext, describe} from '../paint.js'
 import {codeIn, readsAsProse, type CodeShape} from './code-text.js'
-import {declaredFontAttribute} from '@githubnext/projections-renderer-sdk/presentation'
+import {declaredFontAttribute, wholeTextAttribute} from '@githubnext/projections-renderer-sdk/presentation'
 import {shown} from './shared.js'
 
 /** One run of text in the wrong font: where it is, what it says, and what kind of code it looks like. */
@@ -74,7 +74,8 @@ function verbatim(element: Element, container: Element): boolean {
  * (code or not), so code split by markup (`BreakableText`) reads whole; white space between two nodes joins them, in
  * whichever font it is set. A run in the UI font that holds code (`codeIn`) and one in the monospace font that reads
  * as words (`readsAsProse`) are reported, once for each unit, kind and text. Text in an element whose font the renderer
- * declared (`declaredFontAttribute`, a kit component's `font`) is left out: the declaration says what it is. A
+ * declared (`declaredFontAttribute`, a kit component's `font`) is left out: the declaration says what it is. Text cut
+ * short is judged by its whole text, where its element gives it (`wholeTextAttribute`). A
  * document's own text, quoted as written
  * (`verbatim`), is a run of its own and left out: it is neither code nor words of the renderer's. Text only assistive
  * technology hears, or that isn't painted, is left out.
@@ -87,7 +88,8 @@ export function codeFonts(root: Element = document.body): FontFinding[] {
     const parent = node.parentElement
     const text = node.textContent ?? ''
     if (!parent || !text || parent.closest('script, style, title, desc')) continue
-    const container = containerOf(parent)
+    // Text marked with its whole text (`wholeTextAttribute`) is a run of its own, inline or not, judged by that text.
+    const container = parent.closest(`[${wholeTextAttribute}]`) ?? containerOf(parent)
     // A font the renderer declared says what its text is: a message in words that quotes `v0.32.0` is still words.
     // It ends the run before it, as quoted text does, so the text on either side never joins into a token across it.
     if (parent.closest(`[${declaredFontAttribute}]`)) {
@@ -107,8 +109,10 @@ export function codeFonts(root: Element = document.body): FontFinding[] {
     else runs.push({container, mono, quoted, text})
   }
   const found = new Map<string, FontFinding>()
-  for (const {container, mono, quoted, text} of runs) {
+  for (const {container, mono, quoted, text: drawn} of runs) {
     if (quoted) continue
+    // Text cut short is judged by its whole text (`wholeTextAttribute`), as its renderer chose its font by it.
+    const text = container.getAttribute(wholeTextAttribute) ?? drawn
     const unit = describe(container.closest(unitSelector) ?? container)
     if (mono) {
       if (!readsAsProse(text)) continue

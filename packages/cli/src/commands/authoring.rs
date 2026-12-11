@@ -268,7 +268,15 @@ pub fn init(directory: &Path, args: Init) -> Result<()> {
             ));
         }
         steps.push(("Extract the working tree and print it", format!("projections show -p {id}{trust}")));
-        steps.push(("Check it end to end", format!("projections check -p {id}{trust}")));
+        steps.push((
+            "Check without opening a browser while editing",
+            format!("projections check -p {id}{trust} --no-render"),
+        ));
+        steps.push((
+            "Check the working-tree renderer scenario while iterating on the renderer",
+            format!("projections check -p {id}{trust} --scenario working-tree"),
+        ));
+        steps.push(("Run the full check before committing", format!("projections check -p {id}{trust}")));
         steps.push((
             "Open it in the Projections viewer (in your agent's browser, or a standalone browser with --open)",
             format!("projections view show -p {id}{trust} --open"),

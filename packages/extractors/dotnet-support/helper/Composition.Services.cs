@@ -87,7 +87,7 @@ internal static partial class Composition
             }
             var service = $"service:{TypeId(serviceType)}:{key}";
             if (!ordinals.TryGetValue(service, out var ordinal))
-                graph.Add(service, "service", serviceType.ToString(), new() { ["type"] = TypeId(serviceType), ["key"] = key });
+                graph.Add(service, "service", serviceType.ToString(), new() { ["type"] = TypeId(serviceType), ["key"] = keyed ? KeyLabel(serviceKey) : key });
             registered.Add(service);
             ordinals[service] = ordinal + 1;
             var implementationType = (Type?)Read(keyed ? "KeyedImplementationType" : "ImplementationType");

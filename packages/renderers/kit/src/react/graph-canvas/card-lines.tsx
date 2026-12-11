@@ -1,5 +1,5 @@
 // A card's own text: its kind line with the detail at its right, then its label, each cut to fit.
-import {identifier, keyed, wrapAttribute} from '@githubnext/projections-renderer-sdk/presentation'
+import {identifier, keyed, wholeText, wrapAttribute} from '@githubnext/projections-renderer-sdk/presentation'
 import type {Entity} from '@githubnext/projections-schemas'
 import type {TransitionNode} from '../../graph-transition.js'
 import {
@@ -151,13 +151,21 @@ export function CardLines({node, text}: {node: TransitionNode; text: CardLinesLa
             y={labelY + (index ? relabelRise : 0) - relabelRise * node.local}
             {...labelFont}
             className={`node-label${fileNode ? ' file-path' : ''}`}
+            {...wholeText((labels[index] ?? []).join(''), (index ? node.after : node.before)?.label ?? '')}
             opacity={index ? node.local : 1 - node.local}
           >
             <LabelLines lines={labels[index] ?? []} x={textLeft} wrap={`label-${side}`} />
           </text>
         ))
       ) : (
-        <text x={textLeft} y={labelY} {...labelFont} className={`node-label pk-diff-text${fileNode ? ' file-path' : ''}`}>
+        <text
+          x={textLeft}
+          y={labelY}
+          {...labelFont}
+          className={`node-label pk-diff-text${fileNode ? ' file-path' : ''}`}
+          // A label cut short says its whole text, by which it chose its font (`labelFont`).
+          {...wholeText(shown.join(''), text.entity.label)}
+        >
           <LabelLines lines={shown} x={textLeft} wrap="label" />
         </text>
       )}

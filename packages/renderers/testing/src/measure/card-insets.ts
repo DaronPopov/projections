@@ -5,6 +5,12 @@ import {colorAlpha, describe, visible, visuallyHidden} from './paint.js'
 
 /** The kit's cards (`EntityCard`): flex columns, so each child keeps its own margins and the children stack in order. */
 const cardSelector = '.pk-entity-card'
+/**
+ * A card's status footer, in a comparison (`pk-entity-card-foot`): it ends the card, its band (`data-change-footer`)
+ * ruled off below the body, so the body's inset is measured down to the band, not to the card's edge.
+ */
+const footSelector = ':scope > .pk-entity-card-foot'
+const bandSelector = '[data-change-footer]'
 
 const px = (value: string) => Number.parseFloat(value) || 0
 
@@ -25,13 +31,16 @@ function lineOwner(element: Element): Element {
   return element
 }
 
-/** The line boxes of a card's visible text: each run's content area grown to its line's height (`scale` times it). */
-function lineBoxes(card: Element, scale: number): Extent[] {
+/**
+ * The line boxes of a card's visible text, outside its status footer (`foot`): each run's content area grown to its
+ * line's height (`scale` times it).
+ */
+function lineBoxes(card: Element, scale: number, foot: Element | null): Extent[] {
   const boxes: Extent[] = []
   const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const parent = node.parentElement
-    if (!node.textContent?.trim() || !parent || !visible(parent)) continue
+    if (!node.textContent?.trim() || !parent || !visible(parent) || foot?.contains(parent)) continue
     const style = getComputedStyle(parent)
     if (visuallyHidden(parent, style)) continue
     const range = document.createRange()
@@ -75,10 +84,13 @@ function paintedExtents(element: Element): Extent[] {
   ]
 }
 
-/** The extents a card's descendants paint (`paintedExtents`), outside any drawing: chips, bands, rules, icons. */
-function paintedBoxes(card: Element): Extent[] {
+/**
+ * The extents a card's descendants paint (`paintedExtents`), outside any drawing and its status footer (`foot`): chips,
+ * tints, rules, icons.
+ */
+function paintedBoxes(card: Element, foot: Element | null): Extent[] {
   return [...card.querySelectorAll('*')].flatMap(element => {
-    if (element.parentElement?.closest('svg') || !visible(element)) return []
+    if (element.parentElement?.closest('svg') || !visible(element) || foot?.contains(element)) return []
     return visuallyHidden(element, getComputedStyle(element)) ? [] : paintedExtents(element)
   })
 }
@@ -100,24 +112,35 @@ function stretchedBy(card: HTMLElement): number {
 }
 
 /**
+ * Where a card's body ends, in the viewport: its inner bottom edge, or, when a status footer ends it, the top of the
+ * footer's band, less the room the footer's `margin-top: auto` took when a row of cards stretched the card.
+ */
+function bodyEnd(card: HTMLElement, foot: HTMLElement | null, scale: number): number {
+  const box = card.getBoundingClientRect()
+  if (!foot) return box.bottom - px(getComputedStyle(card).borderBottomWidth) * scale
+  const band = foot.querySelector(bandSelector) ?? foot
+  return band.getBoundingClientRect().top - px(getComputedStyle(foot).marginTop) * scale
+}
+
+/**
  * Each visible kit card's insets, CSS px: from its inner top edge to the top of what it draws first (a line box of
- * text, or a box it paints), and from the bottom of what it draws last to its inner bottom edge, less any room a row of
- * cards stretched it by, which belongs to the row's alignment, not the card. A card drawn scaled (a fitted canvas) is
- * measured at its own size.
+ * text, or a box it paints), and from the bottom of what it draws last to where its body ends (`bodyEnd`: its inner
+ * bottom edge, or its status band in a comparison), less any room a row of cards stretched it by, which belongs to the
+ * row's alignment, not the card. A card drawn scaled (a fitted canvas) is measured at its own size.
  */
 export function cardInsets(): CardInsets[] {
   return [...document.querySelectorAll<HTMLElement>(cardSelector)].flatMap(card => {
     if (!visible(card) || !card.offsetHeight) return []
     const box = card.getBoundingClientRect()
     const scale = box.height / card.offsetHeight
-    const drawn = [...lineBoxes(card, scale), ...paintedBoxes(card)]
+    const foot = card.querySelector<HTMLElement>(footSelector)
+    const drawn = [...lineBoxes(card, scale, foot), ...paintedBoxes(card, foot)]
     if (!drawn.length) return []
-    const style = getComputedStyle(card)
-    const innerTop = box.top + px(style.borderTopWidth) * scale
-    const innerBottom = box.bottom - px(style.borderBottomWidth) * scale
+    const innerTop = box.top + px(getComputedStyle(card).borderTopWidth) * scale
     const top = Math.min(...drawn.map(extent => extent.top))
     const bottom = Math.max(...drawn.map(extent => extent.bottom))
     const round = (value: number) => Math.round(value * cardInsetSteps) / cardInsetSteps
-    return [{card: describe(card), top: round((top - innerTop) / scale), bottom: round((innerBottom - bottom) / scale - stretchedBy(card))}]
+    const below = (bodyEnd(card, foot, scale) - bottom) / scale - (foot ? 0 : stretchedBy(card))
+    return [{card: describe(card), top: round((top - innerTop) / scale), bottom: round(below)}]
   })
 }

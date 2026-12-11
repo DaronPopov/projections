@@ -7,7 +7,29 @@ use crate::parse::Arg;
 use serde_json::{Map, Value as Json, json};
 use std::collections::BTreeMap;
 
+/// Joins the tests of nested conditional compilation branches in a resource's key, outermost first.
+const BRANCH_TEST_SEPARATOR: &str = " / ";
+
 impl Evaluator<'_, '_> {
+    /// A resource's key, which is its entity's ID and label. One added under an undecided conditional compilation
+    /// branch is that branch's, keyed by the branch's own test (`db [UseSqlServer]`, `db [else]`; nested branches'
+    /// tests outermost first, `db [UseAzure / else]`), whether or not another branch adds one of the same name: its
+    /// siblings' tests aren't part of it, so adding or deleting a sibling branch leaves its ID alone (its full
+    /// `condition` changes instead). Two branches of different groups with the same test (two `#else`s) that add the
+    /// same name are told apart by the later one's full condition (`db [else: !UseRedis]`).
+    fn branch_key(&self, name: &str, condition: Option<&str>) -> String {
+        let Some(condition) = condition.filter(|_| !self.tests.is_empty()) else {
+            return name.to_owned();
+        };
+        let tests: Vec<&str> = self.tests.iter().map(|(_, test)| test.as_str()).collect();
+        let tests = tests.join(BRANCH_TEST_SEPARATOR);
+        let key = format!("{name} [{tests}]");
+        match self.app.resources.get(&key) {
+            Some(existing) if existing.condition.as_deref() != Some(condition) => format!("{name} [{tests}: {condition}]"),
+            _ => key,
+        }
+    }
+
     /// The resource an `Add*` call adds, as a child of `parent` when it is called on one.
     pub(super) fn add(
         &mut self,
@@ -34,13 +56,8 @@ impl Evaluator<'_, '_> {
             }
         };
         let conditional = self.conditional > 0;
-        // One added under a conditional compilation branch is that branch's: another branch may add another of the
-        // same name (`#if UsePostgreSQL … #else … #endif`).
         let condition = (!self.directives.is_empty()).then(|| self.directives.join(" && "));
-        let key = match &condition {
-            Some(condition) => format!("{name} [{condition}]"),
-            None => name.clone(),
-        };
+        let key = self.branch_key(&name, condition.as_deref());
         if let Some(existing) = self.app.resources.get_mut(&key) {
             existing.conditional &= conditional;
         } else {
@@ -58,7 +75,6 @@ impl Evaluator<'_, '_> {
             self.app.resources.insert(
                 key.clone(),
                 Resource {
-                    name: name.clone(),
                     condition,
                     kind,
                     data,
