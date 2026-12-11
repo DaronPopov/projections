@@ -2,11 +2,20 @@
 import type {TextCut} from '../../types.js'
 import {describe, visible} from '../paint.js'
 import {textNodes} from '../text-breaks.js'
+import {drawnScale} from '../text-geometry.js'
 import {overflowSlack, titleLines} from '../../constants.js'
 import {breakOpportunities, couldWrap, cutMark, densityCut, oneLine} from './shared.js'
 
-/** The width the first `length` characters of `element`'s text take on its line, in CSS px. */
-function prefixWidth(element: Element, length: number, range: Range): number {
+/**
+ * The width the first `length` characters of `element`'s text take on its line, in its layout's CSS px: a range's box is
+ * drawn scaled with any transform (a stage zoom), so it is divided by the element's `drawnScale`.
+ */
+function prefixWidth(element: HTMLElement, length: number, range: Range): number {
+  return drawnPrefixWidth(element, length, range) / drawnScale(element)
+}
+
+/** The width the first `length` characters of `element`'s text are drawn, in the page's px. */
+function drawnPrefixWidth(element: Element, length: number, range: Range): number {
   let left = length
   const nodes = textNodes(element)
   const first = nodes[0]

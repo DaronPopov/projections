@@ -16,10 +16,12 @@ import '../react.css'
 
 declare global {
   var showCuts: (width: number) => void
+  var showZoomedCuts: (scale: number) => void
   var cuts: () => ReturnType<typeof textCuts>
   var titleLines: () => number
   var showDigest: (width: number) => void
-  var showSignature: (width: number) => void
+  var showSignature: (width: number | 'max-content') => void
+  var signatureWidths: () => {humps: number; whole: number}
   var signatureLines: () => string[]
   var showChange: (width: number) => void
   var changeBreaks: () => ReturnType<typeof wordBreaks>
@@ -86,6 +88,23 @@ globalThis.showCuts = width => {
   })
 }
 
+/**
+ * Two boxes cut on one line in a stage zoomed by `scale` (a transform): one whose first word fits its box, so it could
+ * wrap, and one whose first word alone is wider than it, so it couldn't, whatever the zoom.
+ */
+globalThis.showZoomedCuts = scale => {
+  flushSync(() => {
+    root.render(
+      h(
+        'div',
+        {className: 'pk', style: {transform: `scale(${scale})`, transformOrigin: '0 0'}},
+        cut('fits', 'Optimize the media library database'),
+        cut('wide', 'Chapterimagesextractiontaskworker queue'),
+      ),
+    )
+  })
+}
+
 globalThis.cuts = () => textCuts()
 globalThis.titleLines = () => {
   const title = document.querySelector('.pk-group-label')
@@ -115,6 +134,32 @@ globalThis.showSignature = width => {
   flushSync(() => {
     root.render(h('div', {className: 'pk', style: {width}}, h('p', {className: 'signature'}, h(Identifier, null, parameter))))
   })
+}
+
+/**
+ * The widths the signature takes on one line, as this browser's fonts draw it: through its type's first humps
+ * (`function: WithInfoValidator`) and whole, each with its identifier's own padding and border.
+ */
+globalThis.signatureWidths = () => {
+  globalThis.showSignature('max-content')
+  const box = document.querySelector('.signature .pk-identifier')
+  const nodes = textNodes(box ?? document.body)
+  const [first] = nodes
+  if (!box || !first) return {humps: 0, whole: 0}
+  const range = document.createRange()
+  range.selectNodeContents(box)
+  const text = range.getBoundingClientRect().width
+  const chrome = box.getBoundingClientRect().width - text
+  // The humps end where `Function` starts, in whichever of the identifier's text nodes holds it.
+  let left = parameter.indexOf('Function')
+  const end = nodes.find(node => {
+    if (left <= node.data.length) return true
+    left -= node.data.length
+    return false
+  })
+  range.setStart(first, 0)
+  range.setEnd(end ?? first, left)
+  return {humps: range.getBoundingClientRect().width + chrome, whole: text + chrome}
 }
 
 /** The signature's text on each line it is drawn on, from where its characters are drawn. */
