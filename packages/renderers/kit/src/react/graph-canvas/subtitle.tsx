@@ -9,7 +9,11 @@ import {isShown} from '../../policy/emphasis.js'
 /** The width a card's subtitle may take: its text's room. */
 const subtitleRoom = (cardWidth: number) => cardWidth - 2 * cardTextMetrics.inset
 
-/** A row's subtitle lines in one revision, on a card `width` wide. */
+/**
+ * A row's subtitle lines in one revision, on a card `width` wide. Each line but the last keeps the space it broke at,
+ * as a wrapped label's do (`wrapText`), so the lines, marked one wrapped text (`wrapAttribute`), read as the words they
+ * hold and never as one word broken across lines.
+ */
 export function subtitleOf(
   entity: Entity | undefined,
   subtitle: (entity: Entity) => string | undefined,
@@ -17,7 +21,9 @@ export function subtitleOf(
   textScale: number,
 ): string[] {
   const text = entity && subtitle(entity)
-  return text ? proseLines(text, subtitleRoom(width), textScale) : []
+  if (!text) return []
+  const lines = proseLines(text, subtitleRoom(width), textScale)
+  return lines.map((line, index) => (index < lines.length - 1 ? `${line} ` : line))
 }
 
 /**

@@ -134,6 +134,16 @@ test('text cut short keeps its start, a kind line too', () => {
   assert.equal(kindText('Service', 12), 'Service')
 })
 
+test("a subtitle's lines keep the space each broke at, so read as one wrapped text they break between words", async () => {
+  const {subtitleOf} = await import('../dist/react/graph-canvas/subtitle.js')
+  const text = 'Splits any tokens a language model reads into one Rust crate each'
+  const lines = subtitleOf({id: 'a', kind: 'crate', label: 'a'}, () => text, cardWidthRange.max, 1)
+  assert.ok(lines.length > 1)
+  assert.equal(lines.join(''), text)
+  assert.ok(lines.slice(0, -1).every(line => line.endsWith(' ') && !line.endsWith('  ')))
+  assert.doesNotMatch(lines.at(-1), /\s$/u)
+})
+
 test('cards keep one width through a transition, and one revision has no status footer', async () => {
   const before = extraction('graph/v0', [entity('api', 'service'), entity('db', 'database')], [relationship('api->db', 'api', 'db')])
   const after = extraction(
