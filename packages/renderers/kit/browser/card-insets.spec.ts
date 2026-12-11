@@ -121,3 +121,19 @@ for (const width of [1280, 390]) {
     }
   })
 }
+
+for (const [width, fonts] of [
+  [1280, 'the theme fonts'],
+  [390, 'the theme fonts'],
+  [1280, 'a monospace face set high on its lines'],
+] as const) {
+  test(`a card holding only its name, in code or in words, centres it on its capitals (${width}px, ${fonts})`, async ({page: target}) => {
+    await target.setViewportSize({width, height: 900})
+    const html = await insetsPage()
+    await target.setContent(fonts === 'the theme fonts' ? html : html.replace('</head>', `${highMono()}</head>`))
+    await target.evaluate(() => globalThis.showNameCards())
+    await expect(target.locator('.pk-entity-card')).toHaveCount(2)
+    await target.evaluate(() => document.fonts.ready)
+    expect(await target.evaluate(() => globalThis.offCentre())).toEqual([])
+  })
+}

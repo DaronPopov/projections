@@ -6,6 +6,7 @@ import {createElement as h, type ReactNode} from 'react'
 import {flushSync} from 'react-dom'
 import {createRoot} from 'react-dom/client'
 import {cardInsets, type CardInsets} from '@githubnext/projections-renderer-testing'
+import {offCentreLabels} from '../../testing/src/measure/labels.js'
 import {Chip} from '../src/react/chip.js'
 import {Chips} from '../src/react/chips.js'
 import {Fact, Facts, ValueList} from '../src/react/facts.js'
@@ -19,6 +20,8 @@ import '../react.css'
 declare global {
   var cardInsets: () => CardInsets[]
   var showCardInsets: (comparing: boolean) => void
+  var showNameCards: () => void
+  var offCentre: () => ReturnType<typeof offCentreLabels>
 }
 
 const noop = () => undefined
@@ -142,3 +145,23 @@ globalThis.showCardInsets = comparing => {
 }
 globalThis.showCardInsets(false)
 globalThis.cardInsets = cardInsets
+
+/** Cards holding only their name, one line in a bar no taller than a chip: in code, and in words. */
+globalThis.showNameCards = () =>
+  flushSync(() =>
+    root.render(
+      h(
+        'div',
+        {className: 'pk'},
+        h(
+          ContentView,
+          null,
+          h(Stack, null, [
+            h(EntityCard, {key: 'code', id: 'name-code', label: 'createServer', titleFont: 'code', selected: false, onSelect: noop}),
+            h(EntityCard, {key: 'text', id: 'name-text', label: 'Create server', selected: false, onSelect: noop}),
+          ]),
+        ),
+      ),
+    ),
+  )
+globalThis.offCentre = () => offCentreLabels()

@@ -285,6 +285,14 @@
   font-weight: var(--projections-font-weight-semibold);
   overflow-wrap: anywhere;
 }
+/*
+ * A card's name in code (`titleFont="code"`) is a label (`pk-label`, status.css): its text box trimmed to its capitals
+ * and baseline and padded back to its line height, rounded up to a whole pixel. A monospace face's ascent and descent
+ * needn't sit about its capitals as the words' face's do (on some platforms' metrics they sit a pixel or two off), so
+ * on its line alone the name's capitals would be off its middle, and a card holding only its name, a bar no taller than
+ * a chip, would show them off its centre (the label-centring check); trimmed, they are centred whatever the face, and
+ * every line of the name is whole.
+ */
 /* The card's first line: its kind (or its name), and an aside at its end. */
 .pk .pk-entity-card-top {
   display: flex;

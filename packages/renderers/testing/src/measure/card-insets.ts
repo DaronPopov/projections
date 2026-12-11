@@ -38,13 +38,24 @@ function lineOwner(element: Element): Element {
   return element
 }
 
-/** An element's content box, top and bottom, in the viewport: inside its borders and padding (`scale` times them). */
-function contentEdges(element: Element, scale: number): Extent {
+/** Whether an element trims its text box to its text (`text-box`, as the kit's `pk-label` trims to the capitals). */
+function trimsText(style: CSSStyleDeclaration): boolean {
+  const trim = style.getPropertyValue('text-box-trim')
+  return trim !== '' && trim !== 'none'
+}
+
+/**
+ * The top and bottom of the box a block lays its lines out in, in the viewport: inside its borders and padding (`scale`
+ * times them), or, for a block that trims its text box (a `pk-label`), inside its borders alone, as it pads its trimmed
+ * text back to its line height and its padding is its lines' own.
+ */
+function lineEdges(element: Element, scale: number): Extent {
   const box = element.getBoundingClientRect()
   const style = getComputedStyle(element)
+  const padding = trimsText(style) ? [0, 0] : [px(style.paddingTop), px(style.paddingBottom)]
   return {
-    top: box.top + (px(style.borderTopWidth) + px(style.paddingTop)) * scale,
-    bottom: box.bottom - (px(style.borderBottomWidth) + px(style.paddingBottom)) * scale,
+    top: box.top + (px(style.borderTopWidth) + (padding[0] ?? 0)) * scale,
+    bottom: box.bottom - (px(style.borderBottomWidth) + (padding[1] ?? 0)) * scale,
   }
 }
 
@@ -53,10 +64,11 @@ const within = (value: number, low: number, high: number) => value >= low - line
 
 /**
  * A line box's top and bottom, from a run of its text (`rect`, its content area) in the block that lays the line out
- * (its edges `block`), whose line height is `lineHeight`. A line box holds its runs, and reaches past them by less than a
- * line height (by its half-leading, or as far as a taller run on it reaches), so where the block's content edge lies
- * within a line height above the run's top, or below its bottom, the run is on the block's first (or last) line and the
- * block's edge is that line's. Anywhere else the run's content area is grown to the line's height about its middle, as
+ * (its edges `block`, `lineEdges`), whose line height is `lineHeight`. A line box reaches past its runs by less than a
+ * line height (by its half-leading, or as far as a taller run on it reaches), and a run reaches past a trimmed line (a
+ * label's) by no more than its own height, so where the block's edge lies between a line height above the run's top and
+ * its bottom, or between its top and a line height below its bottom, the run is on the block's first (or last) line
+ * and the block's edge is that line's. Anywhere else the run's content area is grown to the line's height about its middle, as
  * a run in the block's own font sits. A run in another font sits on the line's baseline instead, not its middle: code in
  * a line of words, set in a monospace face whose ascent is taller than its descent in proportion to the words' (as a
  * platform's font metrics may give it), has its content area high in the line, and may make the line taller than its
@@ -67,8 +79,8 @@ const within = (value: number, low: number, high: number) => value >= low - line
 function lineBox(rect: DOMRect, lineHeight: number, block: Extent): Extent {
   const leading = (lineHeight - rect.height) / 2
   return {
-    top: within(block.top, rect.top - lineHeight, rect.top) ? block.top : rect.top - leading,
-    bottom: within(block.bottom, rect.bottom, rect.bottom + lineHeight) ? block.bottom : rect.bottom + leading,
+    top: within(block.top, rect.top - lineHeight, rect.bottom) ? block.top : rect.top - leading,
+    bottom: within(block.bottom, rect.top, rect.bottom + lineHeight) ? block.bottom : rect.bottom + leading,
   }
 }
 
@@ -88,7 +100,7 @@ function lineBoxes(card: Element, scale: number, foot: Element | null): Extent[]
     range.selectNodeContents(node)
     const owner = lineOwner(parent)
     const line = getComputedStyle(owner).lineHeight
-    const block = contentEdges(owner, scale)
+    const block = lineEdges(owner, scale)
     for (const rect of range.getClientRects()) {
       if (!rect.height) continue
       boxes.push(lineBox(rect, line === 'normal' ? rect.height : px(line) * scale, block))

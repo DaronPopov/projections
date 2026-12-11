@@ -24,6 +24,7 @@ import {cardMarks} from './card-marks.js'
 import {GridBand, GridFoldCard, GridFoldsProvider, useGridFolds, useGridSlot} from './grid-folds.js'
 import {DrawnContext, useDrawnCard, useDrawnGroup} from './drawn-report.js'
 import type {TextFont} from './type.js'
+import {titleClass} from './card-title.js'
 
 interface StatusChange {
   status: Status
@@ -302,10 +303,7 @@ export function EntityCard({
   const style = {'--emphasis': emphasis, ...(presence < 1 ? {opacity: presence, visibility: presence > 0 ? 'visible' : 'hidden'} : {})}
   const name = (
     <NameLine>
-      <span
-        className={join('pk-entity-card-label pk-type-title', mark !== undefined && 'pk-diff-text')}
-        {...(titleFont === 'code' ? identifierAttributes : {})}
-      >
+      <span className={titleClass(titleFont, mark !== undefined)} {...(titleFont === 'code' ? identifierAttributes : {})}>
         {breakable(label)}
       </span>
     </NameLine>
