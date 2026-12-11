@@ -27,6 +27,7 @@ func (r *routes) walkPackage(files []*ast.File) {
 		ast.Inspect(file, func(node ast.Node) bool {
 			switch node := node.(type) {
 			case *ast.AssignStmt:
+				r.recordResults(node.Lhs, node.Rhs)
 				for i, lhs := range node.Lhs {
 					if ident, ok := lhs.(*ast.Ident); ok && i < len(node.Rhs) && len(node.Lhs) == len(node.Rhs) {
 						if v, ok := r.object(ident).(*types.Var); ok {
@@ -52,7 +53,9 @@ func (r *routes) walkPackage(files []*ast.File) {
 				if decl.Body == nil || fn == nil {
 					continue
 				}
+				r.current = fn
 				r.function(fn.Type().(*types.Signature), decl.Body, func(i int) *alias { return r.f.resultAlias(fn, i) })
+				r.current = nil
 			case *ast.GenDecl:
 				r.results = nil
 				ast.Inspect(decl, r.visit)
@@ -84,6 +87,9 @@ func (r *routes) visit(node ast.Node) bool {
 	switch node := node.(type) {
 	case *ast.FuncLit:
 		signature, ok := r.info.TypeOf(node).(*types.Signature)
+		savedCurrent := r.current
+		r.current = nil
+		defer func() { r.current = savedCurrent }()
 		if ok {
 			literal := map[int]*alias{}
 			r.function(signature, node.Body, func(i int) *alias {
@@ -96,13 +102,16 @@ func (r *routes) visit(node ast.Node) bool {
 		return false
 	case *ast.AssignStmt:
 		r.assign(node.Lhs, node.Rhs)
+		r.holdAssign(node.Lhs, node.Rhs)
 	case *ast.ValueSpec:
 		lhs := make([]ast.Expr, len(node.Names))
 		for i, name := range node.Names {
 			lhs[i] = name
 		}
 		r.assign(lhs, node.Values)
+		r.holdAssign(lhs, node.Values)
 	case *ast.ReturnStmt:
+		r.holdReturn(node.Results)
 		if len(node.Results) == len(r.results) {
 			for i, result := range node.Results {
 				flow(r.results[i], r.eval(result))
@@ -110,6 +119,7 @@ func (r *routes) visit(node ast.Node) bool {
 		}
 	case *ast.CompositeLit:
 		r.composite(node)
+		r.holdComposite(node)
 	case *ast.CallExpr:
 		r.call(node)
 	}

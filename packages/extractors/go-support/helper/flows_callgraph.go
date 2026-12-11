@@ -42,7 +42,7 @@ func newFacts(obj *types.Func, pkg *types.Package, position token.Position) *fnF
 	return &fnFacts{
 		obj: obj, pkg: pkg, file: position.Filename, line: position.Line,
 		calls: map[*types.Func]bool{}, dynamic: map[*types.Func]bool{}, sinks: map[string]bool{},
-		access: map[string]map[string]bool{}, flags: map[string]string{}, flagParams: map[int]string{},
+		access: map[string]map[string]bool{}, flags: map[string]string{}, flagParams: map[int]string{}, held: map[types.Object]bool{},
 	}
 }
 

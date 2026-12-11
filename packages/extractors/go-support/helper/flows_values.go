@@ -43,6 +43,7 @@ type mwRef struct {
 	name string
 	fn   *types.Func
 	lit  *fnFacts
+	held []types.Object
 }
 
 // handlerRef is what handles a route: module functions, a literal, or only a name (a handler from elsewhere).
@@ -50,6 +51,8 @@ type handlerRef struct {
 	name  string
 	funcs []*types.Func
 	lit   *fnFacts
+	lits  []*fnFacts
+	held  []types.Object
 }
 
 // registration is a route recorded against an alias.
@@ -98,6 +101,9 @@ type routes struct {
 	assigned map[*types.Var][]ast.Expr
 	// results is the alias for each result of the function being walked.
 	results []*alias
+	current *types.Func
+	// assignedResults holds, for a local set from a multi-result call (`h, err := newHandler()`), which results.
+	assignedResults map[*types.Var][]types.Object
 }
 
 func (f *flows) varAlias(v *types.Var) *alias {

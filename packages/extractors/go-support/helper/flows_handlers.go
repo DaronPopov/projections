@@ -120,6 +120,9 @@ func (r *routes) middleware(expr ast.Expr) mwRef {
 		if fn, ok := obj.(*types.Func); ok {
 			return mwRef{name: displayName(fn), fn: r.moduleFunc(fn)}
 		}
+		if key := r.heldKey(expr); key != nil {
+			return mwRef{name: types.ExprString(expr), held: []types.Object{key}}
+		}
 	}
 	return mwRef{name: types.ExprString(expr)}
 }

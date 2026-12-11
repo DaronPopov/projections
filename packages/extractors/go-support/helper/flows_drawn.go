@@ -45,13 +45,34 @@ func (f *flows) drawn(roles map[*types.Func]string, literals []*fnFacts) map[*ty
 		}
 	}
 	drawn := map[*types.Func]bool{}
+	foldable := map[*types.Func]bool{}
+	foldedInto := map[*types.Func]int{}
 	for fn := range reachable {
 		only := callers[fn]
 		folded := len(only) == 1
 		for caller := range only {
 			folded = folded && caller.Pkg() == fn.Pkg() && caller != fn
 		}
+		foldable[fn] = folded
+		if folded {
+			for caller := range only {
+				foldedInto[caller]++
+			}
+		}
+	}
+	for fn := range reachable {
+		folded := foldable[fn]
+		// PROTOTYPE: a dispatcher (a function with more than maxFoldedCallees private callees) keeps its callees
+		// drawn, so a subsystem behind a switch isn't hidden inside one component.
+		for caller := range callers[fn] {
+			if foldedInto[caller] > maxFoldedCallees {
+				folded = false
+			}
+		}
 		drawn[fn] = roles[fn] != "" || !folded
 	}
 	return drawn
 }
+
+// maxFoldedCallees is how many private, single-caller callees a function may absorb before they are drawn.
+const maxFoldedCallees = 8

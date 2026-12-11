@@ -48,6 +48,8 @@ type flows struct {
 	dispatched      []dispatch
 	orphans         []orphan
 	aliases         []*alias
+	held            map[types.Object][]handlerRef
+	resultKeys      map[resultKey]types.Object
 }
 
 func flowsMode() mode {

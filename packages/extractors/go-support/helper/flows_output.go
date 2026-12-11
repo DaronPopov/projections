@@ -50,6 +50,7 @@ func (f *flows) output() (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	f.resolveHeld()
 	f.resolveSQL()
 	f.propagateFlags()
 	f.reach()
@@ -73,9 +74,7 @@ func (f *flows) output() (any, error) {
 			for _, fn := range h.funcs {
 				roles[fn] = "handler"
 			}
-			if h.lit != nil {
-				literals = append(literals, h.lit)
-			}
+			literals = append(literals, h.allLits()...)
 		}
 		for _, m := range r.middleware {
 			if m.fn != nil && roles[m.fn] == "" {
@@ -87,6 +86,7 @@ func (f *flows) output() (any, error) {
 		}
 	}
 	drawn := f.drawn(roles, literals)
+	folds := f.folds(drawn)
 	component := func(fn *types.Func) string {
 		facts := f.funcs[fn]
 		id := "func:" + fn.FullName()
@@ -97,6 +97,9 @@ func (f *flows) output() (any, error) {
 			kind = "function"
 		}
 		entity := &flowEntity{ID: id, Kind: kind, Label: shortName(fn), Data: map[string]any{"function": fn.FullName()}}
+		if names := folds[fn]; len(names) > 0 {
+			entity.Data["folds"] = names
+		}
 		if facts != nil {
 			entity.Evidence = evidence(facts.file, facts.line)
 		}
@@ -173,9 +176,9 @@ func (f *flows) output() (any, error) {
 					reached[key] = true
 				}
 			}
-			if h.lit != nil {
-				edges(id, h.lit)
-				for key := range f.reachedBy(h.lit) {
+			for _, lit := range h.allLits() {
+				edges(id, lit)
+				for key := range f.reachedBy(lit) {
 					reached[key] = true
 				}
 			}
