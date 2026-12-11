@@ -16,15 +16,19 @@ type router struct {
 	parent       *alias
 	parentPrefix string
 	parentMW     []mwRef
+	// parentMethods are the methods the route a gorilla subrouter is made from matches, or nil for any.
+	parentMethods []string
 }
 
-// routerLink mounts a router below another, at a prefix and with middleware, for the methods it is mounted for (any,
-// when nil).
+// routerLink mounts a router below another, at a prefix and with middleware, for the methods it admits; pattern, when
+// set, is the parent's pattern, relative to the parent, that a route below must match (a mount without StripPrefix
+// leaves the path as it was).
 type routerLink struct {
 	parent     *router
 	prefix     string
 	middleware []mwRef
-	methods    []string
+	methods    methodSet
+	pattern    string
 }
 
 // alias is a variable, field, parameter, result or expression that may hold routers.
@@ -80,8 +84,10 @@ type mount struct {
 	parent, child *alias
 	prefix        string
 	middleware    []mwRef
-	// methods are the methods the mount is for (`outer.Handle("GET /api/", ...)`), or nil for any.
-	methods []string
+	// methods are the methods the mount is for (`outer.Handle("GET /api/", ...)`), and pattern the path the parent
+	// matches there.
+	methods methodSet
+	pattern string
 }
 
 // use records middleware added to the routers of an alias.

@@ -22,6 +22,10 @@ func Router() *mux.Router {
 	carts.HandlerFunc(cart)
 	checkout := r.HandleFunc("/checkout", pay)
 	checkout.Methods("POST")
+	// A subrouter of a GET-only route: its routes answer GET only.
+	jobs := r.PathPrefix("/jobs").Methods("GET").Subrouter()
+	jobs.HandleFunc("/list", listJobs)
+	jobs.HandleFunc("/run", runJob).Methods("POST")
 	return r
 }
 
@@ -33,3 +37,6 @@ func order(http.ResponseWriter, *http.Request)  {}
 func health(http.ResponseWriter, *http.Request) {}
 func cart(http.ResponseWriter, *http.Request)   {}
 func pay(http.ResponseWriter, *http.Request)    {}
+
+func listJobs(http.ResponseWriter, *http.Request) {}
+func runJob(http.ResponseWriter, *http.Request)   {}

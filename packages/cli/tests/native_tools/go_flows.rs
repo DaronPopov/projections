@@ -69,6 +69,8 @@ fn native_go_request_flows_net_http_routes_patterns_and_stripped_prefixes() {
             "GET /files/ <- files.ServeHTTP []",
             // An interface's method value keeps its name, and handles with the module type that implements it.
             "GET /items <- itemService.List []",
+            // Mounted without StripPrefix: only the route under the mount's pattern is reachable, not `GET /status`.
+            "GET /legacy/health <- nethttp.legacyHealth []",
             // A mux mounted for GET: its route for any method serves GET, and its POST route isn't reached.
             "GET /ops/ping <- nethttp.ping []",
             "GET /ops/uptime <- nethttp.uptime []",
@@ -76,6 +78,8 @@ fn native_go_request_flows_net_http_routes_patterns_and_stripped_prefixes() {
             "GET /users/{id} <- nethttp.getUser []",
             // A mux mounted below another through http.StripPrefix.
             "GET /v2/status <- nethttp.status []",
+            // A HEAD mount: the child's GET route answers HEAD there.
+            "HEAD /probe/ready <- nethttp.ready []",
             "POST /users <- nethttp.createUser []",
         ]
     );
@@ -126,6 +130,8 @@ fn native_go_request_flows_gorilla_mux_routes_methods_and_subrouters() {
             // A route built across statements on a local: Methods, then the handler.
             "GET /carts <- gorilla.cart []",
             "GET /health <- gorilla.health []",
+            // A subrouter of a GET route answers GET only: its POST route isn't reachable.
+            "GET /jobs/list <- gorilla.listJobs []",
             "GET /products <- gorilla.list []",
             // The handler, then Methods on the route it returned.
             "POST /checkout <- gorilla.pay []",

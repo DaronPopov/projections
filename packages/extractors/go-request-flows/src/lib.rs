@@ -205,7 +205,12 @@ pub fn collect(cx: &Context) -> Result<Value> {
         (entities, relationships) = detail::packages(entities, relationships);
     }
     metadata.insert("detail".into(), json!(detail.name()));
-    metadata.insert("limitations".into(), json!(LIMITATIONS));
+    // The extractor's own limitations, then what this extraction left out (a router reached too many ways).
+    let mut limitations: Vec<Value> = LIMITATIONS.iter().map(|limitation| json!(limitation)).collect();
+    if let Some(Value::Array(left_out)) = metadata.get("limitations") {
+        limitations.extend(left_out.iter().cloned());
+    }
+    metadata.insert("limitations".into(), Value::Array(limitations));
     let mut extraction = extraction("architecture/v0", entities, relationships, Some(Value::Object(metadata)));
     extraction["presence"] = json!("present");
     Ok(extraction)
@@ -360,6 +365,29 @@ mod tests {
         assert_eq!(extraction["metadata"]["detail"], "functions");
         assert!(extraction["entities"].as_array().unwrap().len() > 500);
         assert!(collect_with(&root, json!({"detail": "auto"})).is_err());
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// What the helper reports this extraction left out follows the extractor's own limitations.
+    #[test]
+    fn the_helpers_limitations_follow_the_extractors() {
+        let root = scratch();
+        let mut reported = model();
+        reported["metadata"]["limitations"] = json!(["A router mounted at /p0 and 16 other ways is drawn at its first 16."]);
+        let definition = json!({"id": ID, "extractor": ID, "inputs": {"goHelperPath": "/opt/go-helper"}});
+        let cx = testing::trusted(&root, definition).with_tools(move |_| {
+            Ok(Output {
+                stdout: reported.to_string(),
+                stderr: String::new(),
+            })
+        });
+        let limitations = collect(&cx).unwrap()["metadata"]["limitations"].clone();
+        assert_eq!(limitations.as_array().unwrap().len(), LIMITATIONS.len() + 1);
+        assert_eq!(limitations[0], LIMITATIONS[0]);
+        assert_eq!(
+            limitations[LIMITATIONS.len()],
+            "A router mounted at /p0 and 16 other ways is drawn at its first 16."
+        );
         fs::remove_dir_all(&root).unwrap();
     }
 

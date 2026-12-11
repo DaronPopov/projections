@@ -78,7 +78,7 @@ func (r *routes) gorilla(call *ast.CallExpr) *gorillaBuilder {
 		}
 		sub, strip, wrappers := r.mounted(args[handlerIndex])
 		if sub != nil {
-			r.f.mounts = append(r.f.mounts, mount{built.router, sub, strip, wrappers, nil})
+			r.f.mounts = append(r.f.mounts, mount{built.router, sub, strip, wrappers, methodSet{}, ""})
 		}
 		methods := built.methods
 		if len(methods) == 0 {
@@ -94,6 +94,8 @@ func (r *routes) gorilla(call *ast.CallExpr) *gorillaBuilder {
 		child := r.f.newRouter(gorilla.name)
 		child.parent = built.router
 		child.parentPrefix = joinPath(built.prefix, built.path)
+		// The subrouter is a matcher of the route it's made from, whose other matchers still apply.
+		child.parentMethods = built.methods
 		made := r.f.alias()
 		made.points[child] = true
 		r.calls[call] = made

@@ -49,6 +49,8 @@ type flows struct {
 	dispatched      []dispatch
 	orphans         []orphan
 	aliases         []*alias
+	// limitations are what this extraction leaves out, beyond the extractor's own (see mountings).
+	limitations []string
 	// params are the parameters of the module's declared functions, which are holders when of a kept type.
 	params map[*types.Var]bool
 	// literals are the route and middleware literals, once holders are resolved (see resolveHeld).

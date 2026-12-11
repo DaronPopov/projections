@@ -76,7 +76,7 @@ func (f *flows) document(g *graph, frameworks []string, reaches map[string][]str
 	if frameworks == nil {
 		frameworks = []string{}
 	}
-	return map[string]any{
+	document := map[string]any{
 		"protocolVersion": 0,
 		"schema":          "architecture/v0",
 		"entities":        entities,
@@ -85,6 +85,11 @@ func (f *flows) document(g *graph, frameworks []string, reaches map[string][]str
 			// What each route reaches, derived from the relationships: a fact about the flows, never a change of its own.
 			"reaches": reaches},
 	}
+	// What this extraction leaves out, beyond what the extractor always does (see mountings).
+	if len(f.limitations) > 0 {
+		document["metadata"].(map[string]any)["limitations"] = unique(f.limitations)
+	}
+	return document
 }
 
 // resolveSQL names the database generic SQL sinks reach: the one the module's drivers name, when they name one.
