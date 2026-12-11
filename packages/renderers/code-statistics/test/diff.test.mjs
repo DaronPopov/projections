@@ -17,6 +17,11 @@ const noop = () => undefined
 /** Diff mode as the shell presents it: one static frame at progress 1 with no schedule. */
 async function renderDiff(scenario, overrides = {}) {
   const {before, after} = loadPair(scenario)
+  return renderPair(before, after, overrides)
+}
+
+/** Diff mode of a pair of extractions, as `renderDiff` draws a scenario's. */
+async function renderPair(before, after, overrides = {}) {
   const {model, comparison} = await compared(before, after)
   const highlighting = overrides.highlighting ?? 1
   const html = renderToStaticMarkup(
@@ -138,6 +143,16 @@ test('every language of either revision keeps one row with its Before count stru
   assert.match(html, /aria-label="Inspect Ruby, was 120 lines of code, −120, Removed"/u)
   assert.match(html, /aria-label="Inspect TypeScript, 1,400 lines of code, was 1,000, \+400, Modified"/u)
   assert.match(html, /aria-label="Inspect Python, 300 lines of code, \+300, Added"/u)
+})
+
+test("a renamed row's old label breaks like its new one: a long word is set whole, cut in its column", async () => {
+  const {before, after} = loadPair('languages')
+  before.entities[0].label = 'typescriptlanguageserverimplementation'
+  const {html} = await renderPair(before, after)
+  const was = html.match(/<del class="stat-was-label">(.*?)<\/del>/u)?.[1] ?? ''
+  assert.match(was, /^<span class="pk-breakable">/u)
+  assert.match(was, /pk-unbreakable/u)
+  assert.equal(plain(was), 'typescriptlanguageserverimplementation')
 })
 
 test('highlighting off draws diff mode plain but keeps every count and row', async () => {

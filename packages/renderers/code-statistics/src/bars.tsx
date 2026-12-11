@@ -14,7 +14,11 @@ function BarRow({item, scale, p}: {item: Series; scale: number; p: RowPresentati
     <>
       <span className="stat-label-cell">
         <span className="stat-label pk-diff-text" title={labelText(item)}>
-          {item.previousLabel && <del className="stat-was-label">{item.previousLabel}</del>}
+          {item.previousLabel && (
+            <del className="stat-was-label">
+              <BreakableText text={item.previousLabel} />
+            </del>
+          )}
           <BreakableText text={item.label} />
         </span>
         <StatNote text={p.note(item)} changes={p.noteChanges(item)} />
