@@ -5,7 +5,7 @@
 //! It costs no extraction and holds for every ecosystem. `-p <id>` still sweeps one.
 
 use super::signal::{Signal, Tally};
-use super::{context, failure_reason};
+use super::{Results, context, failure_reason};
 use serde_json::{Value, json};
 
 /// The status of a candidate whose every extraction failed ([`Signal::Blocked`]).
@@ -97,8 +97,33 @@ pub fn not_adopted(id: &str, error: &str) -> String {
     )
 }
 
+/// Of `blocked` (the candidates the latest sweep, whose kept `results` these are, found blocked, with their errors),
+/// those whose verdict still holds ([`Results::still_blocked`]): in the definition, environment and needs they have
+/// now ([`fingerprint`]), on every one of `changes` `sampling` would sweep them on.
+pub fn settled(
+    runner: &crate::runtime::Runner,
+    results: Option<&Results>,
+    blocked: &[(String, String)],
+    candidates: &[Value],
+    changes: &[super::Change],
+    sampling: &super::sample::Sampling,
+) -> Vec<String> {
+    let Some(results) = results else {
+        return Vec::new();
+    };
+    blocked
+        .iter()
+        .map(|(id, _)| id)
+        .filter(|id| {
+            let sample: Vec<&super::Change> = changes.iter().filter(|change| sampling.includes(id, &change.after)).collect();
+            fingerprint(runner, id, candidates).is_some_and(|fingerprint| results.still_blocked(id, &fingerprint, &sample).is_some())
+        })
+        .cloned()
+        .collect()
+}
+
 /// What adopting says of a blocked candidate it took the latest sweep's verdict on rather than sweeping it again.
-pub fn settled(id: &str) -> String {
+pub fn settled_note(id: &str) -> String {
     format!(
         "Every extraction of {id} the latest sweep made failed, and its definition and environment haven't changed since, so it wasn't swept again"
     )

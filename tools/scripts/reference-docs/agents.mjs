@@ -129,8 +129,9 @@ ${await agentBody('docs/setup/install.md')}`,
           'Report it as not judged, never as `quiet`, and sweep it again on more changes with `--last N`, or `--since` for an older window, and `-p <id>`), or `partial` or `failed` when it failed on some or all changes (with counts such as `failed 13/20`: report those failures, never as `quiet`). ' +
           'A candidate whose every extraction failed, those outside its relevance hints included, has `status` `blocked` and no `signal`: ' +
           'it can’t run here as defined, whatever explore predicted (a repository’s own code generation, a package it never installed). ' +
-          'Report its `error`, the first of them, never as ready or quiet; `adopt` skips it, and `-p <id>` sweeps it again once that’s fixed. ' +
-          'A candidate whose `needs` explore already reports as unmet (an install, such as the repository’s own TypeScript, or a need marked `blocking`) isn’t swept at all: its row is `blocked` with those `needs`, its `error` saying what meets them. ' +
+          'Report its `error`, the first of them, never as ready or quiet; `adopt` skips it, without sweeping it again while its definition, environment and needs are those it failed in, and `-p <id>` sweeps it again once that’s fixed. ' +
+          'A projection that fails the same way on 3 consecutive revisions has its other revisions skipped, and the sweep says so in a note. ' +
+          'A candidate whose `needs` explore already reports as unmet (an install, such as the repository’s own TypeScript, or a need marked `blocking` or `fails`) isn’t swept at all: its row is `blocked` with those `needs`, its `error` saying what meets them; `adopt` leaves out one marked `fails` too, unless given `--bookmarks 0`, which writes it to configure. ' +
           'Report what it needs and the command that meets it, and offer to run that and sweep it with `-p <id>`, which sweeps it anyway; and the pull requests where several changed. ' +
           'A change Renovate, Dependabot or a release bot made is marked `bot` and counts a quarter as much in the ranking (the sweep says how many there were). ' +
           'Only projections whose definitions list their version attributes in `presentation.versionAttributes`, which explore fills in for the built-in dependency, GitHub Actions and public API projections, can be `versionOnly`, ' +

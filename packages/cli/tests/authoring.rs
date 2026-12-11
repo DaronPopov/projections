@@ -2108,10 +2108,10 @@ fn adopt_takes_the_latest_sweeps_blocked_verdict_while_its_environment_holds() {
     assert!(stderr.contains("cargo-dependencies isn't adopted: every extraction"), "{stderr}");
 }
 
-/// A candidate a need explore reported blocks is left out of adopting, saying why, rather than swept only to fail, and
-/// the others are adopted; named alone, adopting it fails saying why.
+/// A candidate explore says fails on every extraction as proposed is left out of adopting for bookmarks, saying why,
+/// rather than swept only to fail, and the others are adopted; without bookmarks, it is written to configure.
 #[test]
-fn adopt_leaves_out_a_candidate_a_need_blocks_and_adopts_the_others() {
+fn adopt_leaves_out_a_candidate_whose_every_extraction_fails_and_adopts_the_others() {
     let repo = repository(None);
     let root = repo.path();
     fs::write(root.join("package.json"), r#"{"name": "app", "version": "1.0.0"}"#).unwrap();
@@ -2119,19 +2119,23 @@ fn adopt_leaves_out_a_candidate_a_need_blocks_and_adopts_the_others() {
     fs::write(root.join("index.ts"), "export const x = 1;\n").unwrap();
     git(root, &["add", "-A"]);
     git(root, &["commit", "--quiet", "-m", "Start"]);
-    let blocked =
-        "typescript-public-api isn't adopted: as explore proposes it, it can't extract, because no package declares its public API";
+    let failing =
+        "typescript-public-api isn't adopted: as explore proposes it, every extraction fails, because no package declares its public API";
     let adopt = ["adopt", "workspace-dependencies", "typescript-public-api", "--dry-run", "--json"];
     let output = cli(root, &adopt);
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
     let adopted: Value = serde_json::from_str(&succeed(output)).unwrap();
     assert_eq!(adopted["adopted"], json!(["workspace-dependencies"]), "{adopted}");
-    assert!(adopted["notes"].to_string().contains(blocked), "{adopted}");
+    assert!(adopted["notes"].to_string().contains(failing), "{adopted}");
     assert!(
         !stderr.contains("typescript-public-api depends on the environment"),
         "not swept: {stderr}"
     );
-    assert!(fail(cli(root, &["adopt", "typescript-public-api", "--dry-run"])).contains(blocked));
+    let preview = succeed(cli(root, &["adopt", "typescript-public-api", "--bookmarks", "0", "--dry-run"]));
+    assert!(
+        preview.contains("Would create .github/projections/typescript-public-api/projection.json"),
+        "{preview}"
+    );
 }
 
 #[test]

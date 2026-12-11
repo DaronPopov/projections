@@ -126,7 +126,12 @@ Each projection gets one of these signals, listed best first:
 A projection whose every extraction failed, counting the changes outside its
 relevance hints, gets no signal: its status is `blocked`, with its first error.
 It can't run here as defined, whether or not explore predicted what it needs, so
-it is never `ready` and `quiet`, and `adopt` skips it.
+it is never `ready` and `quiet`, and `adopt` skips it. While its definition, its
+environment and what explore reports it needs haven't changed, and it would be
+tried on no change the sweep didn't try it on, `adopt` takes that verdict rather
+than sweeping it again only to fail the same way. A projection that fails the
+same way on 3 consecutive revisions has the rest of its revisions skipped, and
+the sweep says so in a note.
 
 In a busy repository, the last 20 changes might cover only a few hours, so every
 projection looks quiet. Pass `--since` to widen the window:

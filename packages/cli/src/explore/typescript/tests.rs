@@ -100,8 +100,9 @@ fn a_package_that_declares_its_api_beside_a_tsconfig_is_proposed_with_it() {
     assert_eq!(found[0]["id"], EXTRACTOR);
     let kinds: Vec<&Value> = found[0]["needs"].as_array().unwrap().iter().map(|need| &need["kind"]).collect();
     assert_eq!(kinds, [&json!("configuration"), &json!("install")]);
-    // Its extractions can't identify a public API, so a sweep leaves it out as blocked.
-    assert_eq!(found[0]["needs"][0]["blocking"], true);
+    // No manifest declares a public API, so every extraction fails and a sweep leaves it out; adopting it still works.
+    assert_eq!(found[0]["needs"][0]["fails"], true);
+    assert!(found[0]["needs"][0].get("blocking").is_none());
 }
 
 /// A repository of `files` (path and text) in a temporary directory, with TypeScript installed.
@@ -454,6 +455,16 @@ fn private_packages_are_proposed_only_when_the_repository_depends_on_them() {
         .map(|proposal| proposal["id"].clone())
         .collect();
     assert_eq!(ids, [json!("typescript-public-api-internal")]);
+    // A private package nothing depends on isn't proposed, but declares an API the extractor reads: it may extract.
+    let (root, files) = repository(&[
+        ("package.json", r#"{"name": "app", "private": true, "types": "./index.ts"}"#),
+        ("tsconfig.json", "{}"),
+        ("index.ts", ""),
+    ]);
+    let found = proposals(root.path(), &files);
+    assert_eq!(found[0]["id"], EXTRACTOR, "{found:?}");
+    assert_eq!(found[0]["needs"][0]["kind"], "configuration");
+    assert!(found[0]["needs"][0].get("fails").is_none(), "{found:?}");
 }
 
 #[test]

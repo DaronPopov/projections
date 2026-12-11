@@ -302,7 +302,8 @@
                           "properties": {
                             "kind": {"type": "string"},
                             "message": {"type": "string"},
-                            "blocking": {"type": "boolean"}
+                            "blocking": {"type": "boolean"},
+                            "fails": {"type": "boolean"}
                           }
                         }
                       }

@@ -342,8 +342,9 @@ impl Runner {
     }
 
     /// The environment a sweep's verdict on `definition` (that every extraction of it failed) holds in, as a
-    /// `sha256:` fingerprint: the one its extractor runs in ([`Self::fingerprint`]) and the working tree's lockfiles,
-    /// which the persistent cache keys an environmental extraction by as well.
+    /// `sha256:` fingerprint: the one its extractor runs in ([`Self::fingerprint`]), the working tree's lockfiles, which
+    /// the persistent cache keys an environmental extraction by as well, and the prepare steps of the environment file
+    /// it runs, in the order they run, so repairing one makes another.
     pub fn verdict_environment(&self, definition: &Value) -> Result<String> {
         let root = self.repository_root()?;
         let lockfiles = self.working_lockfiles()?;
@@ -351,6 +352,10 @@ impl Runner {
         let mut hasher = Sha256::new();
         hasher.update(self.fingerprint(definition)?.as_bytes());
         hasher.update(json!(contents).to_string().as_bytes());
+        if let Some(environment) = self.working_environment()? {
+            // Within one CLI version, which `fingerprint` hashes, a step reads the same way as long as it is the same.
+            hasher.update(format!("{:?}", crate::environment::selected(definition, &environment.prepare)).as_bytes());
+        }
         Ok(format!("sha256:{:x}", hasher.finalize()))
     }
 

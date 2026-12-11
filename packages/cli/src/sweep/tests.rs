@@ -2717,8 +2717,8 @@ fn kept_results_remember_blocked_candidates_until_a_sweep_tries_them_again() {
     let ran = |id: &str| json!({"projection": id, "before": "b", "after": "a", "status": "unchanged"});
     // Environmental projections have no digests, so no cells are kept; whether they were blocked is.
     // Each kept by what it was found blocked in, when that is known.
-    let first =
-        super::Results::new(&[], &[failed("nuxt"), failed("kafka")]).fingerprinted(|id| (id == "nuxt").then(|| "sha256:nuxt".to_owned()));
+    let cells = [failed("nuxt"), failed("kafka")];
+    let first = super::Results::new(&[], &cells).fingerprinted(&cells, |id| (id == "nuxt").then(|| "sha256:nuxt".to_owned()));
     assert_eq!(first.blocked_here().keys().collect::<Vec<_>>(), ["kafka", "nuxt"]);
     // Kept by project: the file is the repository's, and another project's `nuxt` is another candidate.
     let mut first = first;
@@ -2730,19 +2730,35 @@ fn kept_results_remember_blocked_candidates_until_a_sweep_tries_them_again() {
     super::results::keep_at(&path, &first).unwrap();
     let kept = super::results::latest_at(&path).unwrap();
     assert_eq!(kept.blocked_here()["nuxt"], "No `typescript` package");
-    // Its verdict stands only in what it was found in; one with no fingerprint is swept again.
+    // Its verdict stands only in what it was found in, on the changes it failed on; one with no fingerprint is swept
+    // again.
+    let change = |before: &str, after: &str| super::Change {
+        before: before.to_owned(),
+        after: after.to_owned(),
+        title: String::new(),
+        number: None,
+        kind: "commit",
+        date: String::new(),
+        author: None,
+        bot: false,
+    };
+    let (swept, newer) = (change("b", "a"), change("a", "c"));
     assert_eq!(
-        kept.still_blocked("nuxt", "sha256:nuxt").map(String::as_str),
+        kept.still_blocked("nuxt", "sha256:nuxt", &[&swept]).map(String::as_str),
         Some("No `typescript` package")
     );
-    assert!(kept.still_blocked("nuxt", "sha256:elsewhere").is_none());
-    assert!(kept.still_blocked("kafka", "").is_none());
+    assert!(
+        kept.still_blocked("nuxt", "sha256:nuxt", &[&swept, &newer]).is_none(),
+        "a change made since may succeed"
+    );
+    assert!(kept.still_blocked("nuxt", "sha256:elsewhere", &[&swept]).is_none());
+    assert!(kept.still_blocked("kafka", "", &[&swept]).is_none());
     // A later sweep that tried one replaces what it says of that one only, in its own project.
     let merged = kept.clone().with(super::Results::new(&[], &[ran("nuxt")]));
     assert_eq!(merged.blocked_here().keys().collect::<Vec<_>>(), ["kafka"]);
     assert_eq!(merged.blocked["apps/other"]["nuxt"], "Elsewhere");
-    assert!(merged.still_blocked("nuxt", "sha256:nuxt").is_none());
+    assert!(merged.still_blocked("nuxt", "sha256:nuxt", &[&swept]).is_none());
     // One a later sweep didn't try keeps its fingerprint.
     let kept = kept.with(super::Results::new(&[], &[ran("kafka")]));
-    assert!(kept.still_blocked("nuxt", "sha256:nuxt").is_some());
+    assert!(kept.still_blocked("nuxt", "sha256:nuxt", &[&swept]).is_some());
 }

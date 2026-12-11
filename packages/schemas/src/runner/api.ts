@@ -47,6 +47,7 @@ export const SweepProjectionSchema = Type.Object({
         kind: Type.String(),
         message: Type.String(),
         blocking: Type.Optional(Type.Boolean()),
+        fails: Type.Optional(Type.Boolean()),
       }),
     ),
   ),

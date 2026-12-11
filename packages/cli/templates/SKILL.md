@@ -205,7 +205,9 @@ adopt.
    candidate once it has finished (`status` `ready`; `trust` when it runs
    repository code and needs `--trust`: ask before passing it; or `timedOut`
    when its extraction timed out on 3 consecutive revisions, so the sweep
-   skipped the rest and says how many in `skipped`); and the last, `summary`,
+   skipped the rest and says how many in `skipped`; one that failed the same
+   way on 3 consecutive revisions has the rest skipped too, each skipped cell
+   saying why); and the last, `summary`,
    is the whole result, as `--json` prints it, with ready rows best first. A
    timed-out projection isn't quiet: it showed nothing because it never
    finished, so raise its `execution.timeoutMs` or leave it out. Each ready

@@ -69,10 +69,14 @@ pub(super) fn candidates(
                 .collect::<Vec<_>>(),
         });
         let mut proposal = candidate(descriptor, EXTRACTOR, basis, adopted(authored), descriptor["template"].clone());
-        // Blocking: without a declared API or `inputs.entrypoints`, every extraction fails ("Cannot identify the public
-        // API"), so a sweep reports it blocked rather than extracting it on every change ([`crate::sweep::needs`]).
-        let mut needs = vec![json!({"kind": "configuration", "blocking": true, "message":
-            "no package declares its public API (exports, types or typings) beside a tsconfig.json: set inputs.tsconfig, or inputs.entrypoints"})];
+        let mut need = json!({"kind": "configuration", "message":
+            "no package declares its public API (exports, types or typings) beside a tsconfig.json: set inputs.tsconfig, or inputs.entrypoints"});
+        // With no manifest declaring one at all, every extraction fails as the extractor can't identify it, so a sweep
+        // leaves it out ([`crate::sweep::needs`]); one that declares it may still extract (a private package, say).
+        if !declares_api(&project, tracked) {
+            need["fails"] = json!(true);
+        }
+        let mut needs = vec![need];
         needs.extend(installed(&project, "", committed));
         proposal["needs"] = json!(needs);
         found.push(proposal);
@@ -248,6 +252,21 @@ fn unique(seen: &mut std::collections::BTreeSet<String>, name: String, directory
 
 /// The text of the JSON file (a package manifest, a tsconfig) at `path`, as Node and the TypeScript compiler read it:
 /// without a leading byte order mark. `None` when it can't be read as UTF-8.
+/// Whether any package manifest of `tracked` (project-relative), outside `node_modules`, declares a public API
+/// (`exports`, `types` or `typings`), as the extractor judges before building any program (`declaresApi`). One that
+/// isn't a JSON object counts as declaring one, as there, so its own error is reported.
+fn declares_api(project: &Path, tracked: &[String]) -> bool {
+    tracked
+        .iter()
+        .filter(|file| file.rsplit('/').next() == Some("package.json") && !file.split('/').any(|part| part == "node_modules"))
+        .any(
+            |manifest| match json_text(&project.join(manifest)).and_then(|text| serde_json::from_str::<Value>(&text).ok()) {
+                Some(Value::Object(fields)) => ["exports", "types", "typings"].iter().any(|field| fields.contains_key(*field)),
+                _ => true,
+            },
+        )
+}
+
 fn json_text(path: &Path) -> Option<String> {
     std::fs::read_to_string(path).ok().map(|text| without_bom(&text).to_owned())
 }

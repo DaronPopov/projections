@@ -14,13 +14,47 @@ use serde_json::{Value, json};
 
 /// The need kinds that are unmet as long as explore reports them: a program or package this machine or repository
 /// lacks (`install`), which every extraction needs. A `network` need is met wherever the sweep can download, and a
-/// configuration, build or environment need may still extract without it, unless explore marks it `blocking`.
+/// configuration, build or environment need may still extract without it, unless explore marks it `blocking` or
+/// `fails` ([`fails`]).
 const UNMET_KINDS: &[&str] = &["install"];
 
 /// Whether a candidate's need stops every extraction until it's met: one of [`UNMET_KINDS`], or one explore marks
-/// `blocking`.
+/// `blocking` or [`fails`].
 fn unmet(need: &Value) -> bool {
-    need["blocking"] == true || need["kind"].as_str().is_some_and(|kind| UNMET_KINDS.contains(&kind))
+    need["blocking"] == true || fails(need) || need["kind"].as_str().is_some_and(|kind| UNMET_KINDS.contains(&kind))
+}
+
+/// Whether explore says every extraction as proposed fails until `need` is met, though, unlike a `blocking` need's,
+/// the definition can still be adopted to configure (`typescript-public-api` where no package declares its public API).
+fn fails(need: &Value) -> bool {
+    need["fails"] == true
+}
+
+/// Of `ids`, the candidates (not adopted) a [`fails`] need stops every extraction of, with what they need: `adopt`
+/// leaves them out rather than sweeping them for bookmarks only to fail on every change, as it leaves out one the
+/// latest sweep found blocked ([`not_adopted`]).
+pub fn failing(candidates: &[Value], ids: &[String]) -> Vec<(String, String)> {
+    ids.iter()
+        .filter_map(|id| {
+            let candidate = candidates
+                .iter()
+                .find(|candidate| candidate["id"] == id.as_str() && candidate["adopted"].is_null())?;
+            let messages: Vec<&str> = candidate["needs"]
+                .as_array()?
+                .iter()
+                .filter(|need| fails(need))
+                .filter_map(|need| need["message"].as_str())
+                .collect();
+            (!messages.is_empty()).then(|| (id.clone(), messages.join("; ")))
+        })
+        .collect()
+}
+
+/// What adopting says of a candidate [`failing`] left out, with what it `needs`.
+pub fn not_adopted(id: &str, needs: &str) -> String {
+    format!(
+        "{id} isn't adopted: as explore proposes it, every extraction fails, because {needs}. Meet that and adopt it again, or adopt it with --bookmarks 0 to configure it"
+    )
 }
 
 /// Of `projections`, those a sweep extracts, and a `blocked` row for each one left out: a candidate (not adopted) with
@@ -109,6 +143,9 @@ mod tests {
             // Met wherever the sweep downloads, or extracting without it.
             json!({"id": "go-public-api", "adopted": null, "needs": [{"kind": "network", "message": "downloads modules"}]}),
             json!({"id": "nuget-dependencies", "adopted": null, "needs": [{"kind": "configuration", "message": "set a property"}]}),
+            // Explore's word that every extraction fails as proposed, though it can be adopted to configure.
+            json!({"id": "typescript-public-api", "adopted": null,
+                   "needs": [{"kind": "configuration", "fails": true, "message": "no package declares its public API"}]}),
             // Explore's own word that it can't extract as proposed.
             json!({"id": "django-schema", "adopted": null,
                    "needs": [{"kind": "configuration", "blocking": true, "message": "set DJANGO_SETTINGS_MODULE"}]}),
@@ -123,13 +160,19 @@ mod tests {
                 "go-public-api",
                 "nuget-dependencies",
                 "django-schema",
+                "typescript-public-api",
                 "docs-api",
                 "custom",
             ]),
         );
         assert_eq!(swept, ids(&["go-public-api", "nuget-dependencies", "docs-api", "custom"]));
         let blocked_ids: Vec<&str> = blocked.iter().filter_map(|row| row["projection"].as_str()).collect();
-        assert_eq!(blocked_ids, ["typescript-public-api-web", "django-schema"]);
+        assert_eq!(blocked_ids, ["typescript-public-api-web", "django-schema", "typescript-public-api"]);
+        // Adopt leaves out only the one whose every extraction fails, saying what it needs.
+        assert_eq!(
+            failing(&candidates, &ids(&["typescript-public-api", "go-public-api", "django-schema"])),
+            [("typescript-public-api".to_owned(), "no package declares its public API".to_owned())]
+        );
         assert_eq!(blocked[0]["status"], "blocked");
         assert_eq!(
             blocked[0]["error"],

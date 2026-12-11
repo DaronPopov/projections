@@ -25,6 +25,7 @@ No other properties are allowed.
 | `kind` | `"configuration"` or `"install"` or `"build"` or `"environment"` or `"network"` | Yes | What it needs: `configuration` (inputs or execution to set), `install` (a program on this machine), `build` or `environment` (a prepare step in the environment file), `network` (network access while it extracts, without which it fails). |
 | `message` | string | Yes |  |
 | `blocking` | boolean |  | Whether the definition can't extract as proposed until it is met; `projections adopt` refuses such a candidate. |
+| `fails` | boolean |  | Whether every extraction as proposed fails until it is met, though the definition can still be adopted to configure: a sweep leaves the candidate out, and `projections adopt` leaves it out rather than sweeping it for bookmarks (with `--bookmarks 0`, it writes it). |
 | `prepare` | [`step`](environment.md#step) |  |  |
 
 No other properties are allowed.
