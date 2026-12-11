@@ -12,6 +12,7 @@ import {
 } from '@githubnext/projections-renderer-kit'
 import type {RendererProjection} from '@githubnext/projections-renderer-sdk/protocol'
 import {labelInk, type Ink} from './ink.js'
+import {mutedPaint} from './accent.js'
 import {
   categoryOf,
   excluded,
@@ -219,8 +220,10 @@ export function drawCircle(
   const flagText = flags.length ? `, flagged ${listWords(flags.map(flag => flag.label))}` : ''
   const label = `${folder || collapsedFolder ? 'Folder' : 'File'} ${(path ?? '') || name}, ${sizes.now}${flagText}${statusText}${changeSuffix}`
   const ground = circle.parent === undefined ? 'stage' : 'folder'
+  const muted = folder ? undefined : mutedPaint(paint, ground, tokens, removedGhost ? Math.min(1, emphasis) : 0)
   return {
     ink: inkOf({folder, removedGhost, paint}, tokens),
+    muted,
     circle,
     id,
     row,

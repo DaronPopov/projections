@@ -4,11 +4,12 @@ import {channelMax, contrastFlare, hexRadix, luminanceChannels, srgbCurve, srgbL
 /** The ink a label inside a filled circle is drawn in: the theme's text color, or its stage color (see `labelInk`). */
 export type Ink = 'text' | 'stage'
 
-const hex = /^#[0-9a-f]{6}$/iu
+/** A color as `#rrggbb`, the only form the contrast rules read. */
+export const hex = /^#[0-9a-f]{6}$/iu
 const tokenPaint = /^var\(--projections-([a-z0-9-]+)\)$/u
 
 /** A circle's CSS paint as `#rrggbb`: a language's own color, or the theme token it names; undefined when neither. */
-function resolvePaint(paint: string | undefined, tokens: Readonly<Record<string, string>>): string | undefined {
+export function resolvePaint(paint: string | undefined, tokens: Readonly<Record<string, string>>): string | undefined {
   const value = paint ?? `var(--projections-${otherToken})`
   if (hex.test(value)) return value
   const token = tokenPaint.exec(value)?.[1]
@@ -17,7 +18,7 @@ function resolvePaint(paint: string | undefined, tokens: Readonly<Record<string,
 }
 
 /** WCAG relative luminance of `#rrggbb`. */
-function luminance(color: string): number {
+export function luminance(color: string): number {
   const linear = (start: number) => {
     const value = Number.parseInt(color.slice(start, start + 2), hexRadix) / channelMax
     return value <= srgbLinearLimit ? value / srgbLinearScale : ((value + srgbCurve.offset) / srgbCurve.scale) ** srgbCurve.exponent
@@ -26,7 +27,7 @@ function luminance(color: string): number {
 }
 
 /** WCAG contrast ratio of two `#rrggbb` colors. */
-function contrast(a: string, b: string): number {
+export function contrast(a: string, b: string): number {
   const [x, y] = [luminance(a), luminance(b)]
   return (Math.max(x, y) + contrastFlare) / (Math.min(x, y) + contrastFlare)
 }
