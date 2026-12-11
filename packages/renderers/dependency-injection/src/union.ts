@@ -10,6 +10,7 @@ import {folded, foldLinksDown, foldUnit, keepOpened, registrationsOf} from './un
 import {anonymousEffectTags, effectTagNames} from './effect-tags.js'
 import {buildDiModel, type DiLink, type DiModel, type DiUnit} from './model.js'
 import {diMetrics} from './geometry.js'
+import {linkKind} from './facets.js'
 
 /** What a unit shows of its own parts. The note is left out: it can depend on which other cards a revision has. */
 function signature(unit: DiUnit): string {
@@ -143,8 +144,7 @@ export function diComposition(model: ComparisonModel<DependencyInjectionExtracti
 
   // Duplicates a revision draws over each other (two folded implementations injecting the same
   // parameter) show once, as the row that sorts first.
-  const visual = (link: DiLink) =>
-    `${link.from}→${link.to}:${link.parameter ?? ''}:${link.alias ? 'alias' : link.resolution ? 'runtime' : 'constructor'}`
+  const visual = (link: DiLink) => `${link.from}→${link.to}:${link.parameter ?? ''}:${linkKind(link)}`
   const sideLinks = (links: DiLink[]) => {
     const kept = new Map<string, DiLink>()
     for (const link of links.toSorted((a, b) => compareIds(a.id, b.id))) if (!kept.has(visual(link))) kept.set(visual(link), link)

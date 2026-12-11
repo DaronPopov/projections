@@ -27,6 +27,7 @@ import {
 import {unitParts, type DiUnit} from './model.js'
 import {createDiTransition, type DiUnitFrame} from './transition.js'
 import {diCardHeight, diMetrics, selfRegistered} from './geometry.js'
+import {selectedZoneOf, zonePaths, type ZoneName} from './zones.js'
 import {markSpan} from './lifetime-mark.js'
 import {
   LifetimeMark,
@@ -40,7 +41,6 @@ import {
   CapNotice,
   emptyMessage,
   halfWidth,
-  headerHeight,
   kindBaseline,
   labelBaseline,
   lifetimeDescription,
@@ -71,36 +71,8 @@ export {diUnitLimit} from './constants.js'
 
 export {lifetimeNames} from './facets.js'
 
-type ZoneName = 'registration' | 'contract' | 'implementation' | 'whole'
-
 /** The lifetime label's width in card units: a scope name is code, in the monospace font. */
 const lifetimeWidth = (unit: DiUnit) => lifetimeLabelOf(unit, unit.lifetime).length * (unit.scope ? advance.key : advance.lifetime)
-
-/**
- * The card's parts, which partition it: the kind line's row is the contract's, but for the lifetime at its right,
- * which is the registration's; the rest is the implementation's (all of it but the lifetime when the implementation
- * is registered as its own type). Each is a path, for its hit area and its tint, drawn under the text and clipped to
- * the card's rounded shape, so it never outlines or overflows the card. A tint is kept `inset` inside the card's
- * sides, within its edge, so the edge stays the card's largest shape and its ring is never covered.
- */
-function zonePaths(registration: number | undefined, cardHeight: number, inset = 0): Record<ZoneName, string> {
-  const top = -cardHeight / 2
-  const [left, right, bottom] = [-halfWidth + inset, halfWidth - inset, top + cardHeight - inset]
-  const rect = (x: number, y: number, width: number, height: number) => {
-    const [x0, y0] = [Math.max(x, left), Math.max(y, top + inset)]
-    const [x1, y1] = [Math.min(x + width, right), Math.min(y + height, bottom)]
-    return x1 > x0 && y1 > y0 ? `M${x0} ${y0}H${x1}V${y1}H${x0}Z` : ''
-  }
-  const lifetime = registration ?? 0
-  return {
-    registration: rect(halfWidth - lifetime, top, lifetime, headerHeight),
-    contract: rect(-halfWidth, top, diMetrics.width - lifetime, headerHeight),
-    implementation: rect(-halfWidth, top + headerHeight, diMetrics.width, cardHeight - headerHeight),
-    whole:
-      rect(-halfWidth, top, diMetrics.width - lifetime, headerHeight) +
-      rect(-halfWidth, top + headerHeight, diMetrics.width, cardHeight - headerHeight),
-  }
-}
 
 function Zone({
   id,
@@ -165,6 +137,12 @@ function Crossfade({
   )
 }
 
+/** Which lifetime labels a card draws: both while they crossfade, else the one its progress has reached. */
+function drawnLabels(crossfading: boolean, local: number): 'both' | 'before' | 'after' {
+  if (crossfading) return 'both'
+  return local <= 0 ? 'before' : 'after'
+}
+
 function OneRegistrationCard({
   frame,
   height,
@@ -206,13 +184,7 @@ function OneRegistrationCard({
   const zones = zonePaths(registration, height)
   const tints = zonePaths(registration, height, tintInset)
   const implementationZone: ZoneName = unit.contract ? 'implementation' : 'whole'
-  const selectedZone: ZoneName | undefined = selectedPart(unit.registrationId)
-    ? 'registration'
-    : selectedPart(unit.serviceId) && unit.contract
-      ? 'contract'
-      : selectedPart(unit.implementationId) || selectedPart(unit.serviceId)
-        ? implementationZone
-        : undefined
+  const selectedZone = selectedZoneOf(unit, selectedPart, implementationZone)
   const tinted: ZoneName[] = [
     ...(unit.registrationId ? ['registration' as const] : []),
     ...(unit.contract && unit.serviceId ? ['contract' as const] : []),
@@ -223,7 +195,7 @@ function OneRegistrationCard({
   // endpoint's) are measured whenever they change, so a seek straight from one endpoint to the other measures the new one.
   const labels = useRef<SVGGElement>(null)
   const crossfading = lifetimes[0] !== lifetimes[1] && frame.local > 0 && frame.local < 1
-  const drawn = crossfading ? 'both' : frame.local <= 0 ? 'before' : 'after'
+  const drawn = drawnLabels(crossfading, frame.local)
   const advanceOf = useTextAdvances(
     labels,
     '.di-lifetime-label',
@@ -339,10 +311,8 @@ function OneRegistrationCard({
             <>
               key <tspan {...identifier}>{key}</tspan>
             </>
-          ) : named ? (
-            <tspan {...identifier}>{named}</tspan>
           ) : (
-            note
+            <tspan {...identifier}>{named}</tspan>
           )}
         </text>
       )}

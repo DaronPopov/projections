@@ -15,7 +15,6 @@ import {
   svgStatusWidth,
   contentStart,
   textPill,
-  type ChangeClassification,
   type StatusPart,
 } from '@githubnext/projections-renderer-kit'
 import {
@@ -35,6 +34,7 @@ import {
 } from '@githubnext/projections-renderer-kit/react'
 import type {accepts} from './accepts.js'
 import {unitParts} from './model.js'
+import {unitTone} from './tone.js'
 import {capitalize, createDiDiff, diffCardBoxes, type DiDependencyChange, type DiDiff, type DiDiffUnit} from './diff-model.js'
 import {diMetrics, monoAdvance, sansAdvance} from './geometry.js'
 import {lifetimePattern, markSpan} from './lifetime-mark.js'
@@ -107,12 +107,6 @@ export function unitStatusParts(
   return svgStatusWidth(parts, unit) <= diMetrics.width - 2 * cardTextMetrics.footerInset ? parts : generic
 }
 
-/** The hue a diff card takes: its change's, or the modified hue for a card whose only change is the links it gained or lost. */
-export function unitTone(unit: Pick<DiDiffUnit, 'status' | 'renamed' | 'dependencies'>): ChangeClassification | undefined {
-  const classification = classifyChange(unit)
-  return classification !== 'unchanged' ? classification : unit.dependencies.length ? 'modified' : undefined
-}
-
 type PartName = 'registration' | 'contract' | 'implementation' | 'whole'
 
 /**
@@ -132,11 +126,13 @@ function partPaths(card: DiDiffUnit, registered: boolean, inset = 0, footer = 0)
     return x1 > x0 && y1 > y0 ? `M${x0} ${y0}H${x1}V${y1}H${x0}Z` : ''
   }
   const besides = registered && registration.y === 0
-  const contract = registered
-    ? besides
-      ? rect(-halfWidth, top, diMetrics.width - registration.width, split)
-      : rect(-halfWidth, top, diMetrics.width, registration.y)
-    : rect(-halfWidth, top, diMetrics.width, split)
+  // The contract is the kind line's rows: beside the registration, above it, or (registered as its own type) all of them.
+  const contractBox = () => {
+    if (!registered) return rect(-halfWidth, top, diMetrics.width, split)
+    if (besides) return rect(-halfWidth, top, diMetrics.width - registration.width, split)
+    return rect(-halfWidth, top, diMetrics.width, registration.y)
+  }
+  const contract = contractBox()
   const implementation = rect(-halfWidth, top + split, diMetrics.width, card.height - split)
   return {
     registration: rect(registration.x - halfWidth, top + registration.y, registration.width, registration.height),

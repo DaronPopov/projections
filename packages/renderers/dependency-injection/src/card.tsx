@@ -29,7 +29,7 @@ import {
   useStageInsetTop,
   useSelectControl,
 } from '@githubnext/projections-renderer-kit/react'
-import {lifetimeNames} from './facets.js'
+import {lifetimeNames, linkKind, type DiLinkKind} from './facets.js'
 import type {DiUnit, Lifetime} from './model.js'
 import type {DiLinkFrame} from './transition.js'
 import {advance, rightX, textGap, textX} from './geometry.js'
@@ -130,12 +130,15 @@ export function room(style: keyof typeof advance, beside = '', besideStyle: keyo
   return Math.floor((rightX - textX - reserved) / advance[style])
 }
 
+/** What a unit registers, in words: an alias, a contract and what resolves it, or a type registered as itself. */
+function contractPhrase(unit: DiUnit): string {
+  if (unit.aliasOf) return `${unit.contract}, an alias of ${unit.aliasOf}`
+  if (unit.contract) return `${unit.contract} resolved by ${unit.implementation}`
+  return `${unit.implementation}, registered as its own type`
+}
+
 export function unitDescription(unit: DiUnit): string {
-  const contract = unit.aliasOf
-    ? `${unit.contract}, an alias of ${unit.aliasOf}`
-    : unit.contract
-      ? `${unit.contract} resolved by ${unit.implementation}`
-      : `${unit.implementation}, registered as its own type`
+  const contract = contractPhrase(unit)
   const keyed = unit.key ? `, keyed ${unit.key}` : ''
   const note = unit.note ? `, ${unit.note}` : ''
   return `${contract}${keyed}${note}, ${lifetimeLabelOf(unit, unit.lifetime)}`
@@ -351,6 +354,35 @@ export function RaisedLinks({
   )
 }
 
+/** How a link's control names its kind. */
+const linkKindNames: Record<DiLinkKind, string> = {
+  alias: 'alias',
+  'runtime resolution': 'runtime resolution',
+  dependency: 'constructor dependency',
+}
+
+/** Which half of a rewired link this is, in the diff, where its old and new endpoints are drawn apart. */
+function endpointsNote(key: string): string {
+  if (key.endsWith(':before')) return ', old endpoints'
+  if (key.endsWith(':after')) return ', new endpoints'
+  return ''
+}
+
+/** A link's tooltip: what kind of link it is, with a constructor dependency's parameter. */
+function linkTitle(link: Pick<DiLinkFrame, 'alias' | 'resolution' | 'parameter'>): string {
+  const kind = linkKind(link)
+  if (kind === 'alias') return 'alias: the same instance under another token'
+  if (kind === 'runtime resolution') return 'runtime service resolution'
+  return `${link.parameter ? `${link.parameter}: ` : ''}constructor dependency`
+}
+
+/** The label along a link: an alias's or a runtime resolution's words, else its parameter (`[]` for a collection). */
+function linkLabel(link: Pick<DiLinkFrame, 'alias' | 'resolution' | 'parameter' | 'collection'>): string {
+  const kind = linkKind(link)
+  if (kind === 'alias') return 'alias of'
+  if (kind === 'runtime resolution') return 'resolved at runtime'
+  return `${link.parameter}${link.collection ? '[]' : ''}`
+}
 /**
  * One link, in the kit's edge style: a focusable hit path and the arrow (its
  * origin dot is the kit's `EdgeOrigins`), and its parameter while either card is selected. In diff mode it carries
@@ -380,8 +412,8 @@ export function LinkView({
   const {d, start, end} = route
   const paint = edgePaint(link, emphasis, graphEdgeWeight)
   const arrowId = edgeMarkerId(markerId, link.key)
-  const kind = link.alias ? 'alias' : link.resolution ? 'runtime resolution' : 'constructor dependency'
-  const part = diff && link.key.endsWith(':before') ? ', old endpoints' : diff && link.key.endsWith(':after') ? ', new endpoints' : ''
+  const kind = linkKindNames[linkKind(link)]
+  const part = diff ? endpointsNote(link.key) : ''
   // A link's annotation badge sits at its target end, clear of the source card's status footer.
   return (
     <g
@@ -408,13 +440,7 @@ export function LinkView({
         onClick={() => onSelect(link.id)}
         onKeyDown={event => activate(event, () => onSelect(link.id))}
       >
-        <title>
-          {link.alias
-            ? 'alias: the same instance under another token'
-            : link.resolution
-              ? 'runtime service resolution'
-              : `${link.parameter ? `${link.parameter}: ` : ''}constructor dependency`}
-        </title>
+        <title>{linkTitle(link)}</title>
       </path>
       <LinkLine link={link} d={d} arrowId={arrowId} emphasis={emphasis} diff={diff} />
       {labelled && (!!link.parameter || link.resolution || link.alias) && (
@@ -425,7 +451,7 @@ export function LinkView({
           textAnchor="middle"
           {...(link.resolution || link.alias ? {} : identifier)}
         >
-          {link.alias ? 'alias of' : link.resolution ? 'resolved at runtime' : `${link.parameter}${link.collection ? '[]' : ''}`}
+          {linkLabel(link)}
         </text>
       )}
     </g>
