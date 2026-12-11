@@ -13,7 +13,12 @@
   },
   "patterns": {
     "tooling": ["test", "tests", "__tests__", "spec", "specs", "e2e", "scripts", "script", "examples", "fixtures", "bench"],
-    "testInfixes": [".test.", ".spec."]
+    "testInfixes": [".test.", ".spec."],
+    "declares": [
+      [".d.mts", ".mjs"],
+      [".d.cts", ".cjs"],
+      [".d.ts", ".js"]
+    ]
   },
   "typesVersions": {
     "defaultTypes": "index.d.ts"

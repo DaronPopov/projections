@@ -1,6 +1,6 @@
 {
   "$schema": "./cases.schema.json#/$defs/patterns",
-  "$comment": "patterns.ts patternMatch and exposed, as entries.ts addWildcard applies them; Rust manifest::patterns::expand. Exposed lists each file the pattern exposes with its subpath, in the files' order.",
+  "$comment": "patterns.ts patternMatches, as entries.ts addWildcard applies it; Rust manifest::patterns::expand. Exposed lists each file the pattern exposes with its subpath, in the files' order.",
   "cases": [
     {
       "name": "tests, test directories and declarations a source pattern caught aren't exposed",
@@ -40,6 +40,28 @@
       "pattern": "types/*.d.ts",
       "files": ["types/a.d.ts", "types/b.ts"],
       "exposed": [["./a", "types/a.d.ts"]]
+    },
+    {
+      "name": "a pattern of modules reaches a declaration through the module it declares, as TypeScript resolves it",
+      "subpath": "./types/*",
+      "pattern": "a/types/*",
+      "files": ["a/types/one.d.ts", "a/types/deep/two.d.mts", "a/types/three.ts", "a/types/one.test.d.ts"],
+      "exposed": [
+        ["./types/one.js", "a/types/one.d.ts"],
+        ["./types/deep/two.mjs", "a/types/deep/two.d.mts"],
+        ["./types/three.ts", "a/types/three.ts"]
+      ]
+    },
+    {
+      "name": "a script's declaration stands for it, as TypeScript resolves the script's specifier to the declaration",
+      "subpath": "./*",
+      "pattern": "lib/*.js",
+      "files": ["lib/a.js", "lib/a.d.ts", "lib/b.js", "lib/c.d.ts", "lib/d.d.mts"],
+      "exposed": [
+        ["./a", "lib/a.d.ts"],
+        ["./b", "lib/b.js"],
+        ["./c", "lib/c.d.ts"]
+      ]
     },
     {
       "name": "every star in a pattern stands for the same text",

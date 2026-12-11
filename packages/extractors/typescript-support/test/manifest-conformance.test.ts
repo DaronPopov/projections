@@ -21,7 +21,7 @@ registerHooks({
 const {branches, labelled} = await import('../src/typescript/conditions.ts')
 const {codeTargets, mappings} = await import('../src/typescript/manifest.ts')
 const {alternatives} = await import('../src/typescript/outputs.ts')
-const {exposed, patternMatch} = await import('../src/typescript/patterns.ts')
+const {patternMatches} = await import('../src/typescript/patterns.ts')
 const {inRange, typesVersionTargets} = await import('../src/typescript/versions.ts')
 
 interface Corpus {
@@ -115,10 +115,7 @@ for (const {name, manifest, version, subpath, targets} of corpus.typesVersions.c
 for (const {name, subpath, pattern, files, exposed: expected} of corpus.patterns.cases) {
   test(`patterns: ${name}`, () => {
     const [head = '', tail = ''] = subpath.split('*')
-    const found = files.flatMap(file => {
-      const star = patternMatch(pattern, file)
-      return star !== undefined && exposed(pattern, file) ? [[`${head}${star}${tail}`, file]] : []
-    })
+    const found = patternMatches(pattern, files).map(({star, file}) => [`${head}${star}${tail}`, file])
     assert.deepEqual(found, expected)
   })
 }

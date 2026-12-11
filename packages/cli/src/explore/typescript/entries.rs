@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use super::tsconfig::{join, with_source_extensions};
 
 // The extractor's own rules for what a manifest exposes, which explore calls rather than restates.
-pub(super) use manifest::patterns::expand;
+pub(super) use manifest::patterns::{declaration, expand, pattern_matches};
 pub(super) use manifest::{Ordered, code_target, label, labels};
 
 /// One public subpath under some environment conditions (none for its default), and the project-relative files

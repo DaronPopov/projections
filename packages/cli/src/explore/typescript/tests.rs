@@ -1310,3 +1310,90 @@ fn a_bundle_its_tsconfig_includes_still_names_the_subpaths_it_declares() {
         "{found:?}"
     );
 }
+
+#[test]
+fn a_pattern_export_reaches_committed_declarations_as_typescript_resolves_them() {
+    // `./types/*` maps to the declarations as written, which the package's sources import through `#types/*`.
+    let (root, files) = repository(&[
+        (
+            "packages/x/package.json",
+            r##"{"name": "x", "exports": {".": "./src/index.ts", "./types/*": {"types": "./types/*"}}, "imports": {"#types/*": "./types/*.d.ts"}}"##,
+        ),
+        ("packages/x/tsconfig.json", r#"{"include": ["src"]}"#),
+        (
+            "packages/x/src/index.ts",
+            "import type {Payload} from '#types/payload';\nexport type {Payload};\n",
+        ),
+        ("packages/x/types/payload.d.ts", "export interface Payload {\n  kind: string;\n}\n"),
+    ]);
+    let found = proposals(root.path(), &files);
+    assert_eq!(found[0]["needs"], json!([]), "{found:?}");
+    assert_eq!(
+        found[0]["definition"]["inputs"]["entrypoints"],
+        json!({".": "packages/x/src/index.ts", "./types/*": "packages/x/types/*"})
+    );
+}
+
+#[test]
+fn an_adopted_definition_needs_what_its_own_inputs_need_not_what_the_exports_do() {
+    let (root, files) = repository(&[
+        (
+            "packages/x/package.json",
+            r#"{"name": "x", "exports": {".": "./src/index.ts", "./module-runner": "./dist/node/module-runner.js"}}"#,
+        ),
+        ("packages/x/tsconfig.json", r#"{"include": ["src"]}"#),
+        ("packages/x/src/index.ts", "export const x = 1;\n"),
+        ("packages/x/src/runner/index.ts", "export const runner = 1;\n"),
+        ("packages/x/types/payload.d.ts", "export interface Payload {\n  kind: string;\n}\n"),
+    ]);
+    let proposed = |authored: &[&Value]| {
+        let (found, _) = packages(
+            root.path(),
+            &descriptor(),
+            &files,
+            &files,
+            &Committed::working_tree(root.path()),
+            authored,
+        );
+        found.into_iter().next().unwrap().proposal
+    };
+    // Proposed, the export's entry point isn't committed.
+    let proposal = proposed(&[]);
+    assert!(
+        proposal["needs"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("dist/node/module-runner.js isn't committed"),
+        "{proposal}"
+    );
+    // Adopted with its own entry points, which the extractor reads instead of the exports, it needs nothing.
+    let adopted = |entrypoints: Value| {
+        json!({"id": "typescript-public-api-x", "extractor": EXTRACTOR,
+            "inputs": {"tsconfig": "packages/x/tsconfig.json", "entrypoints": entrypoints}})
+    };
+    let own = adopted(json!({
+        ".": "packages/x/src/index.ts",
+        "./module-runner": "packages/x/src/runner/index.ts",
+        "./types/*": "packages/x/types/*",
+    }));
+    let proposal = proposed(&[&own]);
+    assert_eq!(proposal["adopted"], "typescript-public-api-x");
+    assert_eq!(proposal["needs"], json!([]), "{proposal}");
+    // What its own entry points name must be committed.
+    let own = adopted(json!({".": "packages/x/dist/index.js", "./types/*": "packages/x/missing/*"}));
+    let messages: Vec<String> = proposed(&[&own])["needs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|need| need["message"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(messages.len(), 2, "{messages:?}");
+    assert!(
+        messages[0].contains("names packages/x/dist/index.js, which isn't committed"),
+        "{messages:?}"
+    );
+    assert!(
+        messages[1].contains("pattern packages/x/missing/* matches no committed source"),
+        "{messages:?}"
+    );
+}

@@ -1205,6 +1205,23 @@ test('a wildcard subpath reports each declaration once, and leaves out tests and
     /pattern \x60src\/\*\.ts\x60 needs a subpath key with exactly one \x60\*\x60/u,
   )
 })
+test('a wildcard of modules reaches declarations through the module each declares, as TypeScript resolves them', async t => {
+  const files = {
+    'package.json': JSON.stringify({name: 'library', exports: {'.': './src/index.ts', './types/*': {types: './types/*'}}}),
+    'src/index.ts': 'export const index: number = 1;',
+    'types/payload.d.ts': 'export interface Payload { kind: string }',
+    'types/events.d.mts': 'export interface Event { name: string }',
+  }
+  const labels = async (inputs?: Record<string, Json>): Promise<string[]> =>
+    (await collectTypeScript(await fixture(t, files, 'typescript-public-api', inputs))).entities
+      .filter(node => node.kind !== 'member')
+      .map(node => `${stringData(node, 'subpath')} ${node.label}`)
+      .toSorted()
+  const expected = ['. index', './types/events.mjs Event', './types/payload.js Payload']
+  assert.deepEqual(await labels(), expected)
+  // The same pattern in `inputs.entrypoints`, spelled as the export spells it.
+  assert.deepEqual(await labels({entrypoints: {'.': 'src/index.ts', './types/*': 'types/*'}}), expected)
+})
 test('conditional exports with conflicting class members fail rather than dropping a surface', async t => {
   const context = await fixture(
     t,

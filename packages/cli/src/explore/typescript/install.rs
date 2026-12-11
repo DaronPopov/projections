@@ -10,11 +10,21 @@ use crate::explore::committed::{Committed, EVERY_REVISION, Fit, Install};
 /// The packages of TypeScript 7's native compiler, which has no compiler API.
 const NATIVE: [&str; 2] = ["@typescript/native-preview", "@typescript/native"];
 
+/// The TypeScript 6 compiler API's package, which the extractor reads beside TypeScript 7.
+const API: &str = "@typescript/typescript6";
+
 /// Why the extractor can't load a compiler API in `directory` (project-relative), for the working tree and for every
 /// revision a sweep or comparison reads ([`committed_need`]). Each revision installs its own Node packages from its
 /// lockfile, so a need the last commit's manifests have stays, with a note that every revision needs the install,
 /// even when the working tree's `node_modules` meets it.
 pub(in crate::explore) fn installed(project: &Path, directory: &str, committed: &Committed) -> Option<Value> {
+    // A declared prepare step that installs a compiler API installs it in each revision's workspace (with --trust).
+    if super::prepare::steps(project)
+        .iter()
+        .any(|step| super::prepare::installs(step, directory, compiler_api))
+    {
+        return None;
+    }
     let here = installed_here(project, directory);
     let Some(mut need) = committed_need(project, directory, committed) else {
         return here;
@@ -28,6 +38,19 @@ pub(in crate::explore) fn installed(project: &Path, directory: &str, committed: 
     Some(need)
 }
 
+/// Whether an install spec adds a compiler API the extractor reads: the TypeScript 6 API package, or `typescript` at an
+/// explicit TypeScript 5 or 6 version (`typescript@6`, `typescript@^5.4`).
+fn compiler_api(spec: &str) -> bool {
+    let spec = spec.trim_matches(['\'', '"']);
+    if spec == API || spec.strip_prefix(API).is_some_and(|rest| rest.starts_with('@')) {
+        return true;
+    }
+    spec.strip_prefix("typescript@").is_some_and(|range| {
+        let version = range.trim_start_matches(['^', '~', '=', 'v']);
+        matches!(version.split(['.', '-']).next(), Some("5" | "6"))
+    })
+}
+
 /// [`installed_here`]'s need, judged by what each revision installs for `directory` as the last commit has it
 /// ([`Committed::install`]): none where neither its lockfile nor its manifests say, or a range can't tell.
 fn committed_need(project: &Path, directory: &str, committed: &Committed) -> Option<Value> {
@@ -36,7 +59,7 @@ fn committed_need(project: &Path, directory: &str, committed: &Committed) -> Opt
     let native = |install: &Install| NATIVE.contains(&install.package.as_str());
     let works = |install: &Install| !native(install) && matches!(install.fit(low, high), Some(Fit::Within) | None);
     let typescript = committed.install(directory, "typescript");
-    let api = installed("@typescript/typescript6");
+    let api = installed(API);
     match typescript.as_ref().filter(|install| install.installed()) {
         Some(install) if works(install) => None,
         Some(install) if !native(install) && install.fit(low, high) == Some(Fit::Below) => {
@@ -70,7 +93,7 @@ fn installed_here(project: &Path, directory: &str) -> Option<Value> {
     let works = |manifest: &Value| major(manifest).is_none_or(|major| (5..=6).contains(&major));
     let typescript = package(project, directory, "typescript");
     // The TypeScript 6 API package is a compiler API by itself.
-    let api = package(project, directory, "@typescript/typescript6").is_some_and(|manifest| works(&manifest));
+    let api = package(project, directory, API).is_some_and(|manifest| works(&manifest));
     match &typescript {
         Some(manifest) if works(manifest) => None,
         Some(manifest) if major(manifest).is_some_and(|major| major < 5) => Some(json!({"kind": "install", "message": format!(
@@ -88,7 +111,7 @@ fn installed_here(project: &Path, directory: &str) -> Option<Value> {
 fn native_need(project: &Path, directory: &str) -> Value {
     json!({"kind": "install", "message": format!(
         "the repository's TypeScript is TypeScript 7's native compiler, which has no compiler API: add the TypeScript 6 API beside it, {}",
-        add_command(project, directory, "@typescript/typescript6"))})
+        add_command(project, directory, API))})
 }
 
 /// The command that adds `package` as a development dependency with the repository's package manager.
@@ -321,6 +344,38 @@ mod tests {
             proposals(root.path(), &files)[0]["needs"][0]["message"],
             "the repository's TypeScript is 4.9.5, and the extractor reads TypeScript 5 or 6's compiler API: upgrade it"
         );
+    }
+
+    #[test]
+    fn a_prepare_step_that_installs_a_compiler_api_meets_the_need() {
+        let (root, files) = repository(&[
+            ("package.json", r#"{"name": "app", "types": "./index.ts"}"#),
+            ("tsconfig.json", "{}"),
+            ("index.ts", ""),
+        ]);
+        std::fs::write(root.path().join("node_modules/typescript/package.json"), r#"{"version": "7.0.1"}"#).unwrap();
+        std::fs::create_dir_all(root.path().join(".github/projections")).unwrap();
+        let environment = |run: &str, directory: &str| {
+            std::fs::write(
+                root.path().join(".github/projections/environment.json"),
+                format!(
+                    r#"{{"format": "projections.environment", "version": 0, "prepare": [{{"id": "api", "run": {run}, "key": ["package-lock.json"], "directory": "{directory}"}}]}}"#
+                ),
+            )
+            .unwrap();
+        };
+        for (run, directory, met) in [
+            (r#"["npm", "install", "--no-save", "@typescript/typescript6"]"#, "", true),
+            (r#"["pnpm", "add", "-D", "-w", "@typescript/typescript6@^6.0.2"]"#, "", true),
+            (r#"["sh", "-c", "npm ci && npm install --no-save typescript@6"]"#, "", true),
+            (r#"["npm", "ci"]"#, "", false),
+            (r#"["npm", "install", "--no-save", "typescript"]"#, "", false),
+            (r#"["npm", "install", "--no-save", "@typescript/typescript6"]"#, "elsewhere", false),
+        ] {
+            environment(run, directory);
+            let needs = &proposals(root.path(), &files)[0]["needs"];
+            assert_eq!(needs.as_array().unwrap().is_empty(), met, "{run} in {directory:?}: {needs}");
+        }
     }
 
     #[test]

@@ -109,6 +109,28 @@ fn both_layouts_are_discovered_and_only_the_flat_one_is_warned_of() {
 }
 
 #[test]
+fn several_flat_definitions_are_warned_of_once_whichever_projection_a_command_names() {
+    let repo = repository();
+    let root = repo.path();
+    for id in ["one", "two", "three"] {
+        write(root, &format!(".github/projections/{id}.json"), &definition(id));
+    }
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "--quiet", "-m", "Start"]);
+    let (_, stderr) = listed(root);
+    assert_eq!(stderr.matches("flat projection layout").count(), 1, "{stderr}");
+    assert!(
+        stderr.contains(
+            "warning: .github/projections/one.json and 2 other files each uses the flat projection layout, which is deprecated and will stop being read in a future release: run `projections migrate`"
+        ),
+        "{stderr}"
+    );
+    let output = cli(root, &["check", "-p", "two"]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(stderr.matches("flat projection layout").count(), 1, "{stderr}");
+}
+
+#[test]
 fn a_projection_in_both_layouts_is_an_error_not_a_choice() {
     let repo = repository();
     let root = repo.path();

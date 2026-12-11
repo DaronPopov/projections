@@ -3,7 +3,7 @@ import {branches, labelled} from './conditions.js'
 import {code, entryMappings, inputs, native, slash, type Package, type Project} from './model.js'
 import {codeTargets, mappings} from './manifest.js'
 import {alternatives, isBuildOutput, layouts, patternSources, sourcesOf, type Layout} from './outputs.js'
-import {exposed, patternMatch} from './patterns.js'
+import {patternMatches} from './patterns.js'
 import {typesVersionTargets} from './versions.js'
 
 function owner(project: Project, file: string): Package {
@@ -27,13 +27,10 @@ type Resolve = (pkg: Package, subpath: string, relative: string, fallbacks?: str
  * entry points. The checker's module symbol counts CommonJS (`exports.one = 1`) too.
  */
 function patternModules(project: Project, pattern: string): {star: string; relative: string}[] {
-  return project.sources.flatMap(({source, checker}) => {
-    const file = slash(native(source.fileName))
-    const star = patternMatch(pattern, file)
-    return star !== undefined && exposed(pattern, file) && checker.getSymbolAtLocation(source) !== undefined
-      ? [{star, relative: slash(path.relative(project.root, source.fileName))}]
-      : []
-  })
+  const modules = project.sources
+    .filter(({source, checker}) => checker.getSymbolAtLocation(source) !== undefined)
+    .map(({source}) => slash(native(source.fileName)))
+  return patternMatches(pattern, modules).map(({star, file}) => ({star, relative: slash(path.relative(project.root, file))}))
 }
 
 /**

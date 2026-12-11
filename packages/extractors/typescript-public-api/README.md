@@ -89,10 +89,14 @@ matched text, which may span directories as in Node's subpath patterns, into the
 public subpath. Tests (`*.test.*`, `*.spec.*`), files in tests or tooling
 directories under the pattern (`__tests__`, `fixtures`, `scripts` and the like)
 and declaration files a pattern of sources (`*.ts`) catches aren't the package's
-API, so they are left out. A wildcard reaches a declaration through every module
-that re-exports it, but reports it once: under a subpath of its own when one
-exports it, else under the wildcard subpath of the module declaring it, else
-under the first that re-exports it. `inputs.entrypoints` takes a pattern too
+API, so they are left out. A pattern of modules reaches a declaration file
+through the module it declares, as TypeScript resolves it: `./types/*` to
+`./types/*` exposes `types/payload.d.ts` as `./types/payload.js`, and `./*` to
+`./lib/*.js` exposes `lib/one.d.ts` as `./one`, in place of `lib/one.js`. A
+wildcard reaches a declaration through every module that re-exports it, but
+reports it once: under a subpath of its own when one exports it, else under the
+wildcard subpath of the module declaring it, else under the first that
+re-exports it. `inputs.entrypoints` takes a pattern too
 (`{"./*": "packages/client/src/*.ts"}`), expanded the same way, so a package
 exposing every module is one entry rather than one per file, beside any fixed
 subpaths. A revision where such a pattern matches no files records it as a

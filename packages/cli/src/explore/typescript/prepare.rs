@@ -4,8 +4,11 @@ use std::path::Path;
 
 use crate::environment::Step;
 
+mod installs;
 mod select;
 pub(in crate::explore) mod shell;
+
+pub(in crate::explore) use installs::installs;
 
 use select::selected;
 use shell::commands;
@@ -40,11 +43,7 @@ pub(in crate::explore) fn steps(project: &Path) -> Vec<Step> {
 /// (`[main]`, `nx affected`), doesn't count, and nor does a script this can't read (with substitutions or
 /// redirections). A step's own script may build less than this says, which only its failure would show.
 pub(super) fn builds(step: &Step, name: &str, directory: &str) -> bool {
-    let package = match crate::project::prefix() {
-        "" => directory.to_owned(),
-        prefix if directory.is_empty() => prefix.to_owned(),
-        prefix => format!("{prefix}/{directory}"),
-    };
+    let package = repository_relative(directory);
     let Some(commands) = commands(&step.run) else {
         return false;
     };
@@ -83,20 +82,36 @@ enum Builds {
     },
 }
 
-/// What a command run in `from` builds, by its program, past any `NAME=value` assignments.
-fn program(command: &[String], from: &str) -> Builds {
+/// A project-relative directory, repository-relative, as a step's directories are.
+fn repository_relative(directory: &str) -> String {
+    match crate::project::prefix() {
+        "" => directory.to_owned(),
+        prefix if directory.is_empty() => prefix.to_owned(),
+        prefix => format!("{prefix}/{directory}"),
+    }
+}
+
+/// A command's program, by its name without a directory or Windows extension (`npm` for `npm.cmd`), and its
+/// arguments, past any `NAME=value` assignments.
+fn program_of(command: &[String]) -> Option<(&str, &[String])> {
     let start = command
         .iter()
         .position(|word| !(word.contains('=') && word.starts_with(|first: char| first.is_ascii_alphabetic() || first == '_')))
         .unwrap_or(command.len());
-    let Some((program, args)) = command[start..].split_first() else {
-        return Builds::No;
-    };
+    let (program, args) = command[start..].split_first()?;
     let program = basename(program);
     let program = program
         .strip_suffix(".cmd")
         .or_else(|| program.strip_suffix(".exe"))
         .unwrap_or(program);
+    Some((program, args))
+}
+
+/// What a command run in `from` builds, by its program, past any `NAME=value` assignments.
+fn program(command: &[String], from: &str) -> Builds {
+    let Some((program, args)) = program_of(command) else {
+        return Builds::No;
+    };
     let tasks = |tasks: &[&str], selectors: Vec<String>, bare: bool, from: String| {
         if !tasks.iter().any(|task| building(task)) {
             Builds::No

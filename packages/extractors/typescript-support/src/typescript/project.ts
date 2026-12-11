@@ -6,7 +6,7 @@ import {entryMappings, inputs, native, slash, sourceExtension, strings, type Pro
 import {SourceFiles} from './files.js'
 import {createHosts, readLibraries} from './hosts.js'
 import {apiPackages} from './packages.js'
-import {exposed, patternMatch} from './patterns.js'
+import {patternMatches} from './patterns.js'
 import {buildPrograms} from './programs.js'
 import {AddsNothingAlone, foundPackage, readAlone} from './alone.js'
 import type {Selection} from './selection.js'
@@ -74,11 +74,8 @@ function nearestConfigs(files: SourceFiles, entryFiles: string[]): Selection {
 function patternFiles(tracked: readonly string[], pattern: string): string[] {
   // As a path is: `./src/./*.ts` is `src/*.ts`, as the entries it gives are resolved.
   const normalized = slash(path.normalize(pattern))
-  return tracked.filter(file => {
-    if (!sourceExtension.test(file) || file.split('/').includes('node_modules')) return false
-    const star = patternMatch(normalized, file)
-    return star !== undefined && exposed(normalized, file)
-  })
+  const sources = tracked.filter(file => sourceExtension.test(file) && !file.split('/').includes('node_modules'))
+  return patternMatches(normalized, sources).map(({file}) => file)
 }
 
 /**

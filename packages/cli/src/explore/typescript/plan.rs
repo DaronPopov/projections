@@ -15,6 +15,9 @@ use projections_extractor_catalog::candidacy::typescript_public_api::{
     types_versions::{TypesVersions, Version},
 };
 
+mod adopted;
+pub(super) use adopted::adopted;
+
 /// What a package's proposal reads (`inputs`), what it still needs, how many sources its tsconfig includes, its entry
 /// points' sources, and, when it needs nothing, each subpath's sources (`subpaths`), which name it among several
 /// packages' entry points.
@@ -160,10 +163,12 @@ fn sources(config: &Tsconfig, covered: &[&String], listed: &BTreeSet<&str>, pack
 /// A pattern export's subpaths in the tsconfig's program, through the pattern itself, else through its same-stem source
 /// patterns or those the tsconfig builds it from, among committed files.
 fn expansion(project: &Path, config: &Tsconfig, covered: &[&String], listed: &BTreeSet<&str>, export: &Export) -> Expansion {
-    let mut found = expanded(config, covered, listed, export);
-    // A file that isn't a module (an ambient `global.d.ts`) exports nothing, so it is no subpath.
-    found.subpaths.retain(|(_, file)| module(project, file));
-    found
+    // A file that isn't a module (an ambient `global.d.ts`) exports nothing, so it is no subpath: a pattern that
+    // matches only such files matches nothing, and the next is tried, as the extractor tries them.
+    let modules = |subpaths: Vec<(String, String)>| -> Vec<(String, String)> {
+        subpaths.into_iter().filter(|(_, file)| module(project, file)).collect()
+    };
+    expanded(config, covered, listed, export, &modules)
 }
 
 /// A line that imports or exports something.
@@ -175,9 +180,15 @@ fn module(project: &Path, file: &str) -> bool {
     std::fs::read_to_string(project.join(file)).map_or(true, |text| MODULE_SYNTAX.as_ref().is_none_or(|pattern| pattern.is_match(&text)))
 }
 
-fn expanded(config: &Tsconfig, covered: &[&String], listed: &BTreeSet<&str>, export: &Export) -> Expansion {
+fn expanded(
+    config: &Tsconfig,
+    covered: &[&String],
+    listed: &BTreeSet<&str>,
+    export: &Export,
+    modules: &dyn Fn(Vec<(String, String)>) -> Vec<(String, String)>,
+) -> Expansion {
     for target in &export.targets {
-        let subpaths = entries::expand(&export.subpath, target, covered.iter().map(|file| file.as_str()));
+        let subpaths = modules(entries::expand(&export.subpath, target, covered.iter().map(|file| file.as_str())));
         if !subpaths.is_empty() {
             return Expansion {
                 subpaths,
@@ -194,7 +205,13 @@ fn expanded(config: &Tsconfig, covered: &[&String], listed: &BTreeSet<&str>, exp
                 .into_iter()
                 .chain(config.sources_of(target, covered))
         })
-        .map(|pattern| (entries::expand(&export.subpath, &pattern, listed.iter().copied()), pattern))
+        .map(|pattern| (modules(entries::expand(&export.subpath, &pattern, listed.iter().copied())), pattern))
+        .chain(export.targets.iter().map(|target| {
+            // Committed declarations the target reaches itself (`./types/*` to `types/one.d.ts`) though the tsconfig's
+            // `include` doesn't name them: the compiler reads them when the program imports them.
+            let declarations = listed.iter().copied().filter(|file| entries::declaration(file));
+            (modules(entries::expand(&export.subpath, target, declarations)), target.clone())
+        }))
         .find(|(subpaths, _)| !subpaths.is_empty())
         .map_or_else(
             || Expansion {
@@ -238,6 +255,18 @@ fn need(message: String) -> Value {
 /// The tsconfig a package's proposal reads, as [`choice`] chooses it, and its entry points when the extractor wouldn't
 /// find them in its program by itself; `program` is what the compiler resolves its imports among.
 pub(super) fn plan(project: &Path, files: &[String], listed: &BTreeSet<&str>, package: &Package, program: &Program) -> Option<Plan> {
+    planned(project, files, listed, package, program, None)
+}
+
+/// [`plan`], reading `only` when given rather than the tsconfig [`choice`] chooses.
+fn planned(
+    project: &Path,
+    files: &[String],
+    listed: &BTreeSet<&str>,
+    package: &Package,
+    program: &Program,
+    only: Option<Tsconfig>,
+) -> Option<Plan> {
     let name = package.manifest["name"].as_str().unwrap_or_default();
     let (fixed, patterns): (Vec<&Export>, Vec<&Export>) = package
         .exports
@@ -278,20 +307,24 @@ pub(super) fn plan(project: &Path, files: &[String], listed: &BTreeSet<&str>, pa
             (found, expanded, covered, builds),
         )
     };
-    let mut ranked: Vec<_> = choice::candidates(project, files, package.directory)
+    let chosen = only.is_none();
+    let mut ranked: Vec<_> = only
+        .map_or_else(|| choice::candidates(project, files, package.directory), |config| vec![config])
         .into_iter()
         .map(evaluate)
         .collect();
-    let known: Vec<&str> = ranked.iter().map(|(_, config, _)| config.path.as_str()).collect();
-    let entry_sources = ranked.iter().flat_map(|(_, _, (found, expanded, _, _))| {
-        found.iter().flat_map(|sources| &sources.files).chain(
-            expanded
-                .iter()
-                .flat_map(|expansion| expansion.subpaths.iter().map(|(_, file)| file)),
-        )
-    });
-    let nearest = choice::nearest_to(project, listed, package.directory, entry_sources, &known);
-    ranked.extend(nearest.into_iter().map(evaluate));
+    if chosen {
+        let known: Vec<&str> = ranked.iter().map(|(_, config, _)| config.path.as_str()).collect();
+        let entry_sources = ranked.iter().flat_map(|(_, _, (found, expanded, _, _))| {
+            found.iter().flat_map(|sources| &sources.files).chain(
+                expanded
+                    .iter()
+                    .flat_map(|expansion| expansion.subpaths.iter().map(|(_, file)| file)),
+            )
+        });
+        let nearest = choice::nearest_to(project, listed, package.directory, entry_sources, &known);
+        ranked.extend(nearest.into_iter().map(evaluate));
+    }
     let (config, (found, mut expanded, covered, builds)) = choice::best(ranked)?;
     let mut inputs = json!({"tsconfig": config.path});
     let mut needs = Vec::new();

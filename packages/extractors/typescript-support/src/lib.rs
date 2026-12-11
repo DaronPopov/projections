@@ -285,7 +285,12 @@ fn pattern_exists(cx: &Context, pattern: &str) -> Result<bool> {
             scope.join(", ")
         );
     }
-    let exists = cx.repository_files()?.iter().any(|file| pattern_matches(&normalized, file));
+    // A declaration counts through the module it declares too (`lib/*.js` reaches `lib/one.d.ts`), as the extractor
+    // matches it.
+    let exists = cx
+        .repository_files()?
+        .iter()
+        .any(|file| pattern_matches(&normalized, file) || manifest::patterns::pattern_star(&normalized, file).is_some());
     // Matched with Node's subpath patterns rather than the SDK's glob grammar (subject_matches), so anchored directly.
     cx.subject_found(pattern, exists);
     Ok(exists)

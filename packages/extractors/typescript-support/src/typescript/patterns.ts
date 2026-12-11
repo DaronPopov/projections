@@ -25,7 +25,7 @@ export function patternMatch(pattern: string, file: string): string | undefined 
 
 /**
  * Whether a file a pattern matched is one the package exposes: not a test, nor in a tests or tooling directory below
- * the directory the pattern's fixed start names, nor a declaration file a pattern of sources (`*.ts`) caught.
+ * the directory the pattern's fixed start names.
  */
 export function exposed(pattern: string, file: string): boolean {
   const start = pattern.slice(0, pattern.indexOf('*'))
@@ -34,7 +34,42 @@ export function exposed(pattern: string, file: string): boolean {
     .split('/')
     .slice(0, -1)
   const name = file.slice(file.lastIndexOf('/') + 1)
-  const test = rules.patterns.testInfixes.some(infix => name.includes(infix)) || directories.some(directory => TOOLING.has(directory))
-  const declaration = (path: string): boolean => endsWithAny(path, rules.extensions.declaration)
-  return !test && (!declaration(file) || declaration(pattern))
+  return !rules.patterns.testInfixes.some(infix => name.includes(infix)) && !directories.some(directory => TOOLING.has(directory))
+}
+
+const declaration = (path: string): boolean => endsWithAny(path, rules.extensions.declaration)
+
+/** The module a declaration file declares (`one.d.ts` declares `one.js`), if it is one. */
+function declared(file: string): string | undefined {
+  for (const [suffix = '', module = ''] of rules.patterns.declares) {
+    if (file.endsWith(suffix)) return `${file.slice(0, -suffix.length)}${module}`
+  }
+  return undefined
+}
+
+/**
+ * The text the `*`s of `pattern` stand for in `file` when the package exposes it through the pattern, as TypeScript
+ * resolves the specifiers the pattern maps: a declaration file through the module it declares (`types/*` reaches
+ * `types/one.d.ts` as `one.js`, `lib/*.js` as `one`), unless the pattern is one of declarations (`*.d.ts`), so a
+ * pattern of sources (`*.ts`) doesn't catch one.
+ */
+export function patternStar(pattern: string, file: string): string | undefined {
+  if (!exposed(pattern, file)) return undefined
+  if (!declaration(file) || declaration(pattern)) return patternMatch(pattern, file)
+  const module = declared(file)
+  return module === undefined ? undefined : patternMatch(pattern, module)
+}
+
+/**
+ * The files of `files` a pattern exposes, each with the text its `*`s stand for, in the files' order. Where a module
+ * and its declaration both match with the same text, the declaration alone: it is what TypeScript resolves the
+ * specifier to.
+ */
+export function patternMatches(pattern: string, files: readonly string[]): {star: string; file: string}[] {
+  const matched = files.flatMap(file => {
+    const star = patternStar(pattern, file)
+    return star === undefined ? [] : [{star, file}]
+  })
+  const declarations = new Set(matched.filter(({file}) => declaration(file)).map(({star}) => star))
+  return matched.filter(({star, file}) => declaration(file) || !declarations.has(star))
 }

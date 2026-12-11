@@ -76,7 +76,7 @@
     "patterns": {
       "type": "object",
       "description": "Pattern exports (`./*` to `./src/*.ts`).",
-      "required": ["tooling", "testInfixes"],
+      "required": ["tooling", "testInfixes", "declares"],
       "additionalProperties": false,
       "properties": {
         "tooling": {
@@ -94,6 +94,23 @@
           },
           "uniqueItems": true,
           "description": "Infixes that mark a file a test, whatever directory it is in."
+        },
+        "declares": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "description": "Each declaration extension and the extension of the module it declares (`.d.ts` declares `.js`), longest first: a pattern of modules (`./types/*`, `./lib/*.js`) reaches a declaration file through the module it declares, as TypeScript resolves `types/one.js` to `types/one.d.ts`."
         }
       }
     },

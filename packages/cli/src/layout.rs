@@ -19,9 +19,8 @@
 //! A projection defined in both layouts is an error, never a silent choice.
 
 use std::{
-    collections::BTreeSet,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::atomic::{AtomicBool, Ordering},
 };
 
 /// A projection folder's definition file.
@@ -187,19 +186,33 @@ pub fn flat_warning(path: &str, destination: &str) -> String {
     )
 }
 
-/// The flat files already warned of in this process.
-static WARNED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+/// The warning for several files in the flat layout, `first` and `others` more, which `projections migrate` moves
+/// into their projections' folders.
+pub fn flat_summary(first: &str, others: usize) -> String {
+    let files = if others == 1 { "file" } else { "files" };
+    format!(
+        "projections: warning: {first} and {others} other {files} each uses the flat projection layout, which is deprecated and will stop being read in a future release: run `{MIGRATE}` to move them into their projections' folders"
+    )
+}
 
-/// Warns on standard error, once per process for each file, of files in the
-/// flat layout (`(path, destination)`, repository-relative) that are in the
-/// working tree of the repository at `root`: an old commit's flat files, which
-/// nobody can migrate, are no reason to warn.
+/// Whether this process has warned of the flat layout.
+static WARNED: AtomicBool = AtomicBool::new(false);
+
+/// Warns on standard error, once per process, of files in the flat layout (`(path, destination)`,
+/// repository-relative) that are in the working tree of the repository at `root`: one line, whichever projections the
+/// command reads and however many revisions it reads them at, since `projections migrate` moves them all. An old
+/// commit's flat files, which nobody can migrate, are no reason to warn.
 pub fn warn_flat(root: &Path, flat: &[(String, String)]) {
-    let Ok(mut warned) = WARNED.lock() else { return };
-    for (path, destination) in flat {
-        if root.join(path).is_file() && warned.insert(path.clone()) {
-            eprintln!("{}", flat_warning(path, destination));
-        }
+    let present: Vec<&(String, String)> = flat.iter().filter(|(path, _)| root.join(path).is_file()).collect();
+    let Some((path, destination)) = present.first() else {
+        return;
+    };
+    if WARNED.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    match present.len() {
+        1 => eprintln!("{}", flat_warning(path, destination)),
+        count => eprintln!("{}", flat_summary(path, count - 1)),
     }
 }
 

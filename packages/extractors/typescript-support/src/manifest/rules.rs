@@ -59,6 +59,8 @@ pub struct Patterns {
     pub tooling: Vec<String>,
     /// Infixes that mark a file a test, whatever directory it is in.
     pub test_infixes: Vec<String>,
+    /// Each declaration extension and the extension of the module it declares (`.d.ts` declares `.js`), longest first.
+    pub declares: Vec<(String, String)>,
 }
 
 /// `package.json` `typesVersions`.
