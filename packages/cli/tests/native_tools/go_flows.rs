@@ -387,6 +387,20 @@ fn native_go_request_flows_an_inline_handlers_helper_and_flags_are_drawn_once() 
     );
 }
 
+/// A function calling two hosts reaches each by the URL its own call names: the sidecar on this machine is Outbound
+/// HTTP, never dropped for the outside host the other call names.
+#[test]
+fn native_go_request_flows_each_client_call_names_its_own_host() {
+    if !enabled() {
+        return;
+    }
+    let extraction = extract("hosts");
+    assert_eq!(
+        extraction["metadata"]["reaches"]["route:POST /sync"],
+        json!(["Outbound HTTP", "inventory.example.com"])
+    );
+}
+
 /// A handler that checks a feature flag through the module's own wrapper is gated by the flag the call names.
 #[test]
 fn native_go_request_flows_flag_checks_gate_the_function_that_names_the_flag() {

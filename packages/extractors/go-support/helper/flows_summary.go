@@ -82,7 +82,13 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 		return argument{param: -1}
 	}
 	served := f.heldResults(info, body)
-	var calls []sinkCall
+	// A client call names what its own arguments' URLs or gRPC methods name; one whose arguments name none, what the
+	// function's strings name (see named).
+	type clientCall struct {
+		sinkCall
+		hosts, services []string
+	}
+	var calls []clientCall
 	var hosts, services []string
 	text := func(value constant.Value) {
 		if value == nil || value.Kind() != constant.String {
@@ -96,6 +102,9 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 			services = append(services, service)
 		}
 	}
+	// argumentNames holds, for the identifier naming each call's function, the hosts and services its arguments name.
+	type names struct{ hosts, services []string }
+	argumentNames := map[*ast.Ident]names{}
 	ast.Inspect(body, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.BasicLit:
@@ -105,6 +114,14 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 				}
 			}
 		case *ast.CallExpr:
+			if fun := calledIdent(node); fun != nil {
+				var found names
+				for _, arg := range node.Args {
+					found.hosts = append(found.hosts, argumentStrings(info, arg, urlHost)...)
+					found.services = append(found.services, argumentStrings(info, arg, grpcService)...)
+				}
+				argumentNames[fun] = found
+			}
 			for _, h := range f.heldCalls(info, node, served) {
 				facts.held[h] = true
 			}
@@ -135,7 +152,8 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 				text(obj.Val())
 			case *types.Func:
 				if call, ok := f.use(facts, obj); ok {
-					calls = append(calls, call)
+					own := argumentNames[node]
+					calls = append(calls, clientCall{call, own.hosts, own.services})
 				}
 			}
 		}
@@ -144,10 +162,16 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 	for _, call := range calls {
 		systems := []string{call.system}
 		switch {
+		case call.kind == sinkHTTP && call.system == outboundHTTP && len(call.hosts) > 0:
+			systems = outside(unique(call.hosts), call.system)
 		case call.kind == sinkHTTP && call.system == outboundHTTP:
 			systems = f.named(hosts, f.hosts[facts.pkg.Path()], call.system)
 		case call.kind == sinkGRPC && call.system == "gRPC":
-			systems = f.named(services, f.services[facts.pkg.Path()], call.system)
+			own := call.services
+			if len(own) == 0 {
+				own = services
+			}
+			systems = f.named(own, f.services[facts.pkg.Path()], call.system)
 			for i, service := range systems {
 				if service != call.system {
 					systems[i] = "gRPC " + service
@@ -163,4 +187,38 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 			facts.access[key][call.access] = true
 		}
 	}
+}
+
+// calledIdent is the identifier naming the function a call calls (`Get` in `http.Get(...)`), or nil.
+func calledIdent(call *ast.CallExpr) *ast.Ident {
+	switch fun := unparen(call.Fun).(type) {
+	case *ast.Ident:
+		return fun
+	case *ast.SelectorExpr:
+		return fun.Sel
+	}
+	return nil
+}
+
+// argumentStrings are what pick finds in an argument's constant strings: the whole argument's value when it is
+// constant (`base + "/items"`), else each constant within it.
+func argumentStrings(info *types.Info, arg ast.Expr, pick func(string) string) []string {
+	var out []string
+	ast.Inspect(arg, func(node ast.Node) bool {
+		expr, ok := node.(ast.Expr)
+		if !ok {
+			return true
+		}
+		if tv, ok := info.Types[expr]; ok && tv.Value != nil {
+			if tv.Value.Kind() == constant.String {
+				if found := pick(constant.StringVal(tv.Value)); found != "" {
+					out = append(out, found)
+				}
+			}
+			return false
+		}
+		_, isLiteral := expr.(*ast.FuncLit)
+		return !isLiteral
+	})
+	return out
 }

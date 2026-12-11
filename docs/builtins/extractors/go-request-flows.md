@@ -82,9 +82,9 @@ check, made before anything is loaded.
   `net/http` client, a gRPC client (a generated stub, or `Invoke`), the AWS,
   Google Cloud and Azure SDKs, Kafka, NATS, RabbitMQ and other queues, and SMTP.
   A SQL client's database is named by the module's driver (`github.com/lib/pq`
-  makes it PostgreSQL), an HTTP client's by the host of the URL the calling
-  function, or else its package, spells as a constant, and a gRPC client's by
-  its service.
+  makes it PostgreSQL), an HTTP client's by the host of the URL its call's
+  arguments, or else the calling function, or else its package, spell as a
+  constant, and a gRPC client's by its service.
 
 ## What it draws
 
