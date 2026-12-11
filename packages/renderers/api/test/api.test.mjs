@@ -670,7 +670,10 @@ test('a compact name is cut only where wrapping would make a one-line row taller
   assert.equal(nameFit(row(124, 20)), 'wrap')
   // A compact name is the same markup wrapped or cut (the cut is a mark the list sets on it after measuring); a label is
   // cut at its end, and isn't a density cut.
-  const name = qualified => renderToStaticMarkup(createElement(DeclarationName, {label: 'field3', qualified, select: {}, onClick: noop}))
+  const name = qualified =>
+    renderToStaticMarkup(
+      createElement(DeclarationName, {entity: {id: 'field3', kind: 'field', label: 'field3'}, qualified, select: {}, onClick: noop}),
+    )
   assert.match(name('Pet.field3'), /class="entity-link api-compact-name"[^>]*title="Pet\.field3"[^>]*><span class="pk-breakable">/u)
   assert.match(name(undefined), /class="entity-link pk-truncate"[^>]*title="field3"[^>]*>field3</u)
   assert.doesNotMatch(name(undefined), /data-projections-cut/u)

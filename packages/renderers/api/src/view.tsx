@@ -21,7 +21,6 @@ import {
   EmptyDomain,
   Fold,
   Group,
-  Identifier,
   Notice,
   Prose,
   type RendererProps,
