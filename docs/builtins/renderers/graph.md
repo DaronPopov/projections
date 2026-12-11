@@ -61,7 +61,10 @@ Built-in extractors that use it by default:
 ## What it draws
 
 Each entity renders as a card with its kind in a small header line (`component`
-reads as Component) and its label in monospace underneath. Each relationship
+reads as Component) and its label underneath, in the format the extraction
+declares: code in monospace and text in the UI font, run by run for a label
+that mixes them, and monospace when nothing declares one (see
+[label formats](../../contracts/extractions.md#label-formats)). Each relationship
 renders as a directed arrow from source to target. Cards are arranged in layers
 (top to bottom or left to right) so most arrows flow in one direction, and every
 card shares a uniform width sized to its longest text. Text that still overflows

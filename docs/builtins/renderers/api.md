@@ -83,7 +83,10 @@ as an HTTP operation's security or a vendor extension, each a muted name and its
 value; quiet ones, such as a type's `format` or `pattern`, are muted whole so
 they never outweigh the row.
 
-Labels, names, and signatures are rendered in monospace. Long labels truncate
+Names and signatures are rendered in monospace. Labels are set in the format the
+extraction declares, run by run: an OpenAPI operation's method in words and its
+path as code, for instance, and monospace when nothing declares one (see
+[label formats](../../contracts/extractions.md#label-formats)). Long labels truncate
 with an ellipsis only when the column runs out of room, with the full label in a
 tooltip. Signatures wrap between their parameters, so each moves to the next
 line whole. Containment relationships aren't drawn. A list of more than 30 rows

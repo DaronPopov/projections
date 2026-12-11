@@ -86,6 +86,23 @@ font you give (`font`, or a list's `valueFont`) is declared: the check takes it
 at its word, so a `Field` set to `font="text"` for a message that quotes a
 version or a module path isn't flagged.
 
+### Labels in their declared format
+
+An item's label says what it is: the extractor declares it code or text, whole
+(`labelFormat`) or run by run (`labelParts`), or its vocabulary declares it for
+the item's kind ([label formats](../contracts/extractions.md#label-formats)). A
+label nothing declares is code. Draw a label from its runs rather than choosing
+one font for it: `labelRuns(item, extraction)` from the SDK resolves them, and
+`LabelText` draws them in HTML, each code run in monospace and marked as an
+identifier and each text run in the UI font. With `truncate="end"` (a name) or
+`truncate="start"` (a path), `LabelText` stays on one line and the browser cuts
+it with an ellipsis, with each run keeping its font. In a comparison,
+`rowLabelRuns(model)` keeps one font per run across a row's two revisions, so a
+crossfade never switches font mid-animation. `GraphCanvas` draws card labels
+this way by default. Pass `labelRuns` to change the runs, or `prose` for cards
+whose label is the renderer's own words. `labelRunsWidth` and `cutRuns` measure
+and cut runs on an SVG card.
+
 ## Facts and value lists
 
 `Facts` and `Fact` render a key-value list with muted UI-font labels ("Runs on")

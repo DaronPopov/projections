@@ -88,6 +88,16 @@ export const engineCases = [
     'invalid-location',
   ),
   normalize('confidence-enum', state('graph/v0', [{...node(), confidence: 'certain'}]), 'invalid-confidence'),
+  normalize(
+    'label-parts-join-to-label',
+    state('graph/v0', [{...node(), label: 'GET /users', labelParts: [{text: 'GET ', format: 'text'}, {text: '/users', format: 'code'}]}]),
+  ),
+  normalize(
+    'label-parts-must-join-to-label',
+    state('graph/v0', [{...node(), label: 'GET /users', labelParts: [{text: 'GET', format: 'text'}, {text: '/users', format: 'code'}]}]),
+    'invalid-label-parts',
+    '/extraction/entities/0/labelParts',
+  ),
   normalize('null-data-not-omitted', state('graph/v0', [{...node(), data: null}]), 'invalid-type'),
   normalize('null-evidence-not-omitted', state('graph/v0', [{...node(), evidence: null}]), 'invalid-type'),
   normalize('unsupported-domain-not-graph', state('other/v0'), 'unsupported-schema'),

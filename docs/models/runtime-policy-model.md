@@ -163,7 +163,12 @@ scopes, node selectors, findings, and limitations — use
 paths, addresses, values, and label selectors sit inside backticks while
 connecting words stay outside, such as
 `` `arg0` (`file`) starts with `/root/.ssh` or `/home` ``. Renderers display
-these fields with the kit's `Prose` component; entity labels stay plain text.
+these fields with the kit's `Prose` component. Entity labels are plain strings
+whose [format](../contracts/extractions.md#label-formats) the vocabulary
+declares: `policy`, `probe`, `hook`, `selector`, `subject`, `workload`, and
+`kernel` labels are `code` (names, kernel functions, binaries, and workloads),
+and the `agent` label is `text`. A label that mixes the two declares its own
+`labelParts`.
 
 | Item              | Prose fields                                |
 | ----------------- | ------------------------------------------- |

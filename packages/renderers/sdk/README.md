@@ -513,6 +513,19 @@ Pure interaction and presentation state, without a DOM.
   unicode arrow and the kind when it says something ("API → Orders queue
   (publishes)"). Hosts and the kit use it for text, table and accessible names;
   use it rather than showing a relationship's ID.
+- `labelRuns(item, extraction)` is an item's label as runs of code and text
+  (`{text, format}`), as its extractor declared them
+  ([label formats](../../../docs/contracts/extractions.md#label-formats)): its
+  `labelParts`, else the whole label in its `labelFormat`, else the format a
+  vocabulary the extraction declares gives its kind (`kindLabelFormat`), else
+  `code`. Set `code` runs in the code font and `text` runs in the UI font. Never
+  read the label's words to choose a font; an undeclared label is code as
+  written. `wholeLabelFormat(item, extraction)` is the whole label's format,
+  `normalizedRuns(runs)` drops empty runs and joins neighbours of one format,
+  and `runsFormat(runs)` is the one format of every run, or `mixed`. The runs
+  always join to the label: parts that don't (the engine rejects them) give way
+  to the whole label. The kit's `LabelText` draws runs in HTML and
+  `GraphCanvas` draws them on cards.
 - `viewerReducer` holds renderer-local search, filters, expansion and
   code-statistics options.
 - Quantity helpers (`entityQuantity`, `quantityAt`, `quantityDomains`,

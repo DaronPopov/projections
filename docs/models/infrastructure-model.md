@@ -113,6 +113,10 @@ all other fields are documented here and left open.
 | `resource-group` | A deployment scope that contains resources (an Azure resource group) | The group name |
 | `variable`, `output`, `local` | A module's input variables, outputs and local values, which only configuration extractions (`terraform-modules`) draw | The name |
 
+Every label here is a name or an address from the configuration, so the
+vocabulary declares all seven kinds' labels `code` (see
+[label formats](../contracts/extractions.md#label-formats)).
+
 Notice that `provider` is deliberately **not** an entity. In both ecosystems a
 provider is how a resource is managed rather than a thing in the system, so it
 lives in the `provider` field instead. Similarly, a resource's _type_ isn't its

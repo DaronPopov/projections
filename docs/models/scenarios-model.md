@@ -15,7 +15,9 @@ it targets.
   named by the document, and `data.scenarios` lists its scenario entity IDs in
   document order (so adding a new scenario modifies the document entity rather
   than shifting its neighbors).
-- `scenario` represents one scenario, labeled with its title. Its `data`
+- `scenario` represents one scenario, labeled with its title, which the
+  vocabulary declares `text` (see
+  [label formats](../contracts/extractions.md#label-formats)). Its `data`
   contains:
   - `renderer` (required): the built-in renderer's name, or a custom bundle's
     manifest name (falling back to `custom` if the revision has no manifest).

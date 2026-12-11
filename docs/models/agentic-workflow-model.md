@@ -38,7 +38,9 @@ Everything here builds on ordinary `architecture/v0`
 `"vocabularies": ["agentic-workflows/v0"]`, and the engine validates the fields
 typed in
 [`vocabularies/agentic-workflows`](../reference/schemas/vocabularies-agentic-workflows.md).
-The remaining fields are documented below and left open.
+The remaining fields are documented below and left open. A workflow is named by
+its file, so the vocabulary declares `workflow` labels `code` (see
+[label formats](../contracts/extractions.md#label-formats)).
 
 ### workflow
 

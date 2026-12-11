@@ -206,7 +206,15 @@ fn label_parts(value: &Value, label: Option<&Value>, path: &str) -> Result<Vec<L
     };
     let joined: String = parts.iter().map(|part| part.text.as_str()).collect();
     if label != joined {
-        return Err(fail("invalid-label-parts", path, "The runs' texts joined must equal label"));
+        return Err(fail(
+            "invalid-label-parts",
+            path,
+            &format!(
+                "The runs' texts join to {}, not the label {}: labelParts must join exactly to label",
+                Value::from(joined),
+                Value::from(label),
+            ),
+        ));
     }
     Ok(parts)
 }

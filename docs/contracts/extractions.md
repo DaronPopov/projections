@@ -34,10 +34,12 @@ valid and its `data` stays open. Domain schemas and vocabularies only type the
 `data` fields that built-in renderers and comparators inspect; see the
 [schema reference](../reference/schemas/README.md) for the full list.
 
-Every entity carries `id`, `kind`, and `label`, plus optional `data`,
-`previousIds`, `evidence`, and `confidence` (`authoritative`, `derived`, or
-`inferred`). Every relationship carries `id`, `kind`, `from`, and `to`, plus
-optional `label`, `data`, `previousIds`, `evidence`, and `confidence`. An
+Every entity carries `id`, `kind`, and `label`, plus optional `labelFormat` or
+`labelParts` (see [Label formats](#label-formats)), `data`, `previousIds`,
+`evidence`, and `confidence` (`authoritative`, `derived`, or `inferred`). Every
+relationship carries `id`, `kind`, `from`, and `to`, plus optional `label`,
+`labelFormat`, `labelParts`, `data`, `previousIds`, `evidence`, and
+`confidence`. An
 evidence entry has a `kind`, a `source` (such as a file path), and an optional
 `location` (`line` and `column`, 1-based). Because the default comparator
 ignores evidence, line numbers belong in `evidence` rather than in
@@ -111,6 +113,43 @@ each to its definition's limits, 50,000 entities and 64 MiB by default (see
 [extraction size](../runner/execution.md#extraction-size)). Unsupported versions
 and unknown fields are rejected outright rather than silently dropped—any custom
 extension belongs in explicit `data` or `metadata` objects.
+
+## Label formats
+
+A label is either code (an identifier, a path, a route, or a package ID) or text
+(words people wrote, such as a display name, a task name, or a schedule).
+Renderers set code in the code font and text in the UI font. They never guess
+which one a label is from its words, so the extractor, which knows, declares it:
+
+- `labelFormat` (`code` or `text`) says what the whole label is.
+- `labelParts` is the label as runs, in order, for a label that mixes the two.
+  Each run is `{text, format}` with nonempty `text`. A route such as
+  `GET /users` is `[{"text": "GET ", "format": "text"}, {"text": "/users",
+  "format": "code"}]`.
+
+The runs' texts must join exactly to `label`, character for character. Spaces
+belong to a run, and the parts never trim, add, or reorder text. The engine
+rejects runs that don't join to the label with `invalid-label-parts` at
+`/entities/N/labelParts` and names both strings. For example,
+`The runs' texts join to "GET/users", not the label "GET /users"`. It also
+rejects an empty list, an empty run, `labelParts` on a relationship without a
+`label` (`invalid-label-parts`), and a format other than `code` or `text`
+(`invalid-label-format`). JSON Schema can't compare strings, so the published
+schema checks the shape of the runs, and only the engine checks the join.
+
+A vocabulary can declare the format of every label of a kind (see
+[vocabularies](../guides/schemas.md#extraction-schema)), so its extractors don't
+repeat it on each item. A renderer resolves a label's format in this order:
+
+1. `labelParts`, when the item has them.
+2. `labelFormat`, when the item has it.
+3. The format a vocabulary the extraction declares gives the item's kind.
+4. `code`.
+
+An undeclared label is therefore set in the code font as written. A label's
+format is presentation, not content. Comparisons ignore `labelFormat` and
+`labelParts`, so a change of format alone never makes an item modified, and the
+canonical bytes exclude them.
 
 ## Presence
 
@@ -328,8 +367,8 @@ paired with the declaration's `path`, it keys the runner's
 
 Canonical bytes are produced by sorting `entities` and `relationships` by UTF-16
 code-unit ID order and serializing with RFC 8785 JSON canonicalization. Omitted
-item `data` becomes `{}`. Evidence, previous IDs, and extraction metadata are
-excluded, while kind, label, data, confidence, relationship endpoints, IDs,
+item `data` becomes `{}`. Evidence, previous IDs, label formats (`labelFormat`
+and `labelParts`), and extraction metadata are excluded, while kind, label, data, confidence, relationship endpoints, IDs,
 normalized `volatile` declarations, `missingInputs`, and `presence` (when
 written) are included. Because volatile values are still ordinary data, two runs
 that differ within tolerance produce different digests. Negative zero

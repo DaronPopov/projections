@@ -37,8 +37,8 @@ an order the graph's structure doesn't capture.
 
 When an entity is renamed, relationships pointing to it are compared across the
 rename so that a simple rename doesn't falsely mark every connected relationship
-as modified. Evidence, `previousIds`, and metadata never trigger a change on
-their own. Fields marked
+as modified. Evidence, `previousIds`, label formats (`labelFormat` and
+`labelParts`), and metadata never trigger a change on their own. Fields marked
 [volatile](../../contracts/extractions.md#volatile-data) by the extraction (such
 as timings) only count as a change when they move outside their tolerance;
 within tolerance, the pair stays `unchanged`, is listed with `varied`, and

@@ -425,7 +425,10 @@ fn label_parts_join_to_the_label() {
         "invalid-label-parts",
         "/x/entities/0/labelParts",
     );
-    assert_eq!(message, "The runs' texts joined must equal label");
+    assert_eq!(
+        message,
+        r#"The runs' texts join to "GET/users", not the label "GET /users": labelParts must join exactly to label"#
+    );
     rejects(&route(json!([])), "invalid-label-parts", "/x/entities/0/labelParts");
     rejects(
         &route(json!([{"text": "", "format": "text"}, {"text": "GET /users", "format": "code"}])),

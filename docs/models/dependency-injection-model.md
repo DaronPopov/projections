@@ -104,6 +104,11 @@ itself recorded the resolution, and `derived` when the extractor applied the
 container's own rules to something the container didn't resolve during
 extraction (see each extractor's README).
 
+The vocabulary declares `service`, `registration`, `implementation`, and
+`module` labels `code` (type names, tokens, and module classes), so renderers
+set them in the code font without each item saying so (see
+[label formats](../contracts/extractions.md#label-formats)).
+
 ## How each ecosystem maps
 
 <!-- prettier-ignore -->

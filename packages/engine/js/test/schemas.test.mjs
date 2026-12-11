@@ -30,8 +30,11 @@ const domainSchema = schema => ajv.getSchema(schemaUrl(schema.replace(/\/v\d+$/u
 
 /** Rules only the engine checks: identity, topology, raw JSON and size. */
 const engineOnly = new Set(['cycle', 'multiple-parents', 'duplicate-id', 'missing-endpoint', 'ambiguous-identity', 'depth-limit'])
-/** Treemap leaves need a weight; whether an entity is a leaf depends on the relationships. */
-const engineOnlyCases = new Set(['treemap-leaf-needs-weight'])
+/**
+ * Treemap leaves need a weight; whether an entity is a leaf depends on the relationships. Whether label parts join to
+ * the label compares strings, which JSON Schema can't.
+ */
+const engineOnlyCases = new Set(['treemap-leaf-needs-weight', 'label-parts-must-join-to-label'])
 
 async function engineVerdict(extraction) {
   try {
