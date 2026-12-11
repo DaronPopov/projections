@@ -121,10 +121,17 @@ mod tests {
         let declares = r#"{"dependencies":{"effect":"^3"}}"#;
         std::fs::write(outside.path().join("package.json"), declares).unwrap();
         let tmp = tempfile::tempdir().unwrap();
-        let large = "large/package.json".to_owned();
-        std::fs::create_dir(tmp.path().join("large")).unwrap();
-        let padding = " ".repeat(usize::try_from(MAX_MANIFEST).unwrap());
-        std::fs::write(tmp.path().join(&large), format!("{declares}{padding}")).unwrap();
+        let (limit, large) = ("limit/package.json".to_owned(), "large/package.json".to_owned());
+        let padding = " ".repeat(usize::try_from(MAX_MANIFEST).unwrap() - declares.len());
+        for (file, extra) in [(&limit, ""), (&large, " ")] {
+            std::fs::create_dir(tmp.path().join(file).parent().unwrap()).unwrap();
+            std::fs::write(tmp.path().join(file), format!("{declares}{padding}{extra}")).unwrap();
+        }
+        // A manifest of exactly the limit is read; one byte more is skipped.
+        assert_eq!(
+            manifests(EXTRACTOR, tmp.path(), vec![("**/package.json", &limit)]),
+            vec![("**/package.json", &limit)]
+        );
         let mut matched = vec![("**/package.json", &large)];
         #[cfg(unix)]
         let (linked, through) = ("linked/package.json".to_owned(), "through/package.json".to_owned());
