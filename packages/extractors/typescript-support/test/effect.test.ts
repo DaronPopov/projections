@@ -1,14 +1,54 @@
 import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+import {rmSync} from 'node:fs'
+import {cp, mkdir, writeFile} from 'node:fs/promises'
+import {createRequire} from 'node:module'
+import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {test} from 'node:test'
 import type {Extraction} from '../src/types.ts'
-import {collectTypeScript} from './support.ts'
+import {collectTypeScript, installToolchain} from './support.ts'
 
 const byText = (a: unknown, b: unknown): number => JSON.stringify(a).localeCompare(JSON.stringify(b))
 
 const checkout = fileURLToPath(new URL('../../../../', import.meta.url))
+const require = createRequire(import.meta.url)
+/** The installed Effect majors, by the workspace package that holds each. */
+const effects = {3: 'effect', 4: 'effect4'} as const
 
-function extract(fixture: string, files: string[]) {
+/** What an installed Effect's declarations need: its manifest and `.d.ts` files, not its runtime or sources. */
+const declarationsOnly = (directory: string) => (source: string) => {
+  const relative = path.relative(directory, source).split(path.sep)
+  if (relative[0] === 'src' || relative[0] === 'ai-docs') return false
+  return !/\.(?:js|map|md)$/u.test(source)
+}
+
+/**
+ * A repository checkout with TypeScript and each Effect installed where `installs` says (`node_modules/effect` for the
+ * root project), as the project's package manager would, so a fixture imports `effect` and resolves that major.
+ */
+async function checkoutWith(installs: Record<string, keyof typeof effects | Record<string, string>>): Promise<string> {
+  const root = fileURLToPath(new URL(`./fixtures/.checkout-${randomUUID()}/`, import.meta.url))
+  process.once('exit', () => rmSync(root, {recursive: true, force: true}))
+  await installToolchain(root)
+  for (const [at, effect] of Object.entries(installs)) {
+    const target = path.join(root, at)
+    if (typeof effect === 'object') {
+      await mkdir(target, {recursive: true})
+      for (const [name, text] of Object.entries(effect)) await writeFile(path.join(target, name), text)
+      continue
+    }
+    const source = path.dirname(require.resolve(`${effects[effect]}/package.json`))
+    await cp(source, target, {recursive: true, filter: declarationsOnly(source)})
+  }
+  return root
+}
+
+let effect4: Promise<string> | undefined
+/** A checkout whose `effect` is Effect 4. */
+const effect4Checkout = (): Promise<string> => (effect4 ??= checkoutWith({'node_modules/effect': 4}))
+
+function extract(fixture: string, files: string[], installed = checkout) {
   const root = fileURLToPath(new URL(`./fixtures/${fixture}/`, import.meta.url))
   const definition = {
     id: 'services',
@@ -19,7 +59,7 @@ function extract(fixture: string, files: string[]) {
   return collectTypeScript({
     extractor: 'effect-di',
     files: [...files, 'tsconfig.json'],
-    checkout,
+    checkout: installed,
     input: {
       protocolVersion: 0,
       projection: {id: definition.id, definition},
@@ -155,4 +195,18 @@ test('A Layer whose tag did not resolve is reported where TypeScript says why, n
         "The services of the Layer `DatabaseLive` didn't resolve (`unknown`), so the graph leaves out what it provides or requires. First: Cannot find name 'Database'.",
     },
   ])
+})
+
+test('Effect 4: a Context.Service provided through Layer.effect depends on the service its make yields (#874)', async () => {
+  const extraction = await extract('effect4-issue-874', ['app.ts'], await effect4Checkout())
+  assert.equal(extraction.warnings, undefined)
+  const services = extraction.entities.filter(item => item.kind === 'service').map(item => [item.id, item.label])
+  assert.deepEqual(services.toSorted(byText), [
+    ['service:fixture%2FDatabase', 'Database'],
+    ['service:fixture%2FOrders', 'Orders'],
+  ])
+  assert.deepEqual(wiring(extraction), {
+    registrations: ['console.log: fixture/Database <- database (singleton)', 'console.log: fixture/Orders <- Layer.effect (singleton)'],
+    dependencies: ['console.log: Layer.effect -> fixture/Database'],
+  })
 })

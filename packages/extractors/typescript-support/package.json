@@ -18,6 +18,7 @@
     "@nestjs/common": "^11.2.8",
     "@nestjs/core": "^11.2.8",
     "effect": "3.22.6",
+    "effect4": "npm:effect@4.2.0",
     "esbuild": "^0.28.2",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
