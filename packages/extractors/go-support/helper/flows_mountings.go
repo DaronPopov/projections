@@ -11,6 +11,8 @@ import (
 type mounting struct {
 	prefix     string
 	middleware []mwRef
+	// methods are the methods that reach the router this way, or nil for any (see allowed).
+	methods []string
 }
 
 // maxMountings bounds the ways one router is reached, so a router mounted in many places can't multiply its routes
@@ -32,17 +34,50 @@ func (f *flows) mountings(r *router, memo map[*router][]mounting, visiting map[*
 		for _, above := range f.mountings(link.parent, memo, visiting) {
 			prefix := joinPath(above.prefix, link.prefix)
 			middleware := append(append(append([]mwRef(nil), above.middleware...), link.middleware...), scoped(r.middleware, prefix)...)
-			out = append(out, mounting{prefix, middleware})
+			out = append(out, mounting{prefix, middleware, narrowed(above.methods, link.methods)})
 			if len(out) >= maxMountings {
 				break
 			}
 		}
 	}
 	if len(out) == 0 {
-		out = []mounting{{"", scoped(r.middleware, "")}}
+		out = []mounting{{"", scoped(r.middleware, ""), nil}}
 	}
 	memo[r] = out
 	return out
+}
+
+// allowed are the methods a registration for method serves when it's reached only for the methods in only (any, when
+// nil): a route for any method serves those methods, and one for another method none. A ServeMux pattern for GET
+// matches HEAD too.
+func allowed(only []string, method string) []string {
+	if only == nil {
+		return []string{method}
+	}
+	if method == methodAny {
+		return append([]string(nil), only...)
+	}
+	for _, permitted := range only {
+		if permitted == method || permitted == "GET" && method == "HEAD" {
+			return []string{method}
+		}
+	}
+	return nil
+}
+
+// narrowed are the methods that reach a router through a mount for inner below one for outer (each nil for any).
+func narrowed(outer, inner []string) []string {
+	if inner == nil {
+		return outer
+	}
+	if outer == nil {
+		return inner
+	}
+	narrow := []string{}
+	for _, method := range inner {
+		narrow = append(narrow, allowed(outer, method)...)
+	}
+	return narrow
 }
 
 // scoped is a router's middleware where the router is mounted at prefix: a middleware's own prefix, relative to its
@@ -95,7 +130,11 @@ func (f *flows) routes() []*route {
 		routers := sortedRouters(reg.alias.points, f.routers)
 		for _, r := range routers {
 			for _, m := range f.mountings(r, memo, map[*router]bool{}) {
+				var methods []string
 				for _, method := range reg.methods {
+					methods = append(methods, allowed(m.methods, method)...)
+				}
+				for _, method := range methods {
 					path := joinPath(m.prefix, reg.path)
 					if path == "" {
 						path = "/"

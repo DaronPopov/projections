@@ -18,11 +18,13 @@ type router struct {
 	parentMW     []mwRef
 }
 
-// routerLink mounts a router below another, at a prefix and with middleware.
+// routerLink mounts a router below another, at a prefix and with middleware, for the methods it is mounted for (any,
+// when nil).
 type routerLink struct {
 	parent     *router
 	prefix     string
 	middleware []mwRef
+	methods    []string
 }
 
 // alias is a variable, field, parameter, result or expression that may hold routers.
@@ -78,6 +80,8 @@ type mount struct {
 	parent, child *alias
 	prefix        string
 	middleware    []mwRef
+	// methods are the methods the mount is for (`outer.Handle("GET /api/", ...)`), or nil for any.
+	methods []string
 }
 
 // use records middleware added to the routers of an alias.

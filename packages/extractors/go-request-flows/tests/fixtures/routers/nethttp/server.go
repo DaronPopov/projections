@@ -18,6 +18,12 @@ func Serve() {
 	admin := http.NewServeMux()
 	admin.HandleFunc("GET /users", adminUsers)
 	mux.Handle("/admin/", requireAdmin(http.StripPrefix("/admin", admin)))
+	// A mux mounted for one method serves only its routes that method reaches.
+	ops := http.NewServeMux()
+	ops.HandleFunc("GET /uptime", uptime)
+	ops.HandleFunc("/ping", ping)
+	ops.HandleFunc("POST /restart", restart)
+	mux.Handle("GET /ops/", http.StripPrefix("/ops", ops))
 	// A method value of an interface handles with the module types that implement it.
 	var service itemService = items{}
 	mux.HandleFunc("GET /items", service.List)
@@ -49,3 +55,7 @@ func legacy(http.ResponseWriter, *http.Request)     {}
 func status(http.ResponseWriter, *http.Request)     {}
 func getUser(http.ResponseWriter, *http.Request)    {}
 func createUser(http.ResponseWriter, *http.Request) {}
+
+func uptime(http.ResponseWriter, *http.Request)  {}
+func ping(http.ResponseWriter, *http.Request)    {}
+func restart(http.ResponseWriter, *http.Request) {}

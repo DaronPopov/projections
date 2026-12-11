@@ -119,7 +119,7 @@ func (r *routes) gorilla(call *ast.CallExpr) *gorillaBuilder {
 		}
 		sub, strip, wrappers := r.mounted(args[handlerIndex])
 		if sub != nil {
-			r.f.mounts = append(r.f.mounts, mount{built.router, sub, strip, wrappers})
+			r.f.mounts = append(r.f.mounts, mount{built.router, sub, strip, wrappers, nil})
 		}
 		methods := built.methods
 		if len(methods) == 0 {

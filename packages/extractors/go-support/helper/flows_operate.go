@@ -39,7 +39,7 @@ func (r *routes) apply(call *ast.CallExpr, receiver *alias, fw *framework, op ro
 				prefixes = found
 			} else if sub := r.eval(arg); sub != nil {
 				for _, prefix := range prefixes {
-					r.f.mounts = append(r.f.mounts, mount{receiver, sub, prefix, nil})
+					r.f.mounts = append(r.f.mounts, mount{receiver, sub, prefix, nil, nil})
 				}
 			} else {
 				middleware = append(middleware, arg)
@@ -75,7 +75,7 @@ func (r *routes) apply(call *ast.CallExpr, receiver *alias, fw *framework, op ro
 		prefix := r.path(call.Args[op.pathArg])
 		sub, _, wrappers := r.mounted(call.Args[op.first])
 		if sub != nil {
-			r.f.mounts = append(r.f.mounts, mount{receiver, sub, prefix, wrappers})
+			r.f.mounts = append(r.f.mounts, mount{receiver, sub, prefix, wrappers, nil})
 		}
 		// A handler mounted at a prefix answers everything below it, unless it is a router, whose routes are drawn.
 		file, line := r.position(call)
@@ -150,13 +150,17 @@ func (r *routes) register(call *ast.CallExpr, receiver *alias, fw *framework, op
 		style = handlerFirst
 	}
 	// A router passed as the handler is mounted, not routed: its routes keep their own paths, below any prefix
-	// http.StripPrefix removes.
+	// http.StripPrefix removes, for the methods the registration names.
 	var sub *alias
 	if op.first < len(call.Args) && style == handlerOnly {
 		var strip string
 		var wrappers []mwRef
 		if sub, strip, wrappers = r.mounted(call.Args[op.first]); sub != nil {
-			r.f.mounts = append(r.f.mounts, mount{receiver, sub, strip, wrappers})
+			var only []string
+			if methods[0] != methodAny {
+				only = methods
+			}
+			r.f.mounts = append(r.f.mounts, mount{receiver, sub, strip, wrappers, only})
 		}
 	}
 	handler, middleware := r.handlerArgs(call.Args, op.first, style)
