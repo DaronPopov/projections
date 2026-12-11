@@ -71,7 +71,11 @@ const generations = new WeakMap<InitPayload, number>()
  * else the latest `init`'s; nothing when that had none.
  */
 export function echoedGeneration(latest: HostMessage | undefined, painted?: InitPayload): {generation?: number} {
-  const generation = painted ? generations.get(painted) : latest?.type === 'init' ? latest.generation : undefined
+  const echoed = () => {
+    if (painted) return generations.get(painted)
+    return latest?.type === 'init' ? latest.generation : undefined
+  }
+  const generation = echoed()
   return generation === undefined ? {} : {generation}
 }
 

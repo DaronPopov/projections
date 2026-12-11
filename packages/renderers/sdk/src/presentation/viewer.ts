@@ -39,6 +39,7 @@ export interface ViewerState {
  *
  * @throws `RangeError` when `progress` isn't finite; finite values are clamped to 0 to 1.
  */
+
 export function initialViewerState(progress = 1): ViewerState {
   return {
     search: '',
@@ -52,6 +53,13 @@ export function initialViewerState(progress = 1): ViewerState {
     collapsed: new Set(),
     statistics: {...defaultCodeStatisticsOptions},
   }
+}
+
+/** Where playing starts: from the other end when progress already stands at the end it plays toward, else where it is. */
+function playFrom(direction: number, progress: number): number {
+  if (direction === 1 && progress === 1) return 0
+  if (direction === -1 && progress === 0) return 1
+  return progress
 }
 
 /**
@@ -120,7 +128,7 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
         ...state,
         playing: true,
         direction: action.direction,
-        progress: action.direction === 1 && state.progress === 1 ? 0 : action.direction === -1 && state.progress === 0 ? 1 : state.progress,
+        progress: playFrom(action.direction, state.progress),
       }
     case 'advance': {
       if (!Number.isFinite(action.durationMs) || action.durationMs <= 0 || !Number.isFinite(action.elapsedMs) || action.elapsedMs < 0) {

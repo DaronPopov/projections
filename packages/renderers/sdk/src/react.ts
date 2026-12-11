@@ -90,6 +90,12 @@ export function isDiff(init: InitPayload | undefined): boolean {
   return init?.mode === 'comparison' && init.comparisonMode === 'diff'
 }
 
+/** The progress a new `init` starts at: an extraction's and a diff's own, else (a comparison) where it already was. */
+function progressFor(init: InitPayload, previous: ProgressPayload): ProgressPayload {
+  if (init.mode === 'extraction') return initialProgress
+  return isDiff(init) ? diffProgress : previous
+}
+
 /** The extraction a renderer that accepts `A` receives: any extraction when it declares nothing. */
 export type ExtractionAccepted<A extends readonly RendererAccepts[] | undefined> = A extends readonly RendererAccepts[]
   ? AcceptedExtraction<A>
@@ -184,7 +190,7 @@ export function useRenderer<const A extends readonly RendererAccepts[] | undefin
                 ...(init.sizing === undefined ? {} : {sizing: init.sizing}),
                 ...(init.selectable === undefined ? {} : {selectable: init.selectable}),
               },
-              progress: init.mode === 'extraction' ? initialProgress : isDiff(init) ? diffProgress : previous.progress,
+              progress: progressFor(init, previous.progress),
             }))
           },
           progress: progress => setState(previous => ({...previous, progress})),

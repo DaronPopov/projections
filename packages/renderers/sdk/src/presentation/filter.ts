@@ -61,7 +61,8 @@ export function interpolatedNumber(change: EntityChange<Entity>, key: string, pr
   const a = change.before?.data?.[key]
   const b = change.after?.data?.[key]
   if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * unit(progress)
-  return typeof b === 'number' ? b : typeof a === 'number' ? a : undefined
+  if (typeof b === 'number') return b
+  return typeof a === 'number' ? a : undefined
 }
 
 /**

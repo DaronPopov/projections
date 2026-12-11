@@ -133,9 +133,12 @@ export function summaryCountText(count: number, noun: SummaryNoun, locale?: stri
   return `${count.toLocaleString(locale)} ${count === 1 ? noun.singular : noun.plural}`
 }
 
+/** The sign before each kind of change count: plus, a minus sign (U+2212), or a tilde. */
+const deltaSigns: Record<SummaryDelta, string> = {added: '+', removed: '\u2212', modified: '~'}
+
 /** A change count as a summary bar shows it: `+2` added, `−1` removed (a minus sign), `~3` modified. */
 export function summaryDeltaText(delta: SummaryDelta, count: number, locale?: string): string {
-  return `${delta === 'added' ? '+' : delta === 'removed' ? '\u2212' : '~'}${count.toLocaleString(locale)}`
+  return `${deltaSigns[delta]}${count.toLocaleString(locale)}`
 }
 
 /** A change count in words, for accessible names: `2 added`, `1 removed`, `3 modified`. */

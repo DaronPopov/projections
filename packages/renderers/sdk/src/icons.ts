@@ -408,10 +408,14 @@ const lucideIcons: Record<Exclude<IconName, PartIconName | BadgeIconName>, IconN
 const isPartIcon = (name: IconName): name is PartIconName => name in partIconSvgs
 const isBadgeIcon = (name: IconName): name is BadgeIconName => badgeIconNames.includes(name)
 
+/** An icon's default token value: a part icon's SVG, a badge's glyph, or a Lucide icon. */
+function defaultIconValue(name: IconName): string {
+  if (isPartIcon(name)) return svgIconValue(partIconSvgs[name])
+  return isBadgeIcon(name) ? badgeGlyph(name) : lucide(lucideIcons[name])
+}
+
 /** The default value of every icon token: the badge glyphs, Lucide icons and the part icons, the same in light and dark. */
-export const defaultIconTokens = Object.fromEntries(
-  iconNames.map(name => [
-    iconToken(name),
-    isPartIcon(name) ? svgIconValue(partIconSvgs[name]) : isBadgeIcon(name) ? badgeGlyph(name) : lucide(lucideIcons[name]),
-  ]),
-) as Record<IconTokenName, string>
+export const defaultIconTokens = Object.fromEntries(iconNames.map(name => [iconToken(name), defaultIconValue(name)])) as Record<
+  IconTokenName,
+  string
+>

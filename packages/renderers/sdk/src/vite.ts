@@ -103,8 +103,11 @@ export function rendererBundlePlugin(options: Omit<RendererBuildOptions, 'entry'
         const script = bundle['renderer.js']
         if (script?.type !== 'chunk') throw new Error('The renderer build produced no renderer.js chunk')
         const style = bundle['renderer.css']
-        const css =
-          style?.type === 'asset' ? (typeof style.source === 'string' ? style.source : new TextDecoder().decode(style.source)) : ''
+        const cssText = () => {
+          if (style?.type !== 'asset') return ''
+          return typeof style.source === 'string' ? style.source : new TextDecoder().decode(style.source)
+        }
+        const css = cssText()
         const others = Object.keys(bundle).filter(name => !['renderer.js', 'renderer.css'].includes(name) && !name.endsWith('.map'))
         if (others.length) throw new Error(`Renderer bundles are a single document; inline these assets instead: ${others.join(', ')}`)
         const notices = bundleNotices(`Third-party software in the ${options.title} renderer bundle (${options.name}/index.html).`, [

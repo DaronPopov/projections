@@ -132,11 +132,12 @@ export function createFrame(after: Extraction, changes?: PresentedChanges, progr
     return step ? stepProgress(step, t) : 0
   }
   const rise = (id: string) => emphasisRise(stepOf.get(id), t)
-  const staged = schedule.length
-    ? schedule.reduce((sum, step) => sum + phaseProgress(stepProgress(step, t), stepPhases.move), 0) / schedule.length
-    : t >= 1
-      ? 1
-      : 0
+  // How far the comparison's motion has gone: the steps' mean, or (with none) done only at the end.
+  const stagedProgress = () => {
+    if (!schedule.length) return t >= 1 ? 1 : 0
+    return schedule.reduce((sum, step) => sum + phaseProgress(stepProgress(step, t), stepPhases.move), 0) / schedule.length
+  }
+  const staged = stagedProgress()
   const emphasis = diffEmphasis(t)
   const aliases = new Map<string, string>()
   const nodes: Presented<Entity>[] = []

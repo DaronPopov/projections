@@ -151,7 +151,11 @@ export function emphasisRise(step: Timed | undefined, progress: number): number 
   const reading = Math.max(0, (backward ? step.tail : step.lead) ?? 0)
   const length = reading > 0 ? reading * READ_RISE : 2 * motionWindow(step).radius * EMPHASIS_RISE
   const entered = backward ? step.time + step.radius - t : t - (step.time - step.radius)
-  const share = length > 0 ? Math.max(0, Math.min(1, entered / length)) : entered < 0 || (entered === 0 && backward) ? 0 : 1
+  const enteredShare = () => {
+    if (length > 0) return Math.max(0, Math.min(1, entered / length))
+    return entered < 0 || (entered === 0 && backward) ? 0 : 1
+  }
+  const share = enteredShare()
   return share * share * (3 - 2 * share)
 }
 

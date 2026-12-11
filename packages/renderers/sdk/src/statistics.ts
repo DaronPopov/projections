@@ -116,12 +116,21 @@ export interface StatisticsRow extends Quantity {
   node?: Presented<Entity>
 }
 
+/** What each line kind of a composition is called. */
+const compositionLabels = {code: 'Code', comment: 'Comments', blank: 'Blank'} as const
+
 /** A language's count at its own step (`node.local`), scoped; an arriving or leaving language scales with its presence. */
 function countAt(node: Presented<Entity>, key: CodeStatisticsMeasure, scope: CodeStatisticsScope): number | undefined {
   const {before, after} = node.change
   const a = statisticsCount(before, key, scope),
     b = statisticsCount(after, key, scope)
-  const value = !before ? b : !after ? a : a === undefined || b === undefined ? (showsAfter(node.local) ? b : a) : a + (b - a) * node.local
+  const countValue = () => {
+    if (!before) return b
+    if (!after) return a
+    if (a === undefined || b === undefined) return showsAfter(node.local) ? b : a
+    return a + (b - a) * node.local
+  }
+  const value = countValue()
   return value === undefined ? undefined : value * (!before || !after ? node.opacity : 1)
 }
 
@@ -150,7 +159,7 @@ export function statisticsRows(frame: PresentationFrame, options: CodeStatistics
   }
   return (['code', 'comment', 'blank'] as const).map(key => ({
     id: `composition:${key}`,
-    label: key === 'code' ? 'Code' : key === 'comment' ? 'Comments' : 'Blank',
+    label: compositionLabels[key],
     unit: 'lines',
     opacity: 1,
     value: sumQuantities(frame.nodes.map(node => countAt(node, key, options.scope))),
