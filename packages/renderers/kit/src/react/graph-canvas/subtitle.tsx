@@ -1,6 +1,6 @@
 // A card's subtitle: a few lines of human text under its label, such as what the entity is for.
 import type {Entity} from '@githubnext/projections-schemas'
-import {type EntityChange, keyed} from '@githubnext/projections-renderer-sdk/presentation'
+import {type EntityChange, keyed, wrapAttribute} from '@githubnext/projections-renderer-sdk/presentation'
 import type {TransitionNode} from '../../graph-transition.js'
 import {cardTextMetrics, proseLines, subtitleMetrics} from '../../card-text.js'
 import type {Drawing} from './drawing.js'
@@ -41,7 +41,8 @@ export function subtitleGrowth(
 
 /**
  * A card's subtitle under the text above it (`baseline` is that text's last baseline, from the card's centre): the
- * shown revision's, crossfading with the card's own step when it changes. The diff shows the After revision's (a
+ * shown revision's, crossfading with the card's own step when it changes. Each line is marked part of its wrapped
+ * subtitle (`wrapAttribute`), as a label's are, so the lines are read as one text on that many lines. The diff shows the After revision's (a
  * removed card's Before), its change listed with the card's other field changes.
  */
 export function CardSubtitle({node, drawing, baseline}: {node: TransitionNode; drawing: Drawing; baseline: number}) {
@@ -54,7 +55,12 @@ export function CardSubtitle({node, drawing, baseline}: {node: TransitionNode; d
     isShown(opacity) ? (
       <text key={key} className="node-subtitle" opacity={opacity}>
         {keyed(lines(entity), line => line).map(([lineKey, line], index) => (
-          <tspan key={lineKey} x={left} y={baseline + subtitleMetrics.gap + index * subtitleMetrics.line}>
+          <tspan
+            key={lineKey}
+            x={left}
+            y={baseline + subtitleMetrics.gap + index * subtitleMetrics.line}
+            {...{[wrapAttribute]: key === 'subtitle' ? key : `subtitle-${key}`}}
+          >
             {line}
           </tspan>
         ))}

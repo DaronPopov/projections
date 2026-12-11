@@ -264,8 +264,13 @@ test('a definition can give cards a subtitle, size them by a number and add word
   })
   const server = renderer.frame.locator('[data-entity-id="unit:server"]')
   const store = renderer.frame.locator('[data-entity-id="unit:store"]')
-  // The subtitle wraps to the card's one width, a line per tspan.
+  // The subtitle wraps to the card's one width, a line per tspan, each marked part of one wrapped text.
   await expect(server.locator('.node-subtitle')).toContainText(/Serves the\s*server/u)
+  const subtitleLines = server.locator('.node-subtitle tspan')
+  expect(await subtitleLines.count()).toBeGreaterThan(1)
+  expect(await subtitleLines.evaluateAll(lines => lines.map(line => line.getAttribute('data-projections-wrap')))).toEqual(
+    Array.from({length: await subtitleLines.count()}, () => 'subtitle'),
+  )
   await expect(server.locator('.node-detail')).toHaveText('9K')
   // Every card keeps one width, and the number is its only mark of size: no bar along its top edge.
   const width = async (card: typeof server) => Number(await card.locator('.node-surface').getAttribute('width'))
