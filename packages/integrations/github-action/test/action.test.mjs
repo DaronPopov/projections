@@ -826,7 +826,7 @@ test('a job on another GitHub host installs a verified release without sending i
     `https://github.com/githubnext/projections/releases/download/${tag}/${asset}.sha256`,
     `https://github.com/githubnext/projections/releases/download/${tag}/${asset}.sigstore.json`,
   ]
-  const apiRequests = () => fixture.fetched().filter(url => url.includes('api.github.com'))
+  const apiRequests = () => fixture.fetched().filter(line => new URL(line.replace(/^authorized /u, '')).hostname === 'api.github.com')
 
   // Issue #873: on *.ghe.com the job's token isn't sent anywhere. The release, its checksum and its attestation bundle
   // are release downloads, and the bundle is verified offline against the same repository: gh's only call is that
