@@ -5,6 +5,7 @@ import type {RoutingContext, Segment} from './context.js'
 import {moveRun, turnOf, type Run} from './runs.js'
 import {separateBundles} from './bundles.js'
 import {moveTrunksOff} from './trunk-moves.js'
+import {samePoint} from '../../tolerance.js'
 
 /**
  * Crossing runs that would lie on one another in a shared gap take separate tracks, in the order that crosses
@@ -62,7 +63,7 @@ function overlappingClusters(ctx: RoutingContext, runs: ReadonlyMap<Segment, Run
     // Routes leaving one port the same way that can turn in one place (their bands share room for a full turn) are one
     // trunk: in one group, so the group moves them as one (a group of one trunk has nothing to separate). Turning in
     // different gaps, they are not.
-    if (p.sign === q.sign && Math.hypot(a.start.x - b.start.x, a.start.y - b.start.y) < 0.5) {
+    if (p.sign === q.sign && samePoint(a.start, b.start)) {
       const reach = (segment: Segment) => {
         const [near, far] = segment.band ?? [0, 0]
         return [ctx.along(segment.start) + near, ctx.along(segment.start) + far] as const

@@ -1,4 +1,4 @@
-# Tests for {{id}}.comparator.yaml: each case gives two extractions and what the
+# Tests for comparator.yaml: each case gives two extractions and what the
 # comparator must make of them. `projections check -p {{id}}` runs them (add
 # `--no-render` for a fast loop). Replace these cases with your domain's:
 #

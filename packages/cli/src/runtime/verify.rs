@@ -1,6 +1,6 @@
-//! Structural verification: enforcing a projection's rules (`<id>.rules.yaml`,
-//! beside its definition) against its extraction, and running the rules'
-//! tests (`<id>.rules.test.yaml`), and recording the rules' exceptions. The
+//! Structural verification: enforcing a projection's rules (`rules.yaml` in its
+//! folder) against its extraction, and running the rules' tests
+//! (`rules.test.yaml`), and recording the rules' exceptions. The
 //! rules interpreter module evaluates them in the comparator runtime's
 //! sandbox; this assembles the verification document around what it returns.
 
@@ -9,7 +9,7 @@ use projections_comparator_runtime::{Limits, RULES_ENFORCE_EXPORT, RULES_RECORD_
 use serde_json::{Map, Value, json};
 
 use super::{Runner, definition_directories, revision::Revision};
-use crate::artifact;
+use crate::{artifact, layout};
 
 /// Largest rules or rule tests file.
 const MAX_BYTES: usize = 1024 * 1024;
@@ -32,30 +32,23 @@ pub struct Verify {
     pub recording: bool,
 }
 
-/// Where a projection's rules file may be: `<id>.rules.yaml` (or `.yml`) beside its definition.
+/// Where a projection's rules file may be: `rules.yaml` (or `.yml`) in its
+/// folder, or, in the deprecated flat layout, `<id>.rules.yaml` beside its definition.
 pub fn rules_paths(id: &str) -> Vec<String> {
-    definition_directories()
-        .into_iter()
-        .flat_map(|directory| ["yaml", "yml"].map(|extension| format!("{directory}/{id}.rules.{extension}")))
-        .collect()
+    candidates(id).into_iter().filter(|path| !layout::is_rule_tests(path)).collect()
 }
 
 fn candidates(id: &str) -> Vec<String> {
     definition_directories()
         .into_iter()
-        .flat_map(|directory| {
-            ["yaml", "yml"]
-                .map(|extension| format!("{directory}/{id}.rules.{extension}"))
-                .into_iter()
-                .chain(["yaml", "yml"].map(|extension| format!("{directory}/{id}.rules.test.{extension}")))
-                .collect::<Vec<_>>()
-        })
+        .flat_map(|directory| layout::rules_candidates(&directory, id))
         .collect()
 }
 
 impl Runner {
-    /// The rules a projection has at `reference`: its `<id>.rules.yaml` beside
-    /// the definition, and `<id>.rules.test.yaml` when it has tests.
+    /// The rules a projection has at `reference`: its folder's `rules.yaml`,
+    /// and `rules.test.yaml` when it has tests (or the flat layout's
+    /// `<id>.rules.yaml` and `<id>.rules.test.yaml`).
     pub fn rules_source(&self, reference: &str, id: &str) -> Result<Option<RulesSource>> {
         let paths = candidates(id);
         let revision = self.capture_paths(reference, Some(&paths))?;
@@ -88,16 +81,29 @@ impl Runner {
     /// [`UnreadableRules`] that says which file.
     pub(super) fn rules_source_in(&self, revision: &Revision, id: &str) -> Result<Option<RulesSource>> {
         let present: Vec<String> = candidates(id).into_iter().filter(|path| revision.files.contains(path)).collect();
-        let (tests, rules): (Vec<&String>, Vec<&String>) = present.iter().partition(|path| path.contains(".rules.test."));
+        let (tests, rules): (Vec<&String>, Vec<&String>) = present.iter().partition(|path| layout::is_rule_tests(path));
         // A rules file's path, from a rules or tests file's.
-        let rules_path = |path: &str| path.replace(".rules.test.", ".rules.");
+        let rules_path = |path: &str| layout::rules_for_tests(path);
         if rules.len() > 1 || tests.len() > 1 {
             let path = rules.first().or(tests.first()).map_or_else(String::new, |path| rules_path(path));
+            let files = present.iter().map(String::as_str).collect::<Vec<_>>().join(", ");
             return Err(UnreadableRules::at(
                 &path,
-                anyhow!("Projection {id} has more than one rules or rule tests file: keep one of each, as .yaml"),
+                anyhow!(
+                    "Projection {id} has more than one rules or rule tests file ({files}): keep one of each, as rules.yaml and rules.test.yaml in its folder"
+                ),
             ));
         }
+        let flat: Vec<(String, String)> = definition_directories()
+            .iter()
+            .flat_map(|directory| {
+                present
+                    .iter()
+                    .filter(|path| layout::is_flat_rules(directory, id, path))
+                    .map(|path| (path.clone(), layout::folder_rules(directory, id, path)))
+            })
+            .collect();
+        layout::warn_flat(&self.repo, &flat);
         let read = |path: &String| -> Result<String> {
             if !revision.is_regular(path) {
                 bail!("{path} must be a regular file");

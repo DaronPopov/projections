@@ -85,7 +85,7 @@ export function publicApi(project: Project): Warned<Extraction> {
     // What the compiler reported explains most failures to find the API: reported as the analysis failure it is, with
     // why the API couldn't be found ahead of its explanation.
     if (!project.errors.length || !(error instanceof Error)) throw error
-    const failure = analysisFailure(project.root, project.errors, scoped)
+    const failure = analysisFailure(project, project.errors, scoped)
     throw new ExtractorFailure(failure.summary, failure.first, `${error.message}\n${failure.message}`, {cause: error})
   }
   const {entities, relationships, unresolved, entries, named} = built
@@ -100,7 +100,7 @@ export function publicApi(project: Project): Warned<Extraction> {
     diagnostic.file === undefined || diagnostic.file.fileName.endsWith('.json') || declaring.has(relative(diagnostic.file.fileName))
   const fatal = project.errors.filter(inApi)
   if (unresolved.length || fatal.length) {
-    throw analysisFailure(project.root, [...fatal, ...project.errors.filter(error => !inApi(error))], scoped, unresolved, fatal)
+    throw analysisFailure(project, [...fatal, ...project.errors.filter(error => !inApi(error))], scoped, unresolved, fatal)
   }
   const limitations = [
     'Format conditions (`import`, `require`) are combined; conflicting surfaces require explicit subpath entrypoints. Other conditions reaching different sources are their own entries.',

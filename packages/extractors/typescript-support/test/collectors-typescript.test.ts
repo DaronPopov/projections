@@ -899,7 +899,8 @@ test('unbuilt output entry points map back to source through the tsconfig layout
     }),
     ['. main'],
   )
-  // Nothing maps it: the error says it is build output and how to name the source.
+  // Nothing maps it: the error says it is build output and how to name the source, in its failure report too, so the
+  // runner names it rather than only the helper's exit status.
   await assert.rejects(
     collectTypeScript(
       await fixture(
@@ -912,7 +913,13 @@ test('unbuilt output entry points map back to source through the tsconfig layout
         'typescript-public-api',
       ),
     ),
-    /\x60dist\/index\.d\.mts\x60 for \x60library\x60 \(\x60\.\x60\) is build output.*\{"\.": "src\/index\.ts"\}/u,
+    (error: HelperFailure) => {
+      const buildOutput = /\x60dist\/index\.d\.mts\x60 for \x60library\x60 \(\x60\.\x60\) is build output.*\{"\.": "src\/index\.ts"\}/u
+      assert.match(error.message, buildOutput)
+      assert.ok(error.report, 'a failure report')
+      assert.match(error.report.failure.summary, buildOutput)
+      return true
+    },
   )
 })
 test('a wildcard export skips files that are not modules, such as an ambient global.d.ts', async t => {
@@ -1370,6 +1377,32 @@ test('a program scoped to entry points keeps the ambient type packages its tscon
   assert.deepEqual(
     state.entities.map(node => node.label),
     ['Options', 'path', 'open'],
+  )
+})
+test('an ambient type package a narrowed program keeps is no API package, even when the root manifest shares a name', async t => {
+  // A monorepo whose root manifest has its main workspace package's name: the installed `@types` package the narrowed
+  // program keeps as a root sits under `node_modules`, which only the root manifest's directory contains.
+  const context = await fixture(
+    t,
+    {
+      'package.json': JSON.stringify({name: '@acme/core', private: true}),
+      'packages/core/package.json': JSON.stringify({name: '@acme/core', types: './index.ts'}),
+      'packages/core/tsconfig.json': JSON.stringify({
+        compilerOptions: {strict: true, module: 'ESNext', moduleResolution: 'Bundler', skipLibCheck: true, types: ['fixture-node']},
+        include: ['.'],
+      }),
+      'packages/core/index.ts': 'export function open(): FixtureDisposable { return {dispose() {}} }',
+      'node_modules/@types/fixture-node/package.json': '{"name":"@types/fixture-node","types":"index.d.ts"}',
+      'node_modules/@types/fixture-node/index.d.ts': 'interface FixtureDisposable { dispose(): void }',
+    },
+    'typescript-public-api',
+    {tsconfig: 'packages/core/tsconfig.json', entrypoints: {'.': 'packages/core/index.ts'}},
+  )
+  context.files = context.files.filter(file => !file.startsWith('node_modules/'))
+  const state = await collectTypeScript(context)
+  assert.deepEqual(
+    state.entities.map(node => node.label),
+    ['open'],
   )
 })
 test("`--only` reads one of a group's tsconfigs with the entry points it owns in the group", async t => {
@@ -2124,6 +2157,98 @@ test('an unresolved type TypeScript reports no error for is named, with where it
       listed,
       '\x60Wanted\x60 (arrow.ts:1), \x60Lost\x60 (base.d.ts:1), \x60Absent\x60 (index.d.ts:3), \x60import("types").Far\x60 (index.d.ts:4)',
     )
+    return true
+  })
+})
+test('a failure says to generate an ungenerated client or a file imported by path, and to install only a missing package', async t => {
+  const context = await fixture(
+    t,
+    {
+      'package.json': JSON.stringify({name: 'service', types: './src/index.ts'}),
+      'tsconfig.json': JSON.stringify({
+        compilerOptions: {strict: true, types: [], skipLibCheck: true, module: 'ESNext', moduleResolution: 'Bundler'},
+        include: ['src'],
+      }),
+      'src/index.ts': [
+        'import {PrismaClient} from "@prisma/client";',
+        'import type {Tables} from "./generated/types";',
+        'export const client: PrismaClient = new PrismaClient();',
+        'export type Database = Tables;',
+      ].join('\n'),
+      'src/cache.ts': 'import type {Store} from "not-installed";\nexport type Cache = Store;',
+      // Installed, as `npm ci --ignore-scripts` leaves it: its types re-export a client that isn't generated yet.
+      'node_modules/@prisma/client/package.json': '{"name":"@prisma/client","types":"index.d.ts"}',
+      'node_modules/@prisma/client/index.d.ts': "export * from '.prisma/client/default'",
+    },
+    'typescript-public-api',
+    {tsconfig: 'tsconfig.json', entrypoints: {'.': 'src/index.ts'}},
+  )
+  context.files = context.files.filter(file => !file.startsWith('node_modules/'))
+  await assert.rejects(collectTypeScript(context), (error: HelperFailure) => {
+    assert.ok(error.report, 'a failure report')
+    assert.equal(
+      error.report.failure.summary,
+      'TypeScript reported 2 errors in the sources the public API reads; ' +
+        "the Prisma client isn't generated, so run \x60prisma generate\x60 in a prepare step (\x60.github/projections/environment.json\x60); " +
+        'modules the sources import by path are missing, so generate or build them in a prepare step (\x60.github/projections/environment.json\x60)',
+    )
+    assert.doesNotMatch(error.message, /install the repository's dependencies/u)
+    return true
+  })
+  // A package that isn't installed still says to install the dependencies.
+  context.input.projection.definition.inputs = {tsconfig: 'tsconfig.json', entrypoints: {'.': 'src/cache.ts'}}
+  await assert.rejects(collectTypeScript(context), (error: HelperFailure) => {
+    assert.match(error.report?.failure.summary ?? '', /; some modules didn't resolve, so install the repository's dependencies$/u)
+    return true
+  })
+  // A handwritten JavaScript module without declarations resolved: it needs declarations, not generating.
+  context.input.projection.definition.inputs = {tsconfig: 'tsconfig.json', entrypoints: {'.': 'src/old.ts'}}
+  await writeFile(path.join(context.input.repository.root, 'src/legacy.js'), 'export const legacy = 1\n')
+  await writeFile(path.join(context.input.repository.root, 'src/old.ts'), 'export {legacy} from "./legacy.js";\n')
+  context.files.push('src/legacy.js', 'src/old.ts')
+  await assert.rejects(collectTypeScript(context), (error: HelperFailure) => {
+    assert.match(error.report?.failure.summary ?? '', /; modules resolved to JavaScript without type declarations, so /u, error.message)
+    assert.doesNotMatch(error.report?.failure.summary ?? '', /generate|install the repository's dependencies/u)
+    return true
+  })
+  // Once the client is generated, a name it doesn't export is the source's mistake, which no generating fixes.
+  await mkdir(path.join(context.input.repository.root, 'node_modules/.prisma/client'), {recursive: true})
+  await writeFile(
+    path.join(context.input.repository.root, 'node_modules/.prisma/client/default.d.ts'),
+    'export declare class PrismaClien {}',
+  )
+  context.input.projection.definition.inputs = {tsconfig: 'tsconfig.json', entrypoints: {'.': 'src/index.ts'}}
+  await assert.rejects(collectTypeScript(context), (error: HelperFailure) => {
+    assert.doesNotMatch(error.report?.failure.summary ?? '', /Prisma client isn't generated/u)
+    return true
+  })
+  // Each package's own installation decides: one package's generated client says nothing of another's.
+  const client = (generated: boolean): Record<string, string> => ({
+    'node_modules/@prisma/client/package.json': '{"name":"@prisma/client","types":"index.d.ts"}',
+    'node_modules/@prisma/client/index.d.ts': "export * from '.prisma/client/default'",
+    ...(generated ? {'node_modules/.prisma/client/default.d.ts': 'export declare class PrismaClient {}'} : {}),
+  })
+  const prefixed = (prefix: string, files: Record<string, string>) =>
+    Object.fromEntries(Object.entries(files).map(([file, text]) => [`${prefix}/${file}`, text]))
+  const packages = await fixture(
+    t,
+    {
+      'tsconfig.json': JSON.stringify({
+        compilerOptions: {strict: true, types: [], skipLibCheck: true, module: 'ESNext', moduleResolution: 'Bundler'},
+        include: ['packages'],
+      }),
+      'packages/a/index.ts': 'import {PrismaClient} from "@prisma/client";\nexport const a: PrismaClient = new PrismaClient();',
+      'packages/b/index.ts': 'import {PrismaClient} from "@prisma/client";\nexport const b: PrismaClient = new PrismaClient();',
+      ...prefixed('packages/a', client(true)),
+      ...prefixed('packages/b', client(false)),
+    },
+    'typescript-public-api',
+    {tsconfig: 'tsconfig.json', entrypoints: {'./a': 'packages/a/index.ts', './b': 'packages/b/index.ts'}},
+  )
+  packages.files = packages.files.filter(file => !file.includes('node_modules/'))
+  await assert.rejects(collectTypeScript(packages), (error: HelperFailure) => {
+    assert.match(error.report?.failure.summary ?? '', /^TypeScript reported 1 error .*; the Prisma client isn't generated, so /u)
+    assert.match(error.report?.failure.first?.path ?? '', /^packages\/b\//u)
     return true
   })
 })

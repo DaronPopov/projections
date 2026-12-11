@@ -2,7 +2,9 @@
 //! itself must not be one the examined repository controls: a script named `python3`, or an interpreter whose
 //! `pyvenv.cfg` points its standard library into the repository. So every interpreter is resolved to the file it
 //! runs, through `PATH` and symlinks, before it runs, and one inside the repository is passed over or refused
-//! ([`resolve`]).
+//! ([`resolve`]). `projections doctor` and `explore` resolve the interpreter they ask for its version the same way.
+
+pub use crate::constants::DEFAULT_LAUNCHERS;
 
 use anyhow::{Result, bail};
 use std::path::{Path, PathBuf};
@@ -11,7 +13,7 @@ use std::path::{Path, PathBuf};
 /// repository. One inside `repositories` (canonical directories), or linking into one, is refused, and on `path` passed
 /// over, so a virtual environment the repository holds never runs. A relative path with a separator
 /// (`.venv/bin/python`) names a file inside the repository, so it is refused without looking.
-pub(crate) fn resolve(program: &str, path: Option<&str>, repositories: &[PathBuf]) -> Result<PathBuf> {
+pub fn resolve(program: &str, path: Option<&str>, repositories: &[PathBuf]) -> Result<PathBuf> {
     let named = Path::new(program);
     if named.is_absolute() {
         if inside(named, repositories) {

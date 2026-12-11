@@ -1,4 +1,4 @@
-import {contentMinimumCap, coverGap} from './constants.js'
+import {contentMinimumCap, coverGap, pixelTolerance} from './constants.js'
 export {contentMinimumCap, coverGap} from './constants.js'
 
 /** How `useFitScale` fits content to its stage. */
@@ -257,6 +257,6 @@ export function scrolledPadding({
   let {top, y} = own
   if ((space + top - y) / 2 < inset.top) top = y + 2 * inset.top - space
   if ((space - top + y) / 2 < inset.bottom) y = top + 2 * inset.bottom - space
-  if (top + y > space || (space + top - y) / 2 < inset.top - 0.5) return scrolls
+  if (top + y > space || (space + top - y) / 2 < inset.top - pixelTolerance) return scrolls
   return {top: Math.ceil(top), y: Math.ceil(y)}
 }

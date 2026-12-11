@@ -10,6 +10,7 @@ import type {
   Varied,
 } from '@githubnext/projections-schemas'
 import {presentOrder, type PresentedOrder} from '../steps.js'
+import {compareIds} from '../order.js'
 
 /**
  * One entity or relationship as presented: its before and after items paired
@@ -62,10 +63,6 @@ export interface PresentedChanges extends Partial<PresentedOrder> {
 /** Rows for a single extraction's items: each `unchanged`, with only `after`, under its own ID, in the given order. */
 export function snapshotChanges<T extends {id: string}>(entities: readonly T[]): EntityChange<T>[] {
   return entities.map(entity => ({id: entity.id, after: entity, status: 'unchanged'}))
-}
-
-function compareIds(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0
 }
 
 /**

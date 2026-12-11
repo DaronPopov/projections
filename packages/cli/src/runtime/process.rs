@@ -305,6 +305,23 @@ impl Runner {
 
     /// [`Runner::git`] with extra environment variables, such as `GIT_INDEX_FILE`.
     pub fn git_with(&self, root: &Path, args: &[&str], input: Option<&[u8]>, maximum: usize, extra: &[(&str, &str)]) -> Result<Vec<u8>> {
+        self.git_supervised(root, args, input, maximum, extra, GIT_TIMEOUT_MS)
+    }
+
+    /// [`Runner::git`] that may run for `timeout_ms` rather than [`GIT_TIMEOUT_MS`], such as a fetch.
+    pub(super) fn git_within(&self, root: &Path, args: &[&str], input: Option<&[u8]>, maximum: usize, timeout_ms: u64) -> Result<Vec<u8>> {
+        self.git_supervised(root, args, input, maximum, &[], timeout_ms)
+    }
+
+    fn git_supervised(
+        &self,
+        root: &Path,
+        args: &[&str],
+        input: Option<&[u8]>,
+        maximum: usize,
+        extra: &[(&str, &str)],
+        timeout_ms: u64,
+    ) -> Result<Vec<u8>> {
         let mut environment = self.environment(&[])?;
         Self::add_git_installation(&mut environment);
         for (name, value) in extra {
@@ -329,11 +346,11 @@ impl Runner {
             "core.hooksPath=/dev/null".into(),
         ];
         argv.extend(args.iter().map(|part| (*part).to_owned()));
-        self.run_bytes(&argv, root, input, GIT_TIMEOUT_MS, &environment, maximum)
+        self.run_bytes(&argv, root, input, timeout_ms, &environment, maximum)
             .map(|(output, _)| output)
             .map_err(|mut error| {
                 if let Some(failure) = error.downcast_mut::<ProcessFailure>().filter(|failure| failure.timed_out) {
-                    failure.message = self.git_timeout(root, args);
+                    failure.message = self.git_timeout(args, timeout_ms);
                 }
                 error
             })

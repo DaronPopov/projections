@@ -92,13 +92,13 @@ test('arguments drop the folder, and a confirm token the model made up', () => {
 
 test('a write asks the person with its preview, and only when there is something to write', () => {
   const preview = {
-    content: [{type: 'text', text: 'Adopt would write:\nWould create .github/projections/map.json\n\nNothing was written.\n'}],
+    content: [{type: 'text', text: 'Adopt would write:\nWould create .github/projections/map/projection.json\n\nNothing was written.\n'}],
     structuredContent: {confirm: 'abc123', written: false},
     isError: false,
   }
   assert.deepEqual(confirmation('Adopt projections', preview), {
     title: 'Adopt projections?',
-    message: 'Adopt would write:\nWould create .github/projections/map.json\n',
+    message: 'Adopt would write:\nWould create .github/projections/map/projection.json\n',
     token: 'abc123',
   })
   assert.equal(confirmation('Adopt projections', {...preview, isError: true}), undefined)

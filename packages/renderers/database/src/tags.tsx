@@ -18,6 +18,7 @@ import type {DatabaseTransition} from './transition.js'
 import type {FrameTag, SchemaFrame} from './frame.js'
 import {isOpenFold, useFoldAttributes} from './mass-folds.js'
 import {tagLimit, resizeHysteresis, tagValueLimit} from './constants.js'
+import {showsAfter} from '@githubnext/projections-renderer-sdk/crossover'
 export {tagLimit} from './constants.js'
 
 const unchanged = {status: 'unchanged'} as const
@@ -217,7 +218,7 @@ function TagPill({tag, slot, props, diff}: {tag: FrameTag; slot: TagSlot | undef
   const id = tag.change.id
   const emphasis = props.emphasis(tag.change)
   const renamed = tag.label.from !== tag.label.to
-  const shown = tag.label.mix < 0.5 ? tag.label.from : tag.label.to
+  const shown = showsAfter(tag.label.mix) ? tag.label.to : tag.label.from
   // In the diff a tag reads its After name; a former name is said in words.
   const former =
     diff && tag.change.before && tag.change.after && tag.change.before.label !== tag.change.after.label

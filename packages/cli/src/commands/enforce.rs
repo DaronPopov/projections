@@ -1,5 +1,5 @@
 //! `projections enforce`: structural verification of one revision. Each
-//! selected projection is extracted, and its rules (`<id>.rules.yaml`, read
+//! selected projection is extracted, and its rules (`<id>/rules.yaml`, read
 //! from the same revision) are enforced against the extraction.
 
 use super::{Execution, Format, install_cancellation, present, reported, write_sarif};
@@ -76,7 +76,7 @@ fn selected(runner: &runtime::Runner, reference: &str, ids: Vec<String>) -> Resu
     ids.into_iter()
         .map(|id| {
             let source = read(&id)?.with_context(|| {
-                format!("Projection {id} has no rules: write them in .github/projections/{id}.rules.yaml, beside its definition")
+                format!("Projection {id} has no rules: write them in .github/projections/{id}/rules.yaml, beside its definition")
             })?;
             Ok((id, source))
         })
@@ -147,7 +147,7 @@ pub async fn enforce(directory: &Path, args: Enforce) -> Result<()> {
     let text = || {
         let mut text = verification::painted_enforce(&report, Paint::stdout());
         if projections.is_empty() {
-            text = format!("No projection at {reference} has a rules file (.github/projections/<id>.rules.yaml).\n");
+            text = format!("No projection at {reference} has a rules file (.github/projections/<id>/rules.yaml).\n");
         }
         for line in &recorded {
             text.push_str(line);

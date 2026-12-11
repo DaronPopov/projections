@@ -107,11 +107,11 @@ edge to edge. Resize handles lie in the gutters and show a line on hover.
     extractor can be another projection's or a built-in one (extracting both
     sides again); the comparator the default one with its ordering (by
     dependents or a `data.*` field, inline), another projection's comparator
-    file or any comparator file (`*.comparator.yaml`) in the repository
-    (comparing again in the browser, without extracting); the renderer a
-    built-in renderer or another projection's custom one (rendering again).
-    Renderers that can't present the extractor's schema are listed but disabled
-    with the reason ("Expects `database/v0`; this extractor emits
+    file or any comparator file (`comparator.yaml` or `*.comparator.yaml`) in
+    the repository (comparing again in the browser, without extracting); the
+    renderer a built-in renderer or another projection's custom one (rendering
+    again). Renderers that can't present the extractor's schema are listed but
+    disabled with the reason ("Expects `database/v0`; this extractor emits
     `architecture/v0`"). The definition file stays the source of truth: a
     changed part is marked **changed from definition** with **Reset**, and
     **Save to definition…** shows the definition file's diff and copies its JSON

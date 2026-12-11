@@ -114,7 +114,7 @@ already a precise model of that structure, so it is a natural thing to check
 those rules against.
 
 Structural verification lets a repository write rules over its extractions in
-`.github/projections/<id>.rules.yaml`, record justified exceptions next to them,
+`.github/projections/<id>/rules.yaml`, record justified exceptions next to them,
 test the rules, and enforce them with `projections enforce` and in CI like any
 other check. The viewer marks the items that break a rule, and the GitHub Action
 can annotate violations or send them to code scanning. Rules judge a single

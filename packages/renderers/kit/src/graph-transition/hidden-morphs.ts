@@ -4,6 +4,8 @@ import type {GraphLayout} from '../layout.js'
 import {courseIndex} from '../routes/courses.js'
 import type {Spline} from '../splines.js'
 import {directRoute, interpolate, morphRoute, smoothJoins} from './morph.js'
+import {samePoint} from '../tolerance.js'
+import {compareIds} from '@githubnext/projections-renderer-sdk/order'
 
 /**
  * Routes whose morph from one layout to the next would run along a route drawn differently (`drawn`, by route key) and
@@ -49,7 +51,7 @@ export function hiddenMorphs(
   const held = (id: string) => {
     const from = before.points.get(id),
       to = after.points.get(id)
-    return !!from && !!to && Math.hypot(from.x - to.x, from.y - to.y) < 0.5
+    return !!from && !!to && samePoint(from, to)
   }
   const still = ({a, b, edge}: {a: Spline; b: Spline; edge: {from: string; to: string}}) =>
     held(edge.from) &&
@@ -57,7 +59,7 @@ export function hiddenMorphs(
     a.length === b.length &&
     a.every((point, index) => {
       const other = b[index]
-      return other !== undefined && Math.hypot(point.x - other.x, point.y - other.y) < 0.5
+      return other !== undefined && samePoint(point, other)
     })
   // Pairs that can meet: drawn differently, sharing a card (routes leaving or entering it together), not both still.
   const partners = new Map<string, Set<string>>()
@@ -88,7 +90,7 @@ export function hiddenMorphs(
     (a, b) =>
       Number(drawingOf(a) === 'unchanged') - Number(drawingOf(b) === 'unchanged') ||
       (conflicts.get(b)?.size ?? 0) - (conflicts.get(a)?.size ?? 0) ||
-      (a < b ? -1 : a > b ? 1 : 0),
+      compareIds(a, b),
   )
   for (const key of order) {
     if ([...(conflicts.get(key) ?? [])].some(other => !found.has(other))) found.add(key)

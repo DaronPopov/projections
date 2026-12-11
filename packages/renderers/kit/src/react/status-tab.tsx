@@ -7,6 +7,7 @@ import {Icon} from './icons.js'
 import {VariedMarker} from './components.js'
 import {surfaceMark} from '../surfaces.js'
 import {isDrawn} from '../policy/emphasis.js'
+import {pixelTolerance} from '../constants.js'
 
 /**
  * A pill's or chip's status as a tab hanging off its bottom edge: the icon and
@@ -48,7 +49,7 @@ export function StatusTab({change, emphasis, measure = false}: {change: StatusCh
       // drawn (its top corner, which the tab never squares; a radius larger than half its height draws as half).
       const radius = Math.min(Number.parseFloat(getComputedStyle(pill).borderTopRightRadius) || 0, pill.offsetHeight / 2)
       // The tab starts on the pill's left border, so only the right corner needs clearing.
-      if (tab.offsetWidth + radius > pill.offsetWidth + 0.5) element.setAttribute('data-flush', '')
+      if (tab.offsetWidth + radius > pill.offsetWidth + pixelTolerance) element.setAttribute('data-flush', '')
     }
     update()
     if (typeof ResizeObserver === 'undefined') return undefined

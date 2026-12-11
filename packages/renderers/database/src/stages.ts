@@ -4,6 +4,7 @@ import {compareIds, type ComparisonModel, type StagedTimeline, type StepWindows}
 import {buildModel} from './schema-model.js'
 import type {SchemaLayout, SchemaModel, SchemaState} from './schema.js'
 import {fader} from './fading.js'
+import {presenceStatus} from '@githubnext/projections-renderer-kit/policy'
 
 /** Each stage's state and model, and every row: enum values are rows of their enum's card, added, removed or kept. */
 export function stagedModels(model: ComparisonModel, timeline: StagedTimeline) {
@@ -26,7 +27,7 @@ export function stagedModels(model: ComparisonModel, timeline: StagedTimeline) {
       final = models.at(-1)!.values.has(id)
     rows.set(id, {
       id,
-      status: first && final ? 'unchanged' : first ? 'removed' : final ? 'added' : 'unchanged',
+      status: presenceStatus(first, final),
       ...(first || !final ? {before: entity} : {}),
       ...(final || !first ? {after: entity} : {}),
     })

@@ -111,6 +111,22 @@ fn split_name(text: &str) -> Option<(&str, &str)> {
 const LOCKED_KINDS: [&str; 2] = ["dependencies", "optionalDependencies"];
 
 impl Lockfile {
+    /// Why `manager`'s lockfile `text` can't be read because of its version,
+    /// the same reason [`Lockfile::parse`] fails with; `None` when the version
+    /// is read, and for a lockfile that fails for another reason.
+    pub fn unsupported_version(manager: Manager, text: &str) -> Option<String> {
+        match manager {
+            Manager::Npm => npm::unsupported(projections_extractor_sdk::parse_json(text).ok()?["lockfileVersion"].as_u64()?),
+            Manager::Pnpm => {
+                let version = version_text(&pnpm::project_document(text).ok()?["lockfileVersion"])?;
+                pnpm::unsupported(&version, pnpm::major(&version)?)
+            }
+            Manager::Bun => bun::unsupported(bun::version(&projections_extractor_sdk::parse_json(&bun::strict_json(text)).ok()?).ok()?),
+            // Yarn lockfiles are told apart by format, not refused by version.
+            Manager::YarnClassic | Manager::YarnBerry => None,
+        }
+    }
+
     pub fn parse(manager: Manager, name: &str, text: &str) -> Result<Self> {
         match manager {
             Manager::Npm => npm(text),

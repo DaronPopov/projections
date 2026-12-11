@@ -40,6 +40,7 @@ The VS Code extension also opens these pages when you select a built-in part.
 | [`tetragon-policies`](extractors/tetragon-policies.md) | Kernel and user-space hooks that Tetragon tracing policies observe or enforce, with their conditions and the workloads they apply to. | `architecture/v0` | [`runtime-policy`](renderers/runtime-policy.md) |
 | [`dotnet-public-api`](extractors/dotnet-public-api.md) | Roslyn/.NET effective public API. | `api/v0` | [`api`](renderers/api.md) |
 | [`dotnet-di`](extractors/dotnet-di.md) | Executed .NET service registrations and the constructor graph they compose. | `architecture/v0` | [`dependency-injection`](renderers/dependency-injection.md) |
+| [`effect-di`](extractors/effect-di.md) | Effect services, Layer registrations and their typed dependencies. | `architecture/v0` | [`dependency-injection`](renderers/dependency-injection.md) |
 | [`nestjs-di`](extractors/nestjs-di.md) | NestJS modules, providers and the dependency graph the application's own container resolves. | `architecture/v0` | [`dependency-injection`](renderers/dependency-injection.md) |
 | [`spring-di`](extractors/spring-di.md) | Spring Boot beans and the dependencies the application's own bean factory resolves. | `architecture/v0` | [`dependency-injection`](renderers/dependency-injection.md) |
 | [`openrewrite-data-tables`](extractors/openrewrite-data-tables.md) | External packages used by each Java source file and each build project's dependencies, read from exported OpenRewrite or Moderne data tables. | `graph/v0` | [`architecture`](renderers/graph.md) |

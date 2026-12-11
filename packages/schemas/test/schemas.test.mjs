@@ -174,6 +174,9 @@ test('public schemas accept extractions, any-language extractors, component defi
     true,
   )
   assert.equal(validate('definition', {...definition, comparator: 'tools/compare.comparator.yml'}), true)
+  // A projection folder's comparator file is named comparator.yaml.
+  assert.equal(validate('definition', {...definition, comparator: '.github/projections/deps/comparator.yaml'}), true)
+  assert.equal(validate('definition', {...definition, comparator: {file: 'comparator.yml'}}), true)
   assert.equal(validate('extraction-document', document), true)
   assert.equal(
     validate('extractor-request', {
@@ -301,6 +304,7 @@ test('version 1 shapes, unknown fields, numeric bounds, dirty commits and secret
     {file: 'x.json'},
     {file: 'x.rules.yaml'},
     {file: 'x.yaml'},
+    {file: 'mycomparator.yaml'},
     {file: 'x.comparator.yaml', url: 'https://example.com'},
     {file: 'x.comparator.yaml', options: {order: {by: 'dependents'}}, extra: 1},
     'x.yaml',

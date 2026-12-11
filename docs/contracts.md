@@ -45,8 +45,8 @@ Register all referenced schemas together when validating.
 | `comparison-document` | `https://schemas.projections.githubnext.com/comparison-document/v0.json` | Saved comparison |
 | `scenarios` | `https://schemas.projections.githubnext.com/scenarios/v0.json` | Authored renderer scenarios (`scenarios.json`) |
 | `artifact` | `https://schemas.projections.githubnext.com/artifact/v0.json` | [CI artifact](contracts/saved-documents.md#ci-artifacts) manifest, `projections.artifact.json` |
-| `rules` | `https://schemas.projections.githubnext.com/rules/v0.json` | [Structural rules](contracts/structural-rules.md), `<id>.rules.yaml` |
-| `rule-tests` | `https://schemas.projections.githubnext.com/rule-tests/v0.json` | [Rule tests](contracts/structural-rules.md#rule-tests), `<id>.rules.test.yaml` |
+| `rules` | `https://schemas.projections.githubnext.com/rules/v0.json` | [Structural rules](contracts/structural-rules.md), `<id>/rules.yaml` |
+| `rule-tests` | `https://schemas.projections.githubnext.com/rule-tests/v0.json` | [Rule tests](contracts/structural-rules.md#rule-tests), `<id>/rules.test.yaml` |
 | `verification` | `https://schemas.projections.githubnext.com/verification/v0.json` | [Verification document](contracts/structural-rules.md#the-verification-document), what enforcing rules found |
 
 ### Versioning and publishing
@@ -91,7 +91,7 @@ would look like this:
 {
   "name": "Projections definition",
   "description": "A projection definition: an extractor, an optional comparator and a renderer",
-  "fileMatch": [".github/projections/*.json"],
+  "fileMatch": [".github/projections/*/projection.json", ".projections/*/projection.json"],
   "url": "https://schemas.projections.githubnext.com/definition/v0.json"
 }
 ```
@@ -108,13 +108,14 @@ Their SchemaStore catalog entry would be:
 {
   "name": "Projections comparator",
   "description": "A Projections custom comparator: identity passes, CEL classification, step operations and metadata over the default comparator",
-  "fileMatch": ["*.comparator.yaml", "*.comparator.yml"],
+  "fileMatch": ["*.comparator.yaml", "*.comparator.yml", ".github/projections/*/comparator.yaml", ".github/projections/*/comparator.yml"],
   "url": "https://schemas.projections.githubnext.com/comparator/v0.json"
 }
 ```
 
 Comparator test files use `comparator-tests/v0.json` and match
-`*.comparator.test.yaml` and `*.comparator.test.yml`.
+`*.comparator.test.yaml` and `*.comparator.test.yml`, and `comparator.test.yaml`
+and `comparator.test.yml` in a projection's folder.
 
 ### Schema-owned contracts
 

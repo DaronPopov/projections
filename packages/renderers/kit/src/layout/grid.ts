@@ -5,6 +5,7 @@ import {columnGap, median, nodeSpacing, rootPadding} from './placement.js'
 import type {ElkInput} from './elk-input.js'
 import type {Box} from './unlinked.js'
 import type {LayoutWrap, WrapCells} from './wraps.js'
+import {layoutEpsilon, pixelTolerance} from '../constants.js'
 
 /** Column lines across the flow: `origin`, then every `pitch`. */
 export interface Grid {
@@ -35,7 +36,7 @@ export function columnGrid(input: ElkInput, boxes: ReadonlyMap<string, Box>, pit
   if (!breadths.length) return undefined
   // Left to right, cards of different heights (their text, their changes) would leave rows half empty: they keep
   // ELK's placement.
-  if (direction === 'RIGHT' && Math.max(...breadths) - Math.min(...breadths) > 0.5) return undefined
+  if (direction === 'RIGHT' && Math.max(...breadths) - Math.min(...breadths) > pixelTolerance) return undefined
   // Top to bottom, columns spread to a route channel apart; left to right, rows keep ELK's spacing.
   const gap = direction === 'DOWN' ? columnGap : nodeSpacing
   // A reference's pitch: its columns, and its cards' spans, whatever this layout's cards' breadths.
@@ -59,13 +60,13 @@ export function cardBreadth(cards: readonly LayoutNode[], direction: 'DOWN' | 'R
  * ELK placed it, so it spans as many wider columns.
  */
 export function columnSpan(grid: Grid, breadth: number): number {
-  return Math.max(1, Math.ceil((breadth + nodeSpacing) / grid.laid - 1e-6))
+  return Math.max(1, Math.ceil((breadth + nodeSpacing) / grid.laid - layoutEpsilon))
 }
 
 /** The column line at or after `value` (`up`), or at or before it. */
 export function columnLine(grid: Grid, value: number, up: boolean): number {
   const index = (value - grid.origin) / grid.pitch
-  return grid.origin + (up ? Math.ceil(index - 1e-6) : Math.floor(index + 1e-6)) * grid.pitch
+  return grid.origin + (up ? Math.ceil(index - layoutEpsilon) : Math.floor(index + layoutEpsilon)) * grid.pitch
 }
 
 /**
@@ -163,7 +164,7 @@ export function gridCourses(
       arrive = end - Math.min(gap / 2, Math.max(0, (end - start) / 2))
     courses.set(
       edge.id,
-      Math.abs(out - into) < 0.5 && end - start <= gap + 1
+      Math.abs(out - into) < pixelTolerance && end - start <= gap + 1
         ? [at(start, out), at(end, into)]
         : [at(start, out), at(leave, out), at(leave, lane), at(arrive, lane), at(arrive, into), at(end, into)],
     )
@@ -220,7 +221,7 @@ export function alignWraps(input: ElkInput, boxes: Map<string, Box>, grid: Grid,
     for (const [id, cell] of cells) {
       const box = boxes.get(input.elkId.get(id) ?? '')
       const at = grid.origin + (start + cell.column) * grid.pitch
-      if (!box || Math.abs(box.x - at) < 0.5) continue
+      if (!box || Math.abs(box.x - at) < pixelTolerance) continue
       box.x = at
       moved = true
     }

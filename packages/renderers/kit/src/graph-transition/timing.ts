@@ -5,6 +5,7 @@ import type {ComparisonModel} from '../model.js'
 import {type ScheduledStep, stepProgress} from '../timeline.js'
 import {unitProgress} from '../motion.js'
 import {stepWindows, unscheduledWindow, type StepWindows, type Window} from '../stages.js'
+import {current} from '../emphasis.js'
 
 /** A relationship's endpoints, as entity row IDs. */
 export interface Ends {
@@ -58,8 +59,7 @@ export function transitionTiming(
     // A row no step changes is the same on both sides; it never moves.
     return entry ? stepProgress(entry.step, unitProgress(t)) : 0
   }
-  const displayed = <T>(row: EntityChange<T>, moment: number): T =>
-    (local(row.id, moment) < 0.5 ? (row.before ?? row.after) : (row.after ?? row.before))!
+  const displayed = <T>(row: EntityChange<T>, moment: number): T => current(row, local(row.id, moment))
 
   const entering = (id: string) => (!rows.get(id)?.before ? stepOf.get(id)?.fadeIn : undefined)
   const leaving = (id: string) => (!rows.get(id)?.after ? stepOf.get(id)?.fadeOut : undefined)

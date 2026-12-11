@@ -1,9 +1,9 @@
 # The host's headless core
 
-If you want to embed Projections inside your own design system—or expose only a
-slice of the controls—start with the headless core. It manages playback,
-filtering, selection, and sandboxed renderer frames without dictating any chrome
-of its own:
+To embed Projections in your own design system—or expose only a slice of the
+controls—start with the headless core: playback, filtering, selection and
+sandboxed renderer frames, with no chrome of its own. It isn't on npm yet
+([build it from source](embedding.md#embedding-projections-in-your-own-app)):
 
 ```tsx
 import {ProjectionStage, rendererCatalog, resolveRenderer, useProjection} from '@githubnext/projections-host'

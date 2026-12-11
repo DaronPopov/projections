@@ -59,6 +59,7 @@ export function SnapshotPage({document: snapshot, review, settings, renderers, r
             after: snapshot.after.extraction,
             comparison: snapshot.comparison,
             ...(review ? {review} : {}),
+            ...(snapshot.attribution ? {attribution: snapshot.attribution} : {}),
           }
         : {mode: 'extraction', extraction: snapshot.extraction},
     [snapshot, review],

@@ -1,6 +1,6 @@
 // Placing presented steps on the progress axis: windows, holds, reading time and emphasis.
 import type {PresentedStep} from './steps.js'
-import {STEP_GAP, EDGE_HEADROOM, stepHoldShare, READ_RISE, EMPHASIS_RISE} from './constants.js'
+import {EDGE_HEADROOM, EMPHASIS_RISE, READ_RISE, STEP_GAP, stepHoldShare, timelineMiddle} from './constants.js'
 export {stepHoldShare} from './constants.js'
 
 /**
@@ -85,7 +85,7 @@ export function compileTimeline<T>(
     before += lead + tail
     return {
       ...step,
-      time: 0.5 - (last * gap) / 2 + index * gap + shift,
+      time: timelineMiddle - (last * gap) / 2 + index * gap + shift,
       radius: (motion + gap * (lead + tail)) / 2,
       hold: gap * stepHoldShare,
       lead: gap * lead,

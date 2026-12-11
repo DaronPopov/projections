@@ -88,6 +88,30 @@ through the changes with animation, while a text renderer lists the exact same
 steps in order. Every renderer reads the same comparison, so they never disagree
 about what changed.
 
+#### When it isn't only the code that changed
+
+An extraction depends on more than the code it describes. A change to a file
+that configures the extractor (an OpenRewrite recipe such as `rewrite.yml`, a
+`tsconfig.json`) or to the extractor itself changes the extraction just as a
+code change does, and its changes would read like code changes. So each saved
+extraction records what produced it: its extractor's identity version, the
+Projections release that ran a built-in extractor, and the digest of every
+configuration file its definition declares (its
+[`configuration`](../contracts/definitions.md#configuration), with a built-in
+extractor's own, such as `openrewrite-data-tables`' `rewrite.yml`). When those
+differ between the two sides, the comparison says so, and every viewer leads
+with it:
+
+> The extractor's configuration changed (`rewrite.yml`): these 52 changes may
+> come from it rather than from the code.
+
+It works from the two saved extractions alone, so a comparison of CI's
+extractions (`projections compare --ci`) says it too, with nothing extracted
+again. An extraction saved before Projections recorded this says so instead:
+whether its configuration differs is unknown, never assumed. The definition
+itself and its extractor's and comparator's declared `sources` need no such
+notice: extractions whose definitions differ there aren't compared at all.
+
 > **If you've used `terraform plan` or ARM what-if,** the mental model is
 > similar: match resources by identity, classify each change, and put the
 > changes in a sensible order. The difference is that a comparison explains a
@@ -100,7 +124,7 @@ A projection definition names its extractor, its renderer, and optionally its
 comparator:
 
 ```json
-// .github/projections/dependencies.json
+// .github/projections/dependencies/projection.json
 {
   "id": "dependencies",
   "title": "Package dependencies",
@@ -151,7 +175,7 @@ handles common cases, though all three extension points are first-class.
 |---|---|---|
 | **Extractor** | Projections doesn't understand a concept in your codebase | A program in any language, using the toolchain your project already has |
 | **Renderer** | You want a different way to present extractions and comparisons | A web page that runs in a sandboxed frame |
-| **Comparator** | The default matching or ordering doesn't explain your changes well | A comparator file (`<name>.comparator.yaml`): YAML declarations and [CEL](https://cel.dev) expressions |
+| **Comparator** | The default matching or ordering doesn't explain your changes well | A comparator file (`comparator.yaml`): YAML declarations and [CEL](https://cel.dev) expressions |
 
 Projections ships as a single standalone executable. Built-in extractors rely
 only on the toolchain your project already uses—.NET for Entity Framework Core
@@ -404,7 +428,8 @@ From here, pick the guide that matches what you're building:
 
 **Projection** — A view of one aspect of a codebase, such as _Package
 dependencies_. A projection pairs an extractor, a comparator, and a renderer
-with their configuration, defined in `.github/projections/`.
+with their configuration, defined in its own folder,
+`.github/projections/<id>/`.
 
 **Revision** — The snapshot of a repository that an extractor inspects, either a
 specific commit or a working tree with uncommitted changes.

@@ -19,6 +19,7 @@ import {
   formatDelta,
   formatSize,
   hasLineCounts,
+  isNoSizeChange,
   pathOf,
   weightOf,
   type CategoryMode,
@@ -29,6 +30,8 @@ import type {Circle} from './transition.js'
 import type {Packing} from './pack/packing.js'
 import type {Drawn, DrawnFlag} from './circles.js'
 import {type Decoration, nameOf} from './labels.js'
+import {crossfaded} from '@githubnext/projections-renderer-sdk/crossover'
+import {flagCategoryWeight, leastCategoryWeight} from './constants.js'
 
 /** What the renderer reads from the whole document once: paths, the root, whether it is a repository, and its depth. */
 export function packingDocument(model: ComparisonModel) {
@@ -102,8 +105,8 @@ export function packingPalette(
     const row = rows.get(id)
     for (const entity of [row?.before, row?.after]) {
       if (!entity) continue
-      categories.push({category: categoryOf(entity, doc.mode), weight: weightOf(entity, measure) / 2 + 1e-9})
-      if (doc.flags) for (const flag of flagsOf(entity)) categories.push({category: plainCategory(flag), weight: 1e-12})
+      categories.push({category: categoryOf(entity, doc.mode), weight: weightOf(entity, measure) / 2 + leastCategoryWeight})
+      if (doc.flags) for (const flag of flagsOf(entity)) categories.push({category: plainCategory(flag), weight: flagCategoryWeight})
     }
   }
   if (doc.mode === 'files') return categoryPalette(categories, colorMode)
@@ -159,10 +162,9 @@ export function sizeWords(
   if (before === undefined || after === undefined) return {now, change: undefined}
   return {
     now: formatSize(after, measure, locale),
-    change:
-      Math.abs(after - before) < 0.5
-        ? undefined
-        : `${formatDelta(after - before, measure, locale)} (was ${formatSize(before, measure, locale)})`,
+    change: isNoSizeChange(after - before)
+      ? undefined
+      : `${formatDelta(after - before, measure, locale)} (was ${formatSize(before, measure, locale)})`,
   }
 }
 
@@ -180,7 +182,7 @@ export interface DrawContext {
 /** One circle's drawing: its paint, emphasis, accessible name and placed name and status. */
 export function drawCircle(circle: Circle, {doc, decorations, emphasisOf, palette, onSelect, describeSize, diff}: DrawContext): Drawn {
   const {id, row, r} = circle
-  const entity: Entity = (circle.local >= 0.5 ? (row.after ?? row.before) : (row.before ?? row.after))!
+  const entity: Entity = crossfaded(row, circle.local)!
   const path = doc.paths.get(id)
   const name = nameOf(entity, path)
   const emphasis = emphasisOf(row)

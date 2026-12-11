@@ -5,6 +5,15 @@ import type {PartOption} from '../parts/model.js'
 import type {InspectorPolicy} from '../types.js'
 import {partPath} from './definitions.js'
 
+/** A comparator file's short name: `X` for `X.comparator.yaml`, the folder's for a projection folder's `<id>/comparator.yaml`. */
+export function comparatorName(path: string): string {
+  const segments = path.split('/')
+  const name = segments.at(-1) ?? path
+  const folder = segments.slice(0, -1).at(-1)
+  if (/^comparator\.ya?ml$/u.test(name)) return folder ?? name
+  return name.replace(/\.comparator\.ya?ml$/u, '')
+}
+
 /** The extractors to choose from: the definition's, each other projection's, and each built-in one once. */
 export function extractorOptions(ownDefinition: Definition, others: readonly Definition[]): PartOption[] {
   const code = (path: string | undefined, fallback: string) => path ?? fallback
@@ -67,10 +76,7 @@ export function comparatorOptions(
       .filter(path => path !== ownRules && !otherRules.has(path))
       .map((path): PartOption => ({
         value: `file:${path}`,
-        label: path
-          .split('/')
-          .pop()!
-          .replace(/\.comparator\.ya?ml$/u, ''),
+        label: comparatorName(path),
         origin: `Comparator file · ${path}`,
         group: 'Comparator files',
       })),

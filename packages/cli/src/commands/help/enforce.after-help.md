@@ -9,5 +9,5 @@ Examples:
   projections enforce -p self-topology --record --add   also record new violations, each needing a reason
 ```
 
-Rule tests (<id>.rules.test.yaml) run with projections check. See
+Rule tests (<id>/rules.test.yaml) run with projections check. See
 docs/guides/structural-verification.md.

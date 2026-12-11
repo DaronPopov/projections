@@ -66,8 +66,11 @@ module.exports = async function nestedRenderers({folder, api}) {
     extractor: 'workspace-dependencies',
     renderer: {bundle: '.github/projections/nesting/dist'},
   }
-  await fs.writeFile(path.join(folder.fsPath, '.github', 'projections', 'nesting.json'), `${JSON.stringify(definition, null, 2)}\n`)
-  await git(folder.fsPath, 'add', '.github/projections/nesting.json', '.github/projections/nesting')
+  await fs.writeFile(
+    path.join(folder.fsPath, '.github', 'projections', 'nesting', 'projection.json'),
+    `${JSON.stringify(definition, null, 2)}\n`,
+  )
+  await git(folder.fsPath, 'add', '.github/projections/nesting')
   await git(folder.fsPath, '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'Nesting probe')
   await until('the nesting row', async () => api.rows()[0].projections.some(row => row.id === 'nesting'))
   await vscode.commands.executeCommand('projections.openProjection', folder, 'nesting', {preview: false})
@@ -108,8 +111,12 @@ module.exports = async function nestedRenderers({folder, api}) {
   }
   await fs.writeFile(path.join(folder.fsPath, 'scenarios.json'), `${JSON.stringify(scenarios, null, 2)}\n`)
   const gallery = {id: 'gallery', title: 'Gallery', extractor: 'renderer-scenarios', renderer: 'gallery'}
-  await fs.writeFile(path.join(folder.fsPath, '.github', 'projections', 'gallery.json'), `${JSON.stringify(gallery, null, 2)}\n`)
-  await git(folder.fsPath, 'add', 'scenarios.json', '.github/projections/gallery.json')
+  await fs.mkdir(path.join(folder.fsPath, '.github', 'projections', 'gallery'), {recursive: true})
+  await fs.writeFile(
+    path.join(folder.fsPath, '.github', 'projections', 'gallery', 'projection.json'),
+    `${JSON.stringify(gallery, null, 2)}\n`,
+  )
+  await git(folder.fsPath, 'add', 'scenarios.json', '.github/projections/gallery')
   await git(folder.fsPath, '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'Gallery')
   await until('the gallery row', async () => api.rows()[0].projections.some(row => row.id === 'gallery'))
   await vscode.commands.executeCommand('projections.openProjection', folder, 'gallery', {preview: false})

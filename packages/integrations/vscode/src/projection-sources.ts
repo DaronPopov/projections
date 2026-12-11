@@ -1,4 +1,5 @@
 import * as vscode from 'vscode'
+import {comparatorTestsPath, definitionFile as findDefinition, environmentPath, type LayoutReader} from './definition-layout.js'
 import {definitionModel, flattenSources, type DefinitionNode, type ScenariosFile, type SourceItem} from './configuration-model.js'
 import {sourceParts} from './definition.js'
 import {parseScenarios, scenariosFor} from './develop-model.js'
@@ -6,28 +7,24 @@ import type {BundledDocs} from './docs.js'
 import type {QuickPicks} from './pickers.js'
 import type {Sidebar} from './sidebar.js'
 
-/** The definition file (in `.github/projections` or `.projections`) that defines a projection. */
-export async function definitionFile(folder: vscode.WorkspaceFolder, id: string): Promise<vscode.Uri | undefined> {
-  for (const directory of ['.github/projections', '.projections']) {
+/** How the workspace's file system reads a folder's project, for `definition-layout.ts`. */
+function workspaceReader(folder: vscode.WorkspaceFolder): LayoutReader {
+  const at = (path: string) => vscode.Uri.joinPath(folder.uri, ...path.split('/'))
+  return {
     // Read the directory itself: file search skips dot-directories and ignored files, which definitions live in.
-    const base = vscode.Uri.joinPath(folder.uri, ...directory.split('/'))
-    const entries = await vscode.workspace.fs.readDirectory(base).then(
-      list => list,
-      () => [] as [string, vscode.FileType][],
-    )
-    const files = entries
-      .filter(([name, type]) => type === vscode.FileType.File && name.endsWith('.json'))
-      .map(([name]) => vscode.Uri.joinPath(base, name))
-    for (const file of files) {
-      try {
-        const value = JSON.parse(new TextDecoder().decode(await vscode.workspace.fs.readFile(file))) as {id?: unknown}
-        if (value.id === id) return file
-      } catch {
-        // Not this one.
-      }
-    }
+    list: path =>
+      vscode.workspace.fs.readDirectory(at(path)).then(
+        entries => entries.map(([name, type]) => ({name, directory: (type & vscode.FileType.Directory) !== 0})),
+        () => [],
+      ),
+    read: path => vscode.workspace.fs.readFile(at(path)).then(bytes => new TextDecoder().decode(bytes)),
   }
-  return undefined
+}
+
+/** The definition file (`<id>/projection.json`, or a flat one, in `.github/projections` or `.projections`) that defines a projection. */
+export async function definitionFile(folder: vscode.WorkspaceFolder, id: string): Promise<vscode.Uri | undefined> {
+  const path = await findDefinition(workspaceReader(folder), id)
+  return path === undefined ? undefined : vscode.Uri.joinPath(folder.uri, ...path.split('/'))
 }
 
 /** Whether a workspace file exists. */
@@ -104,7 +101,7 @@ export class ProjectionSources {
     const at = (path: string) => vscode.Uri.joinPath(folder.uri, ...path.replace(/^\.\//u, '').split('/'))
     const parts = definition ? sourceParts(definition, await this.docs.index()) : []
     const comparator = parts.find(part => part.part === 'comparator')?.file
-    const tests = comparator?.replace(/\.comparator\.(ya?ml)$/u, '.comparator.test.$1')
+    const tests = comparator === undefined ? undefined : comparatorTestsPath(comparator)
     const bundle =
       definition && typeof definition.renderer !== 'string'
         ? definition.renderer.bundle.replace(/^\.\//u, '').replace(/\/+$/u, '')
@@ -129,7 +126,8 @@ export class ProjectionSources {
         break
       }
     }
-    const environment = file ? vscode.Uri.joinPath(file, '..', 'environment.json') : undefined
+    const environmentFile = file ? environmentPath(relative(file)) : undefined
+    const environment = environmentFile === undefined ? undefined : at(environmentFile)
     return definitionModel({
       ...(file ? {definition: relative(file)} : {}),
       parts,

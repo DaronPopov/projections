@@ -209,6 +209,13 @@ pub const DATA_RULES: &[DataRule] = &[
         schema: "architecture/v0",
         vocabulary: Some("dependency-injection/v0"),
         collection: "relationships",
+        kinds: Some(&["registration"]),
+        fields: &[field("ordinal", Number, false)],
+    },
+    DataRule {
+        schema: "architecture/v0",
+        vocabulary: Some("dependency-injection/v0"),
+        collection: "relationships",
         kinds: Some(&["dependsOn"]),
         fields: &[
             field("parameter", String, false),

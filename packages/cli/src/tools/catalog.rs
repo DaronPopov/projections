@@ -139,10 +139,10 @@ pub fn catalog() -> Vec<Tool> {
         Tool {
             name: "run_comparator_tests",
             title: "Run comparator tests",
-            description: "Run custom comparator tests (the X.comparator.test.yaml beside a comparator file X.comparator.yaml), sandboxed, and report each case as pass, fail or skip, with each failure's expectation, message and diff. Defaults to every test file; path selects one, cases some of its cases, projection one projection's run. coverage also reports rule coverage: which of the comparator file's functions, expressions and branches the cases run, and the line of each that none does. Never writes: update_snapshots rewrites snapshots.",
+            description: "Run custom comparator tests (the comparator.test.yaml beside a comparator file comparator.yaml, or X.comparator.test.yaml beside X.comparator.yaml), sandboxed, and report each case as pass, fail or skip, with each failure's expectation, message and diff. Defaults to every test file; path selects one, cases some of its cases, projection one projection's run. coverage also reports rule coverage: which of the comparator file's functions, expressions and branches the cases run, and the line of each that none does. Never writes: update_snapshots rewrites snapshots.",
             input_schema: object(
                 json!({
-                    "path": {"type": "string", "minLength": 1, "maxLength": 1024, "description": "One test file, repository-relative (for example .github/projections/map/map.comparator.test.yaml)"},
+                    "path": {"type": "string", "minLength": 1, "maxLength": 1024, "description": "One test file, repository-relative (for example .github/projections/map/comparator.test.yaml)"},
                     "cases": {"type": "array", "items": {"type": "string", "minLength": 1}, "maxItems": 200, "description": "Only these cases of that file, by name (needs path)"},
                     "projection": projection_id("Only the run for this projection's options and revisions"),
                     "coverage": {"type": "boolean", "description": "Also report rule coverage, with what the cases leave uncovered by line"},
@@ -246,7 +246,7 @@ pub fn catalog() -> Vec<Tool> {
         Tool {
             name: "adopt",
             title: "Adopt projections",
-            description: "Adopt explore candidates the person chose: write each one's definition to .github/projections/<id>.json (never over a file) and bookmark the recent changes it showed most on when recent changes were last checked. Never adopt on your own. The first call previews the files; nothing is written until the write is confirmed. Writing needs trust once the repository defines projections of its own.",
+            description: "Adopt explore candidates the person chose: write each one's definition to .github/projections/<id>/projection.json (never over a file) and bookmark the recent changes it showed most on when recent changes were last checked. Never adopt on your own. The first call previews the files; nothing is written until the write is confirmed. Writing needs trust once the repository defines projections of its own.",
             input_schema: object(
                 json!({
                     "projections": projection_ids("The candidates to adopt (explore lists them), or built-in extractor IDs the person named"),
@@ -263,7 +263,7 @@ pub fn catalog() -> Vec<Tool> {
         Tool {
             name: "set_part",
             title: "Set a definition's part",
-            description: "Change parts of a projection's definition file, keeping its other fields and their order: the extractor (a built-in ID, or {command, sources?}), the comparator ({options: {order: {by, direction?}}} for the default one, or a comparator file: \"<path>.comparator.yaml\" or {file, sources?, options?}) or the renderer (a built-in name, or {bundle, sources?}); null removes an optional part. The first call validates the new definition and previews the diff; writing needs trust. An omitted projection defaults to the one the current view shows (current_view).",
+            description: "Change parts of a projection's definition file, keeping its other fields and their order: the extractor (a built-in ID, or {command, sources?}), the comparator ({options: {order: {by, direction?}}} for the default one, or a comparator file: \".github/projections/<id>/comparator.yaml\" or {file, sources?, options?}) or the renderer (a built-in name, or {bundle, sources?}); null removes an optional part. The first call validates the new definition and previews the diff; writing needs trust. An omitted projection defaults to the one the current view shows (current_view).",
             input_schema: object(
                 json!({
                     "projection": projection_id("The projection ID; default the current view's (current_view)"),

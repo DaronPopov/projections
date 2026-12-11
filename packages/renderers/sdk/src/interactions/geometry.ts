@@ -1,5 +1,6 @@
 // Where elements are visible: through their clipping ancestors, their scrolling ancestors and the viewport.
 import type {AnchorRect} from '../protocol.js'
+import {anchorTolerance} from '../constants.js'
 
 interface Edges {
   left: number
@@ -11,7 +12,12 @@ interface Edges {
 /** Whether two anchors are the same to within half a pixel; absent ones are the same only as each other. */
 export function sameRect(a: AnchorRect | null | undefined, b: AnchorRect | null): boolean {
   if (!a || !b) return a === b
-  return Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5
+  return (
+    Math.abs(a.x - b.x) < anchorTolerance &&
+    Math.abs(a.y - b.y) < anchorTolerance &&
+    Math.abs(a.width - b.width) < anchorTolerance &&
+    Math.abs(a.height - b.height) < anchorTolerance
+  )
 }
 
 /** Whether an element clips its content (its overflow isn't visible both ways), from `clips` when it has the answer. */

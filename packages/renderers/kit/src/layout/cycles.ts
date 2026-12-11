@@ -1,6 +1,7 @@
 // Relationships that close a cycle, which no layering can run forward: self-loops, and back edges against the layers.
 import type {Point} from '../edge-arrows.js'
 import {compareIds, type LayoutEdge} from './model.js'
+import {pixelTolerance} from '../constants.js'
 
 /** A layout's relationships split by how they are laid out and routed (see `breakCycles`). */
 export interface CycleSplit {
@@ -32,7 +33,7 @@ export function breakCycles(
     const from = hints.get(edge.from),
       to = hints.get(edge.to)
     if (edge.from === edge.to) loops.push(edge)
-    else if (from && to && to[along] < from[along] - 0.5) hinted.push(edge)
+    else if (from && to && to[along] < from[along] - pixelTolerance) hinted.push(edge)
     else rest.push(edge)
   }
   const leaving = new Map<string, LayoutEdge[]>()

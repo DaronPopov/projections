@@ -7,7 +7,8 @@ import {
   type ThemeTokenName,
 } from '@githubnext/projections-renderer-sdk/protocol'
 import {kindHues, type KindColor} from '@githubnext/projections-schemas'
-import {paletteSlots, paletteClearance, paletteAlike, paletteDistinctClearance} from './constants.js'
+import {compareIds} from '@githubnext/projections-renderer-sdk/order'
+import {paletteSlots, paletteClearance, paletteAlike, paletteDistinctClearance, roundingEpsilon} from './constants.js'
 
 type KindTone = Exclude<KindColor, KindHue>
 type KindHue = (typeof kindHues)[number]
@@ -193,9 +194,7 @@ export function categoryPalette(
     if (known) known.weight += weight
     else merged.set(category.key, {category, weight})
   }
-  const order = [...merged.values()].toSorted(
-    (a, b) => b.weight - a.weight || (a.category.key < b.category.key ? -1 : a.category.key > b.category.key ? 1 : 0),
-  )
+  const order = [...merged.values()].toSorted((a, b) => b.weight - a.weight || compareIds(a.category.key, b.category.key))
   // Slots are chosen against both themes' defaults, so a category takes the same slot in light and dark.
   const modes = (['light', 'dark'] as const).map(mode => ({
     tokens: defaultThemeTokens(mode),
@@ -288,7 +287,7 @@ function farthestSlot(
       .reduce<{slot: number; score: number}>(
         (found, slot) => {
           const value = score(slot)
-          return value > found.score + 1e-9 ? {slot, score: value} : found
+          return value > found.score + roundingEpsilon ? {slot, score: value} : found
         },
         {slot: 0, score: -1},
       )

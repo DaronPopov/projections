@@ -25,7 +25,7 @@ fn tests(source: &runtime::RulesSource) -> Value {
     let report = match runtime::test_rules(source) {
         Ok(Some(report)) => report,
         Ok(None) => {
-            let path = source.path.replace(".rules.", ".rules.test.");
+            let path = crate::layout::tests_for_rules(&source.path);
             let mut value = step(
                 TESTS.0,
                 TESTS.1,

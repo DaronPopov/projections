@@ -1,0 +1,108 @@
+{
+  "digest": "ac1c34a5f4da371c55e2d773216307a6e9e7d2440a06f0ffd0aa709632b107b0",
+  "extraction": {
+    "entities": [
+      {
+        "confidence": "authoritative",
+        "data": {
+          "language": "Python"
+        },
+        "evidence": [
+          {
+            "kind": "declared-service-catalog",
+            "source": "services.json"
+          }
+        ],
+        "id": "service:api",
+        "kind": "service",
+        "label": "api"
+      },
+      {
+        "confidence": "authoritative",
+        "data": {
+          "language": "TypeScript"
+        },
+        "evidence": [
+          {
+            "kind": "declared-service-catalog",
+            "source": "services.json"
+          }
+        ],
+        "id": "service:web",
+        "kind": "service",
+        "label": "web"
+      }
+    ],
+    "metadata": {
+      "authority": "Declared service catalog, not runtime topology discovery."
+    },
+    "protocolVersion": 0,
+    "relationships": [
+      {
+        "confidence": "authoritative",
+        "data": {},
+        "evidence": [
+          {
+            "kind": "declared-service-catalog",
+            "source": "services.json"
+          }
+        ],
+        "from": "service:web",
+        "id": "dependency:[\"web\",\"api\"]",
+        "kind": "depends-on",
+        "to": "service:api"
+      }
+    ],
+    "schema": "architecture/v0"
+  },
+  "format": "projections.extraction",
+  "projection": {
+    "id": "services-node",
+    "renderer": "architecture",
+    "title": "Services extracted by Node"
+  },
+  "provenance": {
+    "definition": {
+      "execution": {
+        "network": false,
+        "timeoutMs": 5000
+      },
+      "extractor": {
+        "command": ["node", "collect.mjs"],
+        "sources": ["collect.mjs"]
+      },
+      "id": "services-node",
+      "renderer": "architecture",
+      "title": "Services extracted by Node"
+    },
+    "definitionDigest": "sha256:c830c9ec3912886208ebab85f4793a66e4eb8a794b9d80202a5595404286b8e5",
+    "execution": {
+      "at": "2026-12-10T08:23:14Z",
+      "determinism": "environmental",
+      "environment": "sha256:506239df5a88b95035623708cc994150f3779f7c37c88442d385d14f89a8fdcf",
+      "fidelity": "exact",
+      "source": "local-in-place",
+      "tree": "126eed40071411f19ec3030b547148112fcb5369"
+    },
+    "extractor": {
+      "id": "executable",
+      "version": "unversioned"
+    },
+    "limitations": [
+      "Local execution is not a sandbox; network and reproducibility declarations are descriptive, not enforcement.",
+      "External toolchains are not installed or pinned automatically.",
+      "Extracted in place in a clean checkout of this commit; tools may also read ignored files such as installed dependencies."
+    ],
+    "reproducibility": "local",
+    "revision": {
+      "commit": "c79ded3f04b7308054bfccad5b614b4a6c11a7a9",
+      "dirty": false,
+      "kind": "commit",
+      "ref": "c79ded3f04b7308054bfccad5b614b4a6c11a7a9"
+    },
+    "toolchain": {
+      "projections": "0.4.0"
+    }
+  },
+  "version": 0
+}

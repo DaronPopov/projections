@@ -55,6 +55,11 @@
       "type": "array",
       "items": {"type": "string"}
     },
+    "configuration": {
+      "description": "Its own configuration globs for its template's inputs: relative to the project, naming repository files that shape what it produces without being what it describes, such as an OpenRewrite recipe. Each extraction records their digests with those of its definition's `configuration`; empty when it reads none.",
+      "type": "array",
+      "items": {"type": "string"}
+    },
     "timeoutMs": {
       "description": "How long it may run, in milliseconds, when its definition sets no `execution.timeoutMs`.",
       "type": "integer",

@@ -8,6 +8,7 @@ import {blockArrangement, siblingBlocks, type BlockArrangement} from './blocks.j
 import {cardBreadth} from './grid.js'
 import {nodeSpacing} from './placement.js'
 import {breakCycles} from './cycles.js'
+import {pixelTolerance} from '../constants.js'
 
 /** A sibling block as ELK lays it out: one node, its cards' places in it relative to its top-left corner. */
 export interface LaidBlock {
@@ -120,7 +121,7 @@ export function elkInput(nodes: readonly LayoutNode[], edges: readonly LayoutEdg
       : undefined
   for (const [id, members] of blockMembers) {
     const cards = members.flatMap(card => byId.get(card) ?? [])
-    const gridded = median !== undefined && cards.every(card => (card.width ?? cardWidth) <= median + 0.5)
+    const gridded = median !== undefined && cards.every(card => (card.width ?? cardWidth) <= median + pixelTolerance)
     const arranged = blockArrangement(cards, direction, gridded ? median + nodeSpacing : undefined)
     blocks.set(id, {members, arranged, nodes: cards, gridded})
     // A block takes its first card's place in the order.

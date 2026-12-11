@@ -16,23 +16,25 @@ evaluated inside a sandboxed interpreter.
 A comparator turns two extractions into the single comparison every view mode
 renders: which items correspond, what changed, how each change is classified,
 and what order the steps play in. The default comparator handles this natively.
-A **custom comparator** is a **comparator file** (`<name>.comparator.yaml`) that
-layers declarations on top: extra identity passes for items the default matcher
-left unpaired, CEL rules that classify and summarize changes, declarative step
-operations, and metadata. A projection definition points to one by path, with or
-without options:
+A **custom comparator** is a **comparator file** (`comparator.yaml` in a
+projection's folder, or `<name>.comparator.yaml`) that layers declarations on
+top: extra identity passes for items the default matcher left unpaired, CEL
+rules that classify and summarize changes, declarative step operations, and
+metadata. A projection definition points to one by path, with or without
+options:
 
 ```json
-"comparator": ".github/projections/api.comparator.yaml"
-"comparator": {"file": ".github/projections/api.comparator.yaml", "options": {}}
+"comparator": ".github/projections/api/comparator.yaml"
+"comparator": {"file": ".github/projections/api/comparator.yaml", "options": {}}
 ```
 
 A string or an object containing `file` selects a custom comparator; an object
 without `file` (`{}` or `{"options": ...}`) uses the default comparator. The old
-`{"rules": ...}` key and paths not ending in `.comparator.yaml` or
-`.comparator.yml` are rejected with migration guidance. Internally, the
-interpreter still uses its original names (`packages/comparators/rules`,
-`rules.wasm`), since it evaluates the rules declared in a comparator file.
+`{"rules": ...}` key and paths other than `comparator.yaml` or ones ending in
+`.comparator.yaml` (or their `.yml` forms) are rejected with migration guidance.
+Internally, the interpreter still uses its original names
+(`packages/comparators/rules`, `rules.wasm`), since it evaluates the rules
+declared in a comparator file.
 
 The implementation lives in
 [`packages/comparators/rules`](../../packages/comparators/rules): the Rust
@@ -521,15 +523,16 @@ the embedded section because they only execute the `rules.wasm` they ship.
 
 ## Testing comparators
 
-Comparator files have data-driven sibling tests: `X.comparator.test.yaml` next
-to `X.comparator.yaml`. Each test case supplies two extractions (fixtures,
-inline, or revisions) and asserts the expected comparison — either partially
-(step order, steps, changes, counts, metadata, or an expected error) or as a
-full snapshot. `projections check` runs them in the same sandbox as every host
-and fails CI on any mismatch, with zero npm or Rust dependencies required for
-consumers. See [the contracts](../contracts/comparisons.md#comparator-tests) for
-the format and [the runner](../runner/stdio-backend.md#comparator-tests) for the
-`check` step and editor API.
+Comparator files have data-driven sibling tests: `comparator.test.yaml` next to
+`comparator.yaml`, or `X.comparator.test.yaml` next to `X.comparator.yaml`. Each
+test case supplies two extractions (fixtures, inline, or revisions) and asserts
+the expected comparison — either partially (step order, steps, changes, counts,
+metadata, or an expected error) or as a full snapshot. `projections check` runs
+them in the same sandbox as every host and fails CI on any mismatch, with zero
+npm or Rust dependencies required for consumers. See
+[the contracts](../contracts/comparisons.md#comparator-tests) for the format and
+[the runner](../runner/stdio-backend.md#comparator-tests) for the `check` step
+and editor API.
 
 **Why a sibling file instead of an inline `tests:` section?** Because the
 comparator's digest covers the canonical file

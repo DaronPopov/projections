@@ -27,6 +27,7 @@ import type {FrameColumn, SchemaFrame} from './frame.js'
 import {ChangeLines, describeColumn, GlyphStatus, oneLine, type Wrap} from './row-parts.js'
 import {placeAttributes, rowPlaces, runAttributes, type RowPlace} from './row-edges.js'
 import {FoldIcon, isOpenFold, useFoldAttributes} from './mass-folds.js'
+import {pixelTolerance} from './constants.js'
 
 /** What every row of one card is drawn with. */
 interface Card {
@@ -364,7 +365,7 @@ export function cardIcon(entity: Entity): 'table' | 'symbol' {
 function CardHeader({card, entity, header, status}: {card: Card; entity: Entity; header: number; status: number}) {
   const selectControl = useSelectControl()
   const {props, diff, wrap, change, text} = card
-  const headerFits = header <= textMetrics.header + 0.5
+  const headerFits = header <= textMetrics.header + pixelTolerance
   const view = entity.kind === 'view'
   const enumCard = entity.kind === 'enum'
   const renamed = diff && change.before && change.after && change.before.label !== change.after.label ? change.before.label : undefined

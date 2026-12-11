@@ -379,24 +379,30 @@ assemblies, including its dependency injection, from the installed framework.
   (roughly 5,000 source files and references), and fail explicitly beyond it.
 - **`architecture/v0`:** actual `ServiceDescriptor` values produce service,
   registration and implementation entities. Each descriptor retains its
-  lifetime, keyed/unkeyed status, registration kind and registration order
-  **within its service/key group**. Multiple registrations remain separate,
-  reflecting both enumerable resolution order and last-registration selection.
-  Changing a lifetime modifies, rather than replaces, the registration. Factory
-  method and target type identities are recorded without guessing their returned
-  type or dependencies. Instance values are not serialized. Constructor
-  dependencies become `dependsOn` relationships from an implementation to the
-  services it injects, identified by the parameter's name and carrying
-  `parameter`, `collection` and `optional` (not its position, so inserting or
-  reordering parameters changes no other dependency). They are `derived`, not
-  authoritative: the container's own selection rule is replayed, picking the
-  greediest public constructor whose parameters are all registered or defaulted.
-  `IEnumerable<T>` parameters resolve to `T`, closed generic parameters resolve
-  to an open generic registration, and `[FromKeyedServices]` resolves to the
-  keyed service. Factory, instance and open generic registrations contribute no
-  dependency relationships, and any implementation with no viable constructor is
-  listed in `metadata.unconstructableImplementations`. Keyed services require
-  the application's Microsoft.Extensions.DependencyInjection 8 or newer; earlier
+  lifetime, keyed/unkeyed status and registration kind, and its order **within
+  its service/key group** is the `ordinal` of the service's `registration` link
+  to it. A registration is identified by its binding, not its place:
+  `<service>:registration:<implementation type>`, or
+  `…:registration:factory:<method>` for a factory, with `#2`, `#3` for the same
+  binding registered again, so a registration inserted in the middle changes no
+  other one's identity (identity version 2). Multiple registrations remain
+  separate, reflecting both enumerable resolution order and last-registration
+  selection. Changing a lifetime modifies, rather than replaces, the
+  registration. Factory method and target type identities are recorded without
+  guessing their returned type or dependencies. Instance values are not
+  serialized. Constructor dependencies become `dependsOn` relationships from an
+  implementation to the services it injects, identified by the parameter's name
+  and carrying `parameter`, `collection` and `optional` (not its position, so
+  inserting or reordering parameters changes no other dependency). They are
+  `derived`, not authoritative: the container's own selection rule is replayed,
+  picking the greediest public constructor whose parameters are all registered
+  or defaulted. `IEnumerable<T>` parameters resolve to `T`, closed generic
+  parameters resolve to an open generic registration, and `[FromKeyedServices]`
+  resolves to the keyed service. Factory, instance and open generic
+  registrations contribute no dependency relationships, and any implementation
+  with no viable constructor is listed in
+  `metadata.unconstructableImplementations`. Keyed services require the
+  application's Microsoft.Extensions.DependencyInjection 8 or newer; earlier
   versions report every registration as unkeyed. Supported stable keys are
   primitives, enums, Guid, Type and `KeyedService.AnyKey`, and records and
   structs that keep their default equality whose fields are all stable keys

@@ -58,37 +58,98 @@ function scrollerOf(view: Window, element: Element): Element | null {
   return element === document.scrollingElement ? null : document.scrollingElement
 }
 
-/** The box a scroller shows its content in, in the viewport. */
-function scrollport(view: Window, scroller: Element, isDocument: boolean) {
-  if (isDocument) return {left: 0, top: 0, width: view.innerWidth, height: view.innerHeight}
-  const box = scroller.getBoundingClientRect()
-  const {clientLeft, clientTop, clientWidth: width, clientHeight: height} = scroller
-  return {left: box.left + clientLeft, top: box.top + clientTop, width, height}
+/** One axis of a scroller: where its scrollport starts and how long it is, in the viewport, and its scroll range. */
+export interface RevealAxis {
+  /** The current scroll position. */
+  scroll: number
+  /** The scroll length: the content's, which the position stays within. */
+  scrollSize: number
+  /** Where the scrollport starts, in the viewport. */
+  start: number
+  /** The scrollport's length. */
+  size: number
+  /** The scroller's scroll padding at either end (CSS `scroll-padding`), where revealed content shouldn't sit. */
+  paddingStart: number
+  paddingEnd: number
 }
 
 /**
- * Along one axis: whether `from`–`to` (`length` long) is outside the scrollport (`start`, `size`), and the scroll
- * position that centres it, within the scroll range, if it is (else the current `scroll`).
+ * Along one axis, whether the span `from`–`to` is outside the scrollport less its scroll padding, and the scroll position that reveals it,
+ * within the scroll range, if it is (else the current position). The revealing rule:
+ * - A span that fits in the scrollport (less its scroll padding) is centred, so an item's counterpart in the other pane
+ *   lines up with it.
+ * - A span longer than that is shown from its start (a group's header, a card's title), at the scrollport's start past
+ *   its padding. Centring it would hide both its ends and leave only its sides in view: a box with no top or bottom,
+ *   which reads as a frame scrolling inside the stage.
  */
-function centre(scroll: number, scrollSize: number, start: number, size: number, from: number, length: number, to: number) {
-  const hidden = from < start || to > start + size
-  const value = hidden ? scroll + from + length / 2 - (start + size / 2) : scroll
+export function revealAlong(axis: RevealAxis, from: number, to: number): {hidden: boolean; value: number} {
+  const {scroll, scrollSize, start, size, paddingStart, paddingEnd} = axis
+  // What the scroll padding covers (a pane's label, a floating summary) doesn't show the item either.
+  const hidden = from < start + paddingStart || to > start + size - paddingEnd
+  if (!hidden) return {hidden, value: scroll}
+  const room = size - paddingStart - paddingEnd
+  const length = to - from
+  const value = length > room ? scroll + from - (start + paddingStart) : scroll + from + length / 2 - (start + paddingStart + room / 2)
   return {hidden, value: Math.max(0, Math.min(scrollSize - size, value))}
 }
 
+/** A scroll padding in CSS px (`auto` is none). */
+function paddingOf(value: string): number {
+  const parsed = Number.parseFloat(value)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+/** The box a scroller shows its content in, in the viewport, and its scroll padding. */
+function scrollport(view: Window, scroller: Element, isDocument: boolean) {
+  const style = view.getComputedStyle(scroller)
+  const padding = {
+    top: paddingOf(style.scrollPaddingTop),
+    right: paddingOf(style.scrollPaddingRight),
+    bottom: paddingOf(style.scrollPaddingBottom),
+    left: paddingOf(style.scrollPaddingLeft),
+  }
+  if (isDocument) return {left: 0, top: 0, width: view.innerWidth, height: view.innerHeight, padding}
+  const box = scroller.getBoundingClientRect()
+  const {clientLeft, clientTop, clientWidth: width, clientHeight: height} = scroller
+  return {left: box.left + clientLeft, top: box.top + clientTop, width, height, padding}
+}
+
 /**
- * Scrolls an item selected elsewhere into view, centred in each scrolling container that hides it, so the
- * counterpart of an item selected in the other pane is in view (and side by side's connector can join them). The
- * scroll is recorded as applied, so scroll sync doesn't mirror it back to the pane the person selected in.
+ * Scrolls an item selected elsewhere into view in each scrolling container that hides it (`revealAlong`: centred when
+ * it fits, from its start when it doesn't), so the counterpart of an item selected in the other pane is in view (and
+ * side by side's connector can join them). The scroll is recorded as applied, so scroll sync doesn't mirror it back to
+ * the pane the person selected in.
  */
 export function reveal(view: Window, element: Element, applied: AppliedScrolls) {
   let rect = element.getBoundingClientRect()
   if (!rect.width && !rect.height) return
   for (let scroller = scrollerOf(view, element); scroller; scroller = scrollerOf(view, scroller)) {
     const isDocument = scroller === element.ownerDocument.scrollingElement
-    const {left, top, width, height} = scrollport(view, scroller, isDocument)
-    const x = centre(scroller.scrollLeft, scroller.scrollWidth, left, width, rect.left, rect.width, rect.right)
-    const y = centre(scroller.scrollTop, scroller.scrollHeight, top, height, rect.top, rect.height, rect.bottom)
+    const {left, top, width, height, padding} = scrollport(view, scroller, isDocument)
+    const x = revealAlong(
+      {
+        scroll: scroller.scrollLeft,
+        scrollSize: scroller.scrollWidth,
+        start: left,
+        size: width,
+        paddingStart: padding.left,
+        paddingEnd: padding.right,
+      },
+      rect.left,
+      rect.right,
+    )
+    const y = revealAlong(
+      {
+        scroll: scroller.scrollTop,
+        scrollSize: scroller.scrollHeight,
+        start: top,
+        size: height,
+        paddingStart: padding.top,
+        paddingEnd: padding.bottom,
+      },
+      rect.top,
+      rect.bottom,
+    )
     if (x.hidden || y.hidden) {
       const position = {x: x.value, y: y.value}
       if (Math.abs(position.x - scroller.scrollLeft) >= 1 || Math.abs(position.y - scroller.scrollTop) >= 1) {

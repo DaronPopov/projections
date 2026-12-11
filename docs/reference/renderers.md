@@ -36,7 +36,7 @@ Built-in Projections API renderer: exported declarations with before and after s
 - Handles: `api`
 - Comparison modes: `diff`, `side-by-side`
 - Package: `@githubnext/projections-renderer-api`
-- Example scenarios ([`scenarios.json`](../../packages/renderers/api/scenarios.json)): Payments library 2.0 (.NET); Rate limiter 2.0 (Rust); Ledger 2.0 (Go); Job queue 2.0 (TypeScript); Ledger kit 2.0 (Python); Payments gateway (TypeScript); HTTP client 2.0; Parser options; Pet store API 1.1 (OpenAPI); Inventory API 2.1 (Swagger); Storefront routes (Rails); Storefront routes (Phoenix); A long type changes one property; An enum gains members; Long names with no parameters; Signatures gaining a short run; Operations whose filters wrap; HTTP client surface; A large surface
+- Example scenarios ([`scenarios.json`](../../packages/renderers/api/scenarios.json)): Payments library 2.0 (.NET); Rate limiter 2.0 (Rust); Ledger 2.0 (Go); Job queue 2.0 (TypeScript); Ledger kit 2.0 (Python); Payments gateway (TypeScript); HTTP client 2.0; Parser options; Pet store API 1.1 (OpenAPI); Inventory API 2.1 (Swagger); Storefront routes (Rails); Storefront routes (Phoenix); A long type changes one property; An enum gains members; Long names with no parameters; Signatures gaining a short run; Operations whose filters wrap; Redis hosting overloads (.NET); HTTP client surface; A large surface
 
 ## `code-statistics`
 
@@ -63,7 +63,7 @@ Built-in Projections dependency-injection renderer: composed registrations with 
 - Handles: `dependency-injection`
 - Comparison modes: `diff`, `side-by-side`, `animated`, `swipe`
 - Package: `@githubnext/projections-renderer-dependency-injection`
-- Example scenarios ([`scenarios.json`](../../packages/renderers/dependency-injection/scenarios.json)): Scoring: a normalizer joins the chain; Scoring: normalizer first (custom order); Orders: pricing replaced, repository shared; Orders: new pricing first (custom order); Orders with long type names; NestJS: a gateway swapped, a logger shared; Spring Boot: a gateway swapped, an audit log shared; Orders: one revision; Seventeen command handlers in one wrapped layer
+- Example scenarios ([`scenarios.json`](../../packages/renderers/dependency-injection/scenarios.json)): Scoring: a normalizer joins the chain; Scoring: normalizer first (custom order); Orders: pricing replaced, repository shared; Orders: new pricing first (custom order); Orders with long type names; NestJS: a gateway swapped, a logger shared; Spring Boot: a gateway swapped, an audit log shared; Forwarded headers: registrations appended and inserted; Effect: an order service with a scoped database; Orders: one revision; Seventeen command handlers in one wrapped layer
 
 ## `file-packing`
 

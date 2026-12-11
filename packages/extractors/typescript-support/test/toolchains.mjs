@@ -1,5 +1,5 @@
 // Opt-in qualification of the shipped Node helper against real published
-// `typescript` releases and older Node.js runtimes. It downloads
+// `typescript` and `@nestjs/core` releases and older Node.js runtimes. It downloads
 // packages (and Node.js builds), so it is not part of `npm test`:
 //
 //   npm run test:toolchains --workspace @githubnext/projections-typescript-support
@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {existsSync} from 'node:fs'
-import {mkdir, readFile, rm, writeFile} from 'node:fs/promises'
+import {copyFile, cp, mkdir, readFile, rm, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {runHelper} from './support.ts'
@@ -20,6 +20,12 @@ const cache = path.join(packageRoot, '../../../node_modules/.cache/projections-t
 const scratch = path.join(packageRoot, 'test/fixtures/.toolchains')
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
 const typescripts = ['5.0.4', '5.4.5', '5.9.3', '6.0.3']
+// Each NestJS major nestjs-di supports, with the reflect-metadata it accepts (9.3.0 itself requires class-validator).
+const nests = [
+  ['9.4.3', '0.1.14'],
+  ['10.4.22', '0.2.2'],
+  ['11.1.0', '0.2.2'],
+]
 const nodes = (process.env.PROJECTIONS_TOOLCHAIN_NODES ?? '20.19.5,22.21.1').split(',').filter(Boolean)
 
 /** Extracts one published package (without its dependencies or install scripts) into a checkout. */
@@ -108,6 +114,39 @@ try {
     assert.deepEqual(signatures(await extract('typescript-public-api', repository, checkout, {}, executable)), reference)
     results.push(`node ${version}: the TypeScript helper succeeds`)
   }
+  // nestjs-di writes the same IDs on every boot, though Nest names `mixin()` classes and some tokens at random.
+  const fixtures = path.join(packageRoot, '../nestjs-di/tests/fixtures')
+  const application = path.join(scratch, 'nestjs-application')
+  await cp(path.join(fixtures, 'app'), application, {recursive: true})
+  await cp(path.join(fixtures, 'random-tokens'), application, {recursive: true})
+  const nestInputs = {module: 'src/root.module.ts#RootModule', include: 'all'}
+  const ids = async checkout => {
+    const input = {...request('nestjs-di', application, nestInputs), capabilities: {trusted: true, network: false}}
+    const result = await runHelper('nestjs-di', input, checkout)
+    assert.equal(result.status, 0, `nestjs-di: ${result.stderr}`)
+    const state = JSON.parse(result.stdout)
+    return [...state.entities, ...state.relationships].map(item => item.id).toSorted()
+  }
+  for (const [version, reflectMetadata] of nests) {
+    const checkout = path.join(scratch, `nestjs-${version}`)
+    await mkdir(checkout, {recursive: true})
+    const dependencies = {
+      '@nestjs/common': version,
+      '@nestjs/core': version,
+      'reflect-metadata': reflectMetadata,
+      rxjs: '7.8.2',
+      typescript: '5.9.3',
+    }
+    await writeFile(path.join(checkout, 'package.json'), JSON.stringify({private: true, dependencies}))
+    // Installed through the repository's registry, with each package's own dependencies.
+    await copyFile(path.join(packageRoot, '../../../.npmrc'), path.join(checkout, '.npmrc'))
+    execFileSync(npm, ['install', '--ignore-scripts', '--no-fund', '--silent'], {cwd: checkout})
+    const first = await ids(checkout)
+    assert.deepEqual(await ids(checkout), first, `nestjs ${version}: IDs differ between two extractions`)
+    assert.ok(first.includes('service:QueueModule@NotifyModule:class:QueueOptionsHolder#2'), `nestjs ${version}`)
+    results.push(`nestjs ${version}: ${first.length} IDs, the same on every boot`)
+  }
+
   const unsupported = await runHelper(
     'typescript-public-api',
     request('typescript-public-api', repository),

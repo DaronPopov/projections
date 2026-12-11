@@ -3,12 +3,11 @@ import ts from 'typescript'
 import {code, escape, slash, sourceExtension} from './model.js'
 import {ambientTypes, defaults, scopeToEntries, type Configuration} from './scope.js'
 import type {Unresolved} from './unresolved.js'
+import {missingModules, type MissingModule} from './missing.js'
 import type {SourceFiles} from './files.js'
 import type {Hosts} from './hosts.js'
 import {ExtractorFailure, type Diagnostic} from '../report.js'
 
-/** Cannot find module, its declarations, or its types. */
-const UNRESOLVED_MODULE = new Set([2307, 2792, 7016])
 /** No inputs were found in config file. */
 const NO_INPUTS = 18003
 
@@ -125,8 +124,9 @@ function configurations(
 }
 
 /**
- * The checked programs of the selected configurations (each entry point in its owner's, given `owners`), and the
- * root files of all of them (`roots`), built or not (see `only`). Each pass builds them
+ * The checked programs of the selected configurations (each entry point in its owner's, given `owners`), the root
+ * files of all of them (`roots`), built or not (see `only`), and those of the programs built (`ownRoots`). Neither
+ * lists the ambient type packages a narrowed program keeps as roots: they add globals, not API. Each pass builds them
  * from the loaded texts and loads what the compiler asked for; the passes repeat
  * until resolution settles.
  */
@@ -138,11 +138,12 @@ export async function buildPrograms(
   owners?: Map<string, string>,
   adopt = false,
   only?: string,
-): Promise<{programs: ts.Program[]; errors: ts.Diagnostic[]; roots: string[]}> {
+): Promise<{programs: ts.Program[]; errors: ts.Diagnostic[]; roots: string[]; ownRoots: string[]}> {
   // Read alone (`--only`), every selected tsconfig is still parsed, so origins, owners and adoption are the group's,
   // but only the programs that tsconfig is the origin of are built: the others are what ran out of memory.
   const origin = only === undefined ? undefined : path.resolve(files.root, only)
   let roots: string[] = []
+  let ownRoots: string[] = []
   // Loaded texts never change, so each configuration parses (and binds) a file once
   // across resolution passes, as the language service's document registry does.
   // Programs themselves are rebuilt: reusing one would keep its failed resolutions.
@@ -156,21 +157,22 @@ export async function buildPrograms(
     const all = configurations(files, hosts, configs, entryFiles, diagnostics, owners, adopt).filter(
       configuration => configuration.roots.length,
     )
-    roots = all.flatMap(configuration => configuration.roots.map(file => path.resolve(file)))
-    programs = all
-      .filter(configuration => origin === undefined || configuration.origin === origin)
-      .map(configuration => {
-        const key = JSON.stringify(configuration.options)
-        const cache = parsed.get(key) ?? new Map<string, ts.SourceFile>()
-        parsed.set(key, cache)
-        const host = hosts.compilerHost(configuration.options, cache)
-        const build = (rootNames: readonly string[]): ts.Program =>
-          ts.createProgram({rootNames, options: configuration.options, projectReferences: configuration.references, host})
-        // A narrowed program keeps the ambient type packages its tsconfig's full program loads; that one is only
-        // resolved, never checked.
-        const ambientRoots = configuration.full ? ambientTypes(build(configuration.full), configuration.roots) : []
-        return build([...configuration.roots, ...ambientRoots])
-      })
+    const resolved = (some: Configuration[]): string[] => some.flatMap(configuration => configuration.roots.map(file => path.resolve(file)))
+    const built = all.filter(configuration => origin === undefined || configuration.origin === origin)
+    roots = resolved(all)
+    ownRoots = resolved(built)
+    programs = built.map(configuration => {
+      const key = JSON.stringify(configuration.options)
+      const cache = parsed.get(key) ?? new Map<string, ts.SourceFile>()
+      parsed.set(key, cache)
+      const host = hosts.compilerHost(configuration.options, cache)
+      const build = (rootNames: readonly string[]): ts.Program =>
+        ts.createProgram({rootNames, options: configuration.options, projectReferences: configuration.references, host})
+      // A narrowed program keeps the ambient type packages its tsconfig's full program loads; that one is only
+      // resolved, never checked.
+      const ambientRoots = configuration.full ? ambientTypes(build(configuration.full), configuration.roots) : []
+      return build([...configuration.roots, ...ambientRoots])
+    })
     if (await files.loadRequested()) continue
     // Checking is the expensive step, so it runs only once resolution has settled.
     // Should it ever consult a file resolution missed, the pass simply repeats.
@@ -187,7 +189,7 @@ export async function buildPrograms(
     throw new Error('TypeScript module/config resolution exceeded 64 passes; simplify `inputs.tsconfigs` or check dependency cycles')
   }
   // Errors are judged once the public API is known: those in its declarations fail it (`analysisFailure`).
-  return {programs, errors: diagnostics.filter(diagnostic => diagnostic.category === ts.DiagnosticCategory.Error), roots}
+  return {programs, errors: diagnostics.filter(diagnostic => diagnostic.category === ts.DiagnosticCategory.Error), roots, ownRoots}
 }
 
 /** Unresolved types, each placed relative to the repository (a file outside it by its name), in order of where. */
@@ -210,22 +212,21 @@ function unresolvedText(root: string, items: readonly Unresolved[]): string {
 }
 
 /**
- * Why analysis failed: `errors`, with what to do about them; `scoped` when entry points limit the program; the
+ * Why analysis failed: `errors` of `programs`, with what to do about them; `scoped` when entry points limit the program; the
  * types the public API uses that didn't resolve, which TypeScript may not report (it doesn't check a declaration file
  * under `skipLibCheck`); and, of `errors`, those that fail the API (`fatal`, all of them unless given).
  */
 export function analysisFailure(
-  root: string,
+  {root, programs}: {root: string; programs: readonly ts.Program[]},
   errors: readonly ts.Diagnostic[],
   scoped: boolean,
   unresolvedTypes: readonly Unresolved[] = [],
   fatal: readonly ts.Diagnostic[] = errors,
 ): ExtractorFailure {
-  const unresolved = errors.some(diagnostic => UNRESOLVED_MODULE.has(diagnostic.code))
   // Without entry points the program is everything the tsconfig includes, so its tests and scripts fail it too.
   const guidance = [
     'Public API collection requires resolved dependencies and valid types.',
-    ...(unresolved ? ["Some modules didn't resolve: install the repository's dependencies."] : []),
+    ...missingModules(errors, programs).map(({because, action}) => `${because.charAt(0).toUpperCase()}${because.slice(1)}: ${action}.`),
     ...(unresolvedTypes.length
       ? [
           `Types the public API uses didn't resolve: ${unresolvedText(root, unresolvedTypes)}. Install the dependencies that declare them, or fix the names; TypeScript reports no error for them in a declaration file it skips under \`skipLibCheck\`.`,
@@ -239,11 +240,7 @@ export function analysisFailure(
   ].join(' ')
   return new ExtractorFailure(
     // The summary and first error are of what fails the API (`fatal`), not errors elsewhere listed beside them.
-    failureSummary(
-      fatal.length,
-      fatal.some(diagnostic => UNRESOLVED_MODULE.has(diagnostic.code)),
-      unresolvedTypes.length,
-    ),
+    failureSummary(fatal.length, missingModules(fatal, programs), unresolvedTypes.length),
     firstError(root, fatal, unresolvedTypes),
     `TypeScript analysis failed. Fix the project or select \`inputs.tsconfig\` or \`inputs.entrypoints\`. ${guidance}\n${diagnosticText(root, errors)}`,
   )
@@ -263,12 +260,12 @@ function firstError(root: string, errors: readonly ts.Diagnostic[], unresolvedTy
 
 /**
  * The one line that says why analysis failed, before its first error: how many errors TypeScript reported in what the
- * public API reads, whether modules didn't resolve (its dependencies aren't installed), and else that types it uses
- * didn't.
+ * public API reads, what the modules that didn't resolve need (an install, a generated client's generating step), and
+ * else that types it uses didn't.
  */
-function failureSummary(errors: number, unresolvedModules: boolean, unresolvedTypes: number): string {
-  const install = unresolvedModules ? "; some modules didn't resolve, so install the repository's dependencies" : ''
-  if (errors) return `TypeScript reported ${errors} ${errors === 1 ? 'error' : 'errors'} in the sources the public API reads${install}`
+function failureSummary(errors: number, missing: readonly MissingModule[], unresolvedTypes: number): string {
+  const needs = missing.map(({because, action}) => `; ${because}, so ${action}`).join('')
+  if (errors) return `TypeScript reported ${errors} ${errors === 1 ? 'error' : 'errors'} in the sources the public API reads${needs}`
   return `${unresolvedTypes} ${unresolvedTypes === 1 ? 'type' : 'types'} the public API uses didn't resolve; install the dependencies that declare them`
 }
 

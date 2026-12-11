@@ -4,10 +4,12 @@
 //!
 //! - [`toolchains`]: a toolchain or program this machine lacks (`install`).
 //! - [`network`]: a download the extraction makes, which fails offline (`network`).
+//! - [`lockfiles`]: a lockfile newer than its extractor reads, which a newer Projections may read (`install`).
 
 use serde_json::{Value, json};
 use std::path::Path;
 
+mod lockfiles;
 mod network;
 mod toolchains;
 
@@ -49,16 +51,17 @@ impl Need {
     }
 }
 
-/// A need detector: what a candidate of the checkout at `root` needs.
-type Detector = fn(&Path, &Value) -> Vec<Need>;
+/// A need detector: what a candidate of the checkout at `root`, whose files (relative to the project, as extraction lists
+/// the working tree's) are `files`, needs.
+type Detector = fn(&Path, &[String], &Value) -> Vec<Need>;
 
 /// The detectors [`find`] runs, as the module documentation lists them.
-const DETECTORS: &[Detector] = &[toolchains::detect, network::detect];
+const DETECTORS: &[Detector] = &[toolchains::detect, network::detect, lockfiles::detect];
 
 /// Adds what each of [`DETECTORS`] finds a candidate needs to its `needs`.
-pub(super) fn find(root: &Path, candidates: &mut [Value]) {
+pub(super) fn find(root: &Path, files: &[String], candidates: &mut [Value]) {
     for candidate in candidates {
-        let found: Vec<Need> = DETECTORS.iter().flat_map(|detect| detect(root, candidate)).collect();
+        let found: Vec<Need> = DETECTORS.iter().flat_map(|detect| detect(root, files, candidate)).collect();
         if found.is_empty() {
             continue;
         }

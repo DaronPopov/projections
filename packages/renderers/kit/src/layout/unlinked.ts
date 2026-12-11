@@ -5,6 +5,7 @@ import type {ElkInput} from './elk-input.js'
 import type {Point} from '../edge-arrows.js'
 import {alignColumns} from './unlinked-columns.js'
 import {columnLine, type Grid} from './grid.js'
+import {pixelTolerance} from '../constants.js'
 
 export interface Box {
   x: number
@@ -134,13 +135,13 @@ function bestPlace(
     // At the start of the layer, like the cards in it (in the middle of a top-to-bottom layer with boundaries).
     const start = direction === 'RIGHT' || !groups.size ? slot.start : (slot.start + slot.end - card[depth]) / 2
     const end = start + card[depth]
-    const near = blocks.filter(block => block.flow.start < end - 0.5 && block.flow.end > start + 0.5)
+    const near = blocks.filter(block => block.flow.start < end - pixelTolerance && block.flow.end > start + pixelTolerance)
     for (const stretch of stretches(near)) {
       if (stretch.end - stretch.start < card[breadth]) continue
       const ends = columns
         ? {start: columnLine(columns, stretch.start, true), end: columnLine(columns, stretch.end - card[breadth], false) + card[breadth]}
         : stretch
-      if (ends.end - ends.start < card[breadth] - 0.5) continue
+      if (ends.end - ends.start < card[breadth] - pixelTolerance) continue
       const wanted = hint && Math.max(ends.start, Math.min(hint[across] - card[breadth] / 2, ends.end - card[breadth]))
       const positions =
         wanted !== undefined

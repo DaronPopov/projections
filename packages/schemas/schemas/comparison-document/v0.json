@@ -21,11 +21,104 @@
         "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
       }
     },
+    "attribution": {"$ref": "#/$defs/attribution"},
     "notices": {
-      "description": "Informational: how the compared revisions define the projection differently, for example a changed definition or a projection missing at one revision. Not verified.",
+      "description": "Informational: how the compared revisions define the projection differently, for example a changed definition or a projection missing at one revision. When `attribution` differs, or one side is `unrecorded`, its notice leads. Not verified.",
       "type": "array",
       "items": {"type": "string", "minLength": 1, "maxLength": 4096},
       "maxItems": 20
+    }
+  },
+  "$defs": {
+    "difference": {
+      "anyOf": [
+        {
+          "description": "The configuration files (`provenance.configuration`) differ: changes may come from them rather than the code.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["part", "changed", "added", "removed"],
+          "properties": {
+            "part": {"type": "string", "const": "configuration"},
+            "changed": {
+              "description": "Configuration files on both sides whose digests differ.",
+              "type": "array",
+              "items": {
+                "description": "A repository-relative file or directory, `/`-separated, without `.` or `..` segments.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              }
+            },
+            "added": {
+              "description": "Configuration files only the after extraction recorded.",
+              "type": "array",
+              "items": {
+                "description": "A repository-relative file or directory, `/`-separated, without `.` or `..` segments.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              }
+            },
+            "removed": {
+              "description": "Configuration files only the before extraction recorded.",
+              "type": "array",
+              "items": {
+                "description": "A repository-relative file or directory, `/`-separated, without `.` or `..` segments.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              }
+            }
+          }
+        },
+        {
+          "description": "The extractor's identity versions (`provenance.extractor.version`) differ: it writes IDs differently, so items may show as removed and added without changing.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["part", "before", "after"],
+          "properties": {
+            "part": {"type": "string", "const": "identity"},
+            "before": {"type": "string", "minLength": 1},
+            "after": {"type": "string", "minLength": 1}
+          }
+        },
+        {
+          "description": "The Projections releases whose built-in extractor produced the sides (`provenance.extractor.release`) differ: changes may come from the extractor rather than the code.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["part", "before", "after"],
+          "properties": {
+            "part": {"type": "string", "const": "release"},
+            "before": {"type": "string", "minLength": 1},
+            "after": {"type": "string", "minLength": 1}
+          }
+        }
+      ]
+    },
+    "attribution": {
+      "description": "Whether what produced the two extractions differs besides the code: the files that configure the extractor, its identity version and its release. The engine derives it from both sides' provenance (the `attribute` operation); informational, and recomputed whenever a saved comparison is read.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "differences", "unrecorded"],
+      "properties": {
+        "status": {
+          "description": "`differs` when `differences` lists something; else `unknown` when a side predates provenance records (`unrecorded`); else `same`.",
+          "enum": ["same", "differs", "unknown"]
+        },
+        "differences": {
+          "description": "What differs, at most one entry per part, in the order configuration, identity, release.",
+          "type": "array",
+          "items": {"$ref": "#/$defs/difference"},
+          "maxItems": 3
+        },
+        "unrecorded": {
+          "description": "The sides saved before Projections recorded their configuration and extractor release: whether those differ is unknown, never taken for a difference.",
+          "type": "array",
+          "items": {"enum": ["before", "after"]},
+          "maxItems": 2,
+          "uniqueItems": true
+        }
+      }
     }
   }
 }

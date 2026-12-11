@@ -270,7 +270,7 @@ interpreter on `PATH` instead, and have it hand over to the environment that
 steps installed):
 
 ```python
-# .github/projections/run-in-venv.py: runs extract.py with the checkout's .venv.
+# .github/projections/models/run-in-venv.py: runs extract.py with the checkout's .venv.
 import json, os, subprocess, sys
 
 raw = sys.stdin.buffer.read()
@@ -285,7 +285,7 @@ sys.exit(subprocess.run([python, os.path.join(here, "extract.py")], input=raw).r
 ```
 
 ```json
-{"extractor": {"command": ["python3", ".github/projections/run-in-venv.py"], "sources": [".github/projections/run-in-venv.py", ".github/projections/extract.py"]}}
+{"extractor": {"command": ["python3", ".github/projections/models/run-in-venv.py"], "sources": [".github/projections/models/run-in-venv.py", ".github/projections/models/extract.py"]}}
 ```
 
 Declare a prepare step that creates `.venv` and installs the project into it

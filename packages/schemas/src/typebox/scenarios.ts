@@ -38,7 +38,7 @@ export const ScenarioExtractionSchema = define(
   }),
 )
 
-const ScenarioComparatorFile = Type.Unsafe<string>({allOf: [ScenarioPath, {type: 'string', pattern: '\\.comparator\\.ya?ml$'}]})
+const ScenarioComparatorFile = Type.Unsafe<string>({allOf: [ScenarioPath, {type: 'string', pattern: '(?:^|[/.])comparator\\.ya?ml$'}]})
 
 /** The JSON Schema of a `ScenarioComparator`, the scenarios schema's `$defs/comparator`. */
 export const ScenarioComparatorSchema = define(
@@ -52,7 +52,7 @@ export const ScenarioComparatorSchema = define(
     ],
     {
       description:
-        'A comparator file (`<name>.comparator.yaml`) by path relative to the scenarios file, as a string or `{file, options}`; an object without `file` is the default comparator with options.',
+        'A comparator file (`comparator.yaml` or `<name>.comparator.yaml`) by path relative to the scenarios file, as a string or `{file, options}`; an object without `file` is the default comparator with options.',
     },
   ),
 )

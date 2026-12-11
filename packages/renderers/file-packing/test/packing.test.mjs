@@ -12,7 +12,16 @@ import {
 } from '@githubnext/projections-renderer-kit'
 import {languageColor, languageNamed} from '@githubnext/projections-renderer-sdk/languages'
 import {defaultThemeTokens} from '@githubnext/projections-renderer-sdk/protocol'
-import {categoryOf, excluded, flagsOf, formatDelta, formatSize, legendTitle, weightOf} from '../node_modules/.cache/test/files.js'
+import {
+  categoryOf,
+  excluded,
+  flagsOf,
+  formatDelta,
+  formatSize,
+  isNoSizeChange,
+  legendTitle,
+  weightOf,
+} from '../node_modules/.cache/test/files.js'
 import {listWords, packingDocument, packingPalette, withHolders} from '../node_modules/.cache/test/document.js'
 import {flagDots} from '../node_modules/.cache/test/circles.js'
 import {packSnapshot} from '../node_modules/.cache/test/pack/packing.js'
@@ -64,6 +73,10 @@ test('extensions, categories and sizes are read the way repository-map writes th
   assert.equal(formatSize(1, 'lines'), '1 line')
   assert.equal(formatDelta(-340, 'bytes'), '−340 B')
   assert.equal(formatDelta(2048, 'bytes'), '+2 KB')
+  assert.equal(formatDelta(0.49, 'bytes'), 'no size change', 'under half a byte rounds to no bytes')
+  assert.ok(isNoSizeChange(-0.49))
+  assert.ok(!isNoSizeChange(0.5), 'half a byte is a change')
+  assert.ok(!isNoSizeChange(-0.5))
   const rules = {dependencies: true, lockfiles: true, hidden: new Set(['docs'])}
   assert.ok(excluded('web/node_modules/react/index.js', rules))
   assert.ok(excluded('rust/Cargo.lock', rules))

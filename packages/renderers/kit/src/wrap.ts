@@ -1,3 +1,5 @@
+import {layoutEpsilon} from './constants.js'
+
 /**
  * Balanced wrapping for rows of items (pills, chips, tags): as few lines as
  * greedy wrapping needs at the available width, then lines as close to the
@@ -25,7 +27,7 @@ export function greedyWrap(widths: readonly number[], gap: number, limit: number
   let used = 0
   widths.forEach((width, index) => {
     const next = line.length ? used + gap + width : width
-    if (line.length && next > limit + 1e-6) {
+    if (line.length && next > limit + layoutEpsilon) {
       lines.push(line)
       line = [index]
       used = width
@@ -44,7 +46,7 @@ const describe = (lines: number[][], widths: readonly number[], gap: number): Ba
 })
 
 const topHeavy = (lineWidths: readonly number[]) =>
-  lineWidths.every((width, index) => index === 0 || lineWidths[index - 1]! >= width - 1e-6)
+  lineWidths.every((width, index) => index === 0 || lineWidths[index - 1]! >= width - layoutEpsilon)
 
 /**
  * Wraps `widths` (each item's width, in order) into as few lines as greedy
@@ -66,7 +68,7 @@ export function balancedWrap(widths: readonly number[], gap: number, available: 
   for (let start = 0; start < widths.length; start++) {
     for (let end = start + 1; end <= widths.length; end++) {
       const width = lineWidth(widths, start, end, gap)
-      if (width >= widest - 1e-6 && width <= Math.max(available, widest) + 1e-6) candidates.add(width)
+      if (width >= widest - layoutEpsilon && width <= Math.max(available, widest) + layoutEpsilon) candidates.add(width)
     }
   }
   // Greedy line count only falls as the limit grows: binary search for the smallest candidate that keeps `count` lines.
@@ -96,20 +98,20 @@ function breakSets(widths: readonly number[], gap: number, count: number, limit:
     if (!b) return true
     const [aMax, aSpread] = score(a),
       [bMax, bSpread] = score(b)
-    return aMax < bMax - 1e-6 || (Math.abs(aMax - bMax) <= 1e-6 && aSpread < bSpread - 1e-6)
+    return aMax < bMax - layoutEpsilon || (Math.abs(aMax - bMax) <= layoutEpsilon && aSpread < bSpread - layoutEpsilon)
   }
   const visit = (start: number, lines: number[][]) => {
     if (lines.length === count - 1) {
       if (start >= widths.length) return
       const last = Array.from({length: widths.length - start}, (_, index) => start + index)
       const wrap = describe([...lines, last], widths, gap)
-      if (wrap.widths.some(width => width > limit + 1e-6 && wrap.lines[wrap.widths.indexOf(width)]!.length > 1)) return
+      if (wrap.widths.some(width => width > limit + layoutEpsilon && wrap.lines[wrap.widths.indexOf(width)]!.length > 1)) return
       if (topHeavy(wrap.widths) && better(wrap, heavy)) heavy = wrap
       if (better(wrap, any)) any = wrap
       return
     }
     for (let end = start + 1; end <= widths.length - (count - 1 - lines.length); end++) {
-      if (lineWidth(widths, start, end, gap) > limit + 1e-6 && end - start > 1) break
+      if (lineWidth(widths, start, end, gap) > limit + layoutEpsilon && end - start > 1) break
       visit(end, [...lines, Array.from({length: end - start}, (_, index) => start + index)])
     }
   }

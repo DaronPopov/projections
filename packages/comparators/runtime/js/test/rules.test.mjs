@@ -10,9 +10,13 @@ const read = async path => new Uint8Array(await readFile(new URL(path, root)))
 const json = async path => JSON.parse(await readFile(new URL(path, root), 'utf8'))
 const sha256 = bytes => `sha256:${createHash('sha256').update(bytes).digest('hex')}`
 
-test('names comparator files by their .comparator.yaml extension', () => {
+test('names comparator files comparator.yaml or by their .comparator.yaml extension', () => {
   assert.equal(isComparatorFile('packages/comparators/api-compatibility/api-compatibility.comparator.yaml'), true)
   assert.equal(isComparatorFile('x.comparator.yml'), true)
+  assert.equal(isComparatorFile('.github/projections/deps/comparator.yaml'), true)
+  assert.equal(isComparatorFile('comparator.yml'), true)
+  assert.equal(isComparatorFile('mycomparator.yaml'), false)
+  assert.equal(isComparatorFile('.github/projections/deps/comparator.test.yaml'), false)
   assert.equal(isComparatorFile('x.rules.yaml'), false)
   assert.equal(isComparatorFile('x.yaml'), false)
   assert.equal(isComparatorFile('comparator.js'), false)

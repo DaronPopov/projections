@@ -1,0 +1,64 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "root",
+      "dependencies": {
+        "app": "workspace:@scope/app@*",
+      },
+    },
+    "packages/app": {
+      "name": "@scope/app",
+      "version": "1.0.0",
+    },
+    "packages/plain": {
+      "name": "plain",
+      "version": "2.0.0",
+    },
+    "packages/web": {
+      "name": "web",
+      "version": "1.0.0",
+      "dependencies": {
+        "@other/plain": "workspace:plain@*",
+        "app": "workspace:@scope/app@^1.0.0",
+        "plain": "workspace:plain",
+      },
+      "devDependencies": {
+        "@other/app": "workspace:@scope/app@*",
+        "dev-app": "workspace:@scope/app@1.0.0",
+        "plain-caret": "workspace:plain@^",
+      },
+      "optionalDependencies": {
+        "opt-app": "workspace:@scope/app@",
+        "opt-plain": "workspace:plain@~",
+      },
+      "peerDependencies": {
+        "peer-plain": "workspace:plain@^2.0.0",
+      },
+    },
+  },
+  "packages": {
+    "@other/app": ["@scope/app@workspace:packages/app"],
+
+    "@other/plain": ["plain@workspace:packages/plain"],
+
+    "@scope/app": ["@scope/app@workspace:packages/app"],
+
+    "app": ["@scope/app@workspace:packages/app"],
+
+    "dev-app": ["@scope/app@workspace:packages/app"],
+
+    "opt-app": ["@scope/app@workspace:packages/app"],
+
+    "opt-plain": ["plain@workspace:packages/plain"],
+
+    "peer-plain": ["plain@workspace:packages/plain"],
+
+    "plain": ["plain@workspace:packages/plain"],
+
+    "plain-caret": ["plain@workspace:packages/plain"],
+
+    "web": ["web@workspace:packages/web"],
+  }
+}

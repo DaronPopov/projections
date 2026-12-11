@@ -136,11 +136,10 @@ arrow:
 
 The summary bar counts services, registrations, implementations, and
 dependencies with their deltas, followed by clickable filters for cards that
-changed lifetime, implementation, service type, or registration count across
-revisions. Comparisons open in unified diff mode and also support side-by-side,
-animated, and swipe views. Graphs fit to the frame unless text would drop below
-8 px, in which case large apps open at readable zoom near the root with scroll
-and zoom controls.
+changed lifetime, implementation, or service type across revisions. Comparisons
+open in unified diff mode and also support side-by-side, animated, and swipe
+views. Graphs fit to the frame unless text would drop below 8 px, in which case
+large apps open at readable zoom near the root with scroll and zoom controls.
 
 ## Start from this definition
 

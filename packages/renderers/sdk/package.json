@@ -38,6 +38,14 @@
       "types": "./dist/presentation.d.ts",
       "import": "./dist/presentation.js"
     },
+    "./crossover": {
+      "types": "./dist/crossover.d.ts",
+      "import": "./dist/crossover.js"
+    },
+    "./order": {
+      "types": "./dist/order.d.ts",
+      "import": "./dist/order.js"
+    },
     "./languages": {
       "types": "./dist/languages.d.ts",
       "import": "./dist/languages.js"

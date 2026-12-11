@@ -151,9 +151,9 @@ export async function projectFor(requested: ExtractorContext): Promise<Project> 
   }
   const libraries = await readLibraries()
   const hosts = createHosts(files, libraries)
-  const {programs, errors, roots} = await buildPrograms(files, hosts, configs, entryFiles, owners, adopt, requested.only)
+  const {programs, errors, roots, ownRoots} = await buildPrograms(files, hosts, configs, entryFiles, owners, adopt, requested.only)
   // The group's packages, chosen from all its roots, of those the programs built own.
-  const packages = apiPackages(files, programs, entryFiles, configs, roots)
+  const packages = apiPackages(files, ownRoots, entryFiles, configs, roots)
   // Without entry points, the API packages found, not the stand-in for the repository root `apiPackages` adds when none
   // is its root; with them, the stand-in may hold their API.
   if (requested.only !== undefined && !entryFiles.length && !packages.some(foundPackage)) throw new AddsNothingAlone()

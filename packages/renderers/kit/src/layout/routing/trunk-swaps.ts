@@ -2,6 +2,8 @@
 import type {RoutingContext, Segment} from './context.js'
 import {build} from './build.js'
 import {runAt} from './runs.js'
+import {samePoint} from '../../tolerance.js'
+import {pixelTolerance} from '../../constants.js'
 
 /** A route's trunk: every route leaving the same port the same way, turning at the same place. */
 function trunkOf(ctx: RoutingContext, segment: Segment): Segment[] {
@@ -11,9 +13,9 @@ function trunkOf(ctx: RoutingContext, segment: Segment): Segment[] {
     .filter(
       other =>
         other.band &&
-        Math.hypot(other.start.x - segment.start.x, other.start.y - segment.start.y) < 0.5 &&
+        samePoint(other.start, segment.start) &&
         signOf(other) === signOf(segment) &&
-        Math.abs(runAt(ctx, other) - runAt(ctx, segment)) < 0.5,
+        Math.abs(runAt(ctx, other) - runAt(ctx, segment)) < pixelTolerance,
     )
 }
 

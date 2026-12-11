@@ -27,7 +27,6 @@ test('the CLI and the browser engine produce identical default comparisons', asy
   const root = await mkdtemp(path.join(tmpdir(), 'projections-first-party-'))
   t.after(() => rm(root, {recursive: true, force: true}))
   await cp(workspace, root, {recursive: true})
-  await mkdir(path.join(root, '.projections'))
   const definitions = [
     {id: 'dependencies', extractor: 'workspace-dependencies', renderer: 'graph'},
     {id: 'map', extractor: 'repository-map', renderer: 'treemap'},
@@ -39,7 +38,8 @@ test('the CLI and the browser engine produce identical default comparisons', asy
     },
   ]
   for (const definition of definitions) {
-    await writeFile(path.join(root, '.projections', `${definition.id}.json`), JSON.stringify(definition))
+    await mkdir(path.join(root, '.projections', definition.id), {recursive: true})
+    await writeFile(path.join(root, '.projections', definition.id, 'projection.json'), JSON.stringify(definition))
   }
   git(root, 'init', '-q')
   git(root, 'config', 'user.name', 'First-party test')

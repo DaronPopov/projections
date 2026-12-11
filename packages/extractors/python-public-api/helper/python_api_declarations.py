@@ -16,7 +16,6 @@ from python_api_rules import (
     KEYWORD_ONLY,
     KEYWORD_ONLY_MARKER,
     MAX_RESOLUTION_DEPTH,
-    MAX_VALUE_TEXT,
     NAMED_TUPLE_BASES,
     NEW_TYPE_CALLS,
     OVERLOAD,
@@ -225,14 +224,6 @@ def attributes_of(node):
     return ["@" + text(decorator) for decorator in getattr(node, "decorator_list", []) if last_name(decorator) != OVERLOAD]
 
 
-def short_value(node):
-    """A value short enough to write into a signature, or None for a longer one."""
-    if node is None:
-        return None
-    written = text(node)
-    return written if len(written) <= MAX_VALUE_TEXT else None
-
-
 def is_type_expression(node, module):
     """Whether an unannotated module-level assignment's value reads as a type, making it an implicit type alias (the
     typing specification's rule): a generic type subscripted (`Optional[str]`, `dict[str, int]`, `t.Callable[..., T]`)
@@ -324,11 +315,12 @@ def value_entity(node, name, module):
     if annotation is not None:
         written += ": " + text(annotation)
         contract["type"] = {"text": text(annotation)}
-    shown = short_value(value)
+    # The whole value, however long: a change anywhere in it is a change to the API, and how much of it to show is
+    # the renderer's to decide.
     if value is not None:
-        written += " = " + (shown if shown is not None else "...")
-        if shown is not None and constant:
-            contract["value"] = shown
+        written += " = " + text(value)
+        if constant:
+            contract["value"] = text(value)
     return kind, {"signature": written, "contract": contract}
 
 

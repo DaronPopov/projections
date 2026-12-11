@@ -129,7 +129,8 @@ export function activate(context: vscode.ExtensionContext) {
   }
   context.subscriptions.push(
     output,
-    // Highlighting, diagnostics, hovers and completions in comparator files (*.comparator.yaml), from the shipped rules interpreter.
+    // Highlighting, diagnostics, hovers and completions in comparator files (comparator.yaml, *.comparator.yaml), from the
+    // shipped rules interpreter.
     registerRulesLanguage(context, output),
     tests,
     sidebar,

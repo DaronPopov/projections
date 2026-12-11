@@ -90,7 +90,9 @@ test('the text-breaks probe reads an identifier beside a list in a code value', 
 
 test('the label-lines probe finds a name lined up with a later line of its value', async ({page: target}) => {
   await target.setContent(await fieldPage())
-  await target.evaluate(() => globalThis.showFields(260, 'inline'))
+  // Wide enough that the fields keep two columns (a narrower card stacks them, its values' column too narrow to read),
+  // and narrow enough that a value still wraps beside its name.
+  await target.evaluate(() => globalThis.showFields(320, 'inline'))
   // An item that is an inline block takes its last line as its baseline, which the row lines its name up with.
   await target.locator('.pk').evaluate(root => {
     const style = document.createElement('style')

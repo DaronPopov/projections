@@ -83,6 +83,19 @@ impl Runner {
     pub(super) fn place(&self, examined: &Revision, program: &Revision, definition: &Value, files_only: bool) -> Result<Placement> {
         let mut placement = self.place_anywhere(examined, program, definition, files_only)?;
         placement.scope = examined.scope(definition);
+        // An extractor reading a commit's Git objects reads its blobs itself: in a partial clone, those it reads are
+        // fetched first, in one batch, rather than each as it reads it, within its time.
+        if let Some((_, tree)) = &placement.git
+            && self.clone_shape().partial.is_some()
+        {
+            let wanted = examined
+                .entries
+                .iter()
+                .filter(|(path, _)| placement.scope.as_deref().is_none_or(|scope| super::scope::within(scope, path)))
+                .filter_map(|(_, (_, blob))| blob.as_deref())
+                .collect();
+            self.prefetch(tree, &wanted);
+        }
         Ok(placement)
     }
 

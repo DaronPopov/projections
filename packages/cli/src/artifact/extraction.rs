@@ -70,11 +70,12 @@ pub fn validate_extraction(value: &Value) -> Result<Value> {
             "limitations",
             "toolchain",
             "execution",
+            "configuration",
             "generated",
         ],
         "provenance",
     )?;
-    fields(&provenance["extractor"], &["id", "version"], "extractor")?;
+    fields(&provenance["extractor"], &["id", "version", "release"], "extractor")?;
     let definition = validate_definition(&provenance["definition"])?;
     let metadata = json!({
         "id": identifier(&value["projection"]["id"], "projection.id")?,
@@ -102,6 +103,17 @@ pub fn validate_extraction(value: &Value) -> Result<Value> {
         "reproducibility": reproducibility(&provenance["reproducibility"], "provenance reproducibility")?,
         "limitations": strings(&provenance["limitations"], "limitations")?,
     });
+    if let Some(release) = provenance["extractor"].get("release") {
+        let release = text(release, "extractor.release")?;
+        ensure!(
+            release.chars().count() <= MAX_RELEASE_LENGTH,
+            "extractor.release is at most {MAX_RELEASE_LENGTH} characters"
+        );
+        normalized_provenance["extractor"]["release"] = json!(release);
+    }
+    if let Some(configuration) = provenance.get("configuration") {
+        normalized_provenance["configuration"] = validate_configuration(configuration)?;
+    }
     if let Some(toolchain) = provenance.get("toolchain") {
         let mut normalized = Map::new();
         for (name, version) in object(toolchain, "toolchain")? {
@@ -137,6 +149,63 @@ pub const DIGEST_MISMATCH: &str = "its extraction was changed after it was saved
 
 /// The largest integer JavaScript represents exactly.
 const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
+
+/// The longest `provenance.extractor.release`.
+const MAX_RELEASE_LENGTH: usize = 100;
+/// The most globs `provenance.configuration.declared` lists.
+const MAX_DECLARED_CONFIGURATION: usize = 64;
+/// The most files `provenance.configuration.files` lists.
+const MAX_CONFIGURATION_FILES: usize = 1_000;
+/// The longest configuration file path, as the schema's repository paths are.
+const MAX_CONFIGURATION_PATH: usize = 1_024;
+
+/// `provenance.configuration`: the configuration globs that applied, each
+/// once, and the files they matched, each once with its lowercase SHA-256, in
+/// byte order. The engine compares two of them ([`projections_engine::attribution`]).
+fn validate_configuration(value: &Value) -> Result<Value> {
+    fields(value, &["declared", "files"], "provenance.configuration")?;
+    let declared = strings(&value["declared"], "provenance.configuration.declared")?;
+    let globs = declared.as_array().map_or(&[][..], Vec::as_slice);
+    ensure!(
+        globs.len() <= MAX_DECLARED_CONFIGURATION,
+        "provenance.configuration.declared lists at most {MAX_DECLARED_CONFIGURATION} globs"
+    );
+    ensure!(
+        globs
+            .iter()
+            .all(|glob| glob.as_str().is_some_and(|glob| glob.chars().count() <= MAX_CONFIGURATION_PATH)),
+        "provenance.configuration.declared holds globs of at most {MAX_CONFIGURATION_PATH} characters"
+    );
+    let files = value["files"]
+        .as_array()
+        .context("provenance.configuration.files must be an array")?;
+    ensure!(
+        files.len() <= MAX_CONFIGURATION_FILES,
+        "provenance.configuration.files lists at most {MAX_CONFIGURATION_FILES} files"
+    );
+    let mut paths = Vec::with_capacity(files.len());
+    let mut normalized = Vec::with_capacity(files.len());
+    for file in files {
+        fields(file, &["path", "sha256"], "provenance.configuration.files[]")?;
+        let path = text(&file["path"], "provenance.configuration.files[].path")?;
+        ensure!(
+            path.chars().count() <= MAX_CONFIGURATION_PATH,
+            "provenance.configuration.files[].path is at most {MAX_CONFIGURATION_PATH} characters"
+        );
+        let digest = text(&file["sha256"], "provenance.configuration.files[].sha256")?;
+        ensure!(
+            hex(digest, &[64]),
+            "provenance.configuration.files[].sha256 must be lowercase hex SHA-256"
+        );
+        paths.push(path);
+        normalized.push(json!({"path": path, "sha256": digest}));
+    }
+    ensure!(
+        paths.windows(2).all(|pair| pair[0] < pair[1]),
+        "provenance.configuration.files lists each path once, in byte order"
+    );
+    Ok(json!({"declared": declared, "files": normalized}))
+}
 
 /// `provenance.generated`: how many generated values the extraction holds, how
 /// many the generation store supplied, and from which stores.

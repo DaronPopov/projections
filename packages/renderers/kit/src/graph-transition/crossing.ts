@@ -6,7 +6,7 @@ import {sampleSpline} from '../splines.js'
 import {hiddenMorphs} from './hidden-morphs.js'
 import {directRoute, interpolate, morphRoute, smoothJoins} from './morph.js'
 import {largestKink, longestDiagonal} from './quality.js'
-import {crossingCell} from '../constants.js'
+import {crossingCell, smoothKinkDegrees} from '../constants.js'
 
 /**
  * Routes that would pass through a card if their control points were
@@ -96,7 +96,12 @@ export function crossingMorphs(
       return fine.some(mix => {
         if (directRoute(key, before, after, mix, middle(edge.from, mix), middle(edge.to, mix), axis)) return false
         const morph = smoothJoins(morphRoute(a, b, mix))
-        return inflections(morph) > allowed || largestTurn(morph) > turning || largestKink(morph) > 0.5 || longestDiagonal(morph) > slanted
+        return (
+          inflections(morph) > allowed ||
+          largestTurn(morph) > turning ||
+          largestKink(morph) > smoothKinkDegrees ||
+          longestDiagonal(morph) > slanted
+        )
       })
     }
     if (crosses || wiggles()) redraw.add(key)

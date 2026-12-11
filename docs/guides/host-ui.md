@@ -1,7 +1,10 @@
 # The host's default UI
 
 If you want a ready-made interface that drops straight into a web app without
-CSS collisions, use `@githubnext/projections-host/ui`:
+CSS collisions, use `@githubnext/projections-host/ui`. Like the rest of the
+host, it isn't published to npm yet, so it builds only inside a checkout of this
+repository
+([building from source](embedding.md#embedding-projections-in-your-own-app)):
 
 ```tsx
 import {ComparisonExplorer} from '@githubnext/projections-host/ui'

@@ -19,6 +19,7 @@ mod committed;
 mod django;
 mod dotnet;
 mod efcore;
+mod effect;
 mod elixir;
 mod evidence;
 mod go;
@@ -124,6 +125,19 @@ fn files(runner: &Runner, root: &Path) -> Result<Vec<String>> {
     Ok(files)
 }
 
+/// [`files`], relative to the project, as a nested project's definitions name them.
+pub(crate) fn project_files(runner: &Runner, root: &Path) -> Result<Vec<String>> {
+    Ok(files(runner, root)?.iter().map(|path| project_relative(path)).collect())
+}
+
+/// A repository-relative path in the project, relative to it.
+fn project_relative(path: &str) -> String {
+    match crate::project::prefix() {
+        "" => path.to_owned(),
+        prefix => path.strip_prefix(&format!("{prefix}/")).unwrap_or(path).to_owned(),
+    }
+}
+
 /// Whether the patterns match any file: everything in the repository (`*`, `**/*`).
 fn generic(patterns: &[Value]) -> bool {
     patterns.iter().all(|pattern| pattern == "*" || pattern == "**/*")
@@ -160,10 +174,7 @@ pub fn explored(runner: &Runner, root: &Path, ids: &[String]) -> Result<Explored
     let listed: Vec<String> = every.iter().filter(|path| !ignored(path)).cloned().collect();
     let marked = vendored::marked(runner, root, &listed)?;
     // A nested project's definitions name its files relative to it.
-    let project = |path: &String| match crate::project::prefix() {
-        "" => path.clone(),
-        prefix => path.strip_prefix(&format!("{prefix}/")).unwrap_or(path).to_owned(),
-    };
+    let project = |path: &String| project_relative(path);
     let listed: Vec<String> = listed.iter().map(project).collect();
     // Every file of the revision, as an extractor that reads them all (restoring every project, say) sees it.
     let every: Vec<String> = every.iter().map(project).collect();
@@ -208,6 +219,7 @@ pub fn explored(runner: &Runner, root: &Path, ids: &[String]) -> Result<Explored
                     .map(|(pattern, _)| (*pattern, file))
             })
             .collect();
+        let matched = effect::manifests(descriptor["id"].as_str().unwrap_or_default(), root, matched);
         let matched = tetragon::policies(descriptor["id"].as_str().unwrap_or_default(), root, matched);
         let (matched, same_api) = openapi::documents(descriptor["id"].as_str().unwrap_or_default(), root, matched);
         let matched = aspire::app_hosts(descriptor["id"].as_str().unwrap_or_default(), root, matched);
@@ -267,7 +279,8 @@ pub fn explored(runner: &Runner, root: &Path, ids: &[String]) -> Result<Explored
         aspire::scope(&mut definition, id, root, &files, &matched);
         elixir::relevance(&mut definition, id, &matched);
         let adopted = authored.iter().find(|item| item["extractor"] == id || item["id"] == id).copied();
-        let mut needs = nestjs::prepare(&mut definition, id, root, &listing, &matched, &committed, adopted);
+        let mut needs = nestjs::prepare(&mut definition, id, root, &listing, &matched, &committed, adopted)
+            .or_else(|| effect::prepare(&mut definition, id, root, &files, &matched, &committed, adopted));
         // Inputs only the project's own files can name, in place of the template's placeholders, or the
         // configuration the proposal needs when they can't.
         let configuration = [
@@ -306,7 +319,7 @@ pub fn explored(runner: &Runner, root: &Path, ids: &[String]) -> Result<Explored
     // Each proposal guessed adoption its own way (some by extractor alone); count them all by what they read.
     named::recount(&mut specific, &definitions);
     django::prefer_migrations(&mut specific, ids, &subjects);
-    needs::find(root, &mut specific);
+    needs::find(root, &every, &mut specific);
     steps::scope(root, &mut specific);
     timeouts::annotate(&mut specific, &definitions);
     hints::hint(&mut specific);

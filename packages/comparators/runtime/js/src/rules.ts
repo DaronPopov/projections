@@ -1,5 +1,5 @@
 /**
- * Custom comparators: a YAML comparator file (`<name>.comparator.yaml`) run by
+ * Custom comparators: a YAML comparator file (`comparator.yaml` or `<name>.comparator.yaml`) run by
  * the rules interpreter (`rules.wasm`), itself an ordinary zero-import
  * comparator module run in the same sandbox as any other. Comparator files are
  * data; the interpreter is checked and compiled once per host, and each
@@ -11,9 +11,9 @@ import {encodeInput} from './input.js'
 import {inspectModule} from './module-check/inspect.js'
 import type {ExecuteRequest} from './execute.js'
 
-/** Whether a path names a comparator file: `<name>.comparator.yaml` or `<name>.comparator.yml`. */
+/** Whether a path names a comparator file: `comparator.yaml` (a projection folder's), or `<name>.comparator.yaml`; or `.yml`. */
 export function isComparatorFile(path: string): boolean {
-  return path.endsWith('.comparator.yaml') || path.endsWith('.comparator.yml')
+  return /(?:^|[/\\.])comparator\.ya?ml$/u.test(path)
 }
 
 /** The custom section in which the rules interpreter's build records the digest of its source. */

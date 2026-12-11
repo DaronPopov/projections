@@ -323,7 +323,8 @@ what broke and where), or skipped:
   (`data-projections-wrap`), as the kit's cards do. HTML identifiers: put them
   in the kit's `Identifier` or `BreakableText`, which adds a break opportunity
   where a line may break. The kit's `ValueList` items are checked too, their
-  separators with them: a comma alone on a line breaks before it.
+  separators with them: a comma alone on a line breaks before it. So are its
+  chips' labels, each on its own: a list of chips may wrap between two pills.
 - **Kind labels cut at their end, after their note** — A card's kind label
   (`data-projections-kind`) outranks its note (`data-projections-kind-note`):
   the note gives way first, and a kind still too long is cut at its end, never
@@ -504,9 +505,9 @@ with its line and column; if the resulting comparison is invalid, it shows the
 Engine's diagnostics.
 
 In VS Code, clicking **Configure…** on the Definition view's Comparator row
-lists every `*.comparator.yaml` file in your repository. Open tabs pick up your
-edits right away (click **Refresh** to see the updated comparison), and you can
-return to the committed version at any time with **Show committed** or by
-discarding your edits.
+lists every comparator file (`comparator.yaml` or `*.comparator.yaml`) in your
+repository. Open tabs pick up your edits right away (click **Refresh** to see
+the updated comparison), and you can return to the committed version at any time
+with **Show committed** or by discarding your edits.
 
 ---

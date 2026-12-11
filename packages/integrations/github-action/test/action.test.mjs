@@ -253,6 +253,7 @@ test('the summary lists each extraction, escapes repository text and fits the li
       'services',
       {
         projection: {id: 'services', title: 'Services'},
+        provenance: {configuration: {declared: ['rewrite.yml'], files: [{path: 'rewrite.yml', sha256: 'a'.repeat(64)}]}},
         extraction: {
           entities: [entity('orders', 'Orders'), entity('payments', 'Payments'), entity('cache', 'Cache')],
           relationships: [{id: 'orders->payments', kind: 'calls', from: 'orders', to: 'payments'}],
@@ -275,6 +276,12 @@ test('the summary lists each extraction, escapes repository text and fits the li
     /<details><summary><strong>Services<\/strong> \(<code>services<\/code>\): extracted, 3 entities, 1 relationship<\/summary>/u,
   )
   assert.match(text, /^> Read by @\u2060octocat \\<img src=x\\>$/mu)
+  // Its configuration, so a reviewer knows a comparison attributes changes to it.
+  assert.match(
+    text,
+    /^- Configured by \x60rewrite\.yml\x60: when a pull request changes it, a comparison says its changes may come from it rather than from the code\.$/mu,
+  )
+  assert.doesNotMatch(text, /Configured by[^\n]*workflow/u)
   assert.match(text, /<strong>Flags \*now\* \[link\]\(https:\/\/x\.invalid\)<\/strong> \(<code>flags<\/code>\): failed<\/summary>/u)
   assert.match(text, /- \x60RUNNER_ERROR\x60: @\u2060octocat broke x+/u)
   assert.match(text, /extractors that run repository code were trusted/u)
@@ -304,6 +311,11 @@ function git(cwd, ...args) {
   assert.equal(result.status, 0, result.stderr)
   return result.stdout.trim()
 }
+/** Writes projection `id`'s definition in its folder, `.github/projections/<id>/projection.json`. */
+function define(repo, id, definition) {
+  mkdirSync(path.join(repo, '.github/projections', id), {recursive: true})
+  writeFileSync(path.join(repo, '.github/projections', id, 'projection.json'), JSON.stringify(definition))
+}
 function repository() {
   const directory = mkdtempSync(path.join(tmpdir(), 'projections-action-'))
   const repo = path.join(directory, 'repo')
@@ -312,15 +324,9 @@ function repository() {
   git(repo, 'config', 'user.email', 'test@example.com')
   git(repo, 'config', 'user.name', 'Test')
   writeFileSync(path.join(repo, 'README.md'), '# Delivery\n')
-  writeFileSync(
-    path.join(repo, '.github/projections/files.json'),
-    JSON.stringify({id: 'files', title: 'Files', extractor: 'repository-map', renderer: 'file-packing'}),
-  )
+  define(repo, 'files', {id: 'files', title: 'Files', extractor: 'repository-map', renderer: 'file-packing'})
   // A command extractor runs repository code, so without --trust it is a per-projection failure.
-  writeFileSync(
-    path.join(repo, '.github/projections/flags.json'),
-    JSON.stringify({id: 'flags', title: 'Feature flags', extractor: {command: ['python3', 'flags.py']}, renderer: 'graph'}),
-  )
+  define(repo, 'flags', {id: 'flags', title: 'Feature flags', extractor: {command: ['python3', 'flags.py']}, renderer: 'graph'})
   git(repo, 'add', '-A')
   git(repo, 'commit', '-qm', 'base')
   const base = git(repo, 'rev-parse', 'HEAD')
@@ -440,32 +446,26 @@ test('the collect script projects only the merge commit a pull request job check
   // A projection that reads what an earlier step of the job built, which Git ignores.
   git(repo, 'checkout', '-q', 'feature')
   writeFileSync(path.join(repo, '.gitignore'), 'build/\n')
-  writeFileSync(
-    path.join(repo, '.github/projections/flags.json'),
-    JSON.stringify({
-      id: 'flags',
-      extractor: {
-        command: [
-          process.execPath,
-          '-e',
-          `const fs = require('fs'), request = JSON.parse(fs.readFileSync(0, 'utf8'))
+  define(repo, 'flags', {
+    id: 'flags',
+    extractor: {
+      command: [
+        process.execPath,
+        '-e',
+        `const fs = require('fs'), request = JSON.parse(fs.readFileSync(0, 'utf8'))
            const flag = fs.readFileSync(require('path').join(request.repository.checkout, 'build/flag.txt'), 'utf8').trim()
            process.stdout.write(JSON.stringify({protocolVersion: 0, schema: 'graph/v0', entities: [{id: flag, kind: 'flag', label: flag}], relationships: []}))`,
-        ],
-      },
-      renderer: 'graph',
-    }),
-  )
+      ],
+    },
+    renderer: 'graph',
+  })
   // A projection of data tables a recipe step writes, which this job skipped: its build outputs aren't produced.
-  writeFileSync(
-    path.join(repo, '.github/projections/tables.json'),
-    JSON.stringify({
-      id: 'tables',
-      extractor: {command: [process.execPath, '-e', 'process.exit(9)']},
-      renderer: 'graph',
-      execution: {buildOutputs: ['build/tables/*.csv']},
-    }),
-  )
+  define(repo, 'tables', {
+    id: 'tables',
+    extractor: {command: [process.execPath, '-e', 'process.exit(9)']},
+    renderer: 'graph',
+    execution: {buildOutputs: ['build/tables/*.csv']},
+  })
   git(repo, 'add', '-A')
   git(repo, 'commit', '-qm', 'flags from the build')
   const head = git(repo, 'rev-parse', 'HEAD')
@@ -1199,7 +1199,7 @@ test('the projection step writes each verification beside its extraction, annota
     projection: 'services',
     revision: null,
     extraction: {digest: null, inputs: {}, canonicalInputs: true, completenessDeclared: false},
-    rules: {path: '.github/projections/services.rules.yaml', digest: 'sha256:x'},
+    rules: {path: '.github/projections/services/rules.yaml', digest: 'sha256:x'},
     exceptions: {current: true, recordedWith: null, extractor: null},
     selectors: {},
     enforcement: 'fail',
@@ -1222,7 +1222,7 @@ test('the projection step writes each verification beside its extraction, annota
         id: 'flags',
         status: 'extracted',
         extraction,
-        verificationDiagnostics: [{code: 'RUNNER_ERROR', message: 'flags.rules.yaml is invalid'}],
+        verificationDiagnostics: [{code: 'RUNNER_ERROR', message: 'flags/rules.yaml is invalid'}],
       },
       {id: 'routes', status: 'extracted', extraction},
     ],
@@ -1243,9 +1243,9 @@ test('the projection step writes each verification beside its extraction, annota
   const verifications = new Map([['services', verification]])
   const annotations = verificationAnnotations(manifest, verifications)
   assert.deepEqual(annotations, [
-    '::error file=.github/projections/services.rules.yaml,title=Rule no-db (services)::`a` uses `b`: `ui` never reaches `db` (no-db).',
-    '::error file=.github/projections/services.rules.yaml,title=Rule tidy (services)::The exception at /rules/2/exceptions/0 matches no violation: the debt it recorded is gone, so remove it (projections enforce --record).',
-    '::error title=Structural rules of flags::flags.rules.yaml is invalid',
+    '::error file=.github/projections/services/rules.yaml,title=Rule no-db (services)::`a` uses `b`: `ui` never reaches `db` (no-db).',
+    '::error file=.github/projections/services/rules.yaml,title=Rule tidy (services)::The exception at /rules/2/exceptions/0 matches no violation: the debt it recorded is gone, so remove it (projections enforce --record).',
+    '::error title=Structural rules of flags::flags/rules.yaml is invalid',
   ])
   const summary = summaryMarkdown(manifest, new Map(), {verifications})
   assert.match(summary, /#### Structural rules/u)
@@ -1263,7 +1263,7 @@ test("the summary formats the CLI's prose as Markdown: code spans stay code, and
   const violation = (message, extra = {}) => ({from: 'a', to: 'b', message, evidence: {entities: ['a', 'b'], relationships: []}, ...extra})
   const verification = {
     projection: 'workspace-dependencies',
-    rules: {path: '.github/projections/workspace-dependencies.rules.yaml'},
+    rules: {path: '.github/projections/workspace-dependencies/rules.yaml'},
     exceptions: {message: 'Recorded with `cargo-dependencies` 1; re-record them.'},
     results: [
       {
@@ -1300,7 +1300,7 @@ test("the summary formats the CLI's prose as Markdown: code spans stay code, and
         id: 'flags',
         status: 'error',
         diagnostics: [{severity: 'error', code: 'RUNNER_ERROR', path: '', message: 'Missing `flags.yaml`'}],
-        verification: {enforcement: 'fail', diagnostics: [{message: '`flags.rules.yaml` is invalid'}]},
+        verification: {enforcement: 'fail', diagnostics: [{message: '`flags/rules.yaml` is invalid'}]},
       },
     ],
   }
@@ -1321,7 +1321,7 @@ test("the summary formats the CLI's prose as Markdown: code spans stay code, and
   // Adjacent code runs are one span, so a backtick inside one can't close the other and expose a link.
   assert.equal(line('click'), '    - \x60\x60ab \x60 [click](https://example.invalid)\x60\x60 next')
   assert.equal(line('re-record'), '  - Recorded with \x60cargo-dependencies\x60 1; re-record them.')
-  assert.equal(line("couldn't be enforced"), "- ❌ \x60flags\x60: the rules couldn't be enforced: \x60flags.rules.yaml\x60 is invalid")
+  assert.equal(line("couldn't be enforced"), "- ❌ \x60flags\x60: the rules couldn't be enforced: \x60flags/rules.yaml\x60 is invalid")
   assert.equal(line('RUNNER_ERROR'), '- \x60RUNNER_ERROR\x60: Missing \x60flags.yaml\x60')
   assert.equal(line('Read '), '> Read \x60package.json\x60 from @\u2060octocat')
   // No code span arrives escaped, which GitHub would show as literal backticks.
@@ -1340,7 +1340,7 @@ test('a violation is annotated on the code the CLI located it at, so it shows in
   const {verificationAnnotations} = await import('../src/verification.mjs')
   const violation = (message, location) => ({message, evidence: {entities: [], relationships: []}, ...(location && {location})})
   const document = {
-    rules: {path: 'service/.github/projections/api-usage.rules.yaml'},
+    rules: {path: 'service/.github/projections/api-usage/rules.yaml'},
     results: [
       {
         rule: 'no-okhttp',
@@ -1360,7 +1360,7 @@ test('a violation is annotated on the code the CLI located it at, so it shows in
   assert.deepEqual(verificationAnnotations(manifest, verifications), [
     `::error file=service/src/main/java/Probe.java,line=12,${title}::Probe uses okhttp3`,
     `::error file=service/src/main/java/Client.java,${title}::Client uses okhttp3`,
-    `::error file=service/.github/projections/api-usage.rules.yaml,${title}::A model uses okhttp3`,
+    `::error file=service/.github/projections/api-usage/rules.yaml,${title}::A model uses okhttp3`,
   ])
 })
 
@@ -1420,7 +1420,7 @@ test('SARIF uploads only when asked, never from a fork, and then replaces the an
   // A violation is annotated where the CLI located it; the rest stay on the rules file.
   const annotations = verificationAnnotations(manifest, verifications)
   assert.ok(annotations.some(line => line.startsWith('::error file=packages/ui%2C dashboard/db.ts,line=3,title=Rule ui-never-uses-db')))
-  assert.ok(annotations.some(line => line.startsWith('::error file=.github/projections/services.rules.yaml,title=Rule ui-never-uses-db')))
+  assert.ok(annotations.some(line => line.startsWith(`::error file=${verification.rules.path},title=Rule ui-never-uses-db`)))
   // Uploaded as SARIF, only what SARIF doesn't carry remains.
   assert.deepEqual(verificationAnnotations(manifest, verifications, {sarif: true}), [
     `::warning file=${verification.rules.path},title=Exceptions of services::The exceptions were recorded with another extractor.`,

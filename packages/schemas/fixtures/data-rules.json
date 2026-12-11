@@ -336,6 +336,13 @@
       "schema": "architecture/v0",
       "vocabulary": "dependency-injection/v0",
       "collection": "relationships",
+      "kinds": ["registration"],
+      "fields": [{"name":"ordinal","type":"number","required":false}]
+    },
+    {
+      "schema": "architecture/v0",
+      "vocabulary": "dependency-injection/v0",
+      "collection": "relationships",
       "kinds": ["dependsOn"],
       "fields": [
         {"name":"parameter","type":"string","required":false},

@@ -54,7 +54,7 @@ fn own_steps<'a>(extractor: &str, steps: &'a [Step]) -> Option<Vec<&'a str>> {
 /// The ecosystem whose installed packages or build output a built-in toolchain extractor reads.
 fn ecosystem_of(extractor: &str) -> Option<&'static str> {
     Some(match extractor {
-        "typescript-public-api" | "nestjs-di" => "node",
+        "typescript-public-api" | "nestjs-di" | "effect-di" => "node",
         "django-schema" => "python",
         "go-public-api" | "go-dependencies" => "go",
         "rust-public-api" | "cargo-dependencies" => "rust",

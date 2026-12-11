@@ -31,7 +31,6 @@ from python_api_declarations import (
     first_party_bases,
     is_dataclass,
     is_property_accessor,
-    short_value,
     value_entity,
     with_decorators,
 )
@@ -349,7 +348,7 @@ class Extraction:
         return data
 
     def enum_member(self, class_id, module, name, node, inherited, add):
-        value = short_value(node.value)
+        value = text(node.value)
         contract = {"declaration": "variant", "term": "member", "visibility": "public", "readonly": True}
         written = name
         if value is not None:

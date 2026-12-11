@@ -2,12 +2,17 @@
 
 ## Projection definitions
 
-Running `init` creates a new projection definition in `.github/projections` by
-default, or you can pass `--definition-directory .projections` to use the
-alternative location. Discovery reads direct `.json` files from **both**
-directories, sorts them by ID, and rejects duplicate IDs (even if the files are
-identical), symlinked definitions or parent directories, and unknown
-configuration fields. Nested input directories are never searched for
+Running `init` creates a new projection in `.github/projections` by default, as
+a folder named for its ID holding its definition, `ID/projection.json` (see
+[a projection's folder](../contracts/definitions.md#a-projections-folder)), or
+you can pass `--definition-directory .projections` to use the alternative
+location. Discovery reads each folder's `projection.json` from **both**
+directories, sorts them by ID, and rejects a `projection.json` whose `id` isn't
+its folder's name, duplicate IDs (even if the files are identical), symlinked
+definitions or parent directories, and unknown configuration fields. For one
+release it also reads `.json` files directly in either directory, the deprecated
+flat layout, with a warning that names `projections migrate`; an ID defined in
+both layouts is a duplicate. Deeper directories are never searched for
 definitions. Projection IDs and renderer names must be filename-safe, while
 entity IDs can be any valid Unicode string allowed by the engine.
 
@@ -225,20 +230,21 @@ comparator directly:
 ```
 
 Or it can point to a custom comparator file—the only supported kind of custom
-comparator—which is a YAML file (`<name>.comparator.yaml`) defining identity
-passes, classifications, and step orders in CEL (see
-[Custom comparators](../guides/comparators.md)). Reference it either as a bare
-path or as `{file, sources?, options?}`:
+comparator—which is a YAML file (`comparator.yaml` in the projection's folder,
+or `<name>.comparator.yaml`) defining identity passes, classifications, and step
+orders in CEL (see [Custom comparators](../guides/comparators.md)). Reference it
+either as a bare path or as `{file, sources?, options?}`:
 
 ```json
-"comparator": ".github/projections/priority.comparator.yaml"
-"comparator": {"file": ".github/projections/priority.comparator.yaml", "options": {"priority": ["package:core"]}}
+"comparator": ".github/projections/dependencies/comparator.yaml"
+"comparator": {"file": ".github/projections/dependencies/comparator.yaml", "options": {"priority": ["package:core"]}}
 ```
 
 A string or an object containing `file` selects a custom comparator; an object
 without `file` configures the default comparator. Using the removed
-`comparator.rules` key or a filename that doesn't end in `.comparator.yaml` or
-`.comparator.yml` is rejected with migration instructions.
+`comparator.rules` key or a filename other than `comparator.yaml` or one ending
+in `.comparator.yaml` (or their `.yml` forms) is rejected with migration
+instructions.
 
 The runner reads the comparator file from the definition revision (it must be a
 regular file, not behind a symlink, and at most 64 MiB) and executes it inside
@@ -315,7 +321,8 @@ timeout covers the extractor and every tool it spawns, built-in extractors that
 invoke a build (.NET, Go) or run the TypeScript compiler on a large codebase
 typically need a higher `execution.timeoutMs`—and declaring a scope helps keep
 them fast by limiting what they read. If an extractor times out, the error names
-`execution.timeoutMs`.
+`execution.timeoutMs`, after what fetches a
+[partial clone](#partial-and-shallow-clones)'s files at once.
 
 Executables are always spawned directly without a shell. Timeouts, aborts,
 output overflows, missing tools, nonzero exit codes, invalid UTF-8, JSON, or
@@ -334,6 +341,33 @@ files (definition directories, declared sources, and command paths) when a scope
 is declared and records that in provenance; without a scope, the run fails and
 names `execution.scope`. Revisions read in place or from Git objects have no
 copy cap.
+
+## Partial and shallow clones
+
+A partial clone (`git clone --filter=blob:none`, as some tools and CI checkouts
+make) has every commit but not every file: Git fetches each file it doesn't have
+from the remote when something reads it, one request at a time. Before an
+extractor reads a commit from Git objects, and before the runner copies a commit
+out (for a fresh workspace or a container), the runner fetches the files the
+commit holds within the definition's scope that the clone lacks, in one request,
+and that time doesn't count against the extractor's timeout. If that fetch
+fails, each file is still fetched as it's read. A tool that reads other files,
+or reads them another way, still fetches them one at a time, within its timeout.
+
+When an extractor in a partial clone times out, or fails because Git couldn't
+fetch a file, the error says the clone is partial and how to fetch everything at
+once, before suggesting a longer `execution.timeoutMs`: `git backfill` (Git 2.49
+or later) fetches the files of the history `HEAD` reaches in batches;
+`git fetch --refetch --no-filter origin` fetches everything once; or clone again
+without `--filter`. Raising `execution.timeoutMs` in a committed definition
+works around one slow clone but changes the definition for everyone, so prefer
+fetching. `projections doctor` reports a partial clone, and
+`projections explore` says so before it sweeps.
+
+A shallow clone (`--depth`) has every file of the commits it has, but its
+history stops early: `explore` sweeps and comparisons can't reach commits before
+it. `projections doctor` and `explore` say so; `git fetch --unshallow` fetches
+the rest.
 
 ## Extraction size
 

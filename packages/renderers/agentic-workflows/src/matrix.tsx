@@ -179,8 +179,8 @@ function GroupRows({group, view, frame, span}: {group: GroupView; view: AgenticM
             key={`fold:${entry.key}`}
             as="tr"
             columns={span + (frame.comparing ? 1 : 0)}
-            count={entry.count}
-            noun={entry.count === 1 ? 'workflow' : 'workflows'}
+            count={entry.items.length}
+            noun={entry.items.length === 1 ? 'workflow' : 'workflows'}
             open={entry.open}
             onToggle={() => toggle(entry.key)}
           />

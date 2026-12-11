@@ -1,5 +1,6 @@
 import type {ChangeStatus, Entity, Relationship} from '@githubnext/projections-schemas'
 import {type EntityChange, type ScheduledStep, diffEmphasis, emphasisRise} from '@githubnext/projections-renderer-sdk/presentation'
+import {crossfaded, showsAfter} from '@githubnext/projections-renderer-sdk/crossover'
 import {unitProgress} from './motion.js'
 import type {IconName} from '@githubnext/projections-renderer-sdk/protocol'
 import {isDrawn} from './policy/emphasis.js'
@@ -145,9 +146,6 @@ export function edgePaint(
   }
 }
 
-/** Whether a row's change has passed its halfway point, where a viewer reads After instead of Before. */
-const pastHalfway = (progress: number) => progress >= 0.5
-
 /**
  * The version of a row a viewer should read at this point: before until halfway, then after. A row that exists on one
  * side only gives that side throughout, so an item that fades in or out with `presence()` (an `EntityCard`) has
@@ -155,7 +153,7 @@ const pastHalfway = (progress: number) => progress >= 0.5
  * instead, which gives nothing where the row doesn't exist yet or any more.
  */
 export function current<T>(change: EntityChange<T>, progress: number): T {
-  return (pastHalfway(progress) ? (change.after ?? change.before) : (change.before ?? change.after))!
+  return crossfaded(change, progress)!
 }
 
 /**
@@ -165,7 +163,7 @@ export function current<T>(change: EntityChange<T>, progress: number): T {
  * so Before lists only what Before has. An item that fades with `presence()` takes `current` instead.
  */
 export function present<T>(change: EntityChange<T>, progress: number): T | undefined {
-  return pastHalfway(progress) ? change.after : change.before
+  return showsAfter(progress) ? change.after : change.before
 }
 
 /** Linear presence for renderers without staged timing: arrivals fade in, departures out. */

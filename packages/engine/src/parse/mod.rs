@@ -5,6 +5,7 @@
 //! ABI. The core works on the model alone.
 
 mod api;
+mod attribution;
 mod comparison;
 mod datum;
 mod encode;
@@ -19,6 +20,7 @@ pub use api::{
     Generated, basis_digest, canonical, canonicalize, check_comparison, content, content_value, count_changes, generated_values, normalize,
     parse_json, semantic, validate_comparison, vary,
 };
+pub use attribution::{attribution, attribution_json};
 pub(crate) use fields::{choice, object};
 pub use json::DeferredJson;
 pub use request::{diagnostic_response, handle};

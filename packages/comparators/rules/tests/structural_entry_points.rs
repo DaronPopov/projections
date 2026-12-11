@@ -53,7 +53,10 @@ fn a_rules_file_is_named_dot_rules_yaml_or_yml() {
     assert!(!is_rules_file("app.yaml"));
     assert!(!is_rules_file("app.rules.test.yaml"));
     assert!(!is_rules_file("app.rules.test.yml"));
-    assert!(!is_rules_file("rules.yaml"));
+    assert!(is_rules_file("projections/app/rules.yaml"));
+    assert!(is_rules_file("rules.yml"));
+    assert!(!is_rules_file("app/rules.test.yaml"));
+    assert!(!is_rules_file("app/myrules.yaml"));
 }
 
 #[test]

@@ -285,7 +285,7 @@ export const gates: Gate[] = [
   {
     name: 'structural-rules',
     description:
-      "The repository's own structural rules (.github/projections/*.rules.yaml) enforced on the working tree with the built CLI (projections enforce)",
+      "The repository's own structural rules (.github/projections/*/rules.yaml) enforced on the working tree with the built CLI (projections enforce)",
     after: ['build'],
     plan: context => {
       if (context.affected?.kinds.every(kind => kind === 'docs')) return {skip: 'documentation alone'}

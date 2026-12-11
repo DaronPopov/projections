@@ -28,6 +28,7 @@ export function entitySamples(root: Element = document.body): EntitySample[] {
       status: statusTexts(element, opacities),
       parts: [...new Set([...element.querySelectorAll('[data-entity-id]')].map(part => part.getAttribute('data-entity-id')!))],
       aliases: aliasesOf(element),
+      ...unionFormOf(element),
     })
   }
   return samples
@@ -51,6 +52,12 @@ function scrolledWithin(element: Element | null, cache: ScrollCache): [number, n
 function placedAt(element: Element, box: DOMRect, cache: ScrollCache): [number, number] {
   const [x, y] = scrolledWithin(element.parentElement, cache)
   return [Math.round((box.left + x) * 2) / 2, Math.round((box.top + y) * 2) / 2]
+}
+
+/** Why an element, or the unit around it, is drawn in a form both revisions share (the kit's `unionFormMark`). */
+function unionFormOf(element: Element): {unionForm?: string} {
+  const reason = element.closest('[data-projections-union-form]')?.getAttribute('data-projections-union-form')
+  return reason ? {unionForm: reason} : {}
 }
 
 /** An element's `data-entity-aliases`, the SDK's JSON array of IDs; none when absent or unreadable. */

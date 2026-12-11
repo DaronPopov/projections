@@ -179,7 +179,11 @@ export function useComparisonPair(options: ComparisonPairOptions): ComparisonPai
     const run = async () => {
       const savedResult = callbacks.current.saved?.(beforeDocument, afterDocument)
       if (savedResult) {
-        const kept: ComputedComparison = {...savedResult, review: await engine.review(savedResult.comparison)}
+        const kept: ComputedComparison = {
+          ...savedResult,
+          review: await engine.review(savedResult.comparison),
+          attribution: await engine.attribute(beforeDocument, afterDocument),
+        }
         if (abort.signal.aborted) return
         setComputed({inputs, outcome: {status: 'compared', before: beforeDocument, after: afterDocument, result: kept}})
         callbacks.current.onComparison?.({...kept, before: beforeDocument, after: afterDocument})
@@ -243,6 +247,7 @@ export function useComparisonPair(options: ComparisonPairOptions): ComparisonPai
               after: outcome.after.extraction,
               comparison: outcome.result.comparison,
               review: outcome.result.review,
+              ...(outcome.result.attribution ? {attribution: outcome.result.attribution} : {}),
             }
           : undefined,
     [outcome],

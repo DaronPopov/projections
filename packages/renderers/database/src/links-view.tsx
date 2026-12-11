@@ -14,11 +14,12 @@ import {
 import {useSelectControl, type RendererProps} from '@githubnext/projections-renderer-kit/react'
 import type {FrameLink, SchemaFrame} from './frame.js'
 import {linkHead, linkPath, linkRoute} from './link-geometry.js'
+import {obstacleOpacity} from './constants.js'
 
 /** The tables each link's route passes through, by link key (the kit's `crossedCards`): shown tables but its own two. */
 export function linkCrossings(frame: Pick<SchemaFrame, 'tables' | 'links'>): Map<string, string[]> {
   const tables: RouteObstacle[] = frame.tables
-    .filter(table => table.opacity > 0.5)
+    .filter(table => table.opacity > obstacleOpacity)
     .map(({change, box}) => ({id: change.id, x: box.x + box.width / 2, y: box.y + box.height / 2, width: box.width, height: box.height}))
   return new Map(
     frame.links.map(link => [link.key, link.points.length ? crossedCards(linkRoute(link), tables, [link.dependent, link.principal]) : []]),

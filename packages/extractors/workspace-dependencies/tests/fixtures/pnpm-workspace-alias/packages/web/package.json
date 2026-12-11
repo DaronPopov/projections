@@ -1,0 +1,21 @@
+{
+  "name": "web",
+  "version": "1.0.0",
+  "dependencies": {
+    "app": "workspace:@scope/app@^1.0.0",
+    "@other/plain": "workspace:plain@*",
+    "plain": "workspace:plain"
+  },
+  "devDependencies": {
+    "@other/app": "workspace:@scope/app@*",
+    "dev-app": "workspace:@scope/app@1.0.0",
+    "plain-caret": "workspace:plain@^"
+  },
+  "optionalDependencies": {
+    "opt-app": "workspace:@scope/app@",
+    "opt-plain": "workspace:plain@~"
+  },
+  "peerDependencies": {
+    "peer-plain": "workspace:plain@^2.0.0"
+  }
+}

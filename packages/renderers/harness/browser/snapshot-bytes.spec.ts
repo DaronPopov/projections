@@ -101,10 +101,10 @@ for (const {key, directory, renderer, scenario} of cases) {
     const repository = mkdtempSync(join(tmpdir(), 'projections-harness-snapshot-'))
     try {
       git(repository, 'init', '--quiet', '--template=')
-      mkdirSync(join(repository, '.projections'))
+      mkdirSync(join(repository, '.projections/snapshot'), {recursive: true})
       // The definition only names the renderer: the comparison is of the scenario's own extractions.
       writeFileSync(
-        join(repository, '.projections/snapshot.json'),
+        join(repository, '.projections/snapshot/projection.json'),
         JSON.stringify({id: 'snapshot', renderer, extractor: {command: ['node', '-e', '']}}),
       )
       git(repository, 'add', '--all')

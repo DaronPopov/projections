@@ -8,6 +8,7 @@ import {Head} from './row.js'
 import {Agent, Kernel, Policy, Workload} from './tables.js'
 import {Lane} from './lanes.js'
 import {changedRows, foldUnchanged, unchangedControl, type Entry} from './fold.js'
+import {comparisonSide} from '@githubnext/projections-renderer-sdk/crossover'
 
 /** Folding: whether runs of unchanged rows fold (the `unchanged` control, in the All scope of a comparison), which folds are open, and how one opens or closes. */
 interface Folding {
@@ -101,7 +102,7 @@ const deploymentNoun = (run: readonly Item[]): readonly [string, string] =>
  */
 export function RuntimePolicyView(props: RendererProps<typeof accepts>) {
   const {comparing, diff, model, declareControls} = props
-  const side: Side = !comparing ? 'after' : diff ? 'diff' : props.progress < 0.5 ? 'before' : 'after'
+  const side: Side = comparisonSide({comparing, diff, progress: props.progress})
   const metadata = props.init.mode === 'comparison' ? props.init.comparison.metadata : undefined
   const view = useMemo(() => buildModel(model, side, metadata), [model, side, metadata])
   useEffect(() => declareControls(comparing ? [unchangedControl] : []), [comparing, declareControls])

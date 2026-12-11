@@ -1,8 +1,10 @@
-// The rules language service for comparator files (*.comparator.yaml), without VS Code: a worker running rules-editor.wasm's
-// `projections_rules_editor` (see rules-worker.ts), the semantic token legend and encoding, and the conversion between
-// the interpreter's positions (1-based lines and code-point columns) and VS Code's (0-based lines, UTF-16 characters).
+// The rules language service for comparator files (comparator.yaml, *.comparator.yaml), without VS Code: a worker
+// running rules-editor.wasm's `projections_rules_editor` (see rules-worker.ts), the semantic token legend and encoding,
+// and the conversion between the interpreter's positions (1-based lines and code-point columns) and VS Code's (0-based
+// lines, UTF-16 characters).
 import {Worker} from 'node:worker_threads'
 import type {WorkerRequest, WorkerResponse} from './rules-worker.js'
+import {comparatorGlobs, comparatorKind} from './definition-layout.ts'
 
 /** A rules file, or a rules test file. */
 export type RulesKind = 'rules' | 'tests'
@@ -59,13 +61,11 @@ export interface RulesCompletions {
 
 /** Which files the service is for: comparator files (`rules`, as the interpreter reads them) and their tests. */
 export function rulesKind(path: string): RulesKind | undefined {
-  if (/\.comparator\.test\.ya?ml$/u.test(path)) return 'tests'
-  if (/\.comparator\.ya?ml$/u.test(path)) return 'rules'
-  return undefined
+  return comparatorKind(path)
 }
 
-/** The glob patterns of those files. */
-export const rulesPatterns = ['**/*.comparator.yaml', '**/*.comparator.yml', '**/*.comparator.test.yaml', '**/*.comparator.test.yml']
+/** The glob patterns of those files: a bare `comparator.yaml` (or its tests) only in a projection's folder. */
+export const rulesPatterns = comparatorGlobs
 
 /** The semantic token legend: LSP's standard types and modifiers, so every theme colours them. */
 export const tokenTypes = [

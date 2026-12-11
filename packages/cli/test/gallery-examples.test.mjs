@@ -60,12 +60,13 @@ async function repository(t, item) {
   }
   for (const [to, from] of Object.entries(item.tools ?? {})) await cp(path.join(root, from), path.join(directory, to), {recursive: true})
   const definition = {id: item.name, title: item.name, ...item.definition}
+  const folder = path.join(directory, '.projections', item.name)
+  await mkdir(folder, {recursive: true})
   if (item.comparator) {
-    await cp(path.join(root, item.comparator), path.join(directory, `${item.name}.comparator.yaml`))
-    definition.comparator = `${item.name}.comparator.yaml`
+    await cp(path.join(root, item.comparator), path.join(folder, 'comparator.yaml'))
+    definition.comparator = `.projections/${item.name}/comparator.yaml`
   }
-  await mkdir(path.join(directory, '.projections'))
-  await writeFile(path.join(directory, '.projections', `${item.name}.json`), `${JSON.stringify(definition, null, 2)}\n`)
+  await writeFile(path.join(folder, 'projection.json'), `${JSON.stringify(definition, null, 2)}\n`)
   return directory
 }
 

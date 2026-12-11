@@ -327,3 +327,27 @@ test('limit-sized comparisons stay within the comparator module memory bound', a
     ['remove', 'add'],
   )
 })
+
+test("native and Wasm engines attribute the shared cases alike, reading only each side's extractor and configuration", async () => {
+  const {cases} = JSON.parse(await readFile(new URL('../../../schemas/fixtures/attribution-notices.json', import.meta.url), 'utf8'))
+  for (const item of cases) {
+    // Whole documents will do: what attribution doesn't read isn't sent.
+    const whole = side => ({...side, projection: {id: 'types'}, extraction: {entities: Array.from({length: 10}, () => ({}))}})
+    for (const engine of Object.values(engines)) {
+      assert.deepEqual(await engine.attribute(whole(item.before), whole(item.after)), item.attribution, item.id)
+    }
+  }
+  const duplicate = {
+    provenance: {
+      extractor: {version: '1'},
+      configuration: {
+        declared: [],
+        files: [
+          {path: 'a', sha256: 'x'},
+          {path: 'a', sha256: 'y'},
+        ],
+      },
+    },
+  }
+  await assert.rejects(engines.native.attribute(duplicate, duplicate), error => error instanceof EngineError)
+})

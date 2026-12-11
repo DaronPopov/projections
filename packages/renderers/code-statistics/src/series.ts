@@ -5,9 +5,10 @@ import {
   type StatisticsKey,
   statisticsCount,
 } from '@githubnext/projections-renderer-sdk/presentation'
-import {classifyChange, type Category, type ChangeClassification, type Palette} from '@githubnext/projections-renderer-kit'
+import {classifyChange, compareIds, type Category, type ChangeClassification, type Palette} from '@githubnext/projections-renderer-kit'
 import type {ThemeTokenName} from '@githubnext/projections-renderer-sdk/protocol'
 import type {CodeStatisticsMeasure, StatisticsMotion} from './timeline.js'
+import {crossfaded} from '@githubnext/projections-renderer-sdk/crossover'
 
 /** Composition splits every line into exactly one of these, so the parts sum to the whole. */
 export const composition: {id: CodeStatisticsMeasure; label: string}[] = [
@@ -64,7 +65,7 @@ function bytesChange(change: EntityChange<Entity>): {before: number; after: numb
 }
 
 function label(change: EntityChange<Entity>, local: number): string {
-  const entity = (local < 0.5 ? (change.before ?? change.after) : (change.after ?? change.before))!
+  const entity = crossfaded(change, local)!
   return entity.label
 }
 
@@ -131,7 +132,7 @@ export function languageSeries({tracked, motions, measure, scope, diff, palette,
       (left, right) =>
         // Ranking on the larger of the two states is independent of progress, so
         // rows keep both their order and their colour for the whole transition.
-        Math.max(right.before, right.after) - Math.max(left.before, left.after) || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0),
+        Math.max(right.before, right.after) - Math.max(left.before, left.after) || compareIds(left.id, right.id),
     )
     .map(item => {
       // Languages take their GitHub Linguist color (the same as in file packing), other rows a categorical one.

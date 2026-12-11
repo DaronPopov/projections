@@ -136,13 +136,14 @@ documents, so they can run anywhere.
 ### Comparators are data, interpreted in a sandbox
 
 A comparator is a pure function: two extractions in, one comparison out. A
-custom comparator is a **comparator file** (`<name>.comparator.yaml`) — YAML
-identity passes, classifications, step operations, and metadata written in CEL,
-layered over the default comparator. Comparator files are data rather than
-arbitrary code: the rules interpreter (`rules.wasm`, a zero-import WebAssembly
-module) runs them with no filesystem, network, clock, or randomness under a
-fixed cost budget. The Rust CLI and servers execute it in an embedded Wasm
-interpreter (wasmi), while browsers run it in a worker — neither needs Node.
+custom comparator is a **comparator file** (`comparator.yaml` or
+`<name>.comparator.yaml`) — YAML identity passes, classifications, step
+operations, and metadata written in CEL, layered over the default comparator.
+Comparator files are data rather than arbitrary code: the rules interpreter
+(`rules.wasm`, a zero-import WebAssembly module) runs them with no filesystem,
+network, clock, or randomness under a fixed cost budget. The Rust CLI and
+servers execute it in an embedded Wasm interpreter (wasmi), while browsers run
+it in a worker — neither needs Node.
 
 **Comparator files only.** Declarative comparator files are the only supported
 custom comparator format. Once they landed, we removed JavaScript and Wasm

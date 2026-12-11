@@ -32,9 +32,10 @@ When the right review order depends on knowledge only your team has—such as a
 curated list of core platform packages that should always come first—reach for a
 custom comparator.
 
-A custom comparator lives in a comparator file (`<name>.comparator.yaml`) made
-of YAML declarations layered on top of the default comparator. The default
-comparator always runs first, and your file adds what only your domain knows:
+A custom comparator lives in a comparator file (`comparator.yaml` in the
+projection's folder, or `<name>.comparator.yaml`) made of YAML declarations
+layered on top of the default comparator. The default comparator always runs
+first, and your file adds what only your domain knows:
 
 - **`identity`** links items the default matcher couldn't pair, including
   renames, moves, splits, and merges.
@@ -57,7 +58,7 @@ This comparator file pulls any step touching your priority platform packages to
 the front:
 
 ```yaml
-# .github/projections/dependencies/priority.comparator.yaml
+# .github/projections/dependencies/comparator.yaml
 format: projections.comparator
 version: 0
 description: Steps that change the packages in options.priority come first, most important first.
@@ -79,28 +80,28 @@ steps:
   "extractor": "workspace-dependencies",
   "renderer": "dag",
   "comparator": {
-    "file": ".github/projections/dependencies/priority.comparator.yaml",
+    "file": ".github/projections/dependencies/comparator.yaml",
     "options": { "priority": ["workspace:@acme/core", "workspace:@acme/auth", "workspace:@acme/ui"] }
   }
 }
 ```
 
 If you don't need `options`, pass the file path as a string instead:
-`"comparator": ".github/projections/dependencies/priority.comparator.yaml"`.
-Comparator files must end in `.comparator.yaml` (or `.yml`), and any object
-without `file` configures the default comparator. To scaffold a commented
-starter (`<id>.comparator.yaml`) along with its test file, run
+`"comparator": ".github/projections/dependencies/comparator.yaml"`. Comparator
+files are named `comparator.yaml` or end in `.comparator.yaml` (or `.yml`), and
+any object without `file` configures the default comparator. To scaffold a
+commented starter (`<id>/comparator.yaml`) along with its test file, run
 `projections init <id> --comparator custom`. There is nothing to build or
 install:
 
 - **Editor support:** In VS Code, the Projections extension adds semantic
-  highlighting for CEL inside `*.comparator.yaml` files, surfaces type errors
-  and lint warnings inline as you type, and provides hover docs and
-  context-aware completions
+  highlighting for CEL inside comparator files, surfaces type errors and lint
+  warnings inline as you type, and provides hover docs and context-aware
+  completions
   ([Editing comparator files](../design/declarative-comparators.md#editing-comparator-files)).
   With the YAML extension installed, it also validates comparator files and
-  `*.comparator.test.yaml` files offline against bundled schemas and lists your
-  tests in the Testing view. In other editors, add
+  their tests offline against bundled schemas and lists your tests in the
+  Testing view. In other editors, add
   `# yaml-language-server: $schema=https://schemas.projections.githubnext.com/comparator/v0.json`
   at the top of the file.
 - **Load-time checking:** Comparator files are type-checked when loaded, so
@@ -130,12 +131,13 @@ cost budget.
 ### Test a custom comparator
 
 Write tests in a sibling file right next to your comparator—for example,
-`priority.comparator.test.yaml` beside `priority.comparator.yaml`. Each case
-supplies two extractions and states what the resulting comparison should look
-like, with no test code to write and only the `projections` CLI required:
+`comparator.test.yaml` beside `comparator.yaml` (or `X.comparator.test.yaml`
+beside `X.comparator.yaml`). Each case supplies two extractions and states what
+the resulting comparison should look like, with no test code to write and only
+the `projections` CLI required:
 
 ```yaml
-# .github/projections/dependencies/priority.comparator.test.yaml
+# .github/projections/dependencies/comparator.test.yaml
 format: projections.comparator-tests
 version: 0
 options: {priority: ['workspace:@acme/core']}

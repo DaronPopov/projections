@@ -1,5 +1,18 @@
-// Cards in one layer share its depth, so every layer reads as one band.
+// Cards in one layer share its depth, so every layer reads as one band; in the diff, each card keeps its own.
 import type {GraphLayout} from '../layout.js'
+import type {GraphTransitionOptions} from '../graph-transition.js'
+import {pixelTolerance} from '../constants.js'
+
+/**
+ * Whether a transition's cards share their layer's depth (`layerBands`): in the animation and the panes, not in the
+ * diff (`GraphTransitionOptions.diffOnly`). A diff card grows for what changed in it (its field lines), so banding
+ * would stretch every unchanged card in its layer to that depth and leave it tall and empty. Each diff card keeps its
+ * own depth instead, still starting where its layer starts (ELK aligns a layer's cards to its top, or to its left when
+ * the layers run left to right), so the layers still read as rows.
+ */
+export function bandsLayers(options: Pick<GraphTransitionOptions, 'diffOnly'>): boolean {
+  return !options.diffOnly
+}
 
 /**
  * The cards of `layout` shallower than the deepest card of their layer, with that depth: its height when the layers
@@ -26,7 +39,7 @@ export function layerBands(layout: GraphLayout, orientation: 'vertical' | 'horiz
   }
   for (const layer of layers) {
     const deepest = Math.max(...layer.map(card => card.depth))
-    for (const card of layer) if (card.depth < deepest - 0.5) bands.set(card.id, deepest)
+    for (const card of layer) if (card.depth < deepest - pixelTolerance) bands.set(card.id, deepest)
   }
   return bands
 }

@@ -267,7 +267,7 @@ for (const shot of shots.filter(item => names(item).some(wanted))) {
         setTimeout(resolve, 1000)
       })
     }
-    const definitionPath = join(repository, '.github', 'projections', 'packages.json')
+    const definitionPath = join(repository, '.github', 'projections', 'packages', 'projection.json')
     const definition = await readFile(definitionPath, 'utf8')
     if (shot.definition) {
       // The edit makes the tab out of date; Refresh applies it, and the tab says "Your edits · Show committed".

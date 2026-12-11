@@ -1,5 +1,6 @@
 // One scale and one order for a quantitative renderer's items across both revisions, so a held pane draws a value at
 // the size, and in the place, the diff and the other pane draw it.
+import {compareIds} from '@githubnext/projections-renderer-sdk/order'
 
 /** A comparison row as `sharedScale` and `sharedOrder` read it: its revisions' items. */
 export interface ScaledRow<T> {
@@ -67,9 +68,22 @@ export function sharedOrder<T extends {id: string}>(
     if (x.rank !== y.rank) {
       return x.rank === Number.NEGATIVE_INFINITY ? 1 : y.rank === Number.NEGATIVE_INFINITY ? -1 : sign * (x.rank - y.rank)
     }
-    return x.key < y.key ? -1 : x.key > y.key ? 1 : 0
+    return compareIds(x.key, y.key)
   }
 }
 
 /** The attribute that marks a list ordered by `sharedOrder` (`data-projections-order`). */
 export const orderAttributes = {'data-projections-order': ''} as const
+
+/** The attribute that marks a unit drawn in a form both revisions share (`unionFormMark`). */
+export const unionFormAttribute = 'data-projections-union-form'
+
+/**
+ * Marks a unit drawn in a form both revisions share, with why: a form laid out over both revisions so it never changes
+ * while scrubbing, such as a card with room for rows only the other revision has. At an endpoint it can't look as that
+ * revision alone draws it, so the `neutral-endpoints` check reports how it differs as exempt, with `reason`, rather
+ * than as change emphasis. Prefer a form one revision alone draws the same; mark only what the transition must share.
+ */
+export function unionFormMark(reason: string): {'data-projections-union-form': string} {
+  return {[unionFormAttribute]: reason}
+}

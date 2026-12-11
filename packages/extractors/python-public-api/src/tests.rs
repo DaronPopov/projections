@@ -247,6 +247,19 @@ fn a_module_python_cannot_parse_fails_naming_its_line() {
 }
 
 #[test]
+fn a_module_newer_than_the_interpreter_fails_naming_the_required_python_and_the_input() {
+    let root = scratch();
+    fs::write(root.join(PYPROJECT), "[project]\nname = \"future\"\nrequires-python = \">=3.99\"\n").unwrap();
+    fs::write(root.join("future.py"), "def broken(:\n").unwrap();
+    let error = format!("{:#}", extract(&root, json!({})).unwrap_err());
+    assert!(error.contains("pyproject.toml requires Python >=3.99, but "), "{error}");
+    assert!(error.contains("install Python 3.99 or newer and set inputs.python"), "{error}");
+    // Where it fails is still told.
+    assert!(error.contains("future.py:1"), "{error}");
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
 fn a_computed_all_is_reported_and_the_naming_rule_applies() {
     let root = scratch();
     fs::write(root.join(PYPROJECT), "[project]\nname = \"dyn\"\n").unwrap();
@@ -406,6 +419,49 @@ fn declarations_follow_pythons_semantics() {
     assert_eq!(
         signature(&extraction, "python:edge.caf\u{e9}"),
         "def caf\u{e9}(cr\u{e8}me: str = '\u{e9}t\u{e9}') -> str"
+    );
+}
+
+/// A long value is extracted whole, so a change past its first 80 characters (a method name added to a class's
+/// frozenset, a key to a constant's dictionary) still changes the declaration.
+#[test]
+fn long_values_are_extracted_whole() {
+    let source = |method: &str, key: &str| {
+        format!(
+            "from enum import Enum\n\n\
+             DEFAULTS = {{'timeout': 30, 'retries': 3, 'backoff': 1.5, 'user_agent': 'edge/1.0', 'verify': True{key}}}\n\n\
+             class View:\n    http_method_funcs = frozenset(['get', 'post', 'head', 'options', 'delete', 'put', 'trace', 'patch'{method}])\n\n\
+             class Level(Enum):\n    LOUD = ('a very long enumeration member value that runs well past the old eighty character cut', {key:?})\n"
+        )
+    };
+    let extract_revision = |method: &str, key: &str| {
+        extract_package(&[
+            ("pyproject.toml", "[project]\nname = \"edge\"\n"),
+            ("edge/__init__.py", &source(method, key)),
+        ])
+    };
+    let before = extract_revision("", "");
+    let after = extract_revision(", 'query'", ", 'proxy': None");
+    let methods = "http_method_funcs = frozenset(['get', 'post', 'head', 'options', 'delete', 'put', 'trace', 'patch'";
+    assert_eq!(signature(&before, "python:edge.View.http_method_funcs"), format!("{methods}])"));
+    assert_eq!(
+        signature(&after, "python:edge.View.http_method_funcs"),
+        format!("{methods}, 'query'])")
+    );
+    let defaults = "{'timeout': 30, 'retries': 3, 'backoff': 1.5, 'user_agent': 'edge/1.0', 'verify': True";
+    for (extraction, value) in [(&before, format!("{defaults}}}")), (&after, format!("{defaults}, 'proxy': None}}"))] {
+        assert_eq!(signature(extraction, "python:edge.DEFAULTS"), format!("DEFAULTS = {value}"));
+        assert_eq!(entity(extraction, "python:edge.DEFAULTS")["data"]["contract"]["value"], value);
+    }
+    for extraction in [&before, &after] {
+        let member = &entity(extraction, "python:edge.Level.LOUD")["data"];
+        let value = member["contract"]["value"].as_str().unwrap();
+        assert!(value.len() > 80, "{value}");
+        assert_eq!(member["signature"], format!("LOUD = {value}"));
+    }
+    assert_ne!(
+        entity(&before, "python:edge.Level.LOUD")["data"],
+        entity(&after, "python:edge.Level.LOUD")["data"]
     );
 }
 

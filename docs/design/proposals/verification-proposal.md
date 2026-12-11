@@ -259,9 +259,13 @@ the same file, and the rules' tests in a sibling `<id>.rules.test.yaml` (see
 [Rule tests](#rule-tests)). They are versioned with the repository. The
 projection step reads them from the commit it projects, the way a linter reads
 its configuration from the checkout, so a pull request that loosens a rule or
-adds an exception changes a file reviewers can see. Whether rules also need the
-protection comparators have in hosted views, which judge a pull request with the
-base revision's comparator, is an open question.
+adds an exception changes a file reviewers can see. (Since then, each projection
+has moved into its own folder: rules live in
+`.github/projections/<id>/rules.yaml` beside `projection.json`, with their tests
+in `rules.test.yaml`; see
+[a projection's folder](../../contracts/definitions.md#a-projections-folder).)
+Whether rules also need the protection comparators have in hosted views, which
+judge a pull request with the base revision's comparator, is an open question.
 
 ### Who writes rules, and who reads them
 

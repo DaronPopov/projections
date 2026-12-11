@@ -112,6 +112,14 @@
 .pk-chip-label {
   min-width: 0;
 }
+/*
+ * A label that is data text (`chipLabel`) breaks only between its words: a word wider than the chip, however short, is
+ * cut with an ellipsis on its line, never spilling past the chip's edge, as a long one is (`pk-unbreakable`).
+ */
+.pk .pk-chip-label:has(> .pk-breakable) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* A chip whose label is a value change (`ValueChange`) is framed by its two pills: it draws no frame of its own. */
 .pk .pk-chip:has(.pk-chip-label > .pk-value-change) {
   padding: 0;

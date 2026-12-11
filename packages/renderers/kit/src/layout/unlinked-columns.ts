@@ -1,6 +1,7 @@
 // Unlinked cards moved onto the columns of the cards around them.
 import {nodeSpacing, rootPadding} from './placement.js'
 import type {Axes, Block, Box} from './unlinked.js'
+import {pixelTolerance} from '../constants.js'
 
 /** How far an unlinked card moves to line up with a card in another layer: closer than this reads as a slip. */
 export const columnReach = 2 * nodeSpacing
@@ -28,16 +29,20 @@ export function alignColumns(
       const mine = own.get(id)!
       const start = box[flow],
         end = box[flow] + box[depth]
-      const overlaps = (block: Block) => block.flow.start < end - 0.5 && block.flow.end > start + 0.5
+      const overlaps = (block: Block) => block.flow.start < end - pixelTolerance && block.flow.end > start + pixelTolerance
       const columns = blocks.filter(block => block !== mine && block.card && !overlaps(block)).map(block => block.across.start)
       // A card already in a column stays in it.
-      if (columns.some(edge => Math.abs(edge - box[across]) <= 0.5)) continue
+      if (columns.some(edge => Math.abs(edge - box[across]) <= pixelTolerance)) continue
       const edges = columns
-        .filter(edge => Math.abs(edge - box[across]) > 0.5 && Math.abs(edge - box[across]) <= columnReach && edge >= rootPadding)
+        .filter(edge => Math.abs(edge - box[across]) > pixelTolerance && Math.abs(edge - box[across]) <= columnReach && edge >= rootPadding)
         .toSorted((a, b) => Math.abs(a - box[across]) - Math.abs(b - box[across]) || a - b)
       const near = blocks.filter(block => block !== mine && overlaps(block))
       const fits = (edge: number) =>
-        near.every(block => block.across.end + nodeSpacing <= edge + 0.5 || block.across.start - nodeSpacing >= edge + box[breadth] - 0.5)
+        near.every(
+          block =>
+            block.across.end + nodeSpacing <= edge + pixelTolerance ||
+            block.across.start - nodeSpacing >= edge + box[breadth] - pixelTolerance,
+        )
       const edge = edges.find(fits)
       if (edge === undefined) continue
       box[across] = edge

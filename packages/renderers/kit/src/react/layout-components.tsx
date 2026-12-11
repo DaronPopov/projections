@@ -13,6 +13,8 @@ import {KindLine} from './kind-line.js'
 import {ChangeFooter, ChangeStatus, Identifier, NameLine} from './components.js'
 import {changeMark} from '../diff/model.js'
 import {surfaceMark} from '../surfaces.js'
+import {listedMark} from '../counts.js'
+import {GroupCountLabel, groupCountAttributes, type GroupCount} from './group-count.js'
 import {Icon} from './icons.js'
 import {cardMemberMark} from './changed-value.js'
 import {statusRoomFor, useComparing, useHeldPane, useSelectable} from './shell/frame.js'
@@ -61,6 +63,15 @@ export interface GroupProps {
   icon?: IconName | undefined
   /** Secondary text after the title, muted: a qualifier such as a source or a kind. */
   meta?: ReactNode
+  /**
+   * How many items the group lists, shown muted after the title (before any `meta`), counted from the entries its rows
+   * are drawn from (`listedCount`): each item once and each closed fold's items, so the count always matches the rows.
+   * `noun` words it (`6 workflows`); without one, or when it gives nothing, the count stands alone. Mark each row drawn
+   * from them `listedMark()` (the kit's `EntityCard` and `Fold` mark themselves): the `header-counts` check holds the
+   * count to the rows it visibly lists. A list cut short by a limit passes the row IDs it is cut from (`source`), and
+   * the header reads `500 of 600`.
+   */
+  count?: GroupCount | undefined
   /**
    * In a comparison, the change of the item the group presents: stated in words at the header's end, in a cell of
    * `--pk-status-width` that every group reserves, so status fading in or out never moves the title.
@@ -115,6 +126,7 @@ export function Group({
   titleFont = 'text',
   icon,
   meta,
+  count,
   change: given,
   emphasis = 0,
   mark,
@@ -144,6 +156,7 @@ export function Group({
       className={join('pk-group', holdsChanges && 'pk-holds-changes', className)}
       aria-labelledby={heading}
       data-entity-id={id}
+      {...groupCountAttributes(count)}
       {...surfaceMark('group')}
       {...marks}
       style={style}
@@ -165,6 +178,7 @@ export function Group({
               {title}
             </span>
           )}
+          <GroupCountLabel count={count} />
           {meta !== undefined && <span className="pk-group-meta pk-label">{meta}</span>}
         </Heading>
         {actions !== undefined && <div className="pk-group-actions">{actions}</div>}
@@ -316,6 +330,7 @@ export function EntityCard({
       data-entity-id={id}
       data-projections-unit=""
       {...surfaceMark('card')}
+      {...listedMark()}
       {...place?.slot}
       hidden={folded}
       data-status={mark === undefined && change && region !== undefined ? (change.renamed ? 'renamed' : change.status) : undefined}

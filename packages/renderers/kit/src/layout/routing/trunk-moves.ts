@@ -3,6 +3,7 @@ import {trackSpacing} from '../../routes/tracks.js'
 import {straightRuns} from '../geometry.js'
 import type {RoutingContext, Segment} from './context.js'
 import {fitsBands, moveRun, runAt, type Run} from './runs.js'
+import {trunkMoveStep} from '../../constants.js'
 
 /** Each segment's port, while its start stays the same point. */
 const ports = new WeakMap<Segment, {start: Segment['start']; port: string}>()
@@ -96,7 +97,7 @@ export function moveTrunksOff(ctx: RoutingContext, all: readonly Segment[], runs
     // place that can't be turned in, or that crosses more, fails alike a hair away).
     const search = (free: (position: number) => boolean, alike: boolean) => {
       const failed: number[] = []
-      for (let step = 0.5; step <= span && failed.length < 6; step += 0.5) {
+      for (let step = trunkMoveStep; step <= span && failed.length < 6; step += trunkMoveStep) {
         for (const position of [now + step, now - step]) {
           if (failed.some(other => Math.abs(other - position) < trackSpacing / 2) || !fitsBands(ctx, trunk, position)) continue
           if (!free(position)) continue

@@ -1,7 +1,8 @@
 import type {Entity} from '@githubnext/projections-schemas'
 import {isChanged, statusParts} from '@githubnext/projections-renderer-kit'
 import type {Circle} from './transition.js'
-import {shortestFolderName} from './constants.js'
+import {arcEndReach, edgeInset, halfwayIn, labelEpsilon, labelHalfLine, shortestFolderName} from './constants.js'
+import {crossfaded} from '@githubnext/projections-renderer-sdk/crossover'
 
 /** Truncates text to `room` characters with an ellipsis, or nothing when fewer than three fit. */
 export function fitText(text: string, room: number): string | undefined {
@@ -69,15 +70,15 @@ function nameBox(circle: Circle, width: number, labelY: number, font: number, ar
     return {
       left: circle.x - width / 2,
       right: circle.x + width / 2,
-      top: circle.y + labelY - font * 0.7,
-      bottom: circle.y + labelY + font * 0.7,
+      top: circle.y + labelY - font * labelHalfLine,
+      bottom: circle.y + labelY + font * labelHalfLine,
     }
   }
   // Along the arc: the text spans an angle of width / r, and its ends turn in from the top (or bottom) of the circle.
   const half = Math.min(Math.PI / 2, width / r / 2)
-  const reach = r * Math.sin(half) + font * 0.5
-  const inner = r * Math.cos(half) - font * 0.7,
-    outer = r + font * 0.7
+  const reach = r * Math.sin(half) + font * arcEndReach
+  const inner = r * Math.cos(half) - font * labelHalfLine,
+    outer = r + font * labelHalfLine
   return {
     left: circle.x - reach,
     right: circle.x + reach,
@@ -136,7 +137,7 @@ export function placeLabels(
   const bottomNames: {circle: Circle; text: string; name: string}[] = []
   for (const circle of order) {
     const {row, r} = circle
-    const entity = (circle.local >= 0.5 ? (row.after ?? row.before) : (row.before ?? row.after))!
+    const entity = crossfaded(row, circle.local)!
     const name = nameOf(entity, paths.get(circle.id))
     const text = circle.filled ? nameText(circle, name, entity, charWidth, font) : folderText(r, name, charWidth)
     const labelY = circle.filled && text && r >= 30 ? -font * 0.55 : 0
@@ -175,19 +176,20 @@ export function placeLabels(
     const inside = (labelY: number, wide: number) => ({
       left: circle.x - wide / 2,
       right: circle.x + wide / 2,
-      top: circle.y + labelY - font * 0.7,
-      bottom: circle.y + labelY + font * 0.7,
+      top: circle.y + labelY - font * labelHalfLine,
+      bottom: circle.y + labelY + font * labelHalfLine,
     })
     // Straight across inside the circle: just inside its top, then bottom, edge, then halfway in; abbreviated to the
     // chord there, never under `shortestFolderName` characters. A small folder (a phone's) whose chord there is too
     // short tries the line nearest its top, then bottom, edge where that many fit, then its middle.
-    const reach = Math.sqrt(Math.max(0, circle.r ** 2 - ((shortestFolderName * charWidth + 4) / 2) ** 2)) - font * 0.7 - 1e-6
-    const insides = [circle.r - font * 1.1, circle.r * 0.5, ...(reach > 0 ? [reach] : [])].flatMap(offset => [-offset, offset])
+    const reach =
+      Math.sqrt(Math.max(0, circle.r ** 2 - ((shortestFolderName * charWidth + 4) / 2) ** 2)) - font * labelHalfLine - labelEpsilon
+    const insides = [circle.r - font * edgeInset, circle.r * halfwayIn, ...(reach > 0 ? [reach] : [])].flatMap(offset => [-offset, offset])
     insides.push(0)
     const candidates = [
       {arc: 'bottom' as const, labelY: 0, text, box: nameBox(circle, width, 0, font, 'bottom')},
       ...insides.flatMap(labelY => {
-        const room = Math.floor((chord(circle.r, Math.abs(labelY) + font * 0.7) - 4) / charWidth)
+        const room = Math.floor((chord(circle.r, Math.abs(labelY) + font * labelHalfLine) - 4) / charWidth)
         const fitted = room >= shortestFolderName ? fitText(name, room) : undefined
         return fitted ? [{arc: 'inside' as const, labelY, text: fitted, box: inside(labelY, fitted.length * charWidth + 4)}] : []
       }),

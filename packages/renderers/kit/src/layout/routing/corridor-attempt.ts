@@ -7,6 +7,7 @@ import type {Spline} from '../../splines.js'
 import {straightRuns} from '../geometry.js'
 import type {RoutingContext, Segment} from './context.js'
 import {drawnAlikeSomewhere} from './drawn.js'
+import {samePoint} from '../../tolerance.js'
 
 /**
  * How a corridor route scores, each criterion outweighing every later one (lowest best): crossings of routes drawn alike
@@ -50,7 +51,7 @@ export function corridorAttempt(ctx: RoutingContext, segment: Segment, own: read
   const firstFace = ctx.firstGap(segment.from)
   const runs = ctx.all().flatMap(other => {
     if (other === segment || !other.route) return []
-    const mate = Math.hypot(other.start.x - start.x, other.start.y - start.y) < 0.5
+    const mate = samePoint(other.start, start)
     return crossRuns(other.route).map(run => ({
       ...run,
       trunk: mate && run.along < firstFace ? Math.sign((run.low + run.high) / 2 - across(start)) : 0,
