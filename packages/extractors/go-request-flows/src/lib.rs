@@ -1,0 +1,332 @@
+//! Go request flows: each HTTP route a Go module registers (net/http, chi, gorilla/mux, gin, echo and fiber), the
+//! module functions its handler and middleware reach, and the storage and outside services those reach.
+//!
+//! Runs the shared Go helper's `flows` mode with the project's own Go toolchain: routes are found statically in the
+//! type-checked program, and flows follow its call graph (static calls, function values referred to and interface
+//! calls resolved over the module's own types) until they leave the module at a sink: `database/sql`, an ORM, Redis,
+//! an HTTP or gRPC client, a cloud SDK or a queue. Nothing runs the application.
+//!
+//! Each package is a boundary around the functions a flow enters it by, its calls within the package folded into
+//! them. A module larger than [`MAX_FUNCTIONS`] such functions is drawn package by package instead
+//! (`inputs.detail`).
+
+mod detail;
+
+use anyhow::{Result, bail};
+use projections_extractor_go_support::{module, package_sources, patterns, run_helper};
+use projections_extractor_sdk::{Context, Descriptor, Trust, array, exported, extraction, object};
+use serde_json::{Value, json};
+
+pub const ID: &str = "go-request-flows";
+
+/// The most functions drawn one by one: past it, `detail: "auto"` draws packages instead, so a large service stays
+/// readable. A comparison's two revisions are each judged alone, so pin `detail` for a module near the limit.
+pub const MAX_FUNCTIONS: usize = 400;
+
+pub fn descriptor() -> Descriptor {
+    Descriptor {
+        id: ID,
+        title: "Go request flows",
+        description: "The HTTP routes a Go module registers (net/http, chi, gorilla/mux, gin, echo, fiber) and what each reaches through the module's packages: databases, caches, queues and outside services",
+        schema: "architecture/v0",
+        renderer: "architecture",
+        trust: Trust::WhenExecutingTools,
+        access: projections_extractor_sdk::Access::Checkout,
+        determinism: projections_extractor_sdk::Determinism::Environmental,
+        inputs: json!({
+            "module": "Module directory (holding go.mod), relative to the repository root; default the root",
+            "patterns": "Go package patterns, relative to the module; default [\"./...\"]. Flows are followed only through the packages they match",
+            "detail": "auto (the default), functions or packages: draw each package's entry functions, or only its packages; auto draws packages past 400 functions",
+            "goHelperPath": "Optional compatible helper executable",
+            "goPath": "Go executable"
+        }),
+        template_inputs: None,
+        // Go finds the user's module cache through HOME, or on Windows these. Type-checking a mid-size module with a
+        // cold build cache takes longer than the default 30 s.
+        template_execution: Some(
+            json!({"environment": ["HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "GOPATH", "GOCACHE", "GOMODCACHE"]}),
+        ),
+        // Explore proposes it only for a module whose Go sources serve HTTP (see `serves_http`).
+        detects: &["go.mod", "**/go.mod"],
+    }
+}
+
+pub fn requires_trust(_inputs: &Value) -> bool {
+    true
+}
+
+/// The files whose changes may change what it shows, given `inputs`: the module's Go sources its `patterns` match,
+/// and its `go.mod`. Soft: they never limit what it reads.
+pub fn relevance(inputs: &Value) -> Vec<String> {
+    use projections_extractor_sdk::relevance::*;
+
+    let sources = package_sources(inputs);
+    let mut patterns: Vec<&str> = sources.iter().map(String::as_str).collect();
+    patterns.push("go.mod");
+    under(&path(inputs, "module").unwrap_or_default(), &patterns)
+}
+
+/// The router packages whose import marks a Go source as serving HTTP.
+const ROUTER_IMPORTS: [&str; 5] = [
+    "\"github.com/go-chi/chi",
+    "\"github.com/gorilla/mux\"",
+    "\"github.com/gin-gonic/gin\"",
+    "\"github.com/labstack/echo",
+    "\"github.com/gofiber/fiber",
+];
+
+/// What a Go source registering net/http handlers calls.
+const NET_HTTP_REGISTRATIONS: [&str; 4] = [".HandleFunc(", ".Handle(", "http.HandlerFunc(", "ServeMux"];
+
+/// Whether Go `source` likely serves HTTP, cheaply, without parsing: it imports one of the router libraries the
+/// extractor reads, or imports `net/http` and registers a handler. Explore proposes the extractor for a module with
+/// such a source.
+pub fn serves_http(source: &str) -> bool {
+    if ROUTER_IMPORTS.iter().any(|import| source.contains(import)) {
+        return true;
+    }
+    source.contains("\"net/http\"") && NET_HTTP_REGISTRATIONS.iter().any(|call| source.contains(call))
+}
+
+/// The programs this extractor runs with `inputs`, which `projections doctor` and `explore` check are installed.
+pub fn programs(inputs: &Value) -> Vec<projections_extractor_sdk::Program> {
+    // A prebuilt helper runs instead of `go run` of the shipped one.
+    if let Some(helper) = inputs.get("goHelperPath").and_then(Value::as_str) {
+        return vec![projections_extractor_sdk::Program {
+            input: Some("goHelperPath"),
+            ..projections_extractor_sdk::Program::fixed(
+                helper,
+                "build the Go helper inputs.goHelperPath names, or remove inputs.goHelperPath to run the shipped helper with go",
+            )
+        }];
+    }
+    vec![projections_extractor_sdk::Program::named(
+        inputs,
+        "goPath",
+        "go",
+        "install Go (https://go.dev/doc/install)",
+    )]
+}
+
+const LIMITATIONS: [&str; 5] = [
+    "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+    "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router, wherever it was registered.",
+    "Flows follow static calls, function values the code refers to (a closure or method value is taken to run) and interface calls resolved to every module type that implements the interface; calls through function-typed variables and reflection aren't followed.",
+    "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names its host when the calling function, or else its package, spells exactly one URL as a constant.",
+    "A function's calls within its own package are folded into it; a function reached from a route that reaches no sink isn't drawn, nor is a package-level variable's initializer.",
+];
+
+pub fn collect(cx: &Context) -> Result<Value> {
+    let d = cx.definition();
+    let detail = detail::Detail::read(&d["inputs"])?;
+    let module = module(d)?;
+    let empty = || {
+        Ok(extraction(
+            "architecture/v0",
+            vec![],
+            vec![],
+            Some(json!({"ecosystem": "go", "limitations": LIMITATIONS})),
+        ))
+    };
+    // A revision without the module (before it was added) has no routes.
+    if let Some(module) = &module
+        && !cx.subject_exists(&format!("{module}/go.mod"))?
+    {
+        return empty();
+    }
+    // A path relative to the module, relative to the repository instead.
+    let in_repository = |relative: &str| match &module {
+        Some(module) if relative == "." => module.clone(),
+        Some(module) => format!("{module}/{}", relative.trim_start_matches("./")),
+        None => relative.to_owned(),
+    };
+    let mut present = vec![];
+    for pattern in patterns(d)? {
+        // `./pkg/...` and `./pkg` name a directory; a revision without it (before it was added) has no packages
+        // there. Import paths aren't checked.
+        let directory = pattern.strip_suffix("/...").unwrap_or(&pattern);
+        let local = directory == "." || directory.starts_with("./");
+        if !local || cx.subject_exists(&in_repository(directory))? {
+            present.push(pattern);
+        }
+    }
+    if present.is_empty() {
+        let mut absent = empty()?;
+        absent["presence"] = json!("absent");
+        return Ok(absent);
+    }
+    let model = exported(run_helper(cx, "flows", present)?, "architecture/v0")?;
+    let mut entities = array(&model["entities"], "entities")?.clone();
+    let mut relationships = array(&model["relationships"], "relationships")?.clone();
+    let mut metadata = object(&model["metadata"], "Go helper metadata")?.clone();
+    if metadata.get("ecosystem") != Some(&json!("go")) {
+        bail!("The Go helper's `flows` mode must declare the `go` ecosystem");
+    }
+    // The helper names source files relative to the module it loaded.
+    if module.is_some() {
+        for evidence in entities
+            .iter_mut()
+            .filter_map(|entity| entity.get_mut("evidence").and_then(Value::as_array_mut))
+        {
+            for item in evidence {
+                if let Some(source) = item["source"].as_str() {
+                    item["source"] = json!(in_repository(source));
+                }
+            }
+        }
+    }
+    let drawn = detail.drawn(detail::functions(&entities));
+    if drawn == detail::Drawn::Packages {
+        (entities, relationships) = detail::packages(entities, relationships);
+    }
+    metadata.insert("detail".into(), json!(drawn.name()));
+    metadata.insert("limitations".into(), json!(LIMITATIONS));
+    let mut extraction = extraction("architecture/v0", entities, relationships, Some(Value::Object(metadata)));
+    extraction["presence"] = json!("present");
+    Ok(extraction)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use projections_extractor_sdk::{Output, testing};
+    use std::fs;
+    use std::path::{Path, PathBuf};
+
+    #[test]
+    fn relevance_hints_are_the_modules_go_sources() {
+        assert_eq!(relevance(&json!({})), ["**/*.go", "go.mod"]);
+        assert_eq!(
+            relevance(&json!({"module": "services/api", "patterns": ["./internal/..."]})),
+            ["services/api/internal/**/*.go", "services/api/go.mod"]
+        );
+    }
+
+    #[test]
+    fn a_source_serves_http_when_it_imports_a_router_or_registers_a_handler() {
+        assert!(serves_http("import \"github.com/go-chi/chi/v5\"\n"));
+        assert!(serves_http("import (\n\t\"github.com/gin-gonic/gin\"\n)\n"));
+        assert!(serves_http("import \"net/http\"\nfunc main() { http.HandleFunc(\"/\", index) }"));
+        assert!(serves_http("import \"net/http\"\nvar mux = http.NewServeMux()"));
+        // An HTTP client isn't a server.
+        assert!(!serves_http(
+            "import \"net/http\"\nfunc get() { http.Get(\"https://example.com\") }"
+        ));
+        assert!(!serves_http("package main\nfunc main() {}"));
+    }
+
+    fn scratch() -> PathBuf {
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../target/go-request-flows-unit-tests")
+            .join(format!(
+                "{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+            ));
+        fs::create_dir_all(&root).unwrap();
+        projections_extractor_sdk::canonical(&root).unwrap()
+    }
+
+    /// The helper's output for a route whose handler calls the store, which reaches PostgreSQL.
+    fn model() -> Value {
+        let function = |id: &str, kind: &str, label: &str| {
+            json!({"id": id, "kind": kind, "label": label, "data": {"function": id},
+                "evidence": [{"kind": "source", "source": "internal/api/items.go", "location": {"line": 3}}]})
+        };
+        let relationship =
+            |kind: &str, from: &str, to: &str| json!({"id": format!("{kind}:{from}->{to}"), "kind": kind, "from": from, "to": to});
+        json!({"protocolVersion": 0, "schema": "architecture/v0",
+            "entities": [
+                {"id": "route:GET /items", "kind": "route", "label": "GET /items", "data": {"method": "GET", "path": "/items"}},
+                {"id": "package:example.com/shop/api", "kind": "package", "label": "api", "data": {}},
+                {"id": "package:example.com/shop/store", "kind": "package", "label": "store", "data": {}},
+                function("func:api.list", "handler", "list"),
+                function("func:store.List", "function", "List"),
+                {"id": "sink:database:postgresql", "kind": "database", "label": "PostgreSQL", "data": {"clients": ["database/sql"]}}
+            ],
+            "relationships": [
+                relationship("calls", "route:GET /items", "func:api.list"),
+                relationship("calls", "func:api.list", "func:store.List"),
+                relationship("calls", "func:store.List", "sink:database:postgresql"),
+                relationship("contains", "package:example.com/shop/api", "func:api.list"),
+                relationship("contains", "package:example.com/shop/store", "func:store.List")
+            ],
+            "metadata": {"ecosystem": "go", "module": "example.com/shop", "frameworks": ["chi"]}})
+    }
+
+    fn collect_with(root: &Path, inputs: Value) -> Result<Value> {
+        let mut inputs = inputs;
+        inputs["goHelperPath"] = json!("/opt/go-helper");
+        let definition = json!({"id": ID, "extractor": ID, "inputs": inputs});
+        let cx = testing::trusted(root, definition).with_tools(move |call| {
+            assert_eq!(call.argv[1], "flows");
+            Ok(Output {
+                stdout: model().to_string(),
+                stderr: String::new(),
+            })
+        });
+        collect(&cx).and_then(|extraction| cx.finish(extraction))
+    }
+
+    #[test]
+    fn functions_are_drawn_in_their_packages_and_sources_named_from_the_root() {
+        let root = scratch();
+        fs::create_dir_all(root.join("services/shop")).unwrap();
+        fs::write(root.join("services/shop/go.mod"), "module example.com/shop\n").unwrap();
+        let extraction = collect_with(&root, json!({"module": "services/shop"})).unwrap();
+        assert_eq!(extraction["presence"], "present");
+        assert_eq!(extraction["metadata"]["detail"], "functions");
+        let handler = extraction["entities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entity| entity["id"] == "func:api.list")
+            .unwrap();
+        assert_eq!(handler["evidence"][0]["source"], "services/shop/internal/api/items.go");
+
+        // A revision without the module has no routes.
+        let extraction = collect_with(&root, json!({"module": "services/billing"})).unwrap();
+        assert_eq!(extraction["entities"], json!([]));
+        assert_eq!(extraction["presence"], "absent");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn packages_detail_draws_each_package_as_one_component() {
+        let root = scratch();
+        let extraction = collect_with(&root, json!({"detail": "packages"})).unwrap();
+        assert_eq!(extraction["metadata"]["detail"], "packages");
+        let ids: Vec<&str> = extraction["entities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entity| entity["id"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            ids,
+            [
+                "package:example.com/shop/api",
+                "package:example.com/shop/store",
+                "route:GET /items",
+                "sink:database:postgresql"
+            ]
+        );
+        let edges: Vec<(&str, &str)> = extraction["relationships"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|relationship| (relationship["from"].as_str().unwrap(), relationship["to"].as_str().unwrap()))
+            .collect();
+        assert_eq!(
+            edges,
+            [
+                ("package:example.com/shop/api", "package:example.com/shop/store"),
+                ("package:example.com/shop/store", "sink:database:postgresql"),
+                ("route:GET /items", "package:example.com/shop/api"),
+            ]
+        );
+        assert!(collect_with(&root, json!({"detail": "files"})).is_err());
+        fs::remove_dir_all(&root).unwrap();
+    }
+}

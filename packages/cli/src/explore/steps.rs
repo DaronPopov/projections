@@ -56,7 +56,7 @@ fn ecosystem_of(extractor: &str) -> Option<&'static str> {
     Some(match extractor {
         "typescript-public-api" | "nestjs-di" | "effect-di" => "node",
         "django-schema" => "python",
-        "go-public-api" | "go-dependencies" => "go",
+        "go-public-api" | "go-request-flows" | "go-dependencies" => "go",
         "rust-public-api" | "cargo-dependencies" => "rust",
         "dotnet-public-api" | "dotnet-di" | "efcore-schema" | "nuget-dependencies" => "dotnet",
         "spring-di" | "jpa-schema" => "java",

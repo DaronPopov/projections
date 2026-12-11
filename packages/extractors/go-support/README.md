@@ -74,10 +74,15 @@ rather than producing a partial program.
 
 `helper/main.go` dispatches on the first argument, a mode, which turns the
 loaded program into one JSON document on stdout. Add a mode by adding an entry
-to `modes`. The `packages` mode reports the matched packages and their
+to `modes`. A mode that needs syntax sets a visitor, which sees each matched
+package's files and type information as soon as the package is checked; they
+are dropped once it returns, so only the program's types stay in memory. The `packages` mode reports the matched packages and their
 package-scope names; it proves loading and type checking. The `api` mode
 (`api.go`, with `api_types.go` and `api_facts.go`) writes the
-[Go public API](../go-public-api/README.md) as `api/v0`.
+[Go public API](../go-public-api/README.md) as `api/v0`. The `flows` mode
+(`flows.go`, with `flows_routes.go`, `flows_calls.go` and `flows_sinks.go`)
+writes the [Go request flows](../go-request-flows/README.md) as
+`architecture/v0`.
 
 The helper must keep using only the standard library; its `go` directive is the
 oldest Go release Projections supports. Build a portable helper with
