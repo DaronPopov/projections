@@ -506,35 +506,6 @@ What a Changes scope shows: the changes it is about and the unchanged items that
 | `context` | `context: ReadonlySet<string>` | The unchanged rows shown to read them: their relationships' endpoints and the items that contain them. |
 | `shown` | `shown: ReadonlySet<string>` | Both: every row the scope shows. |
 
-### `codeIn`
-
-```ts
-codeIn(text: string): CodeMatch | undefined
-```
-
-The first piece of `text` that looks like code, or nothing when it reads as words.
-
-### `CodeMatch`
-
-```ts
-interface CodeMatch
-```
-
-A piece of code found in text: the token and what kind of code it looks like.
-
-| Member | Signature | Description |
-|---|---|---|
-| `shape` | `shape: CodeShape` | What kind of code it looks like, as the check's message names it. |
-| `text` | `text: string` | The token that looks like code, without the punctuation a sentence puts around it. |
-
-### `CodeShape`
-
-```ts
-type CodeShape = "expression" | "flag" | "handler" | "identifier" | "path" | "version"
-```
-
-The kinds of code `codeIn` recognizes, each named in the check's message.
-
 ### `CodeStatisticsMeasure`
 
 ```ts
