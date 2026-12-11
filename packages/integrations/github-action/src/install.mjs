@@ -25,6 +25,8 @@ import {
 const releaseListLimit = 1000
 // Releases (and attestations) per page of the REST API: its maximum.
 const perPage = 100
+// Attempts curl makes at a transient failure of a request without a token.
+const retries = 3
 // Identifies the Action's requests without a token to github.com.
 const userAgent = 'githubnext-projections-action'
 // Every variable gh reads a token from. None reaches gh when the install runs without a token.
@@ -59,20 +61,31 @@ async function tokenless(what, step) {
   }
 }
 /**
- * A GET to github.com that carries no credential: a public repository serves its releases and attestations to anyone.
- * With `missing`, a 404 is `undefined` rather than a failure.
+ * A GET to github.com that carries no credential, written to `file`: a public repository serves its releases and
+ * attestations to anyone. It runs curl, which every hosted runner image has, because curl honours the runner's
+ * HTTPS_PROXY and NO_PROXY, as Node's fetch doesn't. With `missing`, a 404 is `false` rather than a failure.
  */
-async function tokenlessFetch(url, {api = false, missing = false} = {}) {
-  const headers = api
-    ? {'User-Agent': userAgent, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}
-    : {'User-Agent': userAgent}
-  const response = await fetch(url, {headers}).catch(error => {
-    throw new Error(`${url} couldn't be reached (${error.cause?.code ?? error.message})`)
+function tokenlessGet(url, file, {api = false, missing = false} = {}) {
+  const headers = api ? ['--header', 'Accept: application/vnd.github+json', '--header', 'X-GitHub-Api-Version: 2022-11-28'] : []
+  const args = ['--silent', '--show-error', '--location', '--proto', '=https', '--proto-redir', '=https', '--retry', String(retries)]
+  const result = spawnSync('curl', [...args, '--user-agent', userAgent, ...headers, '--output', file, '--write-out', '%{http_code}', url], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    encoding: 'utf8',
   })
-  if (response.ok) return response
-  if (missing && response.status === 404) return undefined
-  const limited = api && (response.status === 403 || response.status === 429) ? ', perhaps its limit on requests without a token' : ''
-  throw new Error(`${url} answered HTTP ${response.status}${limited}`)
+  if (result.error) throw new Error(`curl couldn't run (${result.error.message})`)
+  if (result.status !== 0) throw new Error(`${url} couldn't be reached (curl exit status ${result.status}: ${result.stderr.trim()})`)
+  const status = Number(result.stdout.trim())
+  if (status >= 200 && status < 300) return true
+  rmSync(file, {force: true})
+  if (missing && status === 404) return false
+  const limited = api && (status === 403 || status === 429) ? ', perhaps its limit on requests without a token' : ''
+  throw new Error(`${url} answered HTTP ${status}${limited}`)
+}
+/** `tokenlessGet` of a GitHub API URL, parsed as JSON. */
+function tokenlessApi(url) {
+  const file = path.join(process.env.RUNNER_TEMP ?? '.', 'projections-cli', 'api-response.json')
+  tokenlessGet(url, file, {api: true})
+  return JSON.parse(readFileSync(file, 'utf8'))
 }
 /**
  * The ID of the repository the release must come from: githubnext/projections's is pinned, so the default install asks
@@ -81,7 +94,7 @@ async function tokenlessFetch(url, {api = false, missing = false} = {}) {
 async function repositoryId(repository) {
   if (repository.toLowerCase() === 'githubnext/projections') return projectionsRepositoryId
   console.log(`Looking up ${repository}'s repository ID`)
-  const {id} = await (await tokenlessFetch(`https://api.${releaseHost}/repos/${repository}`, {api: true})).json()
+  const {id} = tokenlessApi(`https://api.${releaseHost}/repos/${repository}`)
   return String(id)
 }
 /** The Action's own version, from its checkout's package.json; `undefined` when it can't be read. */
@@ -93,9 +106,7 @@ function actionVersion() {
 async function tokenlessReleases(repository) {
   const releases = []
   for (let page = 1; releases.length < releaseListLimit; page++) {
-    const listed = await (
-      await tokenlessFetch(`https://api.${releaseHost}/repos/${repository}/releases?per_page=${perPage}&page=${page}`, {api: true})
-    ).json()
+    const listed = tokenlessApi(`https://api.${releaseHost}/repos/${repository}/releases?per_page=${perPage}&page=${page}`)
     releases.push(...listedReleases(listed))
     if (listed.length < perPage) break
   }
@@ -179,10 +190,7 @@ if (given) {
   const file = path.join(directory, asset)
   if (withoutToken) {
     for (const name of [asset, `${asset}.sha256`]) {
-      await tokenless(`download ${name}`, async () => {
-        const response = await tokenlessFetch(releaseDownloadUrl(repository, tag, name))
-        writeFileSync(path.join(directory, name), Buffer.from(await response.arrayBuffer()))
-      })
+      await tokenless(`download ${name}`, () => tokenlessGet(releaseDownloadUrl(repository, tag, name), path.join(directory, name)))
     }
   } else {
     run('gh', [
@@ -209,15 +217,12 @@ if (given) {
     // GitHub API and needs no token, only Sigstore's trust roots. The policy (--repo) is the same as with a token.
     await tokenless(`verify the build provenance of ${asset}`, async () => {
       let bundle = path.join(directory, bundleAsset(asset))
-      const shipped = await tokenlessFetch(releaseDownloadUrl(repository, tag, bundleAsset(asset)), {missing: true})
-      if (shipped) {
-        writeFileSync(bundle, Buffer.from(await shipped.arrayBuffer()))
-      } else {
+      if (!tokenlessGet(releaseDownloadUrl(repository, tag, bundleAsset(asset)), bundle, {missing: true})) {
         // Releases up to v0.4.0 (and prereleases, which nobody approves) attach no bundle: the attestations API has them.
         console.log(`The release has no ${bundleAsset(asset)}; fetching ${asset}'s attestations from the attestations API`)
         bundle = `${file}.attestations.jsonl`
         const url = `https://api.${releaseHost}/repos/${repository}/attestations/sha256:${actual}?per_page=${perPage}`
-        writeFileSync(bundle, attestationBundles(await (await tokenlessFetch(url, {api: true})).json()))
+        writeFileSync(bundle, attestationBundles(tokenlessApi(url)))
       }
       // Beyond the repository's name, as with a token: the approved job's workflow signed it, for this tag's release,
       // and the certificate carries the repository's ID, which no renamed or impostor repository has.

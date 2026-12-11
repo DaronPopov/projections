@@ -5,7 +5,7 @@ import {chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSyn
 import {createServer} from 'node:http'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
-import {fileURLToPath, pathToFileURL} from 'node:url'
+import {fileURLToPath} from 'node:url'
 import {Ajv2020} from 'ajv/dist/2020.js'
 import {
   artifactManifest,
@@ -690,10 +690,10 @@ else fs.writeFileSync(args[args.indexOf('--output') + 1], JSON.stringify({format
 
 /**
  * Runs install.mjs with a fake `gh` on PATH, which logs each call's arguments and the token and host in its environment,
- * and a stub for `fetch`, the route without a token, which logs each URL (and whether it carried a credential). `gh
- * release download` supplies the real CLI as the asset, unless `FAKE_REJECT` names a command (`download`, `list`,
- * `verify`) whose token github.com refuses, or `FAKE_STATUS` an HTTP status it fails with. `gh attestation verify
- * --bundle` exits with `FAKE_BUNDLE_STATUS`. `fetch` answers from `routes`.
+ * and a fake `curl`, the route without a token, which logs each URL (and whether it carried a credential). `gh release
+ * download` supplies the real CLI as the asset, unless `FAKE_REJECT` names a command (`download`, `list`, `verify`)
+ * whose token github.com refuses, or `FAKE_STATUS` an HTTP status it fails with. `gh attestation verify --bundle` exits
+ * with `FAKE_BUNDLE_STATUS`. `curl` answers from `routes`, or can't resolve the host with `FAKE_UNREACHABLE`.
  */
 function installFixture() {
   const directory = mkdtempSync(path.join(tmpdir(), 'projections-install-'))
@@ -723,21 +723,25 @@ fi
 `,
   )
   chmodSync(path.join(bin, 'gh'), 0o755)
-  const stub = path.join(directory, 'fetch.mjs')
   writeFileSync(
-    stub,
-    `import {appendFileSync, readFileSync} from 'node:fs'
-const routes = JSON.parse(process.env.FAKE_ROUTES ?? '{}')
-globalThis.fetch = async (url, init = {}) => {
-  const authorized = Object.keys(init.headers ?? {}).some(name => name.toLowerCase() === 'authorization')
-  appendFileSync(${JSON.stringify(fetches)}, (authorized ? 'authorized ' : '') + url + '\\n')
-  if (process.env.FAKE_UNREACHABLE) throw new TypeError('fetch failed', {cause: {code: 'ENOTFOUND'}})
-  const route = routes[url]
-  if (!route) return new Response('Not Found', {status: 404})
-  return new Response(route.file ? readFileSync(route.file) : JSON.stringify(route.json), {status: route.status ?? 200})
+    path.join(bin, 'curl'),
+    `#!${process.execPath}
+const {appendFileSync, readFileSync, writeFileSync} = require('node:fs')
+const args = process.argv.slice(2)
+const url = args.at(-1)
+const authorized = args.some((arg, index) => (args[index - 1] === '--header' && /^authorization:/iu.test(arg)) || ['--user', '--netrc', '--oauth2-bearer'].includes(arg))
+appendFileSync(${JSON.stringify(fetches)}, (authorized ? 'authorized ' : '') + url + '\\n')
+if (process.env.FAKE_UNREACHABLE) {
+  process.stderr.write('curl: (6) Could not resolve host: github.com\\n')
+  process.exit(6)
 }
+const route = JSON.parse(process.env.FAKE_ROUTES ?? '{}')[url]
+const output = args[args.indexOf('--output') + 1]
+writeFileSync(output, route ? (route.file ? readFileSync(route.file) : JSON.stringify(route.json)) : 'Not Found')
+process.stdout.write(String(route ? (route.status ?? 200) : 404))
 `,
   )
+  chmodSync(path.join(bin, 'curl'), 0o755)
   const digest = sha256(readFileSync(cli))
   const sums = path.join(directory, 'sums')
   writeFileSync(sums, `${digest}  ${asset}\n`)
@@ -772,26 +776,22 @@ globalThis.fetch = async (url, init = {}) => {
     routes,
     install: (extra, tag = 'v0.1.0') => {
       for (const file of [log, fetches, path.join(directory, 'outputs')]) writeFileSync(file, '')
-      return spawnSync(
-        process.execPath,
-        ['--import', pathToFileURL(stub).href, fileURLToPath(new URL('../src/install.mjs', import.meta.url))],
-        {
-          encoding: 'utf8',
-          env: {
-            PATH: `${bin}:${process.env.PATH}`,
-            RUNNER_TEMP: directory,
-            RUNNER_OS: process.platform === 'darwin' ? 'macOS' : 'Linux',
-            RUNNER_ARCH: process.arch === 'arm64' ? 'ARM64' : 'X64',
-            ACTION_REF: 'v0.1.0',
-            ACTION_REPOSITORY: 'githubnext/projections',
-            GITHUB_OUTPUT: path.join(directory, 'outputs'),
-            GITHUB_SERVER_URL: 'https://github.com',
-            GH_TOKEN: 'job-token',
-            FAKE_ROUTES: JSON.stringify(routes(tag)),
-            ...extra,
-          },
+      return spawnSync(process.execPath, [fileURLToPath(new URL('../src/install.mjs', import.meta.url))], {
+        encoding: 'utf8',
+        env: {
+          PATH: `${bin}:${process.env.PATH}`,
+          RUNNER_TEMP: directory,
+          RUNNER_OS: process.platform === 'darwin' ? 'macOS' : 'Linux',
+          RUNNER_ARCH: process.arch === 'arm64' ? 'ARM64' : 'X64',
+          ACTION_REF: 'v0.1.0',
+          ACTION_REPOSITORY: 'githubnext/projections',
+          GITHUB_OUTPUT: path.join(directory, 'outputs'),
+          GITHUB_SERVER_URL: 'https://github.com',
+          GH_TOKEN: 'job-token',
+          FAKE_ROUTES: JSON.stringify(routes(tag)),
+          ...extra,
         },
-      )
+      })
     },
     cliDirectory,
   }
@@ -957,7 +957,10 @@ test('a job on another GitHub host installs a verified release without sending i
   assert.deepEqual(fixture.calls(), [])
   const blocked = fixture.install({...enterprise, FAKE_UNREACHABLE: 'true'})
   assert.notEqual(blocked.status, 0)
-  assert.match(blocked.stderr, /Couldn't download gh-projections-.* without a token: .*couldn't be reached \(ENOTFOUND\).*cli-path/u)
+  assert.match(
+    blocked.stderr,
+    /Couldn't download gh-projections-.* without a token: .*couldn't be reached \(curl exit status 6: curl: \(6\) Could not resolve host.*cli-path/u,
+  )
   assert.deepEqual(fixture.calls(), [])
 
   // Across every run, no request carried a credential (and every gh call above logged an empty token).

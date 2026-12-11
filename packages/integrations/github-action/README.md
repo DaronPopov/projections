@@ -35,16 +35,17 @@ and hosted views.
   (`gh attestation verify --bundle`, against the same repository, pinned to the
   approved job's workflow (`release-approval.yml`) and the installed tag, and
   requiring githubnext/projections's repository ID, 1457238537, which no renamed
-  or impostor repository has), with no GitHub API request. A release without the
-  bundle (v0.4.0 and earlier) has its attestations fetched from the public
-  attestations API instead. `@v0` installs the Action's own version from its
-  `package.json` (when `cli-repository` is the Action's own repository), without
-  listing releases. If that verification can't be done, the install fails,
-  naming what works instead; it never installs an unverified CLI. With
-  `cli-path`, it uses a CLI an earlier step installed and verified, without
-  downloading or verifying it. With `build-from-source: true`, builds the CLI
-  from the action's own checkout (the default comparator and the rules
-  interpreter, then `cargo build --release -p projections-cli`) instead.
+  or impostor repository has), with no GitHub API request. Those requests go
+  through `curl`, which honours the runner's `HTTPS_PROXY` and `NO_PROXY`, and
+  carry no credential. A release without the bundle (v0.4.0 and earlier) has its
+  attestations fetched from the public attestations API instead. `@v0` installs
+  the Action's own version from its `package.json` (when `cli-repository` is the
+  Action's own repository), without listing releases. If that verification can't
+  be done, the install fails, naming what works instead; it never installs an
+  unverified CLI. With `cli-path`, it uses a CLI an earlier step installed and
+  verified, without downloading or verifying it. With `build-from-source: true`,
+  builds the CLI from the action's own checkout (the default comparator and the
+  rules interpreter, then `cargo build --release -p projections-cli`) instead.
 - `src/collect.mjs`: Reads the `pull_request` or `push` event and runs
   `show --all <commit> --json --in-place` on the checked-out commit
   (`GITHUB_SHA`, or a push's commit). `--trust` is passed only when
