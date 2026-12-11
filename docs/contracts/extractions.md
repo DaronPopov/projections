@@ -39,10 +39,9 @@ Every entity carries `id`, `kind`, and `label`, plus optional `labelFormat` or
 `evidence`, and `confidence` (`authoritative`, `derived`, or `inferred`). Every
 relationship carries `id`, `kind`, `from`, and `to`, plus optional `label`,
 `labelFormat`, `labelParts`, `data`, `previousIds`, `evidence`, and
-`confidence`. An
-evidence entry has a `kind`, a `source` (such as a file path), and an optional
-`location` (`line` and `column`, 1-based). Because the default comparator
-ignores evidence, line numbers belong in `evidence` rather than in
+`confidence`. An evidence entry has a `kind`, a `source` (such as a file path),
+and an optional `location` (`line` and `column`, 1-based). Because the default
+comparator ignores evidence, line numbers belong in `evidence` rather than in
 `data`—otherwise moving code around in a file would falsely mark an item as
 modified.
 
@@ -124,8 +123,8 @@ which one a label is from its words, so the extractor, which knows, declares it:
 - `labelFormat` (`code` or `text`) says what the whole label is.
 - `labelParts` is the label as runs, in order, for a label that mixes the two.
   Each run is `{text, format}` with nonempty `text`. A route such as
-  `GET /users` is `[{"text": "GET ", "format": "text"}, {"text": "/users",
-  "format": "code"}]`.
+  `GET /users` is
+  `[{"text": "GET ", "format": "text"}, {"text": "/users", "format": "code"}]`.
 
 The runs' texts must join exactly to `label`, character for character. Spaces
 belong to a run, and the parts never trim, add, or reorder text. The engine
@@ -368,10 +367,11 @@ paired with the declaration's `path`, it keys the runner's
 Canonical bytes are produced by sorting `entities` and `relationships` by UTF-16
 code-unit ID order and serializing with RFC 8785 JSON canonicalization. Omitted
 item `data` becomes `{}`. Evidence, previous IDs, label formats (`labelFormat`
-and `labelParts`), and extraction metadata are excluded, while kind, label, data, confidence, relationship endpoints, IDs,
-normalized `volatile` declarations, `missingInputs`, and `presence` (when
-written) are included. Because volatile values are still ordinary data, two runs
-that differ within tolerance produce different digests. Negative zero
-canonicalizes to zero, and object keys and numeric formatting follow RFC 8785
-rather than locale sorting or host insertion order. The extraction digest is the
-lowercase SHA-256 of these UTF-8 bytes.
+and `labelParts`), and extraction metadata are excluded, while kind, label,
+data, confidence, relationship endpoints, IDs, normalized `volatile`
+declarations, `missingInputs`, and `presence` (when written) are included.
+Because volatile values are still ordinary data, two runs that differ within
+tolerance produce different digests. Negative zero canonicalizes to zero, and
+object keys and numeric formatting follow RFC 8785 rather than locale sorting or
+host insertion order. The extraction digest is the lowercase SHA-256 of these
+UTF-8 bytes.

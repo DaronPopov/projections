@@ -86,19 +86,19 @@ they never outweigh the row.
 Names and signatures are rendered in monospace. Labels are set in the format the
 extraction declares, run by run: an OpenAPI operation's method in words and its
 path as code, for instance, and monospace when nothing declares one (see
-[label formats](../../contracts/extractions.md#label-formats)). Long labels truncate
-with an ellipsis only when the column runs out of room, with the full label in a
-tooltip. Signatures wrap between their parameters, so each moves to the next
-line whole. Containment relationships aren't drawn. A list of more than 30 rows
-is compact: rows sit closer, and a nested declaration is named by its qualified
-name alone instead of its label with the qualified name underneath. Where a row
-is taller than a line anyway (its signature wraps, or sits under the name in a
-narrow frame), the name wraps too, after `.` and `, ` and before an argument
-list, so the part that tells overloads apart is never hidden. Only a row that
-would otherwise be one line keeps its name to one line, cut with an ellipsis and
-whole in the tooltip. The list caps at 500 declarations with a notice, but
-always draws every change with the declarations containing it, so truncation
-only drops unchanged rows.
+[label formats](../../contracts/extractions.md#label-formats)). Long labels
+truncate with an ellipsis only when the column runs out of room, with the full
+label in a tooltip. Signatures wrap between their parameters, so each moves to
+the next line whole. Containment relationships aren't drawn. A list of more than
+30 rows is compact: rows sit closer, and a nested declaration is named by its
+qualified name alone instead of its label with the qualified name underneath.
+Where a row is taller than a line anyway (its signature wraps, or sits under the
+name in a narrow frame), the name wraps too, after `.` and `, ` and before an
+argument list, so the part that tells overloads apart is never hidden. Only a
+row that would otherwise be one line keeps its name to one line, cut with an
+ellipsis and whole in the tooltip. The list caps at 500 declarations with a
+notice, but always draws every change with the declarations containing it, so
+truncation only drops unchanged rows.
 
 ## Options
 

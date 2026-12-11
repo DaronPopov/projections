@@ -62,13 +62,14 @@ Built-in extractors that use it by default:
 
 Each entity renders as a card with its kind in a small header line (`component`
 reads as Component) and its label underneath, in the format the extraction
-declares: code in monospace and text in the UI font, run by run for a label
-that mixes them, and monospace when nothing declares one (see
-[label formats](../../contracts/extractions.md#label-formats)). Each relationship
-renders as a directed arrow from source to target. Cards are arranged in layers
-(top to bottom or left to right) so most arrows flow in one direction, and every
-card shares a uniform width sized to its longest text. Text that still overflows
-truncates with an ellipsis, with the full value available in a tooltip.
+declares: code in monospace and text in the UI font, run by run for a label that
+mixes them, and monospace when nothing declares one (see
+[label formats](../../contracts/extractions.md#label-formats)). Each
+relationship renders as a directed arrow from source to target. Cards are
+arranged in layers (top to bottom or left to right) so most arrows flow in one
+direction, and every card shares a uniform width sized to its longest text. Text
+that still overflows truncates with an ellipsis, with the full value available
+in a tooltip.
 
 By default, the graph opens fitted to the viewport unless doing so would push
 the smallest text below 8 px. When that happens, it opens at 8 px on the top row

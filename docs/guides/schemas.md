@@ -71,17 +71,18 @@ renderers tailored to that vocabulary accept extractions declaring it. An
 `architecture/v0` extraction without any vocabulary remains valid with open
 `data`.
 
-A vocabulary can also declare the [label format](../contracts/extractions.md#label-formats)
-of a kind: whether every label of that kind is `code` or `text`. Its extractors
-then don't need to repeat `labelFormat` on each item. For example,
-`scenarios/v0` declares `scenario` labels `text` (scenario titles), and
-`infrastructure/v0` declares `resource` labels `code` (addresses such as
-`api[0]`). An item's own `labelFormat` or `labelParts` overrides its kind's
-format, and a label nothing declares is `code`. Vocabularies that apply to one
-schema never disagree on a kind's format. `kindLabelFormat(vocabularies,
-collection, kind)` from `@githubnext/projections-schemas` reads the table, and
-each vocabulary's [reference](../reference/schemas/README.md) lists its kinds'
-formats as `labelFormat` defaults.
+A vocabulary can also declare the
+[label format](../contracts/extractions.md#label-formats) of a kind: whether
+every label of that kind is `code` or `text`. Its extractors then don't need to
+repeat `labelFormat` on each item. For example, `scenarios/v0` declares
+`scenario` labels `text` (scenario titles), and `infrastructure/v0` declares
+`resource` labels `code` (addresses such as `api[0]`). An item's own
+`labelFormat` or `labelParts` overrides its kind's format, and a label nothing
+declares is `code`. Vocabularies that apply to one schema never disagree on a
+kind's format. `kindLabelFormat(vocabularies, collection, kind)` from
+`@githubnext/projections-schemas` reads the table, and each vocabulary's
+[reference](../reference/schemas/README.md) lists its kinds' formats as
+`labelFormat` defaults.
 
 The machine-readable JSON Schema lives at
 [`packages/schemas/schemas/extraction/v0.json`](../../packages/schemas/schemas/extraction/v0.json)

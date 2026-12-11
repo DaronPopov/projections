@@ -90,11 +90,29 @@ export const engineCases = [
   normalize('confidence-enum', state('graph/v0', [{...node(), confidence: 'certain'}]), 'invalid-confidence'),
   normalize(
     'label-parts-join-to-label',
-    state('graph/v0', [{...node(), label: 'GET /users', labelParts: [{text: 'GET ', format: 'text'}, {text: '/users', format: 'code'}]}]),
+    state('graph/v0', [
+      {
+        ...node(),
+        label: 'GET /users',
+        labelParts: [
+          {text: 'GET ', format: 'text'},
+          {text: '/users', format: 'code'},
+        ],
+      },
+    ]),
   ),
   normalize(
     'label-parts-must-join-to-label',
-    state('graph/v0', [{...node(), label: 'GET /users', labelParts: [{text: 'GET', format: 'text'}, {text: '/users', format: 'code'}]}]),
+    state('graph/v0', [
+      {
+        ...node(),
+        label: 'GET /users',
+        labelParts: [
+          {text: 'GET', format: 'text'},
+          {text: '/users', format: 'code'},
+        ],
+      },
+    ]),
     'invalid-label-parts',
     '/extraction/entities/0/labelParts',
   ),

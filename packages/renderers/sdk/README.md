@@ -524,8 +524,8 @@ Pure interaction and presentation state, without a DOM.
   `normalizedRuns(runs)` drops empty runs and joins neighbours of one format,
   and `runsFormat(runs)` is the one format of every run, or `mixed`. The runs
   always join to the label: parts that don't (the engine rejects them) give way
-  to the whole label. The kit's `LabelText` draws runs in HTML and
-  `GraphCanvas` draws them on cards.
+  to the whole label. The kit's `LabelText` draws runs in HTML and `GraphCanvas`
+  draws them on cards.
 - `viewerReducer` holds renderer-local search, filters, expansion and
   code-statistics options.
 - Quantity helpers (`entityQuantity`, `quantityAt`, `quantityDomains`,
