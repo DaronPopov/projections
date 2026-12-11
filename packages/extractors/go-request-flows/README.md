@@ -58,11 +58,11 @@ changed relationship, however many routes reach that function.
   LaunchDarkly, OpenFeature, Unleash, GrowthBook, Split, ConfigCat, Flagsmith or
   PostHog, with `data.provider`, named by a constant key, also one passed
   through the module's own wrapper.
-- **Relationships**: `calls` (route to handler or middleware, with
-  `data.role`, and function to function); `reads` and `writes` from a function
-  to a storage sink, by the client method it calls (`QueryContext` reads,
-  `ExecContext` writes), and `calls` to an outside service, each with
-  `data.sink`, the sink's kind; and `gated-by` from a function to a flag.
+- **Relationships**: `calls` (route to handler or middleware, with `data.role`,
+  and function to function); `reads` and `writes` from a function to a storage
+  sink, by the client method it calls (`QueryContext` reads, `ExecContext`
+  writes), and `calls` to an outside service, each with `data.sink`, the sink's
+  kind; and `gated-by` from a function to a flag.
 - **Reachability** is derived, not drawn: `metadata.reaches` lists, for each
   route, the sinks its handler and middleware reach, so it moves with the
   relationships rather than being a change of its own.
@@ -87,10 +87,10 @@ gorilla/mux, gin, echo or fiber, or imports `net/http` and registers a handler
 
 Unit tests cover inputs, relevance and package detail with a fake helper.
 `PROJECTIONS_NATIVE_ECOSYSTEMS=1 cargo test -p projections-cli --test native_tools native_go_request_flows`
-runs the helper over `tests/fixtures`: one module per router library, the
-`shop` service before and after a change (whose extractions are the graph
-renderer's `go-request-flows` scenario), a helper shared by several routes that
-gains a write (`shared`, one changed relationship), and a flag checked through a
-wrapper (`flags`). The fixtures `replace` the router and
-client modules with synthetic stand-ins in `tests/fixtures/stubs`, so they load
-offline with an empty module cache.
+runs the helper over `tests/fixtures`: one module per router library, the `shop`
+service before and after a change (whose extractions are the graph renderer's
+`go-request-flows` scenario), a helper shared by several routes that gains a
+write (`shared`, one changed relationship), and a flag checked through a wrapper
+(`flags`). The fixtures `replace` the router and client modules with synthetic
+stand-ins in `tests/fixtures/stubs`, so they load offline with an empty module
+cache.

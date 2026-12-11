@@ -36,9 +36,9 @@ Each package's syntax is summarized as soon as it is checked and then dropped,
 so memory stays bounded on large modules.
 
 `projections explore` proposes it for each module, the root one and each below
-it (with `module` set), with a non-test Go source that imports chi,
-gorilla/mux, gin, echo or fiber, or imports `net/http` and registers a handler:
-a cheap text check, made before anything is loaded.
+it (with `module` set), with a non-test Go source that imports chi, gorilla/mux,
+gin, echo or fiber, or imports `net/http` and registers a handler: a cheap text
+check, made before anything is loaded.
 
 - **Routes** are found where the code registers them: `http.Handle`,
   `HandleFunc` and a `ServeMux`'s (with Go 1.22 `"GET /items/{id}"` patterns),
@@ -77,17 +77,16 @@ one new `writes` arrow, not a new path for every route that reaches the helper.
 Each route is a card (`GET /api/items/{id}`), grouped in a boundary with the
 routes that share its leading path segments (`/api/items`). Each package is a
 boundary around its functions that routes reach: the handlers and middleware,
-and every function called from another package or from more than one function.
-A function with exactly one caller in its own package is folded into that
-caller, so a private chain is one card; whether a function is drawn never
-depends on what it reaches. Sinks are cards named by what they reach
-(`PostgreSQL`, `Redis`, `api.payments.example`); arrows into a store are
-`reads` or `writes` by the client method called (`QueryContext` reads,
-`ExecContext` writes), and into an outside service `calls`, each with the sink's
-kind. Feature flags checked through LaunchDarkly, OpenFeature, Unleash,
-GrowthBook, Split, ConfigCat, Flagsmith or PostHog are `flag` cards, with a
-`gated-by` arrow from the function whose call names the flag's key, also through
-the module's own wrapper.
+and every function called from another package or from more than one function. A
+function with exactly one caller in its own package is folded into that caller,
+so a private chain is one card; whether a function is drawn never depends on
+what it reaches. Sinks are cards named by what they reach (`PostgreSQL`,
+`Redis`, `api.payments.example`); arrows into a store are `reads` or `writes` by
+the client method called (`QueryContext` reads, `ExecContext` writes), and into
+an outside service `calls`, each with the sink's kind. Feature flags checked
+through LaunchDarkly, OpenFeature, Unleash, GrowthBook, Split, ConfigCat,
+Flagsmith or PostHog are `flag` cards, with a `gated-by` arrow from the function
+whose call names the flag's key, also through the module's own wrapper.
 
 A route lists its method, path, router library, handler and middleware. What
 each route reaches is derived from the arrows into `metadata.reaches`, a fact
@@ -117,8 +116,8 @@ The [`architecture`](../renderers/graph.md) presentation animates the change:
   one sink to the other.
 
 In a large comparison, unchanged package and route boundaries collapse into
-summary cards, while every boundary that holds a change, or that a changed
-arrow touches, stays open.
+summary cards, while every boundary that holds a change, or that a changed arrow
+touches, stays open.
 
 ## Start from this definition
 
@@ -136,9 +135,8 @@ arrow touches, stays open.
 - Flows don't follow calls through function-typed variables or reflection, and
   treat every closure and referred-to function as called; a call's `reads` or
   `writes` is told by the client method's name, and an unrecognized one only
-  `calls`; interface calls reach
-  every module type that implements the interface, so a flow may include an
-  implementation a request never takes.
+  `calls`; interface calls reach every module type that implements the
+  interface, so a flow may include an implementation a request never takes.
 - A flow is followed only through the packages `patterns` matches; a client
   library not listed above isn't a sink, so its calls end the flow unseen.
 - Build tags and the host platform decide which files are loaded, and every
@@ -155,14 +153,15 @@ arrow touches, stays open.
 
 ## How it works
 
-See the [package README](../../../packages/extractors/go-request-flows/README.md)
-for the model, and [Go support](../../../packages/extractors/go-support/README.md)
+See the
+[package README](../../../packages/extractors/go-request-flows/README.md) for
+the model, and [Go support](../../../packages/extractors/go-support/README.md)
 for the helper, the toolchain and caches.
 
 ## Build your own
 
-Consider a custom extractor when your service registers routes some other way
-(a generated router, a framework not listed here) or when you want flows at a
+Consider a custom extractor when your service registers routes some other way (a
+generated router, a framework not listed here) or when you want flows at a
 different grain, such as one card per database table. The
 [Go extractor SDK](../../../packages/extractors/sdk-go/README.md) writes the
 extraction from Go, and [create a projection](../../agents/create-projection.md)
