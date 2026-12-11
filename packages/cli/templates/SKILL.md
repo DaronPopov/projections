@@ -702,7 +702,8 @@ expect.
 `ContentView` sets its cards and tables in from the frame by the same stage
 padding on all four sides, as every host expects; don't pad or margin around it. The
 checks fail on any color, font size, spacing or radius that isn't a theme
-token, and name the token to use. `/renderer` is the host protocol client
+token (spacing with text on one side excepted: text has no hard edge), and name
+the token to use. `/renderer` is the host protocol client
 underneath it (`/renderer/react` its React hooks), `/vite` the build,
 `/testing` the checks and `/schemas` the document types. It needs Node and npm,
 like any front end. (npm 11 may warn that esbuild's install script isn't covered by

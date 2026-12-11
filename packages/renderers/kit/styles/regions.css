@@ -184,7 +184,7 @@
 .pk-status-tab .pk-status-part {
   display: inline-flex;
   align-items: center;
-  gap: 0.2em;
+  gap: var(--pk-status-gap);
 }
 .pk-arrowhead {
   stroke-width: var(--stroke);

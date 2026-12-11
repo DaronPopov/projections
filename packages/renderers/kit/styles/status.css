@@ -178,10 +178,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/*
+ * A status part's icon and its words sit `--pk-status-gap` apart, a fifth of their type size, so the gap grows with
+ * the words it sets the icon beside. It needn't land on whole pixels: one side of it is text, which has no hard edge
+ * for a fraction of a pixel to blur (the spacing check's text rule).
+ */
+.pk {
+  --pk-status-gap: 0.2em;
+}
 .pk-status-part {
   display: inline-flex;
   align-items: center;
-  gap: 0.2em;
+  gap: var(--pk-status-gap);
   font-weight: var(--projections-font-weight-semibold);
 }
 /* Status icons sit on the text's centre line at its size, in its color (see the SDK's icons.css). */

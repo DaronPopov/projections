@@ -2,7 +2,7 @@
 import {normalizeColors, px, colorAlpha} from '../paint.js'
 
 /** Colors listed in a `box-shadow`, normalized. */
-function shadowColors(value: string): string[] {
+export function shadowColors(value: string): string[] {
   if (value === 'none') return []
   return [...normalizeColors(value).matchAll(/rgba?\([^)]*\)|#[0-9a-f]{6,8}\b/giu)].map(match => match[0])
 }

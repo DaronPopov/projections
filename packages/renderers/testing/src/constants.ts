@@ -157,6 +157,13 @@ export const rectSlop = 0.5
 /** How far short of `regionInset` a gap may fall and still pass: half a device pixel's antialiasing at 2x. */
 export const insetSlop = 0.25
 
+// measure/styles/edges.ts
+
+/** The least alpha a fill, border, outline or shadow needs to draw a hard edge: fainter, it's a wash with no edge to see. */
+export const hardEdgeAlpha = 0.01
+/** How many of a flex or grid container's items must draw hard edges for its gaps to fall between two of them. */
+export const hardEdgedItems = 2
+
 // measure/subject-icons.ts
 
 /** How many ancestors up an icon's word may be: past a wrapper that holds only the icon, to the line it leads. */

@@ -182,10 +182,10 @@ Build the bundle before the tests. The checks:
   stand on it in `color-surface-raised`.
 - `type-scale`: Text uses a font-size token (or 11 px, the floor; never
   smaller), the theme's text or monospace family, and a font-weight token.
-- `spacing`: Padding, margins and gaps are on the space scale (or a 1–2 px
-  hairline; auto margins and percentages are layout, not spacing); corner radii
-  are radius tokens, one less a 1–2 px border, or fully rounded; border widths
-  are border-width tokens.
+- `spacing`: Padding, margins and gaps between hard edges (borders, fills,
+  icons) are on the space scale or a 1–2 px hairline (auto and % are layout);
+  text has no hard edge, so spacing beside it may be any length. Radii and
+  border widths are tokens (a radius may be one less a border, or a pill).
 - `nested-accents`: Change and accent colors never nest: an element whose
   background or border (an SVG shape's fill or outline) is a change hue or the
   accent contains, or has drawn over it inside its shape, no other element

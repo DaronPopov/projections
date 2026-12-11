@@ -215,7 +215,7 @@ export const checkDescriptions: Record<CheckId, string> = {
   'type-scale':
     "Text uses the theme's type: a font-size token (or the 11px floor, never smaller), the text or monospace font family, and a font-weight token.",
   spacing:
-    'Padding, margins and gaps are on the space scale (or a 1–2px hairline); corner radii are radius tokens (or a token less a 1–2px border, or fully rounded); border widths are border-width tokens.',
+    'Padding, margins and gaps between hard edges (borders, fills, shadows, icons and images) are on the space scale (or a 1–2px hairline). Text has no hard edge, so spacing with text on one side may be any length, em included: an icon beside its words, words beside words, padding around text in a box that paints nothing. Corner radii are radius tokens (or a token less a 1–2px border, or fully rounded); border widths are border-width tokens.',
   'dashes-removed':
     'A dashed line or edge marks a removed item only: every SVG stroke whose dashes are longer than 2px, and every dashed border or outline, is drawn on or inside something marked removed (`data-change="removed"`, or a `removed` class) or in the removed hue. Dotted lines (dashes of 2px or less) may mean anything else: a grouping, a view, a fold. Focus rings are exempt. Checked in the extraction, the diff and the animation after each step.',
   'nested-accents':
