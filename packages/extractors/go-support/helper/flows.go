@@ -147,7 +147,8 @@ func (f *flows) visit(pkg *types.Package, files []*ast.File, info *types.Info) {
 		}
 	}
 	walker := &routes{f: f, pkg: pkg, info: info, calls: map[*ast.CallExpr]*alias{},
-		routes: map[*ast.CallExpr]*gorillaBuilder{}, assigned: map[*types.Var][]ast.Expr{}, resulted: map[*types.Var][]holder{}}
+		routes: map[*ast.CallExpr]*gorillaBuilder{}, assigned: map[*types.Var][]ast.Expr{}, resulted: map[*types.Var][]holder{},
+		routeVars: map[*types.Var]*gorillaBuilder{}}
 	registered := len(f.registrations)
 	walker.walkPackage(files)
 	if len(f.registrations) > registered {

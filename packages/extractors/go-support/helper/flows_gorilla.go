@@ -54,7 +54,21 @@ func (r *routes) gorilla(call *ast.CallExpr) *gorillaBuilder {
 	sel := unparen(call.Fun).(*ast.SelectorExpr)
 	callee := r.callee(call)
 	var base gorillaBuilder
-	if gorillaRoute(r.info.TypeOf(sel.X)) {
+	// A route held in a local: what the calls on it before this one built, as gorilla changes the route in place.
+	var held *gorillaBuilder
+	switch {
+	case !gorillaRoute(r.info.TypeOf(sel.X)):
+		base.router = r.eval(sel.X)
+		if base.router == nil {
+			base.router = r.f.alias()
+			r.f.orphans = append(r.f.orphans, orphan{base.router, gorilla.name})
+		}
+	case r.routeVar(sel.X) != nil:
+		if held = r.routeState(r.routeVar(sel.X)); held == nil {
+			return nil
+		}
+		base = *held
+	default:
 		inner, ok := unparen(sel.X).(*ast.CallExpr)
 		if !ok {
 			return nil
@@ -67,12 +81,6 @@ func (r *routes) gorilla(call *ast.CallExpr) *gorillaBuilder {
 			return nil
 		}
 		base = *previous
-	} else {
-		base.router = r.eval(sel.X)
-		if base.router == nil {
-			base.router = r.f.alias()
-			r.f.orphans = append(r.f.orphans, orphan{base.router, gorilla.name})
-		}
 	}
 	built := base
 	args := call.Args
@@ -131,8 +139,52 @@ func (r *routes) gorilla(call *ast.CallExpr) *gorillaBuilder {
 		made.points[child] = true
 		r.calls[call] = made
 	}
+	if held != nil {
+		*held = built
+	}
 	r.routes[call] = &built
 	return &built
+}
+
+// routeVar is the local variable a *mux.Route receiver names, or nil.
+func (r *routes) routeVar(expr ast.Expr) *types.Var {
+	ident, ok := unparen(expr).(*ast.Ident)
+	if !ok {
+		return nil
+	}
+	v, _ := r.object(ident).(*types.Var)
+	if v == nil || v.Pkg() == nil || v.IsField() || v.Parent() == v.Pkg().Scope() {
+		return nil
+	}
+	return v
+}
+
+// routeState is the route a local holds, as the calls on it so far have built it: it starts as what the one gorilla
+// call it is assigned built, and each call on it changes it. A local assigned more than once isn't followed.
+func (r *routes) routeState(v *types.Var) *gorillaBuilder {
+	if state, ok := r.routeVars[v]; ok {
+		return state
+	}
+	r.routeVars[v] = nil
+	values := r.assigned[v]
+	if len(values) != 1 {
+		return nil
+	}
+	call, ok := unparen(values[0]).(*ast.CallExpr)
+	if !ok {
+		return nil
+	}
+	callee := r.callee(call)
+	if callee == nil || callee.Pkg() == nil || frameworkOf(callee.Pkg().Path()) != gorilla {
+		return nil
+	}
+	start := r.gorilla(call)
+	if start == nil {
+		return nil
+	}
+	state := *start
+	r.routeVars[v] = &state
+	return &state
 }
 
 func (r *routes) allMethods(args []ast.Expr) []string {

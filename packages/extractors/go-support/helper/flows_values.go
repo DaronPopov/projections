@@ -108,6 +108,8 @@ type routes struct {
 	// resulted holds, for a local set from one result of a module function's call (`h, err := newHandler()`), the
 	// results it was set from.
 	resulted map[*types.Var][]holder
+	// routeVars is the gorilla/mux route each local holds, as built so far (see routeState).
+	routeVars map[*types.Var]*gorillaBuilder
 }
 
 func (f *flows) varAlias(v *types.Var) *alias {

@@ -116,8 +116,12 @@ fn native_go_request_flows_gorilla_mux_routes_methods_and_subrouters() {
         routes(&extract("routers/gorilla")),
         [
             "GET /api/orders/{id} <- gorilla.order [gorilla.auth]",
+            // A route built across statements on a local: Methods, then the handler.
+            "GET /carts <- gorilla.cart []",
             "GET /health <- gorilla.health []",
             "GET /products <- gorilla.list []",
+            // The handler, then Methods on the route it returned.
+            "POST /checkout <- gorilla.pay []",
             // One registration for two methods is a route each.
             "POST /products <- gorilla.create []",
             "PUT /products <- gorilla.create []",
