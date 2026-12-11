@@ -1,0 +1,272 @@
+{
+  "protocolVersion": 0,
+  "schema": "architecture/v0",
+  "vocabularies": [
+    "dependency-injection/v0"
+  ],
+  "entities": [
+    {
+      "id": "service:Gateway:IHostedService:unkeyed",
+      "kind": "service",
+      "label": "IHostedService",
+      "data": {
+        "key": "unkeyed"
+      }
+    },
+    {
+      "id": "service:Gateway:IHostedService:unkeyed:registration:0",
+      "kind": "registration",
+      "label": "IHostedService [0]",
+      "data": {
+        "lifetime": "Singleton",
+        "ordinal": 0,
+        "registrationKind": "type",
+        "implementation": "Gateway:GenericWebHostService"
+      }
+    },
+    {
+      "id": "implementation:Gateway:GenericWebHostService",
+      "kind": "implementation",
+      "label": "GenericWebHostService"
+    },
+    {
+      "id": "service:Gateway:IOptions<ForwardedHeadersOptions>:unkeyed",
+      "kind": "service",
+      "label": "IOptions<ForwardedHeadersOptions>",
+      "data": {
+        "key": "unkeyed"
+      }
+    },
+    {
+      "id": "service:Gateway:IOptions<ForwardedHeadersOptions>:unkeyed:registration:0",
+      "kind": "registration",
+      "label": "IOptions<ForwardedHeadersOptions> [0]",
+      "data": {
+        "lifetime": "Singleton",
+        "ordinal": 0,
+        "registrationKind": "type",
+        "implementation": "Gateway:UnnamedOptionsManager<ForwardedHeadersOptions>"
+      }
+    },
+    {
+      "id": "implementation:Gateway:UnnamedOptionsManager<ForwardedHeadersOptions>",
+      "kind": "implementation",
+      "label": "UnnamedOptionsManager<ForwardedHeadersOptions>"
+    },
+    {
+      "id": "service:Gateway:IOptionsFactory<ForwardedHeadersOptions>:unkeyed",
+      "kind": "service",
+      "label": "IOptionsFactory<ForwardedHeadersOptions>",
+      "data": {
+        "key": "unkeyed"
+      }
+    },
+    {
+      "id": "service:Gateway:IOptionsFactory<ForwardedHeadersOptions>:unkeyed:registration:0",
+      "kind": "registration",
+      "label": "IOptionsFactory<ForwardedHeadersOptions> [0]",
+      "data": {
+        "lifetime": "Transient",
+        "ordinal": 0,
+        "registrationKind": "type",
+        "implementation": "Gateway:OptionsFactory<ForwardedHeadersOptions>"
+      }
+    },
+    {
+      "id": "implementation:Gateway:OptionsFactory<ForwardedHeadersOptions>",
+      "kind": "implementation",
+      "label": "OptionsFactory<ForwardedHeadersOptions>"
+    },
+    {
+      "id": "service:Gateway:IConfigureOptions<ForwardedHeadersOptions>:unkeyed",
+      "kind": "service",
+      "label": "IConfigureOptions<ForwardedHeadersOptions>",
+      "data": {
+        "key": "unkeyed"
+      }
+    },
+    {
+      "id": "service:Gateway:IConfigureOptions<ForwardedHeadersOptions>:unkeyed:registration:0",
+      "kind": "registration",
+      "label": "IConfigureOptions<ForwardedHeadersOptions> [0]",
+      "data": {
+        "lifetime": "Transient",
+        "ordinal": 0,
+        "registrationKind": "type",
+        "implementation": "Gateway:ForwardedHeadersOptionsSetup"
+      }
+    },
+    {
+      "id": "implementation:Gateway:ForwardedHeadersOptionsSetup",
+      "kind": "implementation",
+      "label": "ForwardedHeadersOptionsSetup"
+    },
+    {
+      "id": "service:Gateway:IStartupFilter:unkeyed",
+      "kind": "service",
+      "label": "IStartupFilter",
+      "data": {
+        "key": "unkeyed"
+      }
+    },
+    {
+      "id": "service:Gateway:IStartupFilter:unkeyed:registration:0",
+      "kind": "registration",
+      "label": "IStartupFilter [0]",
+      "data": {
+        "lifetime": "Transient",
+        "ordinal": 0,
+        "registrationKind": "type",
+        "implementation": "Gateway:HostFilteringStartupFilter"
+      }
+    },
+    {
+      "id": "implementation:Gateway:HostFilteringStartupFilter",
+      "kind": "implementation",
+      "label": "HostFilteringStartupFilter"
+    },
+    {
+      "id": "service:Gateway:IStartupFilter:unkeyed:registration:1",
+      "kind": "registration",
+      "label": "IStartupFilter [1]",
+      "data": {
+        "lifetime": "Transient",
+        "ordinal": 1,
+        "registrationKind": "type",
+        "implementation": "Gateway:ForwardedHeadersStartupFilter"
+      }
+    },
+    {
+      "id": "implementation:Gateway:ForwardedHeadersStartupFilter",
+      "kind": "implementation",
+      "label": "ForwardedHeadersStartupFilter"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "registration:IHostedService:unkeyed:0",
+      "kind": "registration",
+      "from": "service:Gateway:IHostedService:unkeyed",
+      "to": "service:Gateway:IHostedService:unkeyed:registration:0"
+    },
+    {
+      "id": "implements:IHostedService:unkeyed:0",
+      "kind": "implements",
+      "from": "service:Gateway:IHostedService:unkeyed:registration:0",
+      "to": "implementation:Gateway:GenericWebHostService"
+    },
+    {
+      "id": "dependsOn:GenericWebHostService:startupFilters",
+      "kind": "dependsOn",
+      "from": "implementation:Gateway:GenericWebHostService",
+      "to": "service:Gateway:IStartupFilter:unkeyed",
+      "data": {
+        "parameter": "startupFilters",
+        "position": 0,
+        "collection": true,
+        "optional": false
+      }
+    },
+    {
+      "id": "dependsOn:GenericWebHostService:options",
+      "kind": "dependsOn",
+      "from": "implementation:Gateway:GenericWebHostService",
+      "to": "service:Gateway:IOptions<ForwardedHeadersOptions>:unkeyed",
+      "data": {
+        "parameter": "options",
+        "position": 0,
+        "collection": false,
+        "optional": false
+      }
+    },
+    {
+      "id": "registration:IOptions<ForwardedHeadersOptions>:unkeyed:0",
+      "kind": "registration",
+      "from": "service:Gateway:IOptions<ForwardedHeadersOptions>:unkeyed",
+      "to": "service:Gateway:IOptions<ForwardedHeadersOptions>:unkeyed:registration:0"
+    },
+    {
+      "id": "implements:IOptions<ForwardedHeadersOptions>:unkeyed:0",
+      "kind": "implements",
+      "from": "service:Gateway:IOptions<ForwardedHeadersOptions>:unkeyed:registration:0",
+      "to": "implementation:Gateway:UnnamedOptionsManager<ForwardedHeadersOptions>"
+    },
+    {
+      "id": "dependsOn:UnnamedOptionsManager<ForwardedHeadersOptions>:factory",
+      "kind": "dependsOn",
+      "from": "implementation:Gateway:UnnamedOptionsManager<ForwardedHeadersOptions>",
+      "to": "service:Gateway:IOptionsFactory<ForwardedHeadersOptions>:unkeyed",
+      "data": {
+        "parameter": "factory",
+        "position": 0,
+        "collection": false,
+        "optional": false
+      }
+    },
+    {
+      "id": "registration:IOptionsFactory<ForwardedHeadersOptions>:unkeyed:0",
+      "kind": "registration",
+      "from": "service:Gateway:IOptionsFactory<ForwardedHeadersOptions>:unkeyed",
+      "to": "service:Gateway:IOptionsFactory<ForwardedHeadersOptions>:unkeyed:registration:0"
+    },
+    {
+      "id": "implements:IOptionsFactory<ForwardedHeadersOptions>:unkeyed:0",
+      "kind": "implements",
+      "from": "service:Gateway:IOptionsFactory<ForwardedHeadersOptions>:unkeyed:registration:0",
+      "to": "implementation:Gateway:OptionsFactory<ForwardedHeadersOptions>"
+    },
+    {
+      "id": "dependsOn:OptionsFactory<ForwardedHeadersOptions>:setups",
+      "kind": "dependsOn",
+      "from": "implementation:Gateway:OptionsFactory<ForwardedHeadersOptions>",
+      "to": "service:Gateway:IConfigureOptions<ForwardedHeadersOptions>:unkeyed",
+      "data": {
+        "parameter": "setups",
+        "position": 0,
+        "collection": true,
+        "optional": false
+      }
+    },
+    {
+      "id": "registration:IConfigureOptions<ForwardedHeadersOptions>:unkeyed:0",
+      "kind": "registration",
+      "from": "service:Gateway:IConfigureOptions<ForwardedHeadersOptions>:unkeyed",
+      "to": "service:Gateway:IConfigureOptions<ForwardedHeadersOptions>:unkeyed:registration:0"
+    },
+    {
+      "id": "implements:IConfigureOptions<ForwardedHeadersOptions>:unkeyed:0",
+      "kind": "implements",
+      "from": "service:Gateway:IConfigureOptions<ForwardedHeadersOptions>:unkeyed:registration:0",
+      "to": "implementation:Gateway:ForwardedHeadersOptionsSetup"
+    },
+    {
+      "id": "registration:IStartupFilter:unkeyed:0",
+      "kind": "registration",
+      "from": "service:Gateway:IStartupFilter:unkeyed",
+      "to": "service:Gateway:IStartupFilter:unkeyed:registration:0"
+    },
+    {
+      "id": "implements:IStartupFilter:unkeyed:0",
+      "kind": "implements",
+      "from": "service:Gateway:IStartupFilter:unkeyed:registration:0",
+      "to": "implementation:Gateway:HostFilteringStartupFilter"
+    },
+    {
+      "id": "registration:IStartupFilter:unkeyed:1",
+      "kind": "registration",
+      "from": "service:Gateway:IStartupFilter:unkeyed",
+      "to": "service:Gateway:IStartupFilter:unkeyed:registration:1"
+    },
+    {
+      "id": "implements:IStartupFilter:unkeyed:1",
+      "kind": "implements",
+      "from": "service:Gateway:IStartupFilter:unkeyed:registration:1",
+      "to": "implementation:Gateway:ForwardedHeadersStartupFilter"
+    }
+  ],
+  "metadata": {
+    "limitations": [
+      "Synthetic container composition; no extractor ran."
+    ]
+  }
+}

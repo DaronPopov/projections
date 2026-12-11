@@ -21,12 +21,14 @@ definitions into [`packages/schemas/schemas/extraction-document/v0.json`](../../
 | `provenance.extractor` | object | Yes |  |
 | `provenance.extractor.id` | string | Yes | At least 1 character. |
 | `provenance.extractor.version` | string | Yes | A built-in extractor's identity version, which changes whenever a release changes how it writes IDs (`1` until the first such change); `unversioned` for a command extractor. At least 1 character. |
+| `provenance.extractor.release` | string |  | The Projections release whose built-in extractor produced it: its package version, so a development build records the release it was cut from. Absent for a command extractor, whose code its definition digest covers, and in extractions saved before Projections recorded it. At least 1 character. At most 100 characters. |
 | `provenance.definition` | [Projection definition](definition.md) | Yes |  |
 | `provenance.definitionDigest` | string | Yes | `sha256:` digest of the canonical definition and its extractor's and comparator's declared sources. Pattern `^sha256:[0-9a-f]{64}$`. |
 | `provenance.reproducibility` | [`reproducibility`](definition.md#reproducibility) | Yes |  |
 | `provenance.limitations` | array of string | Yes |  |
 | `provenance.toolchain` | map of string |  |  |
 | `provenance.execution` | [`execution`](#execution) |  |  |
+| `provenance.configuration` | [`configuration`](#configuration) |  |  |
 | `provenance.generated` | object |  | Generated values the extraction holds, and how many the generation store supplied. |
 | `provenance.generated.values` | integer | Yes | The concrete generated values in the extraction. At least 0. |
 | `provenance.generated.reused` | integer | Yes | How many reused a stored value: the same declared path, basis digest and value. At least 0. |
@@ -76,5 +78,16 @@ Where and how faithfully the runner extracted it.
 | `ci.run` | integer | Yes | At least 1. At most 9007199254740991. |
 | `ci.workflow` | string |  | At least 1 character. |
 | `ci.authentication` | `"download"` or `"attestation"` |  | How the run was established: `download` when the CLI downloaded the artifact from a run GitHub's API identified as the repository's own Projections workflow, `attestation` when an imported artifact's attestation verified and named such a run. Absent for an unauthenticated import, whose manifest alone names the run. |
+
+No other properties are allowed.
+
+### `configuration`
+
+The repository files that shaped the extraction without being what it describes, such as an OpenRewrite recipe. Absent from extractions saved before Projections recorded it, whose configuration is unknown: never taken for a difference.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `declared` | array of string | Yes | The configuration globs that applied, repository-relative and sorted: the definition's `configuration` with its built-in extractor's own. Empty when none applied. At most 64 items. Items are unique. |
+| `files` | array of object | Yes | The files the globs matched at the examined revision, repository-relative, in byte order. At most 1000 items. |
 
 No other properties are allowed.

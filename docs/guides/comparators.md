@@ -20,13 +20,13 @@ the default comparator knows nothing about your domain, it can only match by ID,
 flag what changed, and order steps by graph structure. A custom comparator adds
 the domain knowledge only your team has.
 
-Custom comparators are written as **comparator files**
-(`<name>.comparator.yaml`): YAML declarations and [CEL](https://cel.dev)
-expressions layered over the default comparator, interpreted by Projections
-inside a sandbox. Below are real examples from this repository showing what they
-unlock. Each pair of screenshots compares the exact same extractions twice—once
-with the default comparator and once with a custom one—rendered by the same
-built-in renderer (generated via
+Custom comparators are written as **comparator files** (`comparator.yaml` in a
+projection's folder, or `<name>.comparator.yaml`): YAML declarations and
+[CEL](https://cel.dev) expressions layered over the default comparator,
+interpreted by Projections inside a sandbox. Below are real examples from this
+repository showing what they unlock. Each pair of screenshots compares the exact
+same extractions twice—once with the default comparator and once with a custom
+one—rendered by the same built-in renderer (generated via
 [`tools/scripts/comparator-examples.mjs`](../../tools/scripts/comparator-examples.mjs)).
 
 ## Domain verdicts: runtime security policies
@@ -247,12 +247,14 @@ when test durations cross their threshold.
 
 ### Comparator files
 
-A custom comparator is a single YAML file, `<name>.comparator.yaml`, referenced
-in the projection definition by path (optionally with `options`):
+A custom comparator is a single YAML file, usually `comparator.yaml` in the
+projection's folder (any file named `<name>.comparator.yaml` works too),
+referenced in the projection definition by its path from the project (optionally
+with `options`):
 
 ```json
-"comparator": ".github/projections/api.comparator.yaml"
-"comparator": {"file": ".github/projections/api.comparator.yaml", "options": {}}
+"comparator": ".github/projections/api/comparator.yaml"
+"comparator": {"file": ".github/projections/api/comparator.yaml", "options": {}}
 ```
 
 A string or an object containing `file` selects a custom comparator, while an
@@ -267,7 +269,7 @@ follow
 [Write a custom comparator](order-of-changes.md#write-a-custom-comparator) for a
 walkthrough, or read [Custom comparators](../design/declarative-comparators.md)
 for the full reference. Keep tests right next to the comparator in a
-`*.comparator.test.yaml` file
+`comparator.test.yaml` file (`X.comparator.test.yaml` for `X.comparator.yaml`)
 ([Test a custom comparator](order-of-changes.md#test-a-custom-comparator)), and
 `projections check` will run them automatically.
 

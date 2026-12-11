@@ -133,7 +133,7 @@ pub(super) fn summarize_tests(results: &Value) -> (String, Value) {
     let mut items = Vec::new();
     let results: Vec<&Value> = results["results"].as_array().into_iter().flatten().collect();
     if results.is_empty() {
-        out.push_str("No comparator tests here: add X.comparator.test.yaml beside a comparator file X.comparator.yaml.\n");
+        out.push_str("No comparator tests here: add comparator.test.yaml beside a comparator file comparator.yaml (or X.comparator.test.yaml beside X.comparator.yaml).\n");
     }
     for result in &results {
         let cases: Vec<&Value> = result["cases"].as_array().into_iter().flatten().collect();

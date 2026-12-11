@@ -56,6 +56,8 @@ import {DependencyLine, DiLine, partsShown} from './diff-lines.js'
 import {LifetimePill, useTextAdvances} from './lifetime-pill.js'
 import {diffDrawn} from './drawn.js'
 import {keyed} from '@githubnext/projections-renderer-sdk/presentation'
+import {listingWords, type RegistrationRow} from './registrations.js'
+import {ListingDiffCard} from './listing-card.js'
 
 const linkNouns: Record<DiDependencyChange['kind'], [string, string]> = {
   dependency: ['dependency', 'dependencies'],
@@ -88,13 +90,15 @@ const dependencySpeech = (dependency: DiDependencyChange) => `${dependency.kind}
  * The status words in a card's footer: what changed about it, or the comparison's own word when that is more than
  * its footer band holds (the card shows each change in place). A card that only gained or lost links says which.
  */
-export function unitStatusParts(unit: Pick<DiDiffUnit, 'status' | 'renamed' | 'facets' | 'dependencies'>): StatusPart[] {
+export function unitStatusParts(
+  unit: Pick<DiDiffUnit, 'status' | 'renamed' | 'facets' | 'dependencies'> & {rows?: readonly RegistrationRow[] | undefined},
+): StatusPart[] {
   const generic = statusParts(unit)
   const modified = (label: string): StatusPart => ({status: 'modified', glyph: '~', icon: statusIcons.modified, label})
   if (unit.status === 'unchanged' && !unit.renamed) {
     return unit.dependencies.length ? [modified(dependencyWords(unit.dependencies))] : generic
   }
-  const words = facetWords(unit.facets, unit.dependencies.length > 0)
+  const words = listingWords(unit.rows, unit.dependencies, () => facetWords(unit.facets, unit.dependencies.length > 0))
   if (!words || unit.status !== 'modified') return generic
   const parts = unit.renamed ? [...generic.filter(part => part.status === 'renamed'), modified(words)] : [modified(words)]
   return svgStatusWidth(parts, unit) <= diMetrics.width - 2 * cardTextMetrics.footerInset ? parts : generic
@@ -204,7 +208,7 @@ function Part({
  * strong edge, its status in a band across its bottom. The fill is drawn in slices, one per part: a part that changed
  * tints its own (so it says which entity changed), and the card tints the rest.
  */
-function DiffCard({
+function OneRegistrationDiffCard({
   unit: card,
   diff,
   emphasis,
@@ -284,9 +288,6 @@ function DiffCard({
           <rect className="di-card-clip" x={-halfWidth} y={top} width={diMetrics.width} height={height} rx={cardCornerRadius} />
         </clipPath>
       </defs>
-      {unit.registrations > 1 && (
-        <rect className="di-card-stack" x={-halfWidth + 6} y={top + 6} width={diMetrics.width} height={height} rx={cardCornerRadius} />
-      )}
       <rect
         className="di-card-surface"
         data-projections-edge=""
@@ -311,7 +312,7 @@ function DiffCard({
           part="registration"
           d={slicePaths.registration}
           clipId={clipId}
-          label={`Inspect registration of ${unit.contract ?? unit.implementation}, ${lifetimeDescription(unit)}, ${speech(facetsBy('lifetime', 'registrations'))}`}
+          label={`Inspect registration of ${unit.contract ?? unit.implementation}, ${lifetimeDescription(unit)}, ${speech(facetsBy('lifetime'))}`}
           change={partMark(unit.registrationId)}
           emphasis={partEmphasis(unit.registrationId)}
           selected={selectedPart(unit.registrationId)}
@@ -391,6 +392,28 @@ function DiffCard({
         ))}
       </g>
     </g>
+  )
+}
+
+/** A diff card: one that lists its registrations (`ListingDiffCard`), or a one-registration card. */
+function DiffCard(props: Parameters<typeof OneRegistrationDiffCard>[0]) {
+  const {unit: card, diff, emphasis, selectedId, onSelect, clipId, inset, fillInset} = props
+  return card.listing ? (
+    <ListingDiffCard
+      card={card}
+      listing={card.listing}
+      diff={diff}
+      emphasis={emphasis}
+      selectedId={selectedId}
+      onSelect={onSelect}
+      clipId={clipId}
+      inset={inset}
+      fillInset={fillInset}
+      status={unitStatusParts({...card, rows: card.listing.rows.map(({row}) => row)})}
+      speech={[describeChange(card), ...card.facets.map(facetSpeech), ...card.dependencies.map(dependencySpeech)].join(', ')}
+    />
+  ) : (
+    <OneRegistrationDiffCard {...props} />
   )
 }
 

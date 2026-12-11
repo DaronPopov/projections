@@ -7,7 +7,19 @@ import {harnessInspector} from '@githubnext/projections-renderer-harness/playwri
  * declares the mode, so none is skipped) and pass for every pair, and the
  * `orders` diff states its changes in words on the cards it changes.
  */
-const pairs = ['orders', 'scoring', 'nestjs-orders', 'spring-orders']
+const pairs = ['orders', 'scoring', 'nestjs-orders', 'spring-orders', 'forwarded-headers']
+
+/**
+ * What the comparison calls changed that the renderer draws unchanged, on purpose: extractors number a service's
+ * registrations by position, so inserting ProxyHeadersStartupFilter shifts ForwardedHeadersStartupFilter from
+ * `registration:1` to `registration:2`, which the default comparator pairs by ID as an added registration. The card
+ * matches registrations by implementation (`matchRegistrations`), so that one reads unchanged, as it is.
+ */
+const positionalShift: Partial<Record<string, string[]>> = {
+  'forwarded-headers': [
+    'The added "service:Gateway:IStartupFilter:unkeyed:registration:2" change is drawn exactly as an unchanged comparison draws it, so nothing marks it as changed.',
+  ],
+}
 
 for (const pair of pairs) {
   test(`dependency-injection/${pair}: diff checks pass`, async ({page}, info) => {
@@ -17,10 +29,11 @@ for (const pair of pairs) {
       checks: ['diff-changes', 'diff-neutral', 'diff-clipping'],
     })
     expect(results.map(result => [result.id, result.status])).toEqual([
-      ['diff-changes', 'pass'],
+      ['diff-changes', positionalShift[pair] ? 'fail' : 'pass'],
       ['diff-neutral', 'pass'],
       ['diff-clipping', 'pass'],
     ])
+    expect(results.find(result => result.id === 'diff-changes')?.details ?? []).toEqual(positionalShift[pair] ?? [])
   })
 }
 

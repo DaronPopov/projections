@@ -126,8 +126,8 @@ Because the model originated with .NET, the mapping is direct: a
 `ServiceDescriptor` becomes a registration, its service type and key identify
 the service, and its implementation or instance type is the implementation.
 Multiple registrations for the same service keep their order (`ordinal`), with
-the last one winning for single injections — shown by the renderer as a stacked
-`×n` card.
+the last one winning for single injections — shown by the renderer as one row
+per registration on the service's card, the last marked resolved.
 
 Factory registrations are opaque delegates receiving an `IServiceProvider`.
 Because nothing records what they resolve at runtime, they appear as

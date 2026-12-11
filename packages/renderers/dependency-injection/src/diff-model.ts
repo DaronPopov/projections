@@ -1,12 +1,23 @@
 import type {ChangeStatus, DependencyInjectionExtraction, Entity} from '@githubnext/projections-schemas'
 import {sentenceCase, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {compareIds, type ComparisonModel} from '@githubnext/projections-renderer-kit'
-import {diMetrics, type DiCardText} from './geometry.js'
-import {diCardText} from './diff-text.js'
-import {facetNouns, lifetimeLabel, linkKind, unitFacets, type DiFacetChange, type DiLinkKind} from './facets.js'
+import {diMetrics, type DiCardText, type DiSpan} from './geometry.js'
+import {diCardText, inlineChange} from './diff-text.js'
+import {entryLifetime, facetNouns, lifetimeLabel, linkKind, unitFacets, type DiFacetChange, type DiLinkKind} from './facets.js'
 import type {DiUnit} from './model.js'
 import type {DiLinkFrame} from './transition.js'
 import {diUnion} from './union.js'
+import {
+  implementationChange,
+  listsRegistrations,
+  nameBefore,
+  registrationRows,
+  rowChangeParts,
+  type RegistrationRow,
+  type RowChange,
+} from './registrations.js'
+import {collectionNotes} from './collection.js'
+import {listingNote, registrationsText, type RegistrationRowText, type RegistrationsText} from './registration-text.js'
 
 /** `text` with its first letter capitalized, unless it starts with a name written in lowercase (see `sentenceCase`). */
 export const capitalize = sentenceCase
@@ -42,6 +53,75 @@ export interface DiDiffUnit {
   dependencies: DiDependencyChange[]
   /** The card's text, whole: names, labels and change lines on as many lines as they need (see `diCardText`). */
   text: DiCardText
+  /** A card that lists its registrations (`listsRegistrations`): its rows, matched across revisions, and their layout. */
+  listing?: DiListing | undefined
+}
+
+/** The registrations a diff card lists, one row each (see `registrationRows`), laid out (`registrationsText`). */
+export interface DiListing {
+  /**
+   * Each row: its registrations and change, its implementation's own change (a rename, on a row whose registration is
+   * unchanged), its pill's text (its lifetime, or old → new when it changed) and its place.
+   */
+  rows: {row: RegistrationRow; implementation?: RowChange | undefined; lifetime: DiSpan[]; text: RegistrationRowText}[]
+  layout: RegistrationsText
+}
+
+/**
+ * A diff row's pill: its lifetime, or the old one struck through then the new one when its label changed. A row modified
+ * otherwise (only the lifetime the registration asked for, say) shows its one label, never `Singleton → Singleton`.
+ */
+export function rowLifetime(row: RegistrationRow): DiSpan[] {
+  const code = !!row.entry.scope
+  const [was, now] = [row.before, row.after].map(entry => (entry ? entryLifetime(entry) : undefined))
+  if (row.status === 'modified' && was !== undefined && now !== undefined && was !== now) return inlineChange(was, now, code)
+  return [{text: entryLifetime(row.entry), code}]
+}
+
+/**
+ * The listing of a unit whose revisions register it more than once: its rows, each pill's text, and the layout, the
+ * resolved note on the row a single injection resolves in the revision drawn (After's, or Before's for a removed card).
+ */
+export function diListing(
+  before: DiUnit | undefined,
+  after: DiUnit | undefined,
+  unit: DiUnit,
+  dependencies: readonly {name: string}[] = [],
+  changeOf: (id: string) => RowChange | undefined = () => undefined,
+): DiListing {
+  const rows = registrationRows(before, after).map(row => ({
+    row,
+    implementation: implementationChange(row, changeOf),
+    lifetime: rowLifetime(row),
+  }))
+  const drawnSide = (row: RegistrationRow) => (after ? row.after : row.before)
+  const layout = registrationsText({
+    service: unit.service ?? unit.implementation,
+    serviceBefore: before?.service,
+    note: listingNote(unit),
+    noteBefore: before ? listingNote(before) : undefined,
+    collection: collectionNotes(before, after),
+    revisions: 'stacked',
+    rows: rows.map(({row, implementation, lifetime}) => ({
+      key: row.key,
+      name: row.entry.implementation,
+      nameBefore: nameBefore(row),
+      lifetime,
+      resolved: drawnSide(row)?.resolved === true,
+      status: rowChangeParts(row, implementation),
+    })),
+    dependencies,
+    footer: diMetrics.footer,
+  })
+  return {rows: zipRows(rows, layout.rows), layout}
+}
+
+/** Each item with its laid-out row, which `registrationsText` returns in the same order. */
+export function zipRows<T>(items: readonly T[], texts: readonly RegistrationRowText[]): (T & {text: RegistrationRowText})[] {
+  return items.flatMap((item, index) => {
+    const text = texts[index]
+    return text ? [{...item, text}] : []
+  })
 }
 
 export interface DiDiff {
@@ -105,20 +185,27 @@ export function createDiDiff(model: ComparisonModel<DependencyInjectionExtractio
       implementation: unit.implementation,
       implementationBefore: implementationFacet?.before,
       lifetime: {before: lifetimeFacet?.before, after: lifetimeLabel(unit), code: !!unit.scope},
-      note: unit.key
-        ? {prefix: 'key ', text: unit.key, code: true}
-        : unit.registrations > 1
-          ? {text: `×${unit.registrations}`, code: false}
-          : unit.note
-            ? {text: unit.note, code: true}
-            : undefined,
+      note: listingNote(unit),
       // The lifetime and the implementation show their change in place; the other facets are listed under them.
       facets: facets
         .filter(facet => facet !== lifetimeFacet && facet !== implementationFacet)
         .map(facet => ({...facet, key: capitalize(facetNouns[facet.facet][0])})),
       dependencies,
     })
-    return {id, before: a, after: b, unit, status, renamed, facets, dependencies, text, height: text.height}
+    const listing = listsRegistrations(a, b) ? diListing(a, b, unit, dependencies, part => entityRows.get(part)) : undefined
+    return {
+      id,
+      before: a,
+      after: b,
+      unit,
+      status,
+      renamed,
+      facets,
+      dependencies,
+      text,
+      listing,
+      height: listing?.layout.height ?? text.height,
+    }
   })
   // Each layer moves down by the extra height of the tallest card above it.
   const extra: number[] = []

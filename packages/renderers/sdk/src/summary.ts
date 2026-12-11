@@ -1,6 +1,7 @@
 import type {Comparison, Entity, Extraction, Relationship} from '@githubnext/projections-schemas'
 import {rendererLimits, type SummaryItem, type SummaryNoun} from './protocol.js'
 import {humanizeKind} from './kind-nouns.js'
+import {compareIds} from './order.js'
 import {isKindCount, keyedFact, keyedFactId, type SummaryKindCount} from './summary-distinct.js'
 
 export {adjectivalKind, humanizeKind, kindWords, pluralWord, sentenceCase} from './kind-nouns.js'
@@ -86,9 +87,7 @@ export function summaryCounts(subject: SummarySubject): SummaryCount[] {
     }
   }
   const order = (collection: Collection) =>
-    [...counts.values()]
-      .filter(item => item.collection === collection)
-      .toSorted((a, b) => b.count - a.count || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0))
+    [...counts.values()].filter(item => item.collection === collection).toSorted((a, b) => b.count - a.count || compareIds(a.kind, b.kind))
   return [...order('entities'), ...order('relationships')]
 }
 

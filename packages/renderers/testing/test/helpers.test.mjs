@@ -28,7 +28,7 @@ test('connectInspector builds page URLs on the workbench origin', () => {
 })
 
 test('check failures are flattened with their titles; samples round trip', () => {
-  assert.equal(allChecks.length, 51)
+  assert.equal(allChecks.length, 52)
   const failures = checkFailures([
     {id: 'legend', title: checkTitles.legend, status: 'fail', details: ['two legends'], durationMs: 1},
     {id: 'selection', title: checkTitles.selection, status: 'pass', details: [], durationMs: 1},
@@ -1579,6 +1579,72 @@ test('card-insets passes equal insets and names a card with more room at its foo
     failing.details[0],
     /^At full width, li\.pk-entity-card\[data-entity-id="a"\]'s content is 8px below its top edge but 38px above its bottom: .* \(2 like it\)$/u,
   )
+})
+
+test('header-counts holds a counted header to the rows it lists in the diff and each pane, and skips without one', async () => {
+  const countDriver = headers => {
+    const loaded = []
+    return {
+      loaded,
+      load: async (_, options) => {
+        loaded.push(options.pane ?? options.comparisonMode ?? 'extraction')
+        return {status: 'ready', capabilities: {changeHighlighting: 'supported', comparisonModes: ['diff', 'side-by-side']}}
+      },
+      measure: async call => (call === 'headerCounts' ? headers(loaded.at(-1)) : undefined),
+      sleep: () => Promise.resolve(),
+    }
+  }
+  const section = (count, listed) => ({element: 'section.pk-group', title: 'Declarations', count, label: String(count), listed})
+  const matching = countDriver(() => [section(6, 6)])
+  assert.equal((await runChecks(matching, subject, {checks: ['header-counts']}))[0].status, 'pass')
+  assert.deepEqual(matching.loaded.slice(1), ['diff', 'before', 'after'])
+  // The diff lists both revisions' rows while the header counts After's.
+  const [failing] = await runChecks(
+    countDriver(where => [section(4, where === 'diff' ? 6 : 4)]),
+    subject,
+    {checks: ['header-counts']},
+  )
+  assert.equal(failing.status, 'fail')
+  assert.deepEqual(failing.details.length, 1)
+  assert.match(failing.details[0], /^In the diff, "Declarations" \(section\.pk-group\) counts 4 but visibly lists 6: /u)
+  const [mislabelled] = await runChecks(
+    countDriver(() => [{...section(6, 6), label: '4'}]),
+    subject,
+    {checks: ['header-counts']},
+  )
+  assert.match(mislabelled.details[0], /declares a count of 6 but its label reads "4"/u)
+  assert.equal(
+    (
+      await runChecks(
+        countDriver(() => []),
+        subject,
+        {checks: ['header-counts']},
+      )
+    )[0].status,
+    'skip',
+  )
+  // A list cut short reads "1 of 2", of the items it names, each one the documents have, its rows among them.
+  const cut = {...section(1, 1), label: '1 of 2', total: 2, source: ['a', 'b'], listedIds: ['a']}
+  assert.equal(
+    (
+      await runChecks(
+        countDriver(() => [cut]),
+        subject,
+        {checks: ['header-counts']},
+      )
+    )[0].status,
+    'pass',
+  )
+  const [wrong] = await runChecks(
+    countDriver(() => [{...cut, label: '1', total: 3, source: ['a', 'b', 'ghost'], listedIds: ['a', 'stray']}]),
+    subject,
+    {checks: ['header-counts']},
+  )
+  assert.equal(wrong.status, 'fail')
+  const details = wrong.details.join('\n')
+  assert.match(details, /neither document has: ghost/u)
+  assert.match(details, /not among the items it is cut from: stray/u)
+  assert.match(details, /declares a count of "1 of 3" but its label reads "1"/u)
 })
 
 test('a measurement the renderer document never answers leaves its check inconclusive, not failed', async () => {

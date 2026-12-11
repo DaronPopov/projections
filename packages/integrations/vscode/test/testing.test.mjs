@@ -67,7 +67,7 @@ test('a listing maps to files and located cases, dropping what is malformed', ()
   assert.equal(diagnosticsText([]), undefined)
   assert.throws(() => parseListing({}), /unexpected shape/u)
   for (const bad of ['', '/a', 'a/../b', 'a\\b', 'C:/a', 'a//b', './a', 'a\nb']) assert.equal(repositoryPath(bad), false, bad)
-  assert.equal(repositoryPath('.github/projections/deps/compare.comparator.test.yaml'), true)
+  assert.equal(repositoryPath('.github/projections/deps/comparator.test.yaml'), true)
 })
 
 test('results map to outcomes: located failures with expected and actual, skips, file errors and snapshots', () => {

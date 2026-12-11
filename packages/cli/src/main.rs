@@ -1,8 +1,8 @@
 use anyhow::{Context, Result};
 use clap::{CommandFactory, Parser, Subcommand};
 use projections_cli::commands::{
-    self, Adopt, Bookmark, Cache, Canvas, Check, Compare, Doctor, Enforce, Explore, Extractor, Init, List, Mcp, Prepare, PullRequest,
-    Reported, Serve, Show, Tokens, Validate, View, Workspace, output,
+    self, Adopt, Bookmark, Cache, Canvas, Check, Compare, Doctor, Enforce, Explore, Extractor, Init, List, Mcp, Migrate, Prepare,
+    PullRequest, Reported, Serve, Show, Tokens, Validate, View, Workspace, output,
 };
 use projections_cli::{assets, diagnostics, help_text, scaffold};
 use std::{
@@ -23,6 +23,7 @@ Build a projection of your codebase:
   check       Verify projections end to end: extraction, comparison and renderer checks
   enforce     Enforce projections' structural rules on one revision: rules files beside their definitions
   doctor      Show what this checkout needs to run its projections, running nothing
+  migrate     Move projections in the deprecated flat layout into their own folders
 
 Look at a codebase:
   show        Show one revision (the working tree by default) through a projection
@@ -87,6 +88,8 @@ enum Commands {
     Check(Check),
     /// Enforce projections' structural rules on one revision: rules files beside their definitions
     Enforce(Enforce),
+    /// Move projections in the deprecated flat layout into their own folders
+    Migrate(Migrate),
     /// Show what this checkout needs to run its projections, running nothing
     Doctor(Doctor),
     /// Run the environment's prepare steps: in the working tree, or in the workspace for a commit
@@ -207,6 +210,7 @@ fn wants_json(command: &Commands) -> bool {
         Commands::List(args) => args.json,
         Commands::Explore(args) => args.json,
         Commands::Adopt(args) => args.json,
+        Commands::Migrate(args) => args.json,
         Commands::Publish(_) => false,
         Commands::Validate(args) => args.json,
         Commands::Tokens(args) => args.json,
@@ -309,6 +313,7 @@ async fn run(directory: &Path, command: Commands) -> Result<()> {
         Commands::Canvas(command) => commands::canvas(directory, command),
         Commands::Explore(args) => commands::explore(directory, args).await,
         Commands::Adopt(args) => commands::adopt(directory, args),
+        Commands::Migrate(args) => commands::migrate(directory, args),
         Commands::Publish(_) => anyhow::bail!(
             "projections publish was removed: where the Projections step goes depends on your CI, so your coding agent adds it (projections help agents ci prints its guide), or see {}docs/setup/ci.md",
             projections_cli::docs::DOCS_BASE

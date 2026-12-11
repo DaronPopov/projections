@@ -19,10 +19,12 @@ when they are all OpenAPI `schema`, `property`, `value`, `parameter` and
 `response` entities and **Declarations** otherwise; then **Security schemes**
 (`credential`) for `security-scheme`. Each header counts the declarations it
 lists, folded or not: a pane's revision's, or in the diff both revisions' (a
-removed declaration too), with the definition's noun for them when it has one. A
-section exists only when it has declarations. The Changes scope folds within a
-section, never across two, and the 500-row limit and the compact density apply
-to the whole list.
+removed declaration too), with the definition's noun for them when it has one.
+It counts the rows it is drawn from (the kit's `Group` `count`); past the
+500-row limit it reads how many it draws of how many the section holds
+(`500 of 600`). A section exists only when it has declarations. The Changes
+scope folds within a section, never across two, and the 500-row limit and the
+compact density apply to the whole list.
 
 ## Extraction shape
 

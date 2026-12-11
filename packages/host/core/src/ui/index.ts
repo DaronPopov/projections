@@ -15,6 +15,7 @@ export {TableView, TextView} from './views.js'
 export {SummaryBar} from './summary-bar.js'
 export {RuleViolations, VerificationFigure, VerificationPanel, ViolationList} from './verification.js'
 export {Prose} from './prose.js'
+export {AttributionLead} from './view/attribution-lead.js'
 export type {BuiltInViewProps} from './views.js'
 export {ComparisonModeControl, RendererControl, RendererControls} from './controls.js'
 // Layer-2 blocks: bound to a `ProjectionController` (or a `ComparisonPair`), the same names and props as the VS Code UI's.

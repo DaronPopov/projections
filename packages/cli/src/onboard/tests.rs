@@ -35,7 +35,7 @@ fn adopting_previews_writes_and_never_replaces() {
     }];
     let preview = adopt(root.path(), &candidates, &ids, &highlights, None, true).unwrap();
     assert_eq!(preview["written"], false);
-    assert_eq!(preview["files"][0]["path"], ".github/projections/files.json");
+    assert_eq!(preview["files"][0]["path"], ".github/projections/files/projection.json");
     assert_eq!(preview["files"][1]["path"], BOOKMARKS);
     assert!(!root.path().join(".github").exists());
     // A stale digest is refused.
@@ -43,7 +43,7 @@ fn adopting_previews_writes_and_never_replaces() {
     assert!(is_conflict(&stale), "{stale:#}");
     let written = adopt(root.path(), &candidates, &ids, &highlights, preview["digest"].as_str(), false).unwrap();
     assert_eq!(written["written"], true);
-    let text = std::fs::read_to_string(root.path().join(".github/projections/files.json")).unwrap();
+    let text = std::fs::read_to_string(root.path().join(".github/projections/files/projection.json")).unwrap();
     assert!(text.starts_with("{\n  \"id\": \"files\",\n  \"title\""), "{text}");
     let definition: Value = serde_json::from_str(&text).unwrap();
     assert_eq!(definition["extractor"], "repository-map");
@@ -56,6 +56,12 @@ fn adopting_previews_writes_and_never_replaces() {
     let again = adopt(root.path(), &candidates, &ids, &[], None, false).unwrap_err();
     assert!(format!("{again:#}").contains("already exists"), "{again:#}");
     let unknown = adopt(root.path(), &candidates, &["nope".to_owned()], &[], None, true).unwrap_err();
+    // A flat definition of the same projection is never written over, nor beside.
+    let flat = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(flat.path().join(".github/projections")).unwrap();
+    std::fs::write(flat.path().join(".github/projections/files.json"), "{}").unwrap();
+    let error = adopt(flat.path(), &candidates, &ids, &[], None, true).unwrap_err();
+    assert!(format!("{error:#}").contains("run `projections migrate`"), "{error:#}");
     assert!(format!("{unknown:#}").contains("it proposes files"), "{unknown:#}");
 }
 
@@ -76,7 +82,7 @@ fn a_candidate_that_can_t_extract_as_proposed_isn_t_adopted() {
         "{error}"
     );
     assert!(
-        error.ends_with("or write .github/projections/django-schema.json yourself"),
+        error.ends_with("or write .github/projections/django-schema/projection.json yourself"),
         "{error}"
     );
     // A need that doesn't block, such as an install, adopts it.

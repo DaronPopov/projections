@@ -504,9 +504,9 @@ with its line and column; if the resulting comparison is invalid, it shows the
 Engine's diagnostics.
 
 In VS Code, clicking **Configure…** on the Definition view's Comparator row
-lists every `*.comparator.yaml` file in your repository. Open tabs pick up your
-edits right away (click **Refresh** to see the updated comparison), and you can
-return to the committed version at any time with **Show committed** or by
-discarding your edits.
+lists every comparator file (`comparator.yaml` or `*.comparator.yaml`) in your
+repository. Open tabs pick up your edits right away (click **Refresh** to see
+the updated comparison), and you can return to the committed version at any time
+with **Show committed** or by discarding your edits.
 
 ---

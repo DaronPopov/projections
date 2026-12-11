@@ -2,7 +2,7 @@
 
 # Structural rule tests
 
-Tests for a projection's structural rules, in `<id>.rules.test.yaml` beside `<id>.rules.yaml`. Each case gives one extraction and what each rule must find in it, without the rules' exceptions. Across its cases, every rule must report a violation and have a conforming witness. `projections check` runs them. The schema is published at its ID, `https://schemas.projections.githubnext.com/rule-tests/v0.json`; it is generated from TypeBox
+Tests for a projection's structural rules, in `rules.test.yaml` beside `rules.yaml` in the projection's folder (the deprecated flat layout's `<id>.rules.test.yaml` beside `<id>.rules.yaml`). Each case gives one extraction and what each rule must find in it, without the rules' exceptions. Across its cases, every rule must report a violation and have a conforming witness. `projections check` runs them. The schema is published at its ID, `https://schemas.projections.githubnext.com/rule-tests/v0.json`; it is generated from TypeBox
 definitions into [`packages/schemas/schemas/rule-tests/v0.json`](../../../packages/schemas/schemas/rule-tests/v0.json).
 
 ## Document

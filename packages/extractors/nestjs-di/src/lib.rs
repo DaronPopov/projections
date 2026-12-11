@@ -42,20 +42,54 @@ pub fn relevance(inputs: &Value) -> Vec<String> {
     if !snapshot.is_empty() {
         return snapshot;
     }
-    // The application's directory: its tsconfig's, else the one holding its bootstrap file's `src`.
-    let directory = match (path(inputs, "tsconfig"), path(inputs, "entry")) {
-        (Some(tsconfig), _) => parent(&tsconfig),
-        (None, Some(entry)) => {
-            let directory = parent(&entry);
-            if directory == "src" {
-                ".".to_owned()
-            } else {
-                directory.strip_suffix("/src").map_or(directory.clone(), str::to_owned)
-            }
+    // The container is built from the modules, providers and services the root module reaches, anywhere in the
+    // application, not only beside its bootstrap file: so the application's whole directory, its tsconfig's, else the
+    // one holding its bootstrap file's or root module's `src`.
+    let directories = match path(inputs, "tsconfig") {
+        Some(tsconfig) => vec![parent(&tsconfig)],
+        None => {
+            let module = path(inputs, "module").map(|module| module.rsplit_once('#').map_or(module.clone(), |(file, _)| file.to_owned()));
+            let files: Vec<String> = [path(inputs, "entry"), module].into_iter().flatten().collect();
+            outermost(files.iter().map(|file| application(file)).collect())
         }
-        (None, None) => ".".to_owned(),
     };
-    under(&directory, &["**/*.ts", "**/package.json", "**/tsconfig*.json"])
+    let directories = if directories.is_empty() {
+        vec![".".to_owned()]
+    } else {
+        directories
+    };
+    directories
+        .iter()
+        .flat_map(|directory| under(directory, &["**/*.ts", "**/package.json", "**/tsconfig*.json"]))
+        .collect()
+}
+
+/// The directory of the application whose source `file` is: the one holding the last `src` directory on its path
+/// (`server` for `server/src/workers/api.ts`, the project for `src/main.ts`), as a NestJS application keeps its
+/// sources in `src`; else the file's own directory.
+fn application(file: &str) -> String {
+    let directories: Vec<&str> = file.split('/').collect();
+    let directories = &directories[..directories.len() - 1];
+    match directories.iter().rposition(|directory| *directory == "src") {
+        Some(0) => ".".to_owned(),
+        Some(at) => directories[..at].join("/"),
+        None => projections_extractor_sdk::relevance::parent(file),
+    }
+}
+
+/// `directories` without those inside another, or repeated, in order: the project alone when it is among them.
+fn outermost(directories: Vec<String>) -> Vec<String> {
+    if directories.iter().any(|directory| directory == ".") {
+        return vec![".".to_owned()];
+    }
+    let inside = |directory: &String, other: &String| directory.starts_with(&format!("{other}/"));
+    let mut kept: Vec<String> = Vec::new();
+    for directory in &directories {
+        if !kept.contains(directory) && !directories.iter().any(|other| inside(directory, other)) {
+            kept.push(directory.clone());
+        }
+    }
+    kept
 }
 
 /// The programs this extractor runs with `inputs`, which `projections doctor` and `explore` check are installed.
@@ -120,6 +154,36 @@ mod tests {
 
     fn fixtures() -> std::path::PathBuf {
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
+    }
+
+    #[test]
+    fn its_relevance_is_the_whole_application_its_root_module_reaches() {
+        let sources =
+            |directory: &str| projections_extractor_sdk::relevance::under(directory, &["**/*.ts", "**/package.json", "**/tsconfig*.json"]);
+        assert_eq!(relevance(&json!({})), sources("."));
+        assert_eq!(relevance(&json!({"entry": "src/main.ts"})), sources("."));
+        assert_eq!(relevance(&json!({"entry": "apps/api/src/main.ts"})), sources("apps/api"));
+        // A bootstrap file below the application's `src` still names the whole application, whose modules, providers
+        // and services sit beside its directory, not in it.
+        assert_eq!(relevance(&json!({"entry": "server/src/workers/api.ts"})), sources("server"));
+        assert_eq!(relevance(&json!({"entry": "src/workers/api.ts"})), sources("."));
+        // Without a `src`, the bootstrap file's own directory.
+        assert_eq!(relevance(&json!({"entry": "tools/bootstrap.ts"})), sources("tools"));
+        // The root module names the application too, each directory once.
+        assert_eq!(
+            relevance(&json!({"entry": "server/src/workers/api.ts", "module": "server/src/app.module.ts#AppModule"})),
+            sources("server")
+        );
+        assert_eq!(
+            relevance(&json!({"entry": "apps/api/src/main.ts", "module": "libs/core/src/core.module.ts#CoreModule"})),
+            [sources("apps/api"), sources("libs/core")].concat()
+        );
+        // A tsconfig names the application's directory; a snapshot is all it reads.
+        assert_eq!(
+            relevance(&json!({"entry": "server/src/workers/api.ts", "tsconfig": "server/tsconfig.json"})),
+            sources("server")
+        );
+        assert_eq!(relevance(&json!({"snapshot": "nestjs.json"})), ["nestjs.json"]);
     }
 
     #[test]

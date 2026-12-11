@@ -150,10 +150,11 @@ a renderer from scratch.
 **In VS Code**, select **+ New Projection…** in the Projections view, choose
 **Write a custom extractor, renderer or comparator** › **Custom renderer**, and
 pick the built-in extractor it draws. VS Code scaffolds the definition
-(`.github/projections/<id>.json`) and a TypeScript, Vite, and React renderer
-package built on the renderer kit (`.github/projections/<id>/renderer`), then
-opens both the definition and the projection tab. You can also choose **Ask an
-agent to write it** and describe what you want shown.
+(`.github/projections/<id>/projection.json`) and a TypeScript, Vite, and React
+renderer package built on the renderer kit
+(`.github/projections/<id>/renderer`), then opens both the definition and the
+projection tab. You can also choose **Ask an agent to write it** and describe
+what you want shown.
 
 **With the CLI**:
 

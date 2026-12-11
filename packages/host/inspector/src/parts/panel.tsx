@@ -70,7 +70,7 @@ export function PartsPanel({
           Definition
         </button>
         <code className="pj:min-w-0 pj:flex-1 pj:truncate pj:text-right pj:font-mono pj:text-[11px] pj:text-muted-foreground">
-          {definition.id}.json
+          {definition.id}/projection.json
         </code>
       </div>
       {rows.map(row => (

@@ -17,6 +17,25 @@ definitions into [`packages/schemas/schemas/comparison-document/v0.json`](../../
 | `comparator` | object | Yes |  |
 | `comparator.id` | string | Yes | At least 1 character. |
 | `comparator.digest` | string | Yes | Pattern `^sha256:[0-9a-f]{64}$`. |
-| `notices` | array of string |  | Informational: how the compared revisions define the projection differently, for example a changed definition or a projection missing at one revision. Not verified. At most 20 items. |
+| `attribution` | [`attribution`](#attribution) |  |  |
+| `notices` | array of string |  | Informational: how the compared revisions define the projection differently, for example a changed definition or a projection missing at one revision. When `attribution` differs, or one side is `unrecorded`, its notice leads. Not verified. At most 20 items. |
+
+No other properties are allowed.
+
+## Definitions
+
+### `difference`
+
+Type: object or object or object.
+
+### `attribution`
+
+Whether what produced the two extractions differs besides the code: the files that configure the extractor, its identity version and its release. The engine derives it from both sides' provenance (the `attribute` operation); informational, and recomputed whenever a saved comparison is read.
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `status` | `"same"` or `"differs"` or `"unknown"` | Yes | `differs` when `differences` lists something; else `unknown` when a side predates provenance records (`unrecorded`); else `same`. |
+| `differences` | array of [`difference`](#difference) | Yes | What differs, at most one entry per part, in the order configuration, identity, release. At most 3 items. |
+| `unrecorded` | array of `"before"` or `"after"` | Yes | The sides saved before Projections recorded their configuration and extractor release: whether those differ is unknown, never taken for a difference. At most 2 items. Items are unique. |
 
 No other properties are allowed.

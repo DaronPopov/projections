@@ -2,6 +2,7 @@
 // as renderer controls is `table-controls.ts`; `DataTable` (src/react/data-table.tsx) draws the table.
 import type {ChangeStatus} from '@githubnext/projections-schemas'
 import {isChanged} from './emphasis.js'
+import {compareIds} from '@githubnext/projections-renderer-sdk/order'
 
 /** A cell's value, as a column reads it from one version of a row: what it sorts by and, by default, shows. */
 export type TableValue = string | number | boolean | null | undefined
@@ -139,7 +140,7 @@ export function sortTableRows<T, R extends TableRow<T>>(
         if (compared) return sign * compared
       }
     } else if (!column) return order.get(a.id)! - order.get(b.id)!
-    return collator.compare(label(x), label(y)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+    return collator.compare(label(x), label(y)) || compareIds(a.id, b.id)
   })
 }
 

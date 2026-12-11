@@ -297,7 +297,7 @@ test('a changed card is a change region in every mode: the diff, a transition an
   assert.match(card(added, undefined, 0.5), /class="pk-entity-card pk-frame pk-region"[^>]* data-change="added" style="--emphasis:0.5"/u)
   assert.match(
     card(added, undefined, 0),
-    /^<li class="pk-entity-card pk-frame" data-entity-id="job" data-projections-unit="" data-projections-surface="card" style="--emphasis:0">/u,
+    /^<li class="pk-entity-card pk-frame" data-entity-id="job" data-projections-unit="" data-projections-surface="card" data-projections-listed="1" style="--emphasis:0">/u,
   )
   // A pane never marks the other side's change, and an unchanged card is no region.
   const opening = markup => /^<li[^>]*>/u.exec(markup)[0]

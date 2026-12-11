@@ -1,7 +1,7 @@
 /*
  * The Testing view's tree, without VS Code: one item per projection, whose children are its checks (`projections
  * check`'s steps: definition valid, extraction, determinism, scope, the renderer's) and its comparator tests, one per
- * case at its line in the `*.comparator.test.yaml` (so the editor's gutter runs it); test files no projection uses
+ * case at its line in the `comparator.test.yaml` (so the editor's gutter runs it); test files no projection uses
  * are items of their own. And a check run's steps as outcomes. Nothing here imports VS Code, so it is unit tested on
  * its own; `testing.ts` applies it to the TestController.
  */

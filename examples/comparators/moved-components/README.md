@@ -14,7 +14,7 @@ removed and another added; see
 [Custom comparators: what they make possible](../../../docs/guides/comparators.md#identity-renames-moves-splits-and-merges).
 
 ```json
-"comparator": ".github/projections/moved-components.comparator.yaml"
+"comparator": ".github/projections/services/moved-components.comparator.yaml"
 ```
 
 There is nothing to build: every host runs the comparator file in the sandboxed

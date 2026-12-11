@@ -12,8 +12,8 @@ This page specifies the three documents involved:
 
 | Document     | File                                            | Format                     | Schema                                                                        |
 | ------------ | ----------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
-| Rules file   | `.github/projections/<id>.rules.yaml`           | `projections.rules`        | [`rules/v0.json`](../../packages/schemas/schemas/rules/v0.json)               |
-| Rule tests   | `.github/projections/<id>.rules.test.yaml`      | `projections.rule-tests`   | [`rule-tests/v0.json`](../../packages/schemas/schemas/rule-tests/v0.json)     |
+| Rules file   | `.github/projections/<id>/rules.yaml`           | `projections.rules`        | [`rules/v0.json`](../../packages/schemas/schemas/rules/v0.json)               |
+| Rule tests   | `.github/projections/<id>/rules.test.yaml`      | `projections.rule-tests`   | [`rule-tests/v0.json`](../../packages/schemas/schemas/rule-tests/v0.json)     |
 | Verification | `<id>.verification.json`, beside the extraction | `projections.verification` | [`verification/v0.json`](../../packages/schemas/schemas/verification/v0.json) |
 
 [Structural verification](../guides/structural-verification.md) is the guide:
@@ -23,12 +23,14 @@ its reasoning are in the
 
 ## Rules files
 
-A rules file sits beside the projection definition it belongs to, named for it:
-`self-topology.rules.yaml` for `self-topology.json`. It is read from the same
-commit as the extraction it judges, so a pull request that loosens a rule or
-adds an exception changes a file reviewers see. It is written in the same YAML
-subset as comparator files: no anchors, aliases or tags, so named selectors and
-tables are the only shared definitions.
+A rules file, `rules.yaml` (or `rules.yml`), sits in the
+[projection's folder](definitions.md#a-projections-folder) beside the
+`projection.json` it belongs to. (The deprecated flat layout names it for the
+projection instead: `<id>.rules.yaml` beside `<id>.json`.) It is read from the
+same commit as the extraction it judges, so a pull request that loosens a rule
+or adds an exception changes a file reviewers see. It is written in the same
+YAML subset as comparator files: no anchors, aliases or tags, so named selectors
+and tables are the only shared definitions.
 
 ```yaml
 format: projections.rules
@@ -339,8 +341,9 @@ missing fact; the violations of every other body are always witnessed.
 
 ## Rule tests
 
-A rule tests file, `<id>.rules.test.yaml`, holds cases. Each gives one
-extraction, inline and stating its schema, and what each rule must find in it:
+A rule tests file, `rules.test.yaml` beside `rules.yaml`, holds cases. Each
+gives one extraction, inline and stating its schema, and what each rule must
+find in it:
 
 ```yaml
 format: projections.rule-tests

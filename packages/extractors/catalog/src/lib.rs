@@ -209,12 +209,13 @@ pub fn catalog() -> Value {
             let descriptor = (extractor.descriptor)();
             let template = template(&descriptor);
             let relevance = hints(extractor, &template["inputs"]);
+            let configuration = configuration_of(extractor.id, &template["inputs"]);
             json!({
                 "id":descriptor.id,"title":descriptor.title,"description":descriptor.description,
                 "schema":descriptor.schema,"renderer":descriptor.renderer,"trust":descriptor.trust.as_str(),
                 "access":descriptor.access.as_str(),"determinism":descriptor.determinism.as_str(),
                 "inputs":descriptor.inputs,"template":template,"detects":descriptor.detects,
-                "relevance":relevance,"timeoutMs":extractor.timeout_ms
+                "relevance":relevance,"configuration":configuration,"timeoutMs":extractor.timeout_ms
             })
         })
         .collect();
@@ -236,6 +237,24 @@ pub fn relevance(definition: &Value) -> Vec<String> {
         .as_str()
         .and_then(find)
         .map_or_else(Vec::new, |extractor| hints(extractor, &definition["inputs"]))
+}
+
+/// The configuration globs of the built-in extractor a definition names, for its inputs: globs, relative to its project,
+/// naming repository files that shape what it produces without being what it describes, such as an OpenRewrite recipe.
+/// Each extraction records their digests (with the definition's own `configuration`), so a comparison can say when they
+/// differ. Empty for a custom extractor and for built-ins that read no such file.
+pub fn configuration(definition: &Value) -> Vec<String> {
+    definition["extractor"]
+        .as_str()
+        .map_or_else(Vec::new, |id| configuration_of(id, &definition["inputs"]))
+}
+
+/// The built-in extractor `id`'s own configuration globs for `inputs`, from its crate.
+fn configuration_of(id: &str, inputs: &Value) -> Vec<String> {
+    match id {
+        projections_extractor_openrewrite_data_tables::ID => projections_extractor_openrewrite_data_tables::configuration(inputs),
+        _ => Vec::new(),
+    }
 }
 
 /// `extractor`'s relevance hints for `inputs`, each once, in order.

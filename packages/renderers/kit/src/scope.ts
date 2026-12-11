@@ -106,6 +106,20 @@ export function foldList<T>(
 }
 
 /**
+ * How many items a folded list lists: one for each item it shows, and each closed fold's items, which the fold stands
+ * for. An open fold's items follow it as items, so they count there. Count a header from the entries its rows are drawn
+ * from (`Group`'s `count`), never from a list of its own, so the two can't disagree.
+ */
+export function listedCount(entries: readonly Folded<unknown>[]): number {
+  let count = 0
+  for (const entry of entries) {
+    if (entry.type === 'item') count += 1
+    else if (!entry.open) count += entry.items.length
+  }
+  return count
+}
+
+/**
  * How `scopedModel` treats the parts of a shown entity (the items it contains): left out; kept whole, for a card that
  * draws its parts as one; or folded, each entity's left-out parts standing as one more part, a fold (`foldPrefix`).
  */

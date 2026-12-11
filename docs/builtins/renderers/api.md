@@ -60,8 +60,10 @@ all an OpenAPI document's schemas, parameters and responses and **Declarations**
 otherwise. **Security schemes** (a key) come last. A nested declaration stays in
 its outermost container's section, so a schema's properties stay with the
 schema. The header also shows how many declarations the section lists: in the
-diff that includes removed ones, so it matches the rows. A view with only one
-kind of declaration, such as a library's public API, has one section.
+diff that includes removed ones, so it matches the rows. Past the 500 the view
+draws, it reads how many it draws of how many there are (`500 of 600`). A view
+with only one kind of declaration, such as a library's public API, has one
+section.
 
 Within a section, each declaration gets one row, sorted by ID. The left side
 shows the declaration's label in bold, with its qualified name underneath when
@@ -247,10 +249,11 @@ than signatures.
 **In VS Code**, select **+ New Projection…** in the Projections view, choose
 **Write a custom extractor, renderer or comparator** › **Custom renderer**, and
 pick one of the built-in public API extractors. VS Code creates the definition
-(`.github/projections/<id>.json`) and a TypeScript, Vite, and React renderer
-package built on the renderer kit (`.github/projections/<id>/renderer`), then
-opens both the definition and the projection tab. You can also choose **Ask an
-agent to write it** and describe what you want shown.
+(`.github/projections/<id>/projection.json`) and a TypeScript, Vite, and React
+renderer package built on the renderer kit
+(`.github/projections/<id>/renderer`), then opens both the definition and the
+projection tab. You can also choose **Ask an agent to write it** and describe
+what you want shown.
 
 **With the CLI**:
 

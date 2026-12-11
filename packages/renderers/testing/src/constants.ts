@@ -54,6 +54,9 @@ export const colorTolerance = 4
 /** Most problems a check reports one by one; the rest are counted (`… and n more.`). */
 export const limit = 10
 
+/** Most IDs one problem names; the rest go unnamed. */
+export const namedIds = 3
+
 // measure/accents/hues.ts
 
 /** Least chroma (0–255, scaled by alpha) a color needs to read as a hue rather than a neutral. */

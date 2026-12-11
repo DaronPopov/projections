@@ -18,12 +18,12 @@ A projection has three parts, each optional to customize:
 
 ```text
 Files, for ID service-map:
-  .github/projections/service-map.json             the definition
-  .github/projections/service-map/extract.mjs      starter extractor (.py, .go, .swift)
-  .github/projections/service-map/renderer/        custom renderer package (with --renderer custom)
-  .github/projections/service-map/service-map.comparator.yaml       starter comparator (with --comparator custom)
-  .github/projections/service-map/service-map.comparator.test.yaml  its tests (with --comparator custom)
-  .agents/skills/projections/SKILL.md              the agent skill
+  .github/projections/service-map/projection.json       the definition
+  .github/projections/service-map/extract.mjs           starter extractor (.py, .go, .swift)
+  .github/projections/service-map/renderer/             custom renderer package (with --renderer custom)
+  .github/projections/service-map/comparator.yaml       starter comparator (with --comparator custom)
+  .github/projections/service-map/comparator.test.yaml  its tests (with --comparator custom)
+  .agents/skills/projections/SKILL.md                   the agent skill
 ```
 
 The skill goes where the repository keeps its skills: the skills directory that

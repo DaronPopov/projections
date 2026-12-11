@@ -1,5 +1,6 @@
 // One scale and one order for a quantitative renderer's items across both revisions, so a held pane draws a value at
 // the size, and in the place, the diff and the other pane draw it.
+import {compareIds} from '@githubnext/projections-renderer-sdk/order'
 
 /** A comparison row as `sharedScale` and `sharedOrder` read it: its revisions' items. */
 export interface ScaledRow<T> {
@@ -67,7 +68,7 @@ export function sharedOrder<T extends {id: string}>(
     if (x.rank !== y.rank) {
       return x.rank === Number.NEGATIVE_INFINITY ? 1 : y.rank === Number.NEGATIVE_INFINITY ? -1 : sign * (x.rank - y.rank)
     }
-    return x.key < y.key ? -1 : x.key > y.key ? 1 : 0
+    return compareIds(x.key, y.key)
   }
 }
 

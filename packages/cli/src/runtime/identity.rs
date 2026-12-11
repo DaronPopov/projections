@@ -35,9 +35,9 @@ impl Runner {
 
     /// The working tree's current identity for projection `id`, which a result
     /// of it can be compared with to tell whether it is out of date:
-    /// `{"tree", "definitionDigest"}`, and the scope's identity and the
-    /// declared build outputs (`{path, sha256}` each) where it has them. It
-    /// runs nothing.
+    /// `{"tree", "definitionDigest"}`, and the scope's identity, the declared
+    /// build outputs and the configuration files (`{path, sha256}` each) where
+    /// it has them. It runs nothing.
     pub fn working_identity(&self, id: &str) -> Result<Value> {
         let revision = self.capture("working-tree")?;
         let definition = self.definition(&revision, id)?;
@@ -54,6 +54,10 @@ impl Runner {
         // Build outputs aren't in the tree: rebuilding them leaves it as it was.
         if !super::build_outputs::declared(&definition).is_empty() {
             identity["buildOutputs"] = json!(super::build_outputs::current(&self.repository_root()?, &definition)?);
+        }
+        // Configuration files shape a result without being in its scope: editing one leaves the scope's identity as it was.
+        if !super::configuration::declared(&definition).is_empty() {
+            identity["configuration"] = self.configuration_record(&revision, &definition)?["files"].take();
         }
         Ok(identity)
     }

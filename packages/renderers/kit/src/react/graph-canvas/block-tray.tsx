@@ -7,6 +7,7 @@ import {blockPadding} from '../../layout/blocks.js'
 import {displayed} from './cards.js'
 import type {Drawing} from './drawing.js'
 import {surfaceMark} from '../../surfaces.js'
+import {countedAttribute, countOfAttribute} from '../../counts.js'
 import {captionBaseline} from '../../constants.js'
 import {isDrawn} from '../../policy/emphasis.js'
 
@@ -34,7 +35,8 @@ export function BlockTray({block, nodes, drawing}: {block: TransitionBlock; node
     const count = counts.get(change)
     return count === undefined ? [] : [{change, count: count.toLocaleString(props.locale)}]
   })
-  const words = countWords(members, block.members.length, props.locale)
+  // It counts the cards it holds as drawn, so the caption never names one the frame doesn't draw.
+  const words = countWords(members, members.length, props.locale)
   const left = block.x - block.width / 2,
     top = block.y - block.height / 2
   const receded = members.every(node => drawing.receded(node.id))
@@ -44,6 +46,7 @@ export function BlockTray({block, nodes, drawing}: {block: TransitionBlock; node
       className={`graph-block${receded ? ' receded' : ''}`}
       data-graph-block={block.key}
       {...surfaceMark('group')}
+      {...{[countedAttribute]: String(members.length), [countOfAttribute]: JSON.stringify(members.map(node => node.id))}}
       opacity={block.opacity}
       role="group"
       aria-label={description.length ? `${words}, ${description.join(', ')}` : words}

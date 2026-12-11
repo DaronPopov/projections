@@ -28,8 +28,8 @@ what is `unknown` are in the
 
 ## Use
 
-Copy `api-compatibility.comparator.yaml` into the repository and name it in the
-projection definition:
+Copy `api-compatibility.comparator.yaml` into the projection's folder in the
+repository, as `comparator.yaml`, and name it in the projection definition:
 
 ```json
 {
@@ -38,7 +38,7 @@ projection definition:
   "extractor": "typescript-public-api",
   "renderer": "api",
   "inputs": {"tsconfig": "tsconfig.json"},
-  "comparator": ".github/projections/api-compatibility.comparator.yaml"
+  "comparator": ".github/projections/api/comparator.yaml"
 }
 ```
 
@@ -64,12 +64,12 @@ changes), a status per declaration and a **Breaking only** filter.
 
 [`api-compatibility.comparator.test.yaml`](api-compatibility.comparator.test.yaml)
 states each ecosystem's verdicts on the API renderer's fixtures. In a repository
-whose projection uses the comparator, copy it beside the comparator file (with
-its fixtures and [`snapshots`](snapshots)) and run it with
-`projections check -p <id> --no-render`; here, the CLI's tests run it:
+whose projection uses the comparator, copy it beside the comparator file, as
+`comparator.test.yaml` (with its fixtures and [`snapshots`](snapshots)), and run
+it with `projections check -p <id> --no-render`; here, the CLI's tests run it:
 
 ```sh
-cargo test -p projections-cli --test comparator_tests   # every *.comparator.test.yaml in the repository
+cargo test -p projections-cli --test comparator_tests   # every comparator test file in the repository
 cargo test --release -p projections-comparator-rules --test api
 ```
 

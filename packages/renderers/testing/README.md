@@ -114,10 +114,10 @@ Build the bundle before the tests. The checks:
   chip or tag), all the way round, and the band behind its status words share
   one change hue: never a tinted band on a neutral edge, or a stripe beside the
   edge for one.
-- `card-insets` and `extraction-status`: In a single extraction (a comparison
-  scenario's After alone), at full and phone width, every kit card holds its
-  content as far from its bottom edge as from its top (within 2 px), and nothing
-  marked `data-change-footer` (status room) takes space.
+- `card-insets` and `extraction-status`: In one extraction (a comparison's After
+  alone), at full and phone width, each kit card's content is inset alike top
+  and bottom (within 2 px), and no status room (`data-change-footer`) shows.
+- `header-counts`: a counted header counts the rows it visibly lists.
 - `quiet-endpoints`: In animated mode, at both endpoints, with the default
   highlighting, no entity shows status text.
 - `content-top`: The renderer draws no header of its own (the host owns title,

@@ -59,6 +59,10 @@ fn execute(request: &Value) -> Result<Value, Failure> {
             fields(request, &["version", "operation", "before", "after"], "")?;
             crate::pairing(&request["before"], &request["after"]).map(|pairing| pairing.to_json())
         }
+        "attribute" => {
+            fields(request, &["version", "operation", "before", "after"], "")?;
+            super::attribution(&request["before"], &request["after"])
+        }
         "review" => {
             fields(request, &["version", "operation", "comparison"], "")?;
             crate::review(&request["comparison"]).map(|review| review.to_json())

@@ -76,6 +76,7 @@ pub fn error_pointer(error: &anyhow::Error) -> Option<String> {
         "correspondence",
         "execution",
         "relevance",
+        "configuration",
         "tokens",
         "presentation",
     ];

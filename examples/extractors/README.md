@@ -36,7 +36,7 @@ deterministic (see
 Copy the sample's directory and
 [`typescript-common`](typescript-common/program.mjs), which they share, into
 your repository, for example under `tools/projections/`, and add a projection
-definition such as `.github/projections/http-routes.json`:
+definition such as `.github/projections/http-routes/projection.json`:
 
 ```json
 {

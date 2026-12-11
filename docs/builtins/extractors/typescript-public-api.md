@@ -307,7 +307,8 @@ The default comparator tells you _that_ a declaration changed. To see what that
 change means for consumers, use the `api-compatibility` comparator file shipped
 with Projections. Copy
 [`api-compatibility.comparator.yaml`](../../../packages/comparators/api-compatibility/api-compatibility.comparator.yaml)
-into your repository and reference it in your definition:
+into the projection's folder as `comparator.yaml` and reference it in your
+definition:
 
 ```json
 {
@@ -315,7 +316,7 @@ into your repository and reference it in your definition:
   "title": "Public API",
   "extractor": "typescript-public-api",
   "renderer": "api",
-  "comparator": ".github/projections/api-compatibility.comparator.yaml"
+  "comparator": ".github/projections/api/comparator.yaml"
 }
 ```
 

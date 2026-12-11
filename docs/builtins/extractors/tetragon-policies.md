@@ -133,11 +133,12 @@ enforcing rule total (`1 enforcing rule +1`).
 While the default comparator tells you _that_ a rule changed, the
 [`runtime-policy` comparator file](../../../packages/comparators/runtime-policy/README.md)
 explains what the change means for security. Because it isn't built in, copy
-`packages/comparators/runtime-policy/runtime-policy.comparator.yaml` into your
-repository and point your definition at it (no extra options needed):
+`packages/comparators/runtime-policy/runtime-policy.comparator.yaml` into the
+projection's folder as `comparator.yaml` and point your definition at it (no
+extra options needed):
 
 ```json
-"comparator": ".github/projections/runtime-policy.comparator.yaml"
+"comparator": ".github/projections/tetragon-policies/comparator.yaml"
 ```
 
 It preserves the default comparator's matching and statuses while adding:

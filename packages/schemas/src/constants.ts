@@ -81,3 +81,21 @@ export const schemaBaseUrl = 'https://schemas.projections.githubnext.com/'
 export function schemaUrl(name: string, version = 0): string {
   return `${schemaBaseUrl}${name}/v${version}.json`
 }
+
+/** The longest repository path or glob a definition or a saved document names, in characters. */
+export const maxPathLength = 1024
+/** The most globs a definition's `configuration` lists. */
+export const maxConfigurationGlobs = 32
+/**
+ * The most globs a saved extraction's `provenance.configuration.declared` lists: a definition's `configuration` with
+ * room for its built-in extractor's own.
+ */
+export const maxRecordedConfigurationGlobs = 64
+/** The most files a saved extraction's `provenance.configuration.files` lists. */
+export const maxConfigurationFiles = 1_000
+/** The longest `provenance.extractor.release`, in characters. */
+export const maxReleaseLength = 100
+/** The parts of what produced an extraction that a comparison's `attribution` compares: configuration, identity, release. */
+export const attributionParts = ['configuration', 'identity', 'release'] as const
+/** A comparison's two sides. */
+export const comparisonSides = ['before', 'after'] as const

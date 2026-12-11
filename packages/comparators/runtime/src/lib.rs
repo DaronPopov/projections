@@ -179,8 +179,11 @@ impl Limits {
 /// identity, a digest of the source it was built from.
 pub const INTERPRETER_SECTION: &str = "projections.interpreter";
 
-/// Whether `path` names a comparator file: `<name>.comparator.yaml` or
-/// `<name>.comparator.yml`.
+/// Whether `path` names a comparator file: `comparator.yaml` (a projection
+/// folder's) or `<name>.comparator.yaml`, or either as `.yml`.
 pub fn is_comparator_file(path: &str) -> bool {
-    path.ends_with(".comparator.yaml") || path.ends_with(".comparator.yml")
+    let name = path.rsplit('/').next().unwrap_or(path);
+    ["comparator.yaml", "comparator.yml"]
+        .iter()
+        .any(|file| name == *file || name.ends_with(&format!(".{file}")))
 }

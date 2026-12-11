@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.projections.githubnext.com/comparator/v0.json",
   "title": "Projections comparator file",
-  "description": "A custom comparator file (`<name>.comparator.yaml`): YAML declarations the rules interpreter runs over the default comparator, sandboxed. Identity passes add correspondences; comparator rules, CEL expressions checked against declared types when the file loads, classify changes, order them into steps and add metadata. See the guide's \"Write a custom comparator\" and docs/design/declarative-comparators.md.",
+  "description": "A custom comparator file (`comparator.yaml`, `X.comparator.yaml`): YAML declarations the rules interpreter runs over the default comparator, sandboxed. Identity passes add correspondences; comparator rules, CEL expressions type-checked when the file loads, classify changes, order them into steps and add metadata. See the guide's \"Write a custom comparator\" and docs/design/declarative-comparators.md.",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "version"],

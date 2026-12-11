@@ -53,17 +53,17 @@ extraction's `previousIds`) keep the default comparison too.
 
 ## Use it
 
-Copy `agentic-workflows.comparator.yaml` into your repository and name it in the
-projection definition. Its one option, `gates`, lists the classes whose removal
-is a warning (default `["*"]`, every class the extractor's `classes` input
-defines):
+Copy `agentic-workflows.comparator.yaml` into the projection's folder in your
+repository, as `comparator.yaml`, and name it in the projection definition. Its
+one option, `gates`, lists the classes whose removal is a warning (default
+`["*"]`, every class the extractor's `classes` input defines):
 
 ```json
 {
   "id": "agentic-workflows",
   "extractor": "github-agentic-workflows",
   "comparator": {
-    "file": ".github/projections/agentic-workflows.comparator.yaml",
+    "file": ".github/projections/agentic-workflows/comparator.yaml",
     "options": {"gates": ["guardrail"]}
   },
   "inputs": {"groups": "prefix", "classes": {"guardrail": ["skills/check-*"]}}
@@ -83,10 +83,10 @@ and `repo-ask` pull requests, each direction) and in
 [hand-made edges](fixtures/), one workflow per decision. Together they cover
 every function, expression and branch of the rules, which
 `npm run test:rust:rules-coverage` holds at 100%. Copy the test file beside the
-comparator file (with fixtures of your own) and
+comparator file, as `comparator.test.yaml` (with fixtures of your own), and
 `projections check -p <id> --no-render` runs it; here:
 
 ```sh
-cargo test -p projections-cli --test comparator_tests   # every *.comparator.test.yaml in the repository
+cargo test -p projections-cli --test comparator_tests   # every comparator test file in the repository
 UPDATE_COMPARATOR_TESTS=1 cargo test -p projections-cli --test comparator_tests   # rewrite the snapshots
 ```

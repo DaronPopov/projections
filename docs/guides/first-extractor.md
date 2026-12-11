@@ -120,7 +120,7 @@ same helpers as a Go module (`go get` it, since Projections doesn't inject it):
 ## 2. Define the projection
 
 ```json
-// .github/projections/feature-flags.json
+// .github/projections/feature-flags/projection.json
 {
   "id": "feature-flags",
   "title": "Feature flags",

@@ -421,6 +421,14 @@ head, and uses the one whose artifact's manifest names that merge commit. The
 job summary prints these commands with the commits filled in. CI's extractions
 are available for as long as GitHub keeps their artifacts (`retention-days`).
 
+When what produced the two sides differs besides the code (a changed
+[configuration file](../contracts/definitions.md#configuration) such as an
+OpenRewrite recipe, or another release of the extractor), the comparison leads
+with it: "The extractor's configuration changed (`rewrite.yml`): these 52
+changes may come from it rather than from the code." It reads that from the two
+extractions alone, so nothing is extracted again. The job summary names the
+configuration files each extraction recorded.
+
 Comparing two extractions that separate runs produced, even on different
 machines, is sound because noisy values are declared: an extraction marks values
 that vary between runs or machines, such as timings or counts,

@@ -3,6 +3,7 @@ import {useCallback, useState, createElement, type ElementType} from 'react'
 import {ChevronsDownUp, ChevronsUpDown} from 'lucide'
 import {foldList, type ChangesScope, type Folded} from '../scope.js'
 import {surfaceMark} from '../surfaces.js'
+import {listedMark} from '../counts.js'
 import {useDrawnItem} from './drawn-report.js'
 import {keyed} from '@githubnext/projections-renderer-sdk/presentation'
 import {entityAliasesAttribute} from '@githubnext/projections-renderer-sdk/interactions'
@@ -103,6 +104,7 @@ export function Fold({
       className={`pk-fold${className ? ` ${className}` : ''}`}
       data-fold={open ? 'open' : 'closed'}
       {...surfaceMark('band')}
+      {...listedMark(open ? 0 : count)}
       {...(id === undefined ? {} : {'data-entity-id': id, 'data-projections-action': ''})}
       {...(id === undefined || open || presents === undefined || presents.length === 0
         ? {}

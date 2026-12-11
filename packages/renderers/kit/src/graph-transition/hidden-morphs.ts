@@ -5,6 +5,7 @@ import {courseIndex} from '../routes/courses.js'
 import type {Spline} from '../splines.js'
 import {directRoute, interpolate, morphRoute, smoothJoins} from './morph.js'
 import {samePoint} from '../tolerance.js'
+import {compareIds} from '@githubnext/projections-renderer-sdk/order'
 
 /**
  * Routes whose morph from one layout to the next would run along a route drawn differently (`drawn`, by route key) and
@@ -89,7 +90,7 @@ export function hiddenMorphs(
     (a, b) =>
       Number(drawingOf(a) === 'unchanged') - Number(drawingOf(b) === 'unchanged') ||
       (conflicts.get(b)?.size ?? 0) - (conflicts.get(a)?.size ?? 0) ||
-      (a < b ? -1 : a > b ? 1 : 0),
+      compareIds(a, b),
   )
   for (const key of order) {
     if ([...(conflicts.get(key) ?? [])].some(other => !found.has(other))) found.add(key)

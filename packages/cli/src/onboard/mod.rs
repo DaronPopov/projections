@@ -116,7 +116,7 @@ fn definitions_directory(root: &Path) -> String {
 }
 
 /// Adopts `ids`, each one of `candidates` (see `explore::adoptable`): writes its definition to
-/// `<definitions>/<id>.json` and merges `highlights` into the bookmarks file.
+/// `<definitions>/<id>/projection.json` and merges `highlights` into the bookmarks file.
 /// Returns `{files: [{path, before, after, created, changed}], digest, written, adopted, bookmarked}`.
 pub fn adopt(
     root: &Path,
@@ -160,7 +160,7 @@ fn definition_change(root: &Path, directory: &str, candidates: &[Value], id: &st
     if let Some(adopted) = candidate["adopted"].as_str() {
         bail!("{id} is already adopted: the repository defines it as {adopted}");
     }
-    let path = format!("{directory}/{id}.json");
+    let path = crate::layout::folder_definition(directory, id);
     // A need that blocks leaves the definition unable to extract as proposed: writing it would only fail later.
     let blocking: Vec<&str> = candidate["needs"]
         .as_array()
@@ -177,13 +177,14 @@ fn definition_change(root: &Path, directory: &str, candidates: &[Value], id: &st
     );
     let definition = artifact::validate_definition(&candidate["definition"]).with_context(|| format!("{id}'s template is invalid"))?;
     ensure!(
-        format!("{id}.json") != crate::environment::FILE,
-        "{} is the environment file, not a definition",
-        crate::environment::FILE
-    );
-    ensure!(
         current(root, &path)?.is_none(),
         "{path} already exists; adopting never replaces a file"
+    );
+    let flat = crate::layout::flat_definition(directory, id);
+    ensure!(
+        crate::layout::classify(&format!("{id}.json")).is_none() || current(root, &flat)?.is_none(),
+        "{flat} already defines {id}, in the deprecated flat layout; adopting never replaces a file (run `{}` to move it to {path})",
+        crate::layout::MIGRATE
     );
     Ok(Change {
         path,

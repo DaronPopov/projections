@@ -1,4 +1,5 @@
 // What a matrix's runs share and what tells them apart: the pieces its grid is built from.
+import {compareIds} from '@githubnext/projections-renderer-kit'
 import {asText, type JobData, type Mark, type MatrixData, type Run} from './model.js'
 
 /**
@@ -62,7 +63,7 @@ export function constants(runs: readonly Run[]): {key: string; text: string}[] {
     .map(key => ({key, text: valueText(first.values[key])}))
 }
 
-const byKey = ([a]: [string, unknown], [b]: [string, unknown]) => (a < b ? -1 : a > b ? 1 : 0)
+const byKey = ([a]: [string, unknown], [b]: [string, unknown]) => compareIds(a, b)
 
 /** What a run is beyond its place in the grid: its name, runner and other values. */
 export const signature = (run: Run, axes: readonly string[]) =>

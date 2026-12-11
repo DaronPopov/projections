@@ -730,7 +730,7 @@ test('declarations are drawn in sections by the kind of their outermost containe
   const sections = markup =>
     [
       ...markup.matchAll(
-        /<section class="pk-group[^"]*api-section"[^>]*>.*?data-icon="([a-z]+)".*?<span class="pk-group-label[^"]*"[^>]*>([^<]+)<\/span><span class="pk-group-meta pk-label">([^<]+)<\/span>/gu,
+        /<section class="pk-group[^"]*api-section"[^>]*>.*?data-icon="([a-z]+)".*?<span class="pk-group-label[^"]*"[^>]*>([^<]+)<\/span><span class="pk-group-meta pk-label"[^>]*>([^<]+)<\/span>/gu,
       ),
     ].map(([, icon, title, meta]) => `${icon} ${title} ${meta}`)
   const markup = render(props(model, {diff: true}))
@@ -758,7 +758,7 @@ test('declarations are drawn in sections by the kind of their outermost containe
 test("a section's header counts the declarations it lists: both revisions' in the diff, its own in a pane", async () => {
   // The default comparison removes `legacy` and adds `added`: four declarations a side, five in the diff.
   const model = await comparison()
-  const count = markup => /<span class="pk-group-meta pk-label">([^<]+)<\/span>/u.exec(markup)?.[1]
+  const count = markup => /<span class="pk-group-meta pk-label"[^>]*>([^<]+)<\/span>/u.exec(markup)?.[1]
   const rows = markup => Object.keys(rowsOf(markup)).length
   const diff = render(props(model, {diff: true}))
   assert.equal(count(diff), '5')
@@ -768,6 +768,16 @@ test("a section's header counts the declarations it lists: both revisions' in th
     assert.equal(count(pane), '4')
     assert.equal(rows(pane), 4)
   }
+})
+
+test("past the limit a section's header reads how many it lists of how many it holds, and names them for the check", () => {
+  const markup = render(props(extractionModel(fixture('large-surface')), {comparing: false, highlighting: 0}))
+  assert.match(markup, /data-projections-count="500" data-projections-count-total="600"/u)
+  assert.match(markup, /<span class="pk-group-meta pk-label" data-projections-count-label="">500 of 600<\/span>/u)
+  const source = JSON.parse(/data-projections-count-source="([^"]*)"/u.exec(markup)?.[1].replaceAll('&quot;', '"') ?? '[]')
+  assert.equal(new Set(source).size, 600)
+  // A section drawn whole names nothing it is cut from.
+  assert.doesNotMatch(render(props(extractionModel(after), {comparing: false, highlighting: 0})), /data-projections-count-total/u)
 })
 
 test('a section is titled by everything it holds, not only what Breaking only leaves of it', async () => {

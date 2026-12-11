@@ -18,7 +18,7 @@ changes from them; see
   "extractor": "rust-public-api",
   "renderer": "api",
   "inputs": {"toolchain": "nightly-2026-09-17", "package": "throttle"},
-  "comparator": ".github/projections/api-compatibility.comparator.yaml",
+  "comparator": ".github/projections/api/comparator.yaml",
   "execution": {"timeoutMs": 300000, "environment": ["HOME", "RUSTUP_HOME", "CARGO_HOME"]}
 }
 ```

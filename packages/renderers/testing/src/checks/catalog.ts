@@ -97,6 +97,7 @@ export const checkTitles: Record<CheckId, string> = {
   'quiet-endpoints': 'No status text at the endpoints',
   'extraction-status': 'No status room in an extraction',
   'card-insets': "A card's content inset equally top and bottom",
+  'header-counts': 'Header counts match the rows listed',
   'content-top': 'Content starts at the top of the frame',
   'stage-insets': 'Cards inset equally on all four sides',
   'stage-frame': 'Nothing frames the stage',
@@ -166,6 +167,13 @@ export const checkDescriptions: Record<CheckId, string> = {
     'While a change is emphasized, its entity states its status as text (Added, Removed, Modified, Renamed or Moved), visibly or for assistive technology, never by color alone.',
   'card-insets':
     'In a single extraction, at full and phone width, every kit card (EntityCard) holds its content as far from its bottom edge as from its top, within 2px (lines of different styles sit a pixel or so off their boxes): from its inner top edge to the first thing it draws (a line box of text, or a box it paints), and from the last to its inner bottom edge, less any room a row of cards stretched it by. Nothing blank sits at its foot; the kit keeps both at --pk-card-inset-block.',
+  'header-counts':
+    "A header that counts what its group lists (an element marked data-projections-count, as the kit's `Group` marks one given `count`) counts exactly the items it visibly lists: " +
+    "each row or card it draws that is marked data-projections-listed (`listedMark()`; the kit's `EntityCard` marks itself), and each closed fold's items (the kit's `Fold` marks itself with its count, an open one with 0, as its items follow it), " +
+    'not counting what a nested counted or listed element holds; or, for an element naming what it counts (data-projections-count-of, a JSON array of IDs, as a graph tray names its cards), those of them drawn. Its label (data-projections-count-label) reads that count. ' +
+    "A list cut short by a limit (data-projections-count-total, as the kit's `Group` marks one given `source`) names every item it is cut from (data-projections-count-source, a JSON array of row IDs): its total is how many it names, each one an item of the documents, its listed rows are among them, and its label reads `500 of 600`. " +
+    "Checked in the extraction; in a comparison, in the diff and each held pane, or without one at each end of the animation, as the renderer's modes go, so a count taken from one revision while both are drawn, or before rows are cut, fails. " +
+    "The kit's `Group` counts from the entries its rows are drawn from (`listedCount`), so the two can't disagree. Skipped for a renderer that draws no counted header.",
   'extraction-status':
     "A single extraction, as a host shows a projection's current state, reserves no room for change status: nothing marked as status room (data-change-footer: the kit's card footer band, status cell or glyph) takes space, at full and phone width. Nothing has a status there, so reserved room is only a blank strip at the foot of each card. The kit's EntityCard and Group reserve it only in a comparison; DataTable takes comparing.",
   'quiet-endpoints':

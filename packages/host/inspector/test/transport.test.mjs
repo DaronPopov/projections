@@ -82,14 +82,14 @@ test('refusals read as their diagnostics with where they are, never as raw JSON'
       {
         code: 'INVALID_DEFINITION',
         message: 'Module comparators were removed; name a comparator file instead.',
-        path: '.github/projections/legacy.json',
-        location: {path: '.github/projections/legacy.json', line: 7, column: 5},
+        path: '.github/projections/legacy/projection.json',
+        location: {path: '.github/projections/legacy/projection.json', line: 7, column: 5},
       },
       {code: 'RUNNER_ERROR', message: 'comparator has unknown field module', path: '', severity: 'error'},
     ],
   }
   const expected =
-    'Module comparators were removed; name a comparator file instead. (.github/projections/legacy.json:7:5)\ncomparator has unknown field module'
+    'Module comparators were removed; name a comparator file instead. (.github/projections/legacy/projection.json:7:5)\ncomparator has unknown field module'
   assert.equal(requestErrorMessage(400, body), expected)
   // The bridge relays a refusal's body as text.
   assert.equal(requestErrorMessage(400, JSON.stringify(body)), expected)

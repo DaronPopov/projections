@@ -19,7 +19,7 @@ function WorkflowGroup({group, frame}: {group: GroupView; frame: Frame}) {
       title={group.title}
       titleFont={row ? 'code' : 'text'}
       icon="agent"
-      meta={`${group.workflows.length} ${group.workflows.length === 1 ? 'workflow' : 'workflows'}`}
+      count={{entries, noun: count => (count === 1 ? 'workflow' : 'workflows')}}
       className="aw-group"
       {...(row ? {id: row.id, selected: frame.props.selectedId === row.id, onSelect: frame.props.onSelect} : {})}
       {...(row && frame.comparing ? {change: row, emphasis: frame.strength(row)} : {})}
@@ -31,8 +31,8 @@ function WorkflowGroup({group, frame}: {group: GroupView; frame: Frame}) {
             <Fold
               key={`fold:${entry.key}`}
               className="aw-fold"
-              count={entry.count}
-              noun={entry.count === 1 ? 'workflow' : 'workflows'}
+              count={entry.items.length}
+              noun={entry.items.length === 1 ? 'workflow' : 'workflows'}
               open={entry.open}
               onToggle={() => toggle(entry.key)}
             />

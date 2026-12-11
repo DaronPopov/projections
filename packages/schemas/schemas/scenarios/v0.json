@@ -40,7 +40,7 @@
       "anyOf": [{"$ref": "#/$defs/path"}, {"$ref": "https://schemas.projections.githubnext.com/extraction/v0.json"}]
     },
     "comparator": {
-      "description": "A comparator file (`<name>.comparator.yaml`) by path relative to the scenarios file, as a string or `{file, options}`; an object without `file` is the default comparator with options.",
+      "description": "A comparator file (`comparator.yaml` or `<name>.comparator.yaml`) by path relative to the scenarios file, as a string or `{file, options}`; an object without `file` is the default comparator with options.",
       "anyOf": [
         {
           "type": "object",
@@ -51,13 +51,17 @@
             }
           }
         },
-        {"allOf": [{"$ref": "#/$defs/path"}, {"type": "string", "pattern": "\\.comparator\\.ya?ml$"}]},
+        {
+          "allOf": [{"$ref": "#/$defs/path"}, {"type": "string", "pattern": "(?:^|[/.])comparator\\.ya?ml$"}]
+        },
         {
           "type": "object",
           "additionalProperties": false,
           "required": ["file"],
           "properties": {
-            "file": {"allOf": [{"$ref": "#/$defs/path"}, {"type": "string", "pattern": "\\.comparator\\.ya?ml$"}]},
+            "file": {
+              "allOf": [{"$ref": "#/$defs/path"}, {"type": "string", "pattern": "(?:^|[/.])comparator\\.ya?ml$"}]
+            },
             "options": {"$ref": "https://schemas.projections.githubnext.com/extraction/v0.json#/$defs/data"}
           }
         }

@@ -186,7 +186,8 @@ The default comparator tells you _that_ an item changed. To see whether a change
 is major, minor, or patch, use the `api-compatibility` comparator file that
 ships with Projections. Copy
 [`api-compatibility.comparator.yaml`](../../../packages/comparators/api-compatibility/api-compatibility.comparator.yaml)
-into your repository and reference it in your projection definition:
+into the projection's folder as `comparator.yaml` and reference it in your
+projection definition:
 
 ```json
 {
@@ -195,7 +196,7 @@ into your repository and reference it in your projection definition:
   "extractor": "rust-public-api",
   "renderer": "api",
   "inputs": {"toolchain": "nightly-2026-09-17"},
-  "comparator": ".github/projections/api-compatibility.comparator.yaml"
+  "comparator": ".github/projections/api/comparator.yaml"
 }
 ```
 

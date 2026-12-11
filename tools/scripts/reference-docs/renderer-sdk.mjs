@@ -6,7 +6,7 @@ export async function rendererSdk() {
   const {sdk, kit, docs} = await typescriptOnce()
   const publicName = '@githubnext/projections-sdk'
   // Entries the SDK and the renderer kit share that `@githubnext/projections-sdk` doesn't re-export: not for authors.
-  const internal = new Set(['./crossover'])
+  const internal = new Set(['./crossover', './order'])
   const isExport = entity => entity.kind !== 'member' && !internal.has(entity.data?.subpath)
   const skip = entity => !isExport(entity)
   // The package root re-exports several modules; each export is listed once, under the module that defines it.

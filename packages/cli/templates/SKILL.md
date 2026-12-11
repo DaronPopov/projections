@@ -308,15 +308,25 @@ SDK: its starter decodes the request and encodes the extraction itself, with
 Foundation. The starter extractor, which lists the
 top-level directories, is a placeholder: rewrite it in place into the
 projection's real extractor rather than adding another projection beside it.
-Files go under `.github/projections/`:
+Each projection is a folder named for its ID, `.github/projections/<id>/`:
 
 | File | What it is |
 |---|---|
-| `<id>.json` | The definition: title, extractor command, renderer, comparator |
+| `<id>/projection.json` | The definition: title, extractor command, renderer, comparator; its `id` is the folder's name |
 | `<id>/extract.mjs`, `.py` or `.go` | The extractor |
 | `<id>/renderer/` | A custom renderer: an npm package (TypeScript, Vite, React) |
-| `<id>/<id>.comparator.yaml` | A custom comparator: its comparator file |
-| `<id>/<id>.comparator.test.yaml` | The comparator's tests: cases and what each comparison must be |
+| `<id>/comparator.yaml` | A custom comparator: its comparator file |
+| `<id>/comparator.test.yaml` | The comparator's tests: cases and what each comparison must be |
+| `<id>/rules.yaml`, `<id>/rules.test.yaml` | Structural rules and their tests |
+
+`environment.json` stays directly in `.github/projections/`. The older flat
+layout (`<id>.json`, `<id>.rules.yaml`, `<id>.comparator.yaml` side by side) is
+deprecated: it still loads for one release, with a warning, and the same ID in
+both layouts is an invalid definition. If you find it, run
+`projections migrate --dry-run`, then `projections migrate`: it moves each
+projection's files into its folder with `git mv`, rewrites the paths that name
+them, and is safe to rerun (`-C <dir>` for a nested project). Never create a
+flat-layout file.
 
 **Make the files the repository's own.** `projections init` writes them in
 Projections' style (two-space indentation, single quotes), which may not match
@@ -1034,7 +1044,7 @@ extraction can't say alone, because only the comparator sees both revisions:
   sequence.
 
 Every renderer and view then shows it, with no renderer change. A custom
-comparator is a **comparator file**, `<name>.comparator.yaml`: YAML declarations
+comparator is a **comparator file**, `<id>/comparator.yaml` (or `<name>.comparator.yaml`): YAML declarations
 and CEL expressions (its comparator rules) over the default comparator, run sandboxed (no files, network, clock or
 randomness). `identity` passes pair items the default matching left
 unmatched (by a `key`, or the IDs items `claims`); `classify` writes a
@@ -1066,9 +1076,9 @@ the check warns at three, and `match(kind, {'a': x, …}, default)` (a table),
 (ordered conditions), `template('{name} moved', {'name': n})` (text) or a
 named function read better.
 
-You MUST write tests beside the comparator file: `<id>.comparator.test.yaml` for
-`<id>.comparator.yaml` (`projections init <id> --comparator custom` scaffolds
-both). Each case gives `before` and `after` (fixture files relative to the
+You MUST write tests beside the comparator file: `comparator.test.yaml` for
+`comparator.yaml` (`X.comparator.test.yaml` for `X.comparator.yaml`;
+`projections init <id> --comparator custom` scaffolds both). Each case gives `before` and `after` (fixture files relative to the
 test file, `{extraction: {...}}` inline, or `{revision: HEAD}`) and states the
 output you intend, before you write the comparator that produces it:
 
@@ -1116,7 +1126,7 @@ Examples of each kind:
 
 When the person states a constraint on the system ("the UI never depends on the
 database", "every route is authenticated"), write it as a rule over one
-extraction, in `.github/projections/<id>.rules.yaml` beside the definition, and
+extraction, in `.github/projections/<id>/rules.yaml` beside the definition, and
 the projection step enforces it. Name the sets a rule constrains as selectors,
 keep shared data in tables, and prefer the fixed bodies a reviewer reads without
 CEL: `never` (no such relationship, `reach: direct` or `transitive`), `only`
@@ -1140,7 +1150,7 @@ rules:
       reach: transitive
 ```
 
-Write `<id>.rules.test.yaml` beside it (format `projections.rule-tests`): each
+Write `rules.test.yaml` beside it (format `projections.rule-tests`): each
 case is one small extraction and, per rule, its `outcome` and every violation by
 its keys. Every rule needs a case where it fires and a conforming witness (an
 item it judges and doesn't report). `projections check -p <id> --no-render` runs
@@ -1154,6 +1164,8 @@ without the person's say. Reference:
 
 ## Definition
 
+`.github/projections/service-map/projection.json`:
+
 ```json
 {
   "id": "service-map",
@@ -1166,9 +1178,10 @@ without the person's say. Reference:
 
 A custom renderer is `{"bundle": ".github/projections/<id>/renderer/dist",
 "sources": [...]}`; a custom comparator is the comparator file's path,
-`".github/projections/<id>/<id>.comparator.yaml"`, or `{"file": ..., "options":
+`".github/projections/<id>/comparator.yaml"`, or `{"file": ..., "options":
 {...}}` with options (an object without `file` is the default comparator).
-Comparator files must end in `.comparator.yaml`.
+Comparator files are named `comparator.yaml` or end in `.comparator.yaml`.
+Paths are relative to the project, not to `projection.json`.
 `sources` list the files whose content belongs to each part, so a comparison
 can tell you when a revision changed it. Optional: `execution` (`timeoutMs`,
 `environment` allowlist, `determinism`, `scope`), `inputs`, `correspondence`
@@ -1185,3 +1198,5 @@ definition directory is the environment file, never a definition.
   (`npm run build` in its package).
 - `projections validate FILE` checks a saved extraction or comparison.
 - `projections doctor` lists what this checkout is missing, running nothing.
+- `uses the flat projection layout, which is deprecated`: run
+  `projections migrate` (see the files table above).

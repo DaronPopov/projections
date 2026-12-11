@@ -1398,9 +1398,6 @@
     }
   },
   "packages/host/inspector/src/app/part-options.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
     "constants/no-bare-numbers": {
       "count": 1
     }
@@ -2476,9 +2473,6 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
     },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 1
-    },
     "constants/no-bare-numbers": {
       "count": 1
     },
@@ -2527,9 +2521,6 @@
   },
   "packages/integrations/vscode/src/refs.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
     },
     "constants/no-bare-numbers": {
@@ -2850,7 +2841,7 @@
       "count": 1
     },
     "no-nested-ternary": {
-      "count": 3
+      "count": 2
     }
   },
   "packages/renderers/agentic-workflows/src/summary.ts": {
@@ -2966,9 +2957,6 @@
   "packages/renderers/code-statistics/src/series.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 7
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/code-statistics/src/share-diff.tsx": {
@@ -3239,7 +3227,7 @@
   },
   "packages/renderers/database/src/view.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 5
+      "count": 3
     },
     "constants/no-bare-numbers": {
       "count": 3
@@ -3306,7 +3294,7 @@
       "count": 5
     },
     "no-nested-ternary": {
-      "count": 3
+      "count": 1
     }
   },
   "packages/renderers/dependency-injection/src/diff-text.ts": {
@@ -3325,7 +3313,7 @@
       "count": 3
     },
     "constants/no-bare-numbers": {
-      "count": 8
+      "count": 6
     },
     "no-nested-ternary": {
       "count": 2
@@ -3381,10 +3369,10 @@
       "count": 2
     },
     "constants/no-bare-numbers": {
-      "count": 13
+      "count": 11
     },
     "no-nested-ternary": {
-      "count": 5
+      "count": 4
     }
   },
   "packages/renderers/dependency-injection/src/summary.ts": {
@@ -3589,12 +3577,12 @@
   },
   "packages/renderers/github-actions/src/runs.ts": {
     "no-nested-ternary": {
-      "count": 3
+      "count": 2
     }
   },
   "packages/renderers/github-actions/src/straighten.ts": {
     "no-nested-ternary": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/github-actions/src/values.tsx": {
@@ -3715,9 +3703,6 @@
   },
   "packages/renderers/graph/src/facts/fields.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "no-nested-ternary": {
       "count": 1
     }
   },
@@ -4087,11 +4072,6 @@
       "count": 2
     }
   },
-  "packages/renderers/kit/src/graph-transition/hidden-morphs.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "packages/renderers/kit/src/graph-transition/layouts.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
@@ -4213,9 +4193,6 @@
   "packages/renderers/kit/src/layout/model.ts": {
     "constants/no-bare-numbers": {
       "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/kit/src/layout/placement.ts": {
@@ -4357,7 +4334,7 @@
       "count": 54
     },
     "no-nested-ternary": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/kit/src/react/absent.tsx": {
@@ -4660,7 +4637,7 @@
   },
   "packages/renderers/kit/src/shared-scale.ts": {
     "no-nested-ternary": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/kit/src/splines.ts": {
@@ -4720,9 +4697,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/kit/src/wrap.ts": {
@@ -4829,7 +4803,7 @@
       "count": 1
     },
     "no-nested-ternary": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/sdk/src/icons.ts": {
@@ -4883,11 +4857,6 @@
     },
     "constants/no-bare-numbers": {
       "count": 6
-    }
-  },
-  "packages/renderers/sdk/src/presentation/changes.ts": {
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/sdk/src/presentation/context.ts": {
@@ -5060,7 +5029,7 @@
       "count": 1
     },
     "no-nested-ternary": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/sdk/src/tokens.ts": {

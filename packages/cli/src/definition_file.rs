@@ -16,18 +16,11 @@ fn digest(bytes: &[u8]) -> String {
     format!("sha256:{:x}", Sha256::digest(bytes))
 }
 
-/// The working tree file that defines `id`.
+/// The working tree file that defines `id`: its folder's `projection.json`,
+/// else a file in the deprecated flat layout.
 fn find(root: &Path, id: &str) -> Result<PathBuf> {
     for directory in crate::project::directories() {
-        let Ok(entries) = std::fs::read_dir(root.join(directory)) else {
-            continue;
-        };
-        let mut paths: Vec<PathBuf> = entries.filter_map(|entry| entry.ok().map(|entry| entry.path())).collect();
-        paths.sort();
-        for path in paths {
-            if path.extension().and_then(|extension| extension.to_str()) != Some("json") {
-                continue;
-            }
+        for (path, _) in crate::layout::definition_files_on_disk(root, &directory) {
             let Ok(bytes) = read_regular(&path, 1024 * 1024) else {
                 continue;
             };

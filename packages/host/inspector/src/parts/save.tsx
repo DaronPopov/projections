@@ -101,7 +101,7 @@ export function SaveToDefinition({
               </>
             ) : (
               <>
-                The definition file (<code className="pj:font-mono">{definition.id}.json</code> in{' '}
+                The definition file (<code className="pj:font-mono">{definition.id}/projection.json</code> in{' '}
                 <code className="pj:font-mono">.github/projections</code> or <code className="pj:font-mono">.projections</code>) stays the
                 source of truth. Make this edit, or copy the whole definition.
               </>

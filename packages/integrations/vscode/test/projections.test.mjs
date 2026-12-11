@@ -7,18 +7,19 @@ import {changeCount, failureFor, parts, rendererIcon, statusText} from '../src/p
 import {jobChangeCount, nextMode, pairLabel, refLabel, samePair, swapped} from '../src/projections/pairs.ts'
 import {parsePairs} from '../src/projections/pair-list.ts'
 import {parseProjectionQuery, projectionPath, projectionQuery} from '../src/projections/resources.ts'
+import {comparatorTestsPath, definitionFile, definitionFiles, environmentPath} from '../src/definition-layout.ts'
 
 const legacy = {
   id: 'legacy',
-  path: '.github/projections/legacy.json',
+  path: '.github/projections/legacy/projection.json',
   diagnostics: [
     {
       code: 'INVALID_DEFINITION',
       severity: 'error',
       message: 'Module comparators were removed; name a comparator file instead.',
       pointer: '/comparator/module',
-      path: '.github/projections/legacy.json',
-      location: {path: '.github/projections/legacy.json', line: 7, column: 5},
+      path: '.github/projections/legacy/projection.json',
+      location: {path: '.github/projections/legacy/projection.json', line: 7, column: 5},
     },
   ],
 }
@@ -51,7 +52,7 @@ test('definitions keep the valid ones beside the invalid ones, with where each i
     diagnostics: [
       {
         message: 'Module comparators were removed; name a comparator file instead.',
-        path: '.github/projections/legacy.json',
+        path: '.github/projections/legacy/projection.json',
         line: 7,
         column: 5,
       },
@@ -294,4 +295,55 @@ test('projections are listed by the title shown, not the file name', () => {
   )
   // A copy: the backend's list keeps its order.
   assert.equal(definitions[0].id, 'ci-jobs')
+})
+
+/** A project's files in memory, as `definition-layout.ts` reads them. */
+function memoryProject(files) {
+  return {
+    list: async parent => {
+      const names = new Map()
+      for (const path of Object.keys(files)) {
+        if (!path.startsWith(`${parent}/`)) continue
+        const [name, ...rest] = path.slice(parent.length + 1).split('/')
+        names.set(name, names.get(name) || rest.length > 0)
+      }
+      return [...names].map(([name, directory]) => ({name, directory}))
+    },
+    read: async path => {
+      if (files[path] === undefined) throw new Error(`${path} doesn't exist`)
+      return files[path]
+    },
+  }
+}
+
+test("a projection's definition is its folder's projection.json, else a flat file that declares it", async () => {
+  const project = memoryProject({
+    '.github/projections/deps/projection.json': '{"id": "deps"}',
+    '.github/projections/deps/rules.yaml': 'rules: []',
+    '.github/projections/environment.json': '{"id": "environment"}',
+    '.github/projections/old.json': '{"id": "old"}',
+    '.github/projections/both.json': '{"id": "both"}',
+    '.projections/both/projection.json': '{"id": "both"}',
+    '.github/projections/broken.json': '{',
+  })
+  assert.equal(await definitionFile(project, 'deps'), '.github/projections/deps/projection.json')
+  assert.equal(await definitionFile(project, 'old'), '.github/projections/old.json')
+  // The folder wins over a flat file (defining both is the CLI's error to report).
+  assert.equal(await definitionFile(project, 'both'), '.projections/both/projection.json')
+  assert.equal(await definitionFile(project, 'environment'), undefined)
+  assert.equal(await definitionFile(project, 'missing'), undefined)
+  assert.deepEqual(Object.fromEntries(await definitionFiles(project)), {
+    deps: '.github/projections/deps/projection.json',
+    both: '.projections/both/projection.json',
+    old: '.github/projections/old.json',
+  })
+  assert.equal(environmentPath('.github/projections/deps/projection.json'), '.github/projections/environment.json')
+  assert.equal(environmentPath('.projections/old.json'), '.projections/environment.json')
+})
+
+test("a comparator file's tests are beside it, named after it", () => {
+  assert.equal(comparatorTestsPath('.github/projections/deps/comparator.yaml'), '.github/projections/deps/comparator.test.yaml')
+  assert.equal(comparatorTestsPath('comparator.yml'), 'comparator.test.yml')
+  assert.equal(comparatorTestsPath('tools/order.comparator.yaml'), 'tools/order.comparator.test.yaml')
+  assert.equal(comparatorTestsPath('tools/order.yaml'), undefined)
 })

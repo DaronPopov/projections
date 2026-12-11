@@ -33,6 +33,8 @@ test("the summary bar's facts say what changed about units in both revisions; ad
     'nestjs-orders': ['1 implementation changed', '1 lifetime changed'],
     'spring-orders': ['1 implementation changed', '1 lifetime changed'],
     wide: ['1 lifetime changed'],
+    // Registrations appended and inserted: no implementation swapped, no lifetime changed.
+    'forwarded-headers': [],
   }
   for (const scenario of scenarios) {
     const {model} = await diffOf(scenario)
@@ -156,8 +158,8 @@ test('the diff is the transition’s union layout: every unit once, nothing over
       assert.equal(link.to.y, byId.get(link.toId).y - diMetrics.height / 2)
     }
   }
-  // With no change lines, positions are exactly the layout's.
-  const {after} = loadPair('orders')
+  // With no change lines (and no card listing registrations), positions are exactly the layout's.
+  const {after} = loadPair('scoring')
   const {model} = await compared(after, after)
   const positions = layoutDiModel(buildDiModel(after))
   for (const unit of createDiDiff(model).units) assert.deepEqual([unit.x, unit.y], [positions.get(unit.id).x, positions.get(unit.id).y])

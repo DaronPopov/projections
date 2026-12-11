@@ -10,7 +10,7 @@ module.exports = async function newProjection({folder, api}) {
   // New Projection… (the + in the Projections section's title bar): from a built-in extractor and a renderer that
   // fits it, named, then written by projections init; its definition and tab open and its row is selected.
   const created = (await vscode.extensions.getExtension('githubnext.projections-vscode').activate()).newProjection
-  const file = path.join(folder.fsPath, '.github', 'projections', 'package-map.json')
+  const file = path.join(folder.fsPath, '.github', 'projections', 'package-map', 'projection.json')
   const running = vscode.commands.executeCommand('projections.newProjection')
   if (!vscode.workspace.isTrusted) {
     // Restricted Mode: it says why and offers to manage trust, writing nothing.
@@ -67,7 +67,7 @@ module.exports = async function newProjection({folder, api}) {
     )
     await until('the package-map row selected', async () => created.selected().includes('package-map') || undefined)
     await vscode.commands.executeCommand('workbench.action.closeAllEditors')
-    await fs.rm(file)
+    await fs.rm(path.dirname(file), {recursive: true})
     await api.refresh()
   }
 }

@@ -18,9 +18,9 @@ test.beforeAll(async () => {
   // A repository that defines the projection; its comparison is of two saved extractions, so nothing runs. It is
   // removed once compared.
   const repository = join(root, 'repo')
-  mkdirSync(join(repository, '.github/projections'), {recursive: true})
+  mkdirSync(join(repository, '.github/projections/deps'), {recursive: true})
   writeFileSync(
-    join(repository, '.github/projections/deps.json'),
+    join(repository, '.github/projections/deps/projection.json'),
     JSON.stringify({id: 'deps', title: 'Dependencies', extractor: {command: ['node', 'extract.mjs']}, renderer: 'dependencies'}),
   )
   const git = (...args: string[]) =>

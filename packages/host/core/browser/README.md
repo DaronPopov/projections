@@ -25,9 +25,10 @@ progress, playback, mode and divider), `comparator`, `before`, `after`,
 catalog loads), `width` (sizes the view so its toolbar is that many pixels wide;
 `browser/toolbar-layout.spec.ts` sweeps it), `details=none` (no detail card) and
 `evidenceLinks` (links each evidence location to
-`https://example.test/<side>/<path>#L<line>`)) select a scenario.
-`renderer=hostile&probe=…` loads the misbehaving renderer the tests use
-(`tools/storybook/test-renderers/hostile/`).
+`https://example.test/<side>/<path>#L<line>`) and `recipe` (an OpenRewrite
+recipe that changes after the base, so a comparison with it leads with that))
+select a scenario. `renderer=hostile&probe=…` loads the misbehaving renderer the
+tests use (`tools/storybook/test-renderers/hostile/`).
 
 The browser suite runs on Chromium and WebKit, desktop and mobile. It checks:
 
