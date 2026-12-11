@@ -46,7 +46,8 @@ export function ValueSeparator({
   /** `text` (the default): list punctuation in the prose font; `code`: part of the value as source code says it. */
   font?: TextFont
 }) {
-  if (!drawsSeparator(layout, separator, last)) return null
+  const text = separatorText(layout, separator, last)
+  if (!text) return null
   return (
     <span
       className="pk-value-separator"
@@ -54,9 +55,18 @@ export function ValueSeparator({
       {...{[contextAttribute]: ''}}
       {...(font === 'code' ? identifierAttributes : {})}
     >
-      {separator === 'comma' ? ',' : '\u00a0·'}
+      {text}
     </span>
   )
+}
+
+/**
+ * The text an item's separator draws (`ValueSeparator`): a comma, a no-break space and a middle dot, or nothing where it
+ * has none. What sets the item's last word whole beside it (`BreakableText`'s `suffixLength`) counts its characters.
+ */
+export function separatorText(layout: ValueListLayout, separator: ValueListSeparator, last: boolean): string {
+  if (!drawsSeparator(layout, separator, last)) return ''
+  return separator === 'comma' ? ',' : '\u00a0·'
 }
 
 /**

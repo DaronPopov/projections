@@ -35,12 +35,22 @@ function Segment({segment}: {segment: string}) {
  * baseline: its text in a box that clips, in an inline flex box that takes the text's baseline). Its spaces and
  * line breaks stay outside it, so text that keeps them (`white-space: pre-wrap`) still breaks its lines there.
  */
-function Unbreakable({segment, title, suffix}: {segment: string; title: string; suffix?: ReactNode}) {
+function Unbreakable({
+  segment,
+  title,
+  suffix,
+  suffixLength = 0,
+}: {
+  segment: string
+  title: string
+  suffix?: ReactNode
+  suffixLength?: number
+}) {
   const word = segment.trim()
   const start = segment.indexOf(word)
   // A hash is whole on its line, or cut at a stable length where no line holds it (`pk-hash`, the hash rule).
   // What follows it in its box (a list's separator) has room beside it, cut or whole.
-  const length: Record<string, string> = {'--pk-hash-length': `${word.length}ch`, '--pk-hash-suffix': `${textLength(suffix)}ch`}
+  const length: Record<string, string> = {'--pk-hash-length': `${word.length}ch`, '--pk-hash-suffix': `${suffixLength}ch`}
   const hash = isOpaqueHash(word) ? {className: 'pk-unbreakable pk-hash', style: length} : {className: 'pk-unbreakable'}
   return (
     <>
@@ -52,14 +62,6 @@ function Unbreakable({segment, title, suffix}: {segment: string; title: string; 
       {segment.slice(start + word.length)}
     </>
   )
-}
-
-/** How many characters of text a node draws: its strings, and its elements' children's, added up. */
-function textLength(node: ReactNode): number {
-  return Children.toArray(node).reduce<number>((total, child) => {
-    if (typeof child === 'string' || typeof child === 'number') return total + String(child).length
-    return isValidElement<{children?: ReactNode}>(child) ? total + textLength(child.props.children) : total
-  }, 0)
 }
 
 /** Text ending where a line may break after it: in a space or one of `, . _ / - :`. */
@@ -94,11 +96,23 @@ function breaksAfter(text: string, next: string | undefined): boolean {
  * that is one run of a longer value (a changed run of a signature) ends in a break opportunity when the value may
  * break after it: pass the text that follows it in `next` (or the rest of the value from there), so the break follows
  * the same rules across runs. A `suffix` (a list's separator) stays on its last line, inside its last segment, which is
- * set whole and cut short where the line is too narrow for both. A line
+ * set whole and cut short where the line is too narrow for both; pass the characters it draws in `suffixLength`, which
+ * a hash set whole keeps room for beside it (`pk-hash`). A line
  * break is its own break opportunity, with none drawn after it (`endsInLineBreak`), so it reads as a space where text
  * collapses white space and still ends the line where text keeps it.
  */
-export function BreakableText({text, next, suffix}: {text: string; next?: string | undefined; suffix?: ReactNode}) {
+export function BreakableText({
+  text,
+  next,
+  suffix,
+  suffixLength,
+}: {
+  text: string
+  next?: string | undefined
+  suffix?: ReactNode
+  /** How many characters `suffix` draws: a component such as a list's separator has no text of its own to count. */
+  suffixLength?: number
+}) {
   const segments = textSegments(text)
   const trailing = breaksAfter(text, next) && !endsInLineBreak(text) ? <Break /> : null
   if (!text) return suffix === undefined ? text : <span className="pk-breakable">{suffix}</span>
@@ -120,7 +134,7 @@ export function BreakableText({text, next, suffix}: {text: string; next?: string
   }
   const draw = (segment: string, index: number) =>
     whole(segment, index) ? (
-      <Unbreakable segment={segment} title={text} {...(inside && index === segments.length - 1 ? {suffix} : {})} />
+      <Unbreakable segment={segment} title={text} {...(inside && index === segments.length - 1 ? {suffix, suffixLength} : {})} />
     ) : (
       <Segment segment={segment} />
     )
@@ -190,8 +204,9 @@ function tokensOf(segments: readonly string[]): Token[] {
 }
 
 /** A value as data text: a string wraps only between its words (`BreakableText`); anything else is drawn as it is. */
-export function breakable(value: ReactNode, suffix?: ReactNode): ReactNode {
-  return typeof value === 'string' ? <BreakableText text={value} {...(suffix !== undefined ? {suffix} : {})} /> : value
+export function breakable(value: ReactNode, suffix?: ReactNode, suffixLength?: number): ReactNode {
+  if (typeof value !== 'string') return value
+  return <BreakableText text={value} {...(suffix !== undefined ? {suffix} : {})} {...(suffixLength !== undefined ? {suffixLength} : {})} />
 }
 
 /** Children as React lays them out: an array, a fragment's children spread in place, or one child. */
