@@ -109,7 +109,7 @@ pub fn programs(inputs: &Value) -> Vec<projections_extractor_sdk::Program> {
 
 const LIMITATIONS: [&str; 5] = [
     "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
-    "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router, wherever it was registered.",
+    "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
     "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, \
      and calls through a struct field, a package variable or a constructor's http.Handler result to everything the module stores or returns there; calls through function-typed locals and parameters, and reflection, aren't followed.",
     "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names its host when the calling function, or else its package, spells exactly one URL as a constant, \

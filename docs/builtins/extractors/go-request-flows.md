@@ -214,7 +214,8 @@ touches, stays open.
   as expressions.
 - Router values are followed without regard to order, so a router passed to the
   same function from two places gets both prefixes, and middleware added with
-  `Use` applies to every route of its router wherever it was registered.
+  `Use` applies to every route of its router (below its prefix, for fiber)
+  wherever it was registered.
 - Flows don't follow calls through function-typed locals and parameters or
   reflection, and treat every closure and referred-to function as called; a
   field, package variable or constructor result holds everything the module ever

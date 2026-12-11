@@ -178,15 +178,19 @@ fn native_go_request_flows_fiber_routes_groups_and_mounted_apps() {
     assert_eq!(
         routes(&extract("routers/fiber")),
         [
+            // Middleware Use adds for a prefix runs only below it.
             "GET / <- fiber.root [fiber.logger]",
-            "GET /api/projects <- fiber.projects [fiber.logger, fiber.authenticate]",
-            "GET /api/teams <- fiber.teams [fiber.logger, fiber.authenticate]",
-            "GET /api/users <- fiber.users [fiber.logger, fiber.authenticate]",
+            "GET /api/projects <- fiber.projects [fiber.logger, fiber.audit, fiber.authenticate]",
+            "GET /api/teams <- fiber.teams [fiber.logger, fiber.audit, fiber.authenticate]",
+            "GET /api/users <- fiber.users [fiber.logger, fiber.audit, fiber.trace, fiber.authenticate]",
             // An app mounted below a prefix keeps the parent's middleware.
-            "GET /meta/info <- fiber.info [fiber.logger]",
+            "GET /meta/info <- fiber.info [fiber.logger, fiber.trace]",
+            // An app used at a slice of prefixes is mounted at each.
+            "GET /one/status <- fiber.status [fiber.logger]",
+            "GET /two/status <- fiber.status [fiber.logger]",
             // Chained on the group the registration before it returns.
-            "POST /api/projects <- fiber.createProject [fiber.logger, fiber.authenticate]",
-            "POST /api/teams <- fiber.createTeam [fiber.logger, fiber.authenticate]",
+            "POST /api/projects <- fiber.createProject [fiber.logger, fiber.audit, fiber.authenticate]",
+            "POST /api/teams <- fiber.createTeam [fiber.logger, fiber.audit, fiber.authenticate]",
         ]
     );
 }

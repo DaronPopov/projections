@@ -7,6 +7,9 @@ import "github.com/gofiber/fiber/v2"
 func App() *fiber.App {
 	app := fiber.New()
 	app.Use(logger)
+	// Middleware for a prefix, or for each of several, runs only below it.
+	app.Use("/api", audit)
+	app.Use([]string{"/api/users", "/meta"}, trace)
 	app.Get("/", root)
 	api := app.Group("/api", authenticate)
 	api.Get("/users", users)
@@ -18,6 +21,10 @@ func App() *fiber.App {
 	meta := fiber.New()
 	meta.Get("/info", info)
 	app.Mount("/meta", meta)
+	// An app used at several prefixes is mounted at each.
+	shared := fiber.New()
+	shared.Get("/status", status)
+	app.Use([]string{"/one", "/two"}, shared)
 	return app
 }
 
@@ -30,3 +37,6 @@ func createTeam(*fiber.Ctx) error    { return nil }
 func info(*fiber.Ctx) error          { return nil }
 func projects(*fiber.Ctx) error      { return nil }
 func createProject(*fiber.Ctx) error { return nil }
+func audit(*fiber.Ctx) error         { return nil }
+func trace(*fiber.Ctx) error         { return nil }
+func status(*fiber.Ctx) error        { return nil }

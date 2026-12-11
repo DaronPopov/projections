@@ -2,7 +2,10 @@ package main
 
 // How each router is reached from the roots, and the routes the registrations make.
 
-import "sort"
+import (
+	"sort"
+	"strings"
+)
 
 // mounting is one way a router is reached from a root: the prefix and the middleware applied along it.
 type mounting struct {
@@ -27,18 +30,49 @@ func (f *flows) mountings(r *router, memo map[*router][]mounting, visiting map[*
 	var out []mounting
 	for _, link := range r.links {
 		for _, above := range f.mountings(link.parent, memo, visiting) {
-			middleware := append(append(append([]mwRef(nil), above.middleware...), link.middleware...), r.middleware...)
-			out = append(out, mounting{joinPath(above.prefix, link.prefix), middleware})
+			prefix := joinPath(above.prefix, link.prefix)
+			middleware := append(append(append([]mwRef(nil), above.middleware...), link.middleware...), scoped(r.middleware, prefix)...)
+			out = append(out, mounting{prefix, middleware})
 			if len(out) >= maxMountings {
 				break
 			}
 		}
 	}
 	if len(out) == 0 {
-		out = []mounting{{"", append([]mwRef(nil), r.middleware...)}}
+		out = []mounting{{"", scoped(r.middleware, "")}}
 	}
 	memo[r] = out
 	return out
+}
+
+// scoped is a router's middleware where the router is mounted at prefix: a middleware's own prefix, relative to its
+// router, from the root.
+func scoped(middleware []mwRef, prefix string) []mwRef {
+	out := make([]mwRef, 0, len(middleware))
+	for _, m := range middleware {
+		if m.prefix != "" {
+			m.prefix = joinPath(prefix, m.prefix)
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// runsFor is the middleware that runs for a request to path: all but those for a prefix path isn't below.
+func runsFor(middleware []mwRef, path string) []mwRef {
+	var out []mwRef
+	for _, m := range middleware {
+		if m.prefix == "" || below(path, m.prefix) {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// below reports whether path is prefix or below it, segment by segment: `/api/users` is below `/api`, `/apix` isn't.
+func below(path, prefix string) bool {
+	trimmed := strings.TrimRight(prefix, "/")
+	return trimmed == "" || path == trimmed || strings.HasPrefix(path, trimmed+"/")
 }
 
 // route is one method and path, with every registration of it.
@@ -74,7 +108,7 @@ func (f *flows) routes() []*route {
 					}
 					found.frameworks[reg.framework] = true
 					found.handlers = append(found.handlers, reg.handler)
-					found.middleware = append(found.middleware, m.middleware...)
+					found.middleware = append(found.middleware, runsFor(m.middleware, path)...)
 					found.middleware = append(found.middleware, reg.middleware...)
 				}
 			}

@@ -58,32 +58,39 @@ func resolvedName(h handlerRef) string {
 }
 
 // resolveMiddleware replaces each middleware that names holders with one middleware per function or literal stored
-// there, keeping its name when nothing is.
+// there, keeping its name when nothing is. What one resolves to runs where it does (its prefix).
 func (f *flows) resolveMiddleware(in []mwRef, seen map[holder]bool) []mwRef {
 	var out []mwRef
 	for _, m := range in {
-		if len(m.held) == 0 {
-			out = append(out, f.concreteMiddleware(m)...)
-			continue
+		for _, resolved := range f.resolveOne(m, seen) {
+			resolved.prefix = m.prefix
+			out = append(out, resolved)
 		}
-		ref := handlerRef{name: m.name, held: m.held}
-		if m.fn != nil {
-			ref.funcs = []*types.Func{m.fn}
-		}
-		if m.lit != nil {
-			ref.lits = []*fnFacts{m.lit}
-		}
-		resolved, wrapped := f.resolveHandler(ref, seen)
-		out = append(out, wrapped...)
-		for _, fn := range resolved.funcs {
-			out = append(out, mwRef{name: displayName(fn), fn: fn})
-		}
-		for _, lit := range resolved.lits {
-			out = append(out, mwRef{name: m.name, lit: lit})
-		}
-		if len(resolved.funcs)+len(resolved.lits) == 0 {
-			out = append(out, mwRef{name: m.name})
-		}
+	}
+	return out
+}
+
+func (f *flows) resolveOne(m mwRef, seen map[holder]bool) []mwRef {
+	if len(m.held) == 0 {
+		return f.concreteMiddleware(m)
+	}
+	ref := handlerRef{name: m.name, held: m.held}
+	if m.fn != nil {
+		ref.funcs = []*types.Func{m.fn}
+	}
+	if m.lit != nil {
+		ref.lits = []*fnFacts{m.lit}
+	}
+	resolved, wrapped := f.resolveHandler(ref, seen)
+	out := append([]mwRef(nil), wrapped...)
+	for _, fn := range resolved.funcs {
+		out = append(out, mwRef{name: displayName(fn), fn: fn})
+	}
+	for _, lit := range resolved.lits {
+		out = append(out, mwRef{name: m.name, lit: lit})
+	}
+	if len(resolved.funcs)+len(resolved.lits) == 0 {
+		out = append(out, mwRef{name: m.name})
 	}
 	return out
 }

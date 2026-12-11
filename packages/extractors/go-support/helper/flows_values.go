@@ -45,6 +45,9 @@ type mwRef struct {
 	fn   *types.Func
 	lit  *fnFacts
 	held []holder
+	// prefix, when set, is the path below which it runs (fiber's `app.Use("/api", audit)`): relative to its router
+	// when used, and from the root once its router's mountings are known (see scoped).
+	prefix string
 }
 
 // handlerRef is what handles a route: module functions, literals, or only a name (a handler from elsewhere). held

@@ -31,20 +31,29 @@ func (r *routes) apply(call *ast.CallExpr, receiver *alias, fw *framework, op ro
 	case opUse:
 		r.f.uses = append(r.f.uses, use{receiver, r.middlewares(call.Args, op.first)})
 	case opFiberUse:
-		var prefix string
+		// A prefix, or a slice of them, then middleware and apps: each applies below every prefix (the root without one).
+		prefixes := []string{""}
 		var middleware []ast.Expr
 		for _, arg := range call.Args {
-			if text, ok := r.text(arg); ok {
-				prefix = text
+			if found, ok := r.prefixes(arg); ok {
+				prefixes = found
 			} else if sub := r.eval(arg); sub != nil {
-				r.f.mounts = append(r.f.mounts, mount{receiver, sub, prefix, nil})
+				for _, prefix := range prefixes {
+					r.f.mounts = append(r.f.mounts, mount{receiver, sub, prefix, nil})
+				}
 			} else {
 				middleware = append(middleware, arg)
 			}
 		}
 		if len(middleware) > 0 {
-			// Middleware for a prefix applies below it; it's drawn on the router as a whole.
-			r.f.uses = append(r.f.uses, use{receiver, r.middlewares(middleware, 0)})
+			var scoped []mwRef
+			for _, prefix := range prefixes {
+				for _, m := range r.middlewares(middleware, 0) {
+					m.prefix = prefix
+					scoped = append(scoped, m)
+				}
+			}
+			r.f.uses = append(r.f.uses, use{receiver, scoped})
 		}
 	case opChild:
 		child := r.f.newRouter(fw.name)
@@ -77,6 +86,25 @@ func (r *routes) apply(call *ast.CallExpr, receiver *alias, fw *framework, op ro
 		})
 	}
 	return nil
+}
+
+// prefixes are the paths a fiber Use argument names: a constant string, or a slice literal of them.
+func (r *routes) prefixes(arg ast.Expr) ([]string, bool) {
+	if text, ok := r.text(arg); ok {
+		return []string{text}, true
+	}
+	lit, ok := unparen(arg).(*ast.CompositeLit)
+	if !ok {
+		return nil, false
+	}
+	if slice, ok := r.info.TypeOf(lit).Underlying().(*types.Slice); !ok || !isString(slice.Elem()) {
+		return nil, false
+	}
+	var out []string
+	for _, element := range lit.Elts {
+		out = append(out, r.path(element))
+	}
+	return out, len(out) > 0
 }
 
 // groupFunction passes the group made to the function a group is configured in: a literal's or a module function's
