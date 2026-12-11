@@ -2,6 +2,8 @@
 import type {AccentPaint, NestedAccent} from '../types.js'
 import {describe, visible, visuallyHidden} from './paint.js'
 import {familyHues, paintsOf, type Paint} from './accents/hues.js'
+import {categoricalTextPaints} from './accents/categorical.js'
+import {inside, round} from './accents/shapes.js'
 
 interface Painted {
   element: Element
@@ -33,8 +35,6 @@ function svgSurface(element: Element, style: CSSStyleDeclaration): boolean {
 /** The first surface paint of each family. */
 const surfacesOf = (paints: Paint[]) => paints.filter((paint, index) => paints.findIndex(other => other.family === paint.family) === index)
 
-const round = (element: Element) => element instanceof SVGCircleElement || element instanceof SVGEllipseElement
-
 const entityOf = (element: Element) => element.closest('[data-entity-id]')?.getAttribute('data-entity-id') ?? undefined
 
 function paintOf(painted: Painted, paint: Paint): AccentPaint {
@@ -48,43 +48,13 @@ function paintOf(painted: Painted, paint: Paint): AccentPaint {
 }
 
 /**
- * Whether `inner` lies inside `outer`'s shape: its box, or for a circle or ellipse, the ellipse in its box (a round
- * `inner` by its own circle, so one packed against the edge still counts).
- */
-function inside(inner: DOMRect, outer: DOMRect, outerRound: boolean, innerRound: boolean): boolean {
-  // A horizontal or vertical line has a box of no height or width.
-  if (!(inner.width > 0 || inner.height > 0)) return false
-  if (outerRound && innerRound) {
-    const distance = Math.hypot(
-      inner.left + inner.width / 2 - (outer.left + outer.width / 2),
-      inner.top + inner.height / 2 - (outer.top + outer.height / 2),
-    )
-    return distance + Math.max(inner.width, inner.height) / 2 <= Math.min(outer.width, outer.height) / 2 + 0.5
-  }
-  if (!outerRound) {
-    return (
-      inner.left >= outer.left - 0.5 &&
-      inner.top >= outer.top - 0.5 &&
-      inner.right <= outer.right + 0.5 &&
-      inner.bottom <= outer.bottom + 0.5
-    )
-  }
-  const [cx, cy, rx, ry] = [outer.left + outer.width / 2, outer.top + outer.height / 2, outer.width / 2 + 0.5, outer.height / 2 + 0.5]
-  return [
-    [inner.left, inner.top],
-    [inner.right, inner.top],
-    [inner.left, inner.bottom],
-    [inner.right, inner.bottom],
-  ].every(([x, y]) => ((x! - cx) / rx) ** 2 + ((y! - cy) / ry) ** 2 <= 1)
-}
-
-/**
  * Every change or accent color drawn inside another: an HTML element whose background, gradient, border or shadow,
  * its own or its `::before`'s or `::after`'s, is a change hue (added, removed, modified, moved) or the accent, with a
  * descendant painting one; or an SVG shape filled or outlined
  * in one, with an element painted over it, inside its shape, that paints one. Every hue a surface paints counts (a
  * gradient's stops each). A categorical part's fill or background (`data-projections-category`), focus and selection
- * rings (outlines) and host chrome aren't accents here.
+ * rings (outlines) and host chrome aren't accents here; nor is categorical text on its own entity's categorical fill
+ * (`categoricalTextPaints`).
  */
 export function nestedAccents(root: Element = document.body): NestedAccent[] {
   const hues = familyHues()
@@ -102,7 +72,8 @@ export function nestedAccents(root: Element = document.body): NestedAccent[] {
     const style = getComputedStyle(element)
     if (style.display === 'none') return
     if (visible(element) && !visuallyHidden(element, style)) {
-      const paints = paintsOf(element, style, hues)
+      const own = paintsOf(element, style, hues)
+      const paints = element instanceof SVGTextContentElement ? categoricalTextPaints(element, style, hues, own) : own
       if (paints.length) {
         const svg = element instanceof SVGElement
         const surfaces = surfacesOf(

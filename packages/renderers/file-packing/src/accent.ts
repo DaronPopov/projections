@@ -3,7 +3,6 @@ import {
   chromaSteps,
   contrastFloor,
   gamutTolerance,
-  ghostFade,
   hexDigits,
   hexRadix,
   lightnessSteps,
@@ -117,20 +116,19 @@ export interface MutedPaint {
 }
 
 /**
- * A file's fill and label ink: its language's color muted into the ground it stands on (`mutedShare`, less for a
- * removed file's ghost), its name and status in that language's accent (`accentInk`). Undefined when the paint or
- * ground isn't `#rrggbb` (a host token in another form), where the circle keeps its full color and the text ink.
+ * A file's fill and label ink: its language's color muted into the folder surface (`mutedShare`, mixed in OKLab), its
+ * name and status in that language's accent (`accentInk`). One surface for every file, the one most stand on, so a
+ * language keeps one fill wherever its files are, as a category must. Undefined when the paint or surface isn't
+ * `#rrggbb` (a host token in another form), where the circle keeps its full color and the text ink.
  */
 export function mutedPaint(
   paint: string | undefined,
-  ground: 'stage' | 'folder',
   tokens: Readonly<Record<string, string>>,
-  ghost: number,
   share = mutedShare,
 ): MutedPaint | undefined {
   const accent = resolvePaint(paint, tokens)
-  const under = tokens[ground === 'stage' ? 'color-surface-canvas' : 'color-surface-raised']
-  if (!accent || !under || !hex.test(under)) return undefined
-  const fill = mixOklab(accent, under, share * (1 - ghostFade * ghost))
+  const surface = tokens['color-surface-raised']
+  if (!accent || !surface || !hex.test(surface)) return undefined
+  const fill = mixOklab(accent, surface, share)
   return {fill, ink: accentInk(accent, fill)}
 }

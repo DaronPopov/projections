@@ -1,6 +1,6 @@
 import {memo, useEffect, type CSSProperties, type KeyboardEvent} from 'react'
 import {classifyChange, isDrawn, otherToken, statusParts} from '@githubnext/projections-renderer-kit'
-import {changedValueOf, identifier, statusOf} from '@githubnext/projections-renderer-sdk/presentation'
+import {categoryOf, changedValueOf, identifier, statusOf} from '@githubnext/projections-renderer-sdk/presentation'
 import type {Circle} from './transition.js'
 import {useHeldPane, useSelectControl} from '@githubnext/projections-renderer-kit/react'
 import {flagLimit, offsetRing, offsetRingShare, ringClearance, statusPartGap} from './constants.js'
@@ -71,12 +71,14 @@ function StatusLine({
   changes,
   emphasis,
   y,
+  marks,
 }: {
   id: string
   row: Circle['row']
   changes: readonly ChangePart[]
   emphasis: number
   y: number
+  marks: Readonly<Record<string, string>>
 }) {
   const pane = useHeldPane()
   const parts = isDrawn(emphasis) ? statusParts(row) : []
@@ -90,6 +92,7 @@ function StatusLine({
       opacity={Math.min(1, emphasis)}
       aria-hidden="true"
       {...statusOf([id])}
+      {...marks}
     >
       {parts.map((part, index) =>
         part.status === 'modified' && changes.length ? (
@@ -119,7 +122,17 @@ function StatusLine({
 }
 
 /** A change's glyph alone (`+`, `−`, `~`, `→`), for a circle too small for its status line. */
-function StatusGlyph({row, emphasis, y}: {row: Circle['row']; emphasis: number; y: number}) {
+function StatusGlyph({
+  row,
+  emphasis,
+  y,
+  marks,
+}: {
+  row: Circle['row']
+  emphasis: number
+  y: number
+  marks: Readonly<Record<string, string>>
+}) {
   const parts = isDrawn(emphasis) ? statusParts(row) : []
   if (!parts.length) return null
   return (
@@ -130,6 +143,7 @@ function StatusGlyph({row, emphasis, y}: {row: Circle['row']; emphasis: number; 
       className="pk-svg-status fp-glyph"
       opacity={Math.min(1, emphasis)}
       aria-hidden="true"
+      {...marks}
     >
       {parts.map(part => (
         <tspan key={part.status} className={`pk-status-part ${part.status}`} data-change-status={part.status}>
@@ -165,7 +179,8 @@ export function flagDots(r: number, count: number): {x: number; y: number; r: nu
 
 /**
  * A leaf's flags as dots in their palette colors, each outlined in the canvas color so it reads on any fill. The
- * same colors as the kinds of those names, so the legend names both.
+ * same colors as the kinds of those names, so the legend names both; marked as a category of their own (`flag:<kind>`),
+ * as a dot is the kind's full color while a circle of that kind is filled with it muted (`mutedPaint`).
  */
 function FlagDots({flags, r}: {flags: readonly DrawnFlag[]; r: number}) {
   const dots = flagDots(r, flags.length)
@@ -177,7 +192,7 @@ function FlagDots({flags, r}: {flags: readonly DrawnFlag[]; r: number}) {
           key={flags[index]!.key}
           className="fp-flag"
           data-flag={flags[index]!.key}
-          data-projections-category={flags[index]!.key}
+          data-projections-category={`flag:${flags[index]!.key}`}
           cx={dot.x}
           cy={dot.y}
           r={dot.r}
@@ -219,12 +234,27 @@ export interface Drawn {
 }
 
 /**
- * How far a file's language fill is drawn inside its circle: by the change ring and its gap when the file changed, so
- * the ring stands apart from the fill on the ground's color (less on a small circle); not at all otherwise.
+ * How far in from a changed file's edge its fill shows: past the change ring and the gap of ground color drawn over the
+ * fill inside it (`gapRing`), so the ring stands apart from the fill (less on a small circle); none for anything else.
+ * The fill itself is always the whole circle, so nothing moves or resizes when status appears.
  */
-export function fillInset(r: number, {folder, changed, emphasis}: {folder: boolean; changed: boolean; emphasis: number}): number {
+export function fillInset(r: number, {folder, changed}: {folder: boolean; changed: boolean}): number {
   if (folder || !changed) return 0
-  return Math.min(offsetRing.width + offsetRing.gap, r * offsetRingShare) * Math.min(1, emphasis)
+  return Math.min(offsetRing.width + offsetRing.gap, r * offsetRingShare)
+}
+
+/** The gap of ground color between a changed file's ring and its fill, as a stroke: its radius and width; none when no room. */
+export function gapRing(r: number, inset: number): {r: number; width: number} | undefined {
+  const width = inset - offsetRing.width
+  return width > 0 ? {r: r - offsetRing.width - width / 2, width} : undefined
+}
+
+/**
+ * The accent a file's name and status are drawn in (`mutedPaint`), and how they are marked as its category's: a removed
+ * file's ghost fades, so its words take the text ink instead.
+ */
+function accentOf({muted, removedGhost}: Pick<Drawn, 'muted' | 'removedGhost'>): MutedPaint | undefined {
+  return removedGhost ? undefined : muted
 }
 
 /** A label's accent ink as the custom property its styles read. */
@@ -251,7 +281,8 @@ export const Circles = memo(
       <>
         {drawn.map(
           ({circle, id, row, r, emphasis, changed, paint, folder, select, label, removedGhost, flags, ground, holdsChanges, muted}) => {
-            const inset = fillInset(r, {folder, changed, emphasis})
+            const inset = fillInset(r, {folder, changed})
+            const gap = isDrawn(emphasis) ? gapRing(r, inset) : undefined
             return (
               <g
                 key={id}
@@ -276,17 +307,18 @@ export const Circles = memo(
                 <circle
                   className="fp-surface"
                   data-projections-edge=""
-                  r={r - inset}
+                  r={r}
                   {...(folder ? {} : {'data-projections-category': circle.category ?? ''})}
                   style={
                     folder
                       ? undefined
                       : {
                           fill: muted?.fill ?? paint ?? `var(--projections-${otherToken})`,
-                          fillOpacity: removedGhost && !muted ? 1 - 0.6 * Math.min(1, emphasis) : undefined,
+                          fillOpacity: removedGhost ? 1 - 0.6 * Math.min(1, emphasis) : undefined,
                         }
                   }
                 />
+                {gap && <circle className="fp-gap" r={gap.r} strokeWidth={gap.width} opacity={Math.min(1, emphasis)} />}
                 {!folder && flags.length > 0 && <FlagDots flags={flags} r={r - inset} />}
                 {isDrawn(emphasis) && changed && (
                   <circle
@@ -305,48 +337,72 @@ export const Circles = memo(
           {drawn
             .filter(({text, status}) => text !== undefined || status !== undefined)
             .map(
-              ({circle, id, row, r, emphasis, folder, text, status, labelY, statusY, arc, ground, holdsChanges, changes, ink, muted}) => (
-                <g
-                  key={id}
-                  data-label-for={id}
-                  {...(holdsChanges ? {className: 'pk-holds-changes'} : {})}
-                  data-ground={ground}
-                  data-ink={muted ? 'accent' : ink}
-                  style={muted ? inkStyle(muted) : undefined}
-                  {...(folder ? {'data-folder': ''} : {})}
-                  transform={`translate(${circle.x},${circle.y})`}
-                  opacity={circle.opacity}
-                >
-                  {text !== undefined &&
-                    (folder && arc !== 'inside' ? (
-                      <>
-                        <defs>
-                          {/* Left to right over the top, or under the bottom, so the name reads upright either way. */}
-                          <path id={arcIds.get(id)} d={`M ${-r} 0 A ${r} ${r} 0 0 ${arc === 'bottom' ? 0 : 1} ${r} 0`} />
-                        </defs>
-                        <text className="fp-label fp-folder-label" data-arc={arc} dominantBaseline="central" {...identifier}>
-                          {/* WebKit doesn't inherit dominant-baseline into a textPath: without its own, the name sits above the outline. */}
-                          <textPath href={`#${arcIds.get(id)}`} startOffset="50%" textAnchor="middle" dominantBaseline="central">
-                            {text}
-                          </textPath>
+              ({
+                circle,
+                id,
+                row,
+                r,
+                emphasis,
+                folder,
+                text,
+                status,
+                labelY,
+                statusY,
+                arc,
+                ground,
+                holdsChanges,
+                changes,
+                ink,
+                muted,
+                removedGhost,
+              }) => {
+                const accent = accentOf({muted, removedGhost})
+                // Words in the language's accent are its category's, drawn apart from its circle (`categoryOf`).
+                const marks = accent && circle.category !== undefined ? categoryOf(id, circle.category) : {}
+                return (
+                  <g
+                    key={id}
+                    data-label-for={id}
+                    {...(holdsChanges ? {className: 'pk-holds-changes'} : {})}
+                    data-ground={ground}
+                    data-ink={accent ? 'accent' : ink}
+                    style={accent ? inkStyle(accent) : undefined}
+                    {...(folder ? {'data-folder': ''} : {})}
+                    transform={`translate(${circle.x},${circle.y})`}
+                    opacity={circle.opacity}
+                  >
+                    {text !== undefined &&
+                      (folder && arc !== 'inside' ? (
+                        <>
+                          <defs>
+                            {/* Left to right over the top, or under the bottom, so the name reads upright either way. */}
+                            <path id={arcIds.get(id)} d={`M ${-r} 0 A ${r} ${r} 0 0 ${arc === 'bottom' ? 0 : 1} ${r} 0`} />
+                          </defs>
+                          <text className="fp-label fp-folder-label" data-arc={arc} dominantBaseline="central" {...identifier}>
+                            {/* WebKit doesn't inherit dominant-baseline into a textPath: without its own, the name sits above the outline. */}
+                            <textPath href={`#${arcIds.get(id)}`} startOffset="50%" textAnchor="middle" dominantBaseline="central">
+                              {text}
+                            </textPath>
+                          </text>
+                        </>
+                      ) : (
+                        <text
+                          className={folder ? 'fp-label fp-folder-label' : 'fp-label'}
+                          y={labelY}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          {...(folder ? {'data-arc': arc} : {})}
+                          {...identifier}
+                          {...marks}
+                        >
+                          {text}
                         </text>
-                      </>
-                    ) : (
-                      <text
-                        className={folder ? 'fp-label fp-folder-label' : 'fp-label'}
-                        y={labelY}
-                        textAnchor="middle"
-                        dominantBaseline="central"
-                        {...(folder ? {'data-arc': arc} : {})}
-                        {...identifier}
-                      >
-                        {text}
-                      </text>
-                    ))}
-                  {status === 'line' && <StatusLine id={id} row={row} changes={changes} emphasis={emphasis} y={statusY} />}
-                  {status === 'glyph' && <StatusGlyph row={row} emphasis={emphasis} y={statusY} />}
-                </g>
-              ),
+                      ))}
+                    {status === 'line' && <StatusLine id={id} row={row} changes={changes} emphasis={emphasis} y={statusY} marks={marks} />}
+                    {status === 'glyph' && <StatusGlyph row={row} emphasis={emphasis} y={statusY} marks={marks} />}
+                  </g>
+                )
+              },
             )}
         </g>
       </>

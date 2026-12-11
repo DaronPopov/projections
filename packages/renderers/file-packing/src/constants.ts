@@ -126,12 +126,10 @@ export const offsetRingShare = 0.4
 // accent.ts
 
 /**
- * How much of its language's color a file's fill keeps, mixed into the ground it stands on (OKLab, as CSS
- * `color-mix(in oklab)`): a muted background, so its name can be drawn in the language's full color.
+ * How much of its language's color a file's fill keeps, mixed into the folder surface (OKLab, as CSS
+ * `color-mix(in oklab)`): a muted background, so its name can be drawn in the language's full color. Approved at 40%.
  */
 export const mutedShare = 0.4
-/** How much of that a removed file's ghost loses at full emphasis, so it reads as gone. */
-export const ghostFade = 0.5
 /** Least WCAG contrast a label keeps against its fill: AA for small text. */
 export const contrastFloor = 4.5
 /** Halvings that find the lightness an accent ink reaches the floor at, and the most chroma that stays in sRGB. */

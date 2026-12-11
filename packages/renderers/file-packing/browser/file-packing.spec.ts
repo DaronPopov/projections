@@ -1,5 +1,7 @@
 import {expect, test, type FrameLocator} from '@playwright/test'
 import {languageColor, languageNamed} from '@githubnext/projections-renderer-sdk/languages'
+import {defaultThemeTokens} from '@githubnext/projections-renderer-sdk/protocol'
+import {mutedPaint} from '../src/accent.js'
 import {openStage} from '@githubnext/projections-renderer-testing/playwright'
 import {harnessInspector, openRenderer, samples} from '@githubnext/projections-renderer-harness/playwright'
 import {weightedFiles} from '../../kit/browser/fixtures.js'
@@ -46,7 +48,9 @@ test('files are colored by type, consistently from before to after, with the leg
   expect(legend?.title).toBe('Languages and file types, sized by bytes')
   const typescript = languageColor(languageNamed('TypeScript')!, 'light')!
   expect(legend?.items.find(item => item.label === 'TypeScript')).toEqual({label: 'TypeScript', color: typescript, shape: 'circle'})
-  const [r, g, b] = [1, 3, 5].map(index => Number.parseInt(typescript.slice(index, index + 2), 16))
+  // The circle is that color muted into the folder surface (`mutedPaint`); the legend keeps the full color.
+  const muted = mutedPaint(typescript, defaultThemeTokens('light'))?.fill ?? ''
+  const [r, g, b] = [1, 3, 5].map(index => Number.parseInt(muted.slice(index, index + 2), 16))
   expect(before.ts).toBe(`rgb(${r}, ${g}, ${b})`)
 })
 
@@ -188,9 +192,19 @@ test("a settings map takes the definition's kind colors and nouns, draws flags a
       .locator(selector)
       .first()
       .evaluate(circle => getComputedStyle(circle).fill)
-  expect(await fill('[data-entity-id="setting:providers.atlas.credentialsFile"] .fp-flag[data-flag="hidden"]')).toBe(
-    await fill('.fp-surface[data-projections-category="hidden"]'),
-  )
+  // The dot takes the hidden kind's full color, as its legend swatch does (circles are filled with it muted).
+  const hidden = legend?.items.find(item => item.label === 'hidden')
+  const token = hidden && 'token' in hidden ? hidden.token : undefined
+  expect(token).toBeDefined()
+  const tokenFill = await renderer.frame.locator('svg.fp-packing').evaluate((svg, name) => {
+    const probe = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
+    probe.style.fill = `var(--projections-${name})`
+    svg.append(probe)
+    const color = getComputedStyle(probe).fill
+    probe.remove()
+    return color
+  }, token)
+  expect(await fill('[data-entity-id="setting:providers.atlas.credentialsFile"] .fp-flag[data-flag="hidden"]')).toBe(tokenFill)
   // Crowded or long, every group keeps a name: abbreviated, or along the bottom of its outline.
   for (const width of [1000, 640]) {
     await renderer.setWidth(width)

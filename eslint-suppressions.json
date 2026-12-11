@@ -5239,11 +5239,8 @@
     }
   },
   "packages/renderers/testing/src/measure/accents.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
     "constants/no-bare-numbers": {
-      "count": 8
+      "count": 1
     }
   },
   "packages/renderers/testing/src/measure/accents/edges.ts": {

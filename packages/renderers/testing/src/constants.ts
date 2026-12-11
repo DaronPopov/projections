@@ -176,3 +176,8 @@ export const revealWait = 100
  * fitting it (`columnEnd` in measure/stage-insets.ts): tracks resolve to fractions of a pixel.
  */
 export const gridTrackSlack = 0.5
+
+// measure/accents/shapes.ts
+
+/** How far past a shape's edge something may reach and still lie inside it, in CSS px: layout's rounding of a box. */
+export const insideTolerance = 0.5

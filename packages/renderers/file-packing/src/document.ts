@@ -223,7 +223,7 @@ export function drawCircle(
   const flagText = flags.length ? `, flagged ${listWords(flags.map(flag => flag.label))}` : ''
   const label = `${folder || collapsedFolder ? 'Folder' : 'File'} ${(path ?? '') || name}, ${sizes.now}${flagText}${statusText}${changeSuffix}`
   const ground = circle.parent === undefined ? 'stage' : 'folder'
-  const muted = folder ? undefined : mutedPaint(paint, ground, tokens, removedGhost ? Math.min(1, emphasis) : 0)
+  const muted = folder ? undefined : mutedPaint(paint, tokens)
   return {
     ink: inkOf({folder, removedGhost, paint}, tokens),
     muted,

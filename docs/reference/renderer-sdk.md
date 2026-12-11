@@ -449,6 +449,25 @@ type BasisValue = Readonly<Record<string, string>>
 
 A basis value as the extraction records it: named parts.
 
+### `categoryOf`
+
+```ts
+categoryOf(id: string, key: string): { "data-projections-category": string; "data-projections-category-of": string }
+```
+
+Marks text painted in category `key`'s color for entity `id`, drawn apart from it (see `categoryOfAttribute`).
+
+### `categoryOfAttribute`
+
+```ts
+categoryOfAttribute: "data-projections-category-of"
+```
+
+Names the entity a part painted in a category's color belongs to when it is drawn apart from that entity's element,
+such as a circle's name in a label layer above every circle; the part also carries `data-projections-category`. The
+built-in `nested-accents` check treats such text as categorical, not an accent, only while it lies on its entity's
+own element of that category (the circle's categorical fill): elsewhere, inside a change ring for one, it counts.
+
 ### `changeContext`
 
 ```ts

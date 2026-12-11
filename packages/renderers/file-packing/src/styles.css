@@ -50,6 +50,12 @@
   stroke-width: var(--stroke);
   pointer-events: none;
 }
+/* The gap of ground color between a changed file's ring and its fill (`gapRing`), so the change hue touches only neutral. */
+.fp-gap {
+  fill: none;
+  stroke: var(--fp-ground);
+  pointer-events: none;
+}
 .fp-emphasis {
   fill: none;
   pointer-events: none;

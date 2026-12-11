@@ -465,7 +465,7 @@ test('folders with an emphasized change inside them, at any depth, hold changes:
   assert.deepEqual(holding([drawn('src', undefined, true), drawn('src/a.ts', 'src', true, 0)]), [])
 })
 
-test('a muted language fill keeps its accent label at AA contrast, for every language and palette color in both themes', async () => {
+test('a muted language fill keeps its accent label at AA contrast, for every language and palette color in both themes and at every mute', async () => {
   const {languages} = await import('../../sdk/vendor/linguist/languages.js')
   const {mutedPaint} = await import('../node_modules/.cache/test/accent.js')
   const {contrast} = await import('../node_modules/.cache/test/ink.js')
@@ -480,13 +480,12 @@ test('a muted language fill keeps its accent label at AA contrast, for every lan
       ...Array.from({length: 16}, (_, index) => `var(--projections-chart-${index + 1})`),
       undefined,
     ]
-    const cases = [mutedShare, 0.25, 0.55].flatMap(share =>
-      ['stage', 'folder'].flatMap(ground => [0, 1].flatMap(ghost => paints.map(paint => ({share, ground, ghost, paint})))),
-    )
-    for (const {share, ground, ghost, paint} of cases) {
-      const muted = mutedPaint(paint, ground, tokens, ghost, share)
-      assert.ok(muted, `${mode} ${paint} resolves`)
-      assert.ok(contrast(muted.ink.color, muted.fill) >= 4.5, `${mode} ${ground} ${share} ${paint}: ${muted.ink.color} on ${muted.fill}`)
+    for (const share of [mutedShare, 0.25, 0.55]) {
+      for (const paint of paints) {
+        const muted = mutedPaint(paint, tokens, share)
+        assert.ok(muted, `${mode} ${paint} resolves`)
+        assert.ok(contrast(muted.ink.color, muted.fill) >= 4.5, `${mode} ${share} ${paint}: ${muted.ink.color} on ${muted.fill}`)
+      }
     }
   }
 })

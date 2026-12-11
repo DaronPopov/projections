@@ -171,3 +171,39 @@ test("an entity's text and categories include its pseudo-elements: generated tex
   expect(removed?.text).not.toBe(added?.text)
   expect(removed?.categories['probe::after']).not.toBe(added?.categories['probe::after'])
 })
+
+test("categorical text on its own entity's categorical fill isn't an accent; elsewhere, and a categorical outline, it is", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'The probe reads computed styles, the same in every engine.')
+  const stage = await openStage(page, harnessInspector(), {scenario: 'graph/npm-react-update', progress: 1, comparisonMode: 'diff'})
+  await stage.frame.locator('.pk').evaluate(root => {
+    const probe = document.createElement('div')
+    // Three change rings: one round a file's categorical fill with its name drawn in another layer, one with the same
+    // name on nothing of its category, one round a categorical circle outlined in a change hue.
+    probe.innerHTML = `
+      <svg width="420" height="140">
+        <g data-entity-id="probe-file">
+          <circle class="probe-fill" cx="70" cy="70" r="56" data-projections-category="probe-language" style="fill: var(--projections-chart-1)" />
+          <circle class="probe-own-ring" cx="70" cy="70" r="62" style="fill: none; stroke: var(--projections-color-modified); stroke-width: 3px" />
+        </g>
+        <circle class="probe-bare-ring" cx="210" cy="70" r="62" style="fill: none; stroke: var(--projections-color-modified); stroke-width: 3px" />
+        <circle class="probe-outline-ring" cx="350" cy="70" r="62" style="fill: none; stroke: var(--projections-color-modified); stroke-width: 3px" />
+        <circle class="probe-outlined" cx="350" cy="70" r="40" data-projections-category="probe-language" style="fill: var(--projections-chart-1); stroke: var(--projections-color-added); stroke-width: 2px" />
+        <g class="probe-labels">
+          <text class="probe-own" x="70" y="75" text-anchor="middle" data-projections-category="probe-language" data-projections-category-of="probe-file" style="fill: var(--projections-color-added)">name<tspan class="probe-own-part"> +</tspan></text>
+          <text class="probe-apart" x="210" y="75" text-anchor="middle" data-projections-category="probe-language" data-projections-category-of="probe-file" style="fill: var(--projections-color-added)">name<tspan class="probe-apart-part"> +</tspan></text>
+        </g>
+      </svg>`
+    root.prepend(probe)
+  })
+  const found = crossing(await stage.measure<NestedAccent[]>('accents')).map(({outer, inner}) => `${inner.element} in ${outer.element}`)
+  expect(found.filter(line => line.includes('probe-own'))).toEqual([])
+  expect(found).toEqual(
+    expect.arrayContaining([
+      'text.probe-apart in circle.probe-bare-ring',
+      'tspan.probe-apart-part in circle.probe-bare-ring',
+      'circle.probe-outlined in circle.probe-outline-ring',
+    ]),
+  )
+})

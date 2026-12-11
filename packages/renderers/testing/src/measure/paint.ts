@@ -202,7 +202,8 @@ function read(
         mark.lengths.push(...taken.lengths.map(round))
         return taken.paint
       }
-      if (category !== null) categories[category] = categoricalColors(style)
+      // Categorical text (a name in its category's color) keeps a color of its own, apart from its category's fill.
+      if (category !== null) categories[node instanceof SVGTextContentElement ? `${category}::text` : category] = categoricalColors(style)
       const line = (name: string, painted: CSSStyleDeclaration, alpha: number) =>
         `${name}:${paintProperties
           .map(property =>
