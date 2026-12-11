@@ -5,7 +5,7 @@
 
 use projections_extractor_sdk::repository_files;
 use projections_extractor_sdk::testing::{self, golden};
-use projections_extractor_workspace_dependencies::collect;
+use projections_extractor_workspace_dependencies::{collect, unsupported_lockfile};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::fs;
@@ -193,6 +193,70 @@ fn bun_text_lockfiles_resolve_the_same_graph_as_npm() {
     // Bun records the dependencies it locked with their ranges and installs peers, as npm does.
     assert_eq!(edges(&bun), edges(&manager("npm")));
     assert_eq!(entity(&bun, "package:is-number@3")["data"]["version"], "3.0.0");
+}
+
+#[test]
+fn a_version_3_bun_lockfile_resolves_the_same_graph_as_the_version_1_it_replaced() {
+    // Bun 1.3.14 wrote bun-v1's bun.lock; Bun 1.4.5 then added scoped overrides, which pin what was already installed,
+    // and stamped it version 3: only lockfileVersion and the object-valued overrides changed.
+    let v1 = manager("bun-v1");
+    let v3 = manager("bun-v3");
+    assert_eq!(v1["metadata"]["lockfileVersion"], "1");
+    assert_eq!(v3["metadata"]["lockfileVersion"], "3");
+    assert_eq!(v3["metadata"]["unresolved"], json!([]));
+    // Comparing them finds nothing changed.
+    assert_eq!(v3["entities"], v1["entities"]);
+    assert_eq!(v3["relationships"], v1["relationships"]);
+    // Workspace, npm and workspace aliases, the git dependency and the peer all resolve.
+    let edges = edges(&v3);
+    for edge in [
+        r#""workspace-root" "dependencies" "workspace:./packages/a" "my-a" "workspace:@repro/a@*" "1.0.0""#,
+        r#""workspace:./packages/b" "dependencies" "workspace:./packages/a" "a-alias" "workspace:@repro/a@^1.0.0" "1.0.0""#,
+        r#""workspace:./packages/b" "dependencies" "package:is-number@6" "old-number" "npm:is-number@^6.0.0" "6.0.0""#,
+        r#""workspace:./packages/b" "dependencies" "package:isobject" null "github:jonschlinkert/isobject#3.0.1" "github:jonschlinkert/isobject#4b84330""#,
+        r#""workspace:./packages/b" "peerDependencies" "package:is-number@7" null "*" "7.0.0""#,
+        r#""package:is-even" "dependencies" "package:is-odd" null "^0.1.2" null"#,
+    ] {
+        assert!(edges.contains(edge), "missing {edge} in {edges:#?}");
+    }
+    // `is-even`'s scoped override installed is-odd 0.1.2 under it.
+    assert_eq!(entity(&v3, "package:is-odd")["data"]["version"], "0.1.2");
+}
+
+#[test]
+fn a_bun_lockfile_newer_than_the_extractor_reads_is_named_with_what_to_do() {
+    let root = Scratch::new(
+        "bun-newer",
+        &[
+            ("package.json", r#"{"name":"app","workspaces":["packages/*"]}"#),
+            ("packages/a/package.json", r#"{"name":"a"}"#),
+            (
+                "bun.lock",
+                "{\n  \"lockfileVersion\": 4,\n  \"workspaces\": { \"\": { \"name\": \"app\" }, },\n  \"packages\": {},\n}\n",
+            ),
+        ],
+    );
+    let error = format!("{:#}", extract(&root.0, json!({})).unwrap_err());
+    let expected = "Cannot read bun.lock: lockfileVersion 4 is newer than this extractor reads (bun.lock versions 0 to 3). Upgrade Projections; if the newest release still can't read it, report it at https://github.com/githubnext/projections/issues with the Bun version that wrote it";
+    assert_eq!(error, expected);
+    // Doctor and explore say so before it runs, from the same files.
+    let read = |path: &str| fs::read_to_string(root.0.join(path)).ok();
+    let definition = json!({"extractor": "workspace-dependencies"});
+    assert_eq!(unsupported_lockfile(&definition, &read).as_deref(), Some(expected));
+    // A version it reads, or a lockfile that fails for another reason, is no finding of theirs.
+    fs::write(
+        root.0.join("bun.lock"),
+        r#"{"lockfileVersion": 3, "workspaces": {}, "packages": {}}"#,
+    )
+    .unwrap();
+    assert_eq!(unsupported_lockfile(&definition, &read), None);
+    fs::write(root.0.join("bun.lock"), r#"{"lockfileVersion": 3, "overrides": {"a": 1}}"#).unwrap();
+    assert_eq!(unsupported_lockfile(&definition, &read), None);
+    let error = format!("{:#}", extract(&root.0, json!({})).unwrap_err());
+    assert!(
+        error.contains(r#"overrides["a"] must be a version or an object of versions"#),
+        "{error}"
+    );
 }
 
 #[test]

@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 pub(crate) mod dotnet;
+pub(crate) mod lockfiles;
 mod lookup;
 mod needs;
 mod paths;
@@ -27,6 +28,7 @@ fn item(status: &str, title: &str, message: impl Into<String>) -> Value {
 /// the checkout at `root`.
 fn projection(
     root: &Path,
+    files: &[String],
     definition: &Value,
     catalog: &Value,
     candidates: &[Value],
@@ -57,6 +59,7 @@ fn projection(
     items.extend(dotnet::need(root, &project, definition).map(|message| item("fail", ".NET SDK", message)));
     items.extend(dotnet::runtime_need(root, &project, definition).map(|message| item("fail", ".NET runtime", message)));
     items.extend(python::need(root, &project, definition).map(|message| item("fail", "Python", message)));
+    items.extend(lockfiles::unsupported(root, files, definition).map(|message| item("fail", "Lockfile", message)));
     items.extend(
         programs::missing(&project, definition, variable)
             .into_iter()
@@ -293,11 +296,12 @@ pub fn doctor(runner: &Runner, ids: &[String]) -> Value {
                 .map(|environment| environment.prepare)
                 .unwrap_or_default();
             let sizes = crate::runtime::sizes::read(runner);
+            let files = lockfiles::files(runner, &root, &mut items);
             for definition in definitions
                 .iter()
                 .filter(|definition| ids.is_empty() || ids.iter().any(|id| definition["id"] == id.as_str()))
             {
-                projections.push(projection(&root, definition, &catalog, &candidates, &sizes, &steps));
+                projections.push(projection(&root, &files, definition, &catalog, &candidates, &sizes, &steps));
             }
         }
     }

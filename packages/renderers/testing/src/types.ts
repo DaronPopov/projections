@@ -118,6 +118,11 @@ export interface StageState {
   summary?: SummaryItem[]
   /** What the renderer said it draws (its `drawn`) for the documents it was last sent, if it said. */
   drawn?: DrawnSize
+  /**
+   * What the renderer last said it draws beyond the host's Changes scope (its `scope` message), by row ID, which the host
+   * doesn't count as hidden; absent until it says.
+   */
+  scopeContext?: string[]
   /** The controls the renderer declares (in `ready`, then any `controls` message), which a host would draw. */
   controls: RendererControl[]
   height?: number
@@ -243,6 +248,11 @@ export interface EntitySample {
    * revision compare `paint` and `text` as drawn.
    */
   across?: {paint: string; text: string; scaled: {scale: string; size: [number, number]; lengths: number[]}[]}
+  /**
+   * Why it is drawn in a form both revisions share, when it or the unit around it says so (`data-projections-union-form`,
+   * the kit's `unionFormMark`): `neutral-endpoints` reports how it differs from an unchanged comparison as exempt.
+   */
+  unionForm?: string
 }
 
 /** The links a renderer routes between cards (`data-projections-route`): how many, and those that cross cards. */
@@ -731,6 +741,7 @@ export type CheckId =
   | 'extraction-status'
   | 'card-insets'
   | 'header-counts'
+  | 'scope-hidden'
   | 'content-top'
   | 'opens-fitted'
   | 'relationships'

@@ -117,7 +117,7 @@ Build the bundle before the tests. The checks:
 - `card-insets` and `extraction-status`: In one extraction (a comparison's After
   alone), at full and phone width, each kit card's content is inset alike top
   and bottom (within 2 px), and no status room (`data-change-footer`) shows.
-- `header-counts`: a counted header counts the rows it visibly lists.
+- `header-counts`, `scope-hidden`: counts match the rows drawn.
 - `quiet-endpoints`: In animated mode, at both endpoints, with the default
   highlighting, no entity shows status text.
 - `content-top`: The renderer draws no header of its own (the host owns title,

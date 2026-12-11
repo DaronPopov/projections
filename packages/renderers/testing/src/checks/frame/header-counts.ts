@@ -101,6 +101,9 @@ export const headerCountChecks: Pick<Checks, 'header-counts'> = {
       counted += headers.length
       for (const header of headers) failures.push(...headerCountFailures(where, header, known))
       if (failures.length >= limit) break
+      // A renderer whose first presentation (the diff, when it has one) counts nothing draws no counted header: the
+      // kit's Group counts in every mode, and the diff's union draws every tray a pane does. Skip loading the rest.
+      if (!counted) break
     }
     if (!counted && !failures.length) throw new Skip('The renderer draws no counted header (data-projections-count).')
     return failures.length > limit ? [...failures.slice(0, limit), `… and ${failures.length - limit} more.`] : failures

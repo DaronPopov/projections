@@ -22,63 +22,135 @@ export interface RegistrationRow {
   after?: DiRegistration | undefined
   /** The registration a card shows for the row by default: After's, or Before's when After has none. */
   entry: DiRegistration
-  /** `added` or `removed` when one revision alone has it; `modified` when its lifetime differs; otherwise `unchanged`. */
+  /**
+   * `added` or `removed` when one revision alone has it; `modified` when what it binds or its lifetime differs (see
+   * `facets`); otherwise `unchanged`.
+   */
   status: ChangeStatus
+  /** What differs on a modified row, in this order. */
+  facets?: readonly RegistrationFacet[] | undefined
 }
 
-/** What a registration is matched by: its implementation (or, for an alias, the service it forwards to). */
-const identity = (entry: DiRegistration) =>
-  entry.aliasOf === undefined ? `implementation:${entry.implementationId ?? entry.implementation}` : `alias:${entry.aliasOf}`
+/**
+ * What a matched row can change: what the registration binds its service to (`implementation`: the implementation's
+ * row, so a renamed one is the same, or the contract an alias forwards to) and how long for (`lifetime`).
+ */
+export type RegistrationFacet = 'implementation' | 'lifetime'
 
-/** What a matched row shows of a registration, besides its implementation: a difference makes the row modified. */
-const shown = (entry: DiRegistration) => `${entry.lifetime}|${entry.scope ?? ''}|${entry.declaredLifetime ?? ''}`
+const facetReads: Record<RegistrationFacet, (entry: DiRegistration) => string> = {
+  implementation: entry => `${entry.implementationId ?? entry.implementation}|${entry.aliasOf ?? ''}`,
+  lifetime: entry => `${entry.lifetime}|${entry.scope ?? ''}|${entry.declaredLifetime ?? ''}`,
+}
+
+/** A row in both revisions: modified when any facet differs (`facetReads`), else unchanged. */
+function pairedRow(key: string, before: DiRegistration, after: DiRegistration): RegistrationRow {
+  const facets = (['implementation', 'lifetime'] as const).filter(facet => facetReads[facet](before) !== facetReads[facet](after))
+  return {key, before, after, entry: after, status: facets.length ? 'modified' : 'unchanged', ...(facets.length ? {facets} : {})}
+}
 
 /**
- * The rows of a service's card, in registration order: one revision's registrations matched to the other's by
- * implementation, in order (the longest common subsequence of the two revisions' implementations), never by position.
- * Extractors number a service's registrations by position (`…:registration:0`, `:1`), so a registration inserted in
- * the middle shifts every later one's ID: matched by position, each of them would read as swapped. Matched by
- * implementation, the inserted one alone is added. A registration left unmatched is added or removed; between two
- * matched rows, the removed come first, then the added. A matched pair is `modified` when its lifetime differs.
+ * Where a row stands in the merged order of a card's two revisions: in both, in the same order (`stays`); in one alone
+ * (`arrives`, `departs`); or in both but out of order (a reorder), once where Before has it (`moves-from`, a place it
+ * leaves) and once where After has it (`moves-to`, where it is drawn).
  */
-export function matchRegistrations(before: readonly DiRegistration[], after: readonly DiRegistration[]): RegistrationRow[] {
-  const keysBefore = before.map(identity),
-    keysAfter = after.map(identity)
-  // The longest common subsequence of before[i..] and after[j..], row by row.
-  const width = after.length + 1
-  const common = Array.from({length: (before.length + 1) * width}, () => 0)
-  const longest = (i: number, j: number) => common[i * width + j] ?? 0
-  for (let i = before.length - 1; i >= 0; i--) {
-    for (let j = after.length - 1; j >= 0; j--) {
-      common[i * width + j] = keysBefore[i] === keysAfter[j] ? longest(i + 1, j + 1) + 1 : Math.max(longest(i + 1, j), longest(i, j + 1))
+export type SlotKind = 'stays' | 'arrives' | 'departs' | 'moves-from' | 'moves-to'
+
+/** A place in a card's merged order, and the row that holds it. */
+export interface RegistrationSlot {
+  row: RegistrationRow
+  kind: SlotKind
+}
+
+/**
+ * The longest common subsequence of two lists of IDs, and of those the one that keeps the most `steady` IDs (a
+ * registration at the same place in both revisions, whose link no step changes): in a reversal `[A, B, C] → [C, B, A]`
+ * B stays and A and C move, each over its own link's step.
+ */
+function longestCommon(left: readonly string[], right: readonly string[], steady: (id: string) => boolean): string[] {
+  const width = right.length + 1
+  // Each cell's score: the subsequence's length, then how many steady IDs it keeps, in one number.
+  const weight = left.length + right.length + 1
+  const common = Array.from({length: (left.length + 1) * width}, () => 0)
+  const at = (i: number, j: number) => common[i * width + j] ?? 0
+  for (let i = left.length - 1; i >= 0; i--) {
+    for (let j = right.length - 1; j >= 0; j--) {
+      const id = left[i] ?? ''
+      const both = id === right[j] ? at(i + 1, j + 1) + weight + (steady(id) ? 1 : 0) : 0
+      common[i * width + j] = Math.max(both, at(i + 1, j), at(i, j + 1))
     }
   }
-  const rows: RegistrationRow[] = []
-  // The added of a gap wait for its next match, so its removed come first.
-  const pending: DiRegistration[] = []
-  const flush = () => {
-    for (const entry of pending.splice(0)) rows.push({key: `|${entry.id}`, after: entry, entry, status: 'added'})
+  const kept: string[] = []
+  for (let i = 0, j = 0; i < left.length && j < right.length;) {
+    const id = left[i] ?? ''
+    if (id === right[j] && at(i, j) === at(i + 1, j + 1) + weight + (steady(id) ? 1 : 0)) {
+      kept.push(left[i] ?? '')
+      i++
+      j++
+    } else if (at(i + 1, j) >= at(i, j + 1)) i++
+    else j++
   }
+  return kept
+}
+
+/**
+ * A card's places in the merged order of its revisions' registrations. Registrations are paired by the comparison's
+ * identity (`DiRegistration.id`, the presented row) whatever their order: an extractor identifies a registration by
+ * what it binds, not its place (dotnet-di since identity version 2), so one inserted in the middle is the only one
+ * added, and the card, the comparison, its table and its text agree. The pairs in the same order in both revisions
+ * (the longest common subsequence) stay; a pair out of order moves, from its place in Before to its place in After; a
+ * registration one revision alone has arrives or departs. Between two places that stay, Before's come first, then
+ * After's.
+ */
+export function registrationSlots(before: readonly DiRegistration[], after: readonly DiRegistration[]): RegistrationSlot[] {
+  const beforeById = new Map(before.map(entry => [entry.id, entry]))
+  const afterById = new Map(after.map(entry => [entry.id, entry]))
+  const paired = (id: string): RegistrationRow | undefined => {
+    const [a, b] = [beforeById.get(id), afterById.get(id)]
+    return a && b ? pairedRow(`${id}|${id}`, a, b) : undefined
+  }
+  const stable = new Set(
+    longestCommon(
+      before.filter(entry => afterById.has(entry.id)).map(entry => entry.id),
+      after.filter(entry => beforeById.has(entry.id)).map(entry => entry.id),
+      id => beforeById.get(id)?.position === afterById.get(id)?.position,
+    ),
+  )
+  const slots: RegistrationSlot[] = []
+  // After's places of a gap wait for the next place that stays, so Before's come first.
+  const pending: RegistrationSlot[] = []
+  const flush = () => slots.push(...pending.splice(0))
   let i = 0,
     j = 0
   while (i < before.length || j < after.length) {
     const a = before[i],
       b = after[j]
-    if (a && b && keysBefore[i] === keysAfter[j]) {
-      flush()
-      rows.push({key: `${a.id}|${b.id}`, before: a, after: b, entry: b, status: shown(a) === shown(b) ? 'unchanged' : 'modified'})
+    const moved = (id: string) => (stable.has(id) ? undefined : paired(id))
+    if (a && !stable.has(a.id)) {
+      const row = moved(a.id)
+      slots.push(row ? {row, kind: 'moves-from'} : {row: {key: `${a.id}|`, before: a, entry: a, status: 'removed'}, kind: 'departs'})
       i++
+    } else if (b && !stable.has(b.id)) {
+      const row = moved(b.id)
+      pending.push(row ? {row, kind: 'moves-to'} : {row: {key: `|${b.id}`, after: b, entry: b, status: 'added'}, kind: 'arrives'})
       j++
-    } else if (a && (!b || longest(i + 1, j) >= longest(i, j + 1))) {
-      rows.push({key: `${a.id}|`, before: a, entry: a, status: 'removed'})
+    } else {
+      // Both stay, and the places that stay stand in the same order in both revisions: the same pair.
+      flush()
+      const row = a ? paired(a.id) : undefined
+      if (row) slots.push({row, kind: 'stays'})
       i++
-    } else if (b) {
-      pending.push(b)
       j++
     }
   }
   flush()
-  return rows
+  return slots
+}
+
+/** A card's rows in merged order (see `registrationSlots`): each pair once, where After has it. */
+export function matchRegistrations(before: readonly DiRegistration[], after: readonly DiRegistration[]): RegistrationRow[] {
+  return registrationSlots(before, after)
+    .filter(slot => slot.kind !== 'moves-from')
+    .map(slot => slot.row)
 }
 
 /** The rows a card lists for a unit drawn in one revision only (added or removed whole): its own registrations. */
@@ -93,15 +165,35 @@ export function registrationRows(before: DiUnit | undefined, after: DiUnit | und
   return after ? ownRows(after, 'after') : []
 }
 
-/** What a card that lists registrations says changed in them, in words: "Registration added", "Registrations changed". */
+/** A card's places (see `registrationSlots`), or, for a card one revision alone has, its own rows, each staying. */
+export function cardSlots(before: DiUnit | undefined, after: DiUnit | undefined): RegistrationSlot[] {
+  if (before && after) return registrationSlots(before.entries, after.entries)
+  return registrationRows(before, after).map(row => ({row, kind: 'stays'}))
+}
+
+const facetNames: Record<RegistrationFacet, [string, string]> = {
+  implementation: ['implementation', 'implementations'],
+  lifetime: ['lifetime', 'lifetimes'],
+}
+
+/** A modified row's facets in words: "Lifetime changed", "Implementation and lifetime changed"; plural for several rows. */
+function facetWords(facets: readonly RegistrationFacet[], plural: boolean): string {
+  const words = facets.map(facet => facetNames[facet][plural ? 1 : 0]).join(' and ') || 'registration'
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)} changed`
+}
+
+/**
+ * What a card that lists registrations says changed in them, in words: "Registration added", "Lifetimes changed",
+ * "Registrations changed" (rows changed in different ways).
+ */
 export function registrationWords(rows: readonly RegistrationRow[]): string | undefined {
   const changed = rows.filter(row => row.status !== 'unchanged')
   if (!changed.length) return undefined
-  const kinds = new Set(changed.map(row => row.status))
+  const kinds = new Set(changed.map(row => `${row.status}|${row.facets?.join(',') ?? ''}`))
   if (kinds.size > 1) return 'Registrations changed'
-  const [status] = kinds
-  if (status === 'modified') return changed.length > 1 ? 'Lifetimes changed' : 'Lifetime changed'
-  return `${changed.length > 1 ? 'Registrations' : 'Registration'} ${status}`
+  const [row] = changed
+  if (row?.status === 'modified') return facetWords(row.facets ?? [], changed.length > 1)
+  return `${changed.length > 1 ? 'Registrations' : 'Registration'} ${row?.status ?? 'changed'}`
 }
 
 /**
@@ -120,11 +212,11 @@ export function listingWords(
 }
 
 /**
- * A changed row's status line, the kit's status words: `Added` or `Removed`, and a row whose lifetime changed says so
- * (`Lifetime changed`), its old and new values shown in its pill. None for an unchanged row.
+ * A changed row's status line, the kit's status words: `Added` or `Removed`, and a modified row says what changed
+ * (`Lifetime changed`, `Implementation changed`), its old and new values shown in place. None for an unchanged row.
  */
-export function rowStatusParts(status: ChangeStatus): StatusPart[] {
-  return statusParts({status}).map(part => (part.status === 'modified' ? {...part, label: 'Lifetime changed'} : part))
+export function rowStatusParts(row: Pick<RegistrationRow, 'status' | 'facets'>): StatusPart[] {
+  return statusParts(row).map(part => (part.status === 'modified' ? {...part, label: facetWords(row.facets ?? [], false)} : part))
 }
 
 /** A change as status words describe it: its status, and whether it was renamed. */
@@ -147,7 +239,7 @@ export function implementationChange(row: RegistrationRow, changeOf: (id: string
 
 /** What a row's status line says: its registration's change (`rowStatusParts`), or else its implementation's own. */
 export function rowChangeParts(row: RegistrationRow, implementation: RowChange | undefined): StatusPart[] {
-  if (row.status !== 'unchanged') return rowStatusParts(row.status)
+  if (row.status !== 'unchanged') return rowStatusParts(row)
   return implementation ? statusParts(implementation) : []
 }
 

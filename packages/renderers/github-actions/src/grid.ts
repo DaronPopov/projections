@@ -1,10 +1,11 @@
 // A matrix job's runs as a grid: its dimensions as rows, columns and, beyond two, small multiples, with each run's
 // evaluated name, and in a comparison the rows, columns and runs that appear or disappear.
 import {entries, orderFor, type Entry, type JobData, type Mark, type MatrixData, type Run, type Side} from './model.js'
-import {allValues, constants, index, policy, runnerKey, signature, telling, unknownOf, valueText} from './runs.js'
+import {allValues, constants, index, policy, runChanged, runnerKey, telling, unknownOf, valueText} from './runs.js'
 import {axes, type Pair} from './axes.js'
 import {apartFrom, sharedBy, sharedOnlyByGrid, unlike, type Shared} from './shared.js'
 import {grids, notExpanded} from './panels.js'
+import {presenceStatus} from '@githubnext/projections-renderer-kit/policy'
 
 /** One run: what tells it apart beyond its place in the grid (nothing when its row and column say it all), its name and runner. */
 export interface GridCell {
@@ -69,7 +70,7 @@ function cells(pair: Pair, keys: readonly string[], order: readonly string[], pl
     const onGrid = shared === undefined
     const run = side === 'before' ? was : (is ?? (side === 'diff' ? was : undefined))
     if (!run) return null
-    const mark: Mark = !was ? 'added' : !is ? 'removed' : signature(was, keys) === signature(is, keys) ? 'unchanged' : 'modified'
+    const mark: Mark = presenceStatus(was !== undefined, is !== undefined, runChanged(was, is, keys))
     const mine = run === is ? nowTelling : oldTelling
     // In the grid, the row, column and grid say the axes' values: a cell says only what else tells its run apart. A run
     // off the grid also names a value it has unlike every grid run's (`experimental true` where they share `false`).

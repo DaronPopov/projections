@@ -96,7 +96,12 @@ export function diComposition(model: ComparisonModel<DependencyInjectionExtracti
         serviceId: optional(unit.serviceId),
         registrationId: optional(unit.registrationId),
         implementationId: optional(unit.implementationId),
-        entries: unit.entries.map(entry => ({...entry, id: entity(entry.id), implementationId: optional(entry.implementationId)})),
+        entries: unit.entries.map(entry => ({
+          ...entry,
+          id: entity(entry.id),
+          link: entry.link === undefined ? undefined : (relationshipRow[side].get(entry.link) ?? entry.link),
+          implementationId: optional(entry.implementationId),
+        })),
         parts: unit.parts.map(entity),
       })),
       links: composed.links.map(link => ({

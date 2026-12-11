@@ -22,6 +22,8 @@ export type Lifetime = 'singleton' | 'scoped' | 'transient' | 'unknown'
 export interface DiRegistration {
   /** The registration entity. */
   id: string
+  /** The relationship that lists it under its service (and holds its place, `ordinal`, where an extractor writes it there). */
+  link?: string | undefined
   implementationId?: string | undefined
   /** The implementation's shown name, or the contract an alias registration forwards to. */
   implementation: string
@@ -102,7 +104,7 @@ export interface DiModel {
  * IDs are the extraction's own entity and relationship IDs.
  */
 export function buildDiModel(state: Pick<DependencyInjectionExtraction, 'entities' | 'relationships'>): DiModel {
-  const {nodes, registrations, implementations, aliases, dependencies} = indexComposition(state)
+  const {nodes, registrations, places, links: listedBy, implementations, aliases, dependencies} = indexComposition(state)
   const units: DiUnit[] = []
   const unitOfImplementation = new Map<string, string>()
   const claimed = new Set<string>()
@@ -112,9 +114,11 @@ export function buildDiModel(state: Pick<DependencyInjectionExtraction, 'entitie
     return node && isKind(node, 'registration') ? node : undefined
   }
   for (const service of state.entities.filter(node => isKind(node, 'service'))) {
+    // Registration order: the link's `ordinal`, or the registration's own where an extractor writes it there.
+    const placeOf = (id: string) => places.get(id) ?? registrationOf(id)?.data.ordinal ?? 0
     const registrationIds = (registrations.get(service.id) ?? []).toSorted((a, b) => {
-      const left = registrationOf(a)?.data.ordinal ?? 0
-      const right = registrationOf(b)?.data.ordinal ?? 0
+      const left = placeOf(a)
+      const right = placeOf(b)
       return left === right ? compareIds(a, b) : left - right
     })
     // A single injection resolves the last registration, so it is the card's headline; every registration is listed
@@ -160,6 +164,7 @@ export function buildDiModel(state: Pick<DependencyInjectionExtraction, 'entitie
       return [
         {
           id,
+          link: listedBy.get(id),
           implementationId: entryImplementationId,
           implementation: entryAlias
             ? shortName(typeOf(nodes.get(entryAlias.to)) ?? entryAlias.to)

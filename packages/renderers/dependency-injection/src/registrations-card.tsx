@@ -4,7 +4,7 @@ import {describeChange, surfaceMark, textPill, type StatusPart} from '@githubnex
 import {SvgChangeStatus, useSelectControl} from '@githubnext/projections-renderer-kit/react'
 import type {ChangeStatus} from '@githubnext/projections-schemas'
 import {activate, LifetimeMark} from './card.js'
-import {registrationRowMetrics, resolvedNote} from './constants.js'
+import {markVisible, registrationRowMetrics, resolvedNote} from './constants.js'
 import type {RowChange} from './registrations.js'
 import {halfWidth, monoAdvance, rightX, sansAdvance, textX, type DiSpan} from './geometry.js'
 import type {LifetimePattern} from './lifetime-mark.js'
@@ -24,6 +24,10 @@ import type {RegistrationRowText, RevisionText, TextLine} from './registration-t
 /** A row as drawn at one moment: its registration, layout and change, and how far it has faded in. */
 export interface DrawnRow {
   text: RegistrationRowText
+  /** How far down from `text`'s place the row is drawn: a transition row moving to its place in the other revision. */
+  dy: number
+  /** How visible the rule above the row is (see `DiRowFrame.rule`); fully when absent. */
+  rule?: number | undefined
   /** The implementation's name as drawn: one revision's lines, or diff mode's old (struck) then new (see `shownRevisions`). */
   names: readonly Toned<TextLine>[]
   /** What the row's status line says (`rowChangeParts`), and the change it describes; none for an unchanged row. */
@@ -221,13 +225,22 @@ function Row({
     <g
       className="di-row"
       opacity={row.opacity}
+      {...(row.dy ? {transform: `translate(0 ${row.dy})`} : {})}
       data-row-change={row.status}
       {...(row.struck ? {'data-struck': ''} : {})}
       // A row not yet arrived, or already gone, keeps its room but is no part of the card: not drawn, focused or hit.
       {...(row.opacity > 0 ? {} : {visibility: 'hidden', 'aria-hidden': true})}
     >
       {text.rule !== undefined && (
-        <line className="di-row-rule" x1={textX} x2={rightX} y1={top + text.rule} y2={top + text.rule} clipPath={`url(#${clipId})`} />
+        <line
+          className="di-row-rule"
+          x1={textX}
+          x2={rightX}
+          y1={top + text.rule}
+          y2={top + text.rule}
+          {...(row.rule === undefined || row.rule >= 1 ? {} : {opacity: row.rule})}
+          clipPath={`url(#${clipId})`}
+        />
       )}
       <g
         className="di-row-implementation"
@@ -259,7 +272,8 @@ function Row({
             )),
           )}
         </g>
-        {row.statusParts.length > 0 && (
+        {/* Only while emphasized, as its status line is: an endpoint draws no empty status cell. */}
+        {row.statusParts.length > 0 && row.emphasis.implementation > markVisible && (
           <g className="di-row-status" {...surfaceMark('status')}>
             <SvgChangeStatus
               change={row.statusChange}

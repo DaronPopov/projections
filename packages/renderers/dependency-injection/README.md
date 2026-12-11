@@ -122,27 +122,42 @@ implementation), so a part that changed tints its own slice with its own change
   the kind line's right (`Scoped → Singleton`), an implementation as the old
   name above the new. Other changes (the service type) are listed under the
   name. Its band says what changed (`Lifetime changed`).
-- A card that lists registrations matches them across revisions by
-  implementation, in order (`matchRegistrations`: the longest common
-  subsequence), never by position: extractors number registrations by position,
-  so one inserted in the middle shifts every later ID. Each row takes its own
-  change: an added or removed registration's pill takes its change's fill, a
-  removed implementation's name is struck, a changed lifetime shows old → new in
-  its pill, and each changed row states its change in the kit's status line at
-  its right (`Added`). The row itself is never filled, so change colours never
-  nest. The card holds those changes, so it stays neutral, and its band says
-  what changed in them (`Registration added`). A registration appended to
-  `IConfigureOptions<T>` therefore reads as one added row, not a swap, a
-  lifetime change and a count change. A service type, key or note, or a matched
-  implementation's name, that differs between the revisions shows Before's
-  struck through above After's, and a row whose registration is unchanged states
-  its implementation's own change (`Renamed`). Each row is announced by its
-  place in its own revision. The transition draws the same rows, room kept for
-  every row either revision has and for the longer of each value that differs: a
-  row fades in or out over its registration's step (hidden from focus and hit
-  testing until it arrives), each revision's text shows in its half of the step,
-  a removal is struck only while it is emphasized, and the resolved note moves
-  to the new last row.
+- A card that lists registrations matches them across revisions by the
+  comparison's identity, merged in order (`matchRegistrations`: the longest
+  common subsequence). Extractors identify a registration by what it binds, not
+  its place (`dotnet-di` since identity version 2), so one inserted in the
+  middle is the only one added, and the card, the comparison, its table and its
+  text agree. Each row takes its own change: an added or removed registration's
+  pill takes its change's fill, a removed implementation's name is struck, a
+  changed lifetime shows old → new in its pill, and each changed row states its
+  change in the kit's status line at its right (`Added`, `Lifetime changed`,
+  `Implementation changed` when a comparator pairs it with another binding). The
+  row itself is never filled, so change colours never nest. The card holds those
+  changes, so it stays neutral, and its band says what changed in them
+  (`Registration added`). A registration appended to `IConfigureOptions<T>`
+  therefore reads as one added row, not a swap, a lifetime change and a count
+  change. A service type, key or note, or a matched implementation's name, that
+  differs between the revisions shows Before's struck through above After's, and
+  a row whose registration is unchanged states its implementation's own change
+  (`Renamed`). Each row is announced by its place in its own revision. The
+  transition packs the rows of both revisions in their merged order, each taking
+  a share of its room at each moment, with the kit's step windows
+  (`stepWindows`): a departing row fades out, then its room closes; an arriving
+  row's room opens, then it fades in; a row out of order (a reorder) fades out
+  at its place in Before, the two places' rooms swap while it is hidden, and it
+  fades in at its place in After, all over its link's step (`reorderShares`), so
+  it never passes through the rows between. So a visible row never overlaps
+  another whatever order a comparator gives the steps, each endpoint packs its
+  own revision's rows, and an inserted registration's room opens in the step
+  that shifts the rows after it (their links' `ordinal`), so it makes room
+  before it arrives. The card is as tall as the packing ever reaches, so it
+  never resizes; a row not yet arrived is hidden from focus and hit testing,
+  each revision's text shows in its half of the step, a removal is struck only
+  while it is emphasized, and the resolved note moves to the new last row with
+  the row it moves to (its arrival, or its link's step). The rule above a row
+  fades as the rows above it close, so the top row has none. The card's form is
+  shared by both revisions, so it is marked `unionFormMark`, which
+  `neutral-endpoints` lists as exempt with its reason.
 - A card in both revisions that gained or lost links stays neutral, its status
   in the modified hue, lists them under its name by the cards they point at
   (`− IPricing + IPriceCalculator`) and says so in its band

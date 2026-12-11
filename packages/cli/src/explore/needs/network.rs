@@ -17,7 +17,7 @@ type Rule = fn(&Path, &Path, &Value) -> Option<String>;
 const RULES: &[Rule] = &[libman];
 
 /// The network detector: a `network` need for each of [`RULES`] the candidate meets.
-pub(super) fn detect(root: &Path, candidate: &Value) -> Vec<super::Need> {
+pub(super) fn detect(root: &Path, _files: &[String], candidate: &Value) -> Vec<super::Need> {
     let project = crate::project::directory(root);
     RULES
         .iter()
@@ -210,7 +210,7 @@ mod tests {
             ),
         ]);
         let candidate = json!({"definition": di("Web.csproj")});
-        let found = detect(root.path(), &candidate);
+        let found = detect(root.path(), &[], &candidate);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].kind, super::super::Kind::Network);
         assert!(found[0].message.starts_with(

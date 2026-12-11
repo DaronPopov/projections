@@ -1,7 +1,7 @@
 // The built-in checks, their titles and descriptions, and the driver they run through.
 import type {Comparison, Extraction} from '@githubnext/projections-schemas'
 import {openingFloorPx} from '@githubnext/projections-renderer-sdk/presentation'
-import type {ComparisonMode, RendererOptions} from '@githubnext/projections-renderer-sdk/protocol'
+import type {ComparisonMode, FilterPayload, RendererOptions} from '@githubnext/projections-renderer-sdk/protocol'
 import type {CheckId, CheckResult, ProbeCall, StageHighlighting, StageSeek, StageState, StageSubject} from '../types.js'
 
 /**
@@ -28,6 +28,8 @@ export interface CheckDriver {
       pane?: 'before' | 'after'
       /** `false` presents it in a view where nothing can be selected (see `StageLoad.selectable`). */
       selectable?: boolean
+      /** The host's scope, summary filter and find, sent with `init` (see `StageLoad.filter`): `changesOnly` for Changes. */
+      filter?: FilterPayload
     },
   ) => Promise<StageState>
   seek: (progress: number, options?: StageSeek) => Promise<StageState>
@@ -98,6 +100,7 @@ export const checkTitles: Record<CheckId, string> = {
   'extraction-status': 'No status room in an extraction',
   'card-insets': "A card's content inset equally top and bottom",
   'header-counts': 'Header counts match the rows listed',
+  'scope-hidden': 'Nothing drawn is counted hidden',
   'content-top': 'Content starts at the top of the frame',
   'stage-insets': 'Cards inset equally on all four sides',
   'stage-frame': 'Nothing frames the stage',
@@ -134,7 +137,8 @@ export const checkTitles: Record<CheckId, string> = {
 export const checkDescriptions: Record<CheckId, string> = {
   'neutral-endpoints':
     "In animated mode, at progress 0 and 1 every entity is painted exactly as in an unchanged comparison of that revision: no change emphasis, status colors or badges. Skipped without animated mode: a held pane marks its side's changes (pane-marks). Categorical colours (`data-projections-category`) may be ranked over both revisions, but each category keeps one colour from Before to After. Likewise a shared scale (`data-projections-scale`, the kit's `sharedScale`) and a list in the union's order (`data-projections-order`, `sharedOrder`) may be taken over both revisions: each scale's marks then differ from the unchanged comparison by one factor, and the list's items are compared in any order. " +
-    "Text marked as describing the view around an item (`data-projections-context`, the SDK's `contextAttribute`), such as a count of what else the view shows, isn't compared.",
+    "Text marked as describing the view around an item (`data-projections-context`, the SDK's `contextAttribute`), such as a count of what else the view shows, isn't compared. " +
+    "A unit drawn in a form both revisions share (`data-projections-union-form`, the kit's `unionFormMark`, with its reason), such as a card with room for rows only the other revision has, is listed as exempt with its reason rather than failed.",
   'step-holds': 'Around every hold the renderer reports, and while progress stays at it, nothing moves, fades or repaints.',
   'highlight-scope':
     'After each step, only entities that step or an earlier one changed are emphasized; no step pre-tints later changes, and items that varied only within tolerance are never emphasized.',
@@ -172,8 +176,12 @@ export const checkDescriptions: Record<CheckId, string> = {
     "each row or card it draws that is marked data-projections-listed (`listedMark()`; the kit's `EntityCard` marks itself), and each closed fold's items (the kit's `Fold` marks itself with its count, an open one with 0, as its items follow it), " +
     'not counting what a nested counted or listed element holds; or, for an element naming what it counts (data-projections-count-of, a JSON array of IDs, as a graph tray names its cards), those of them drawn. Its label (data-projections-count-label) reads that count. ' +
     "A list cut short by a limit (data-projections-count-total, as the kit's `Group` marks one given `source`) names every item it is cut from (data-projections-count-source, a JSON array of row IDs): its total is how many it names, each one an item of the documents, its listed rows are among them, and its label reads `500 of 600`. " +
-    "Checked in the extraction; in a comparison, in the diff and each held pane, or without one at each end of the animation, as the renderer's modes go, so a count taken from one revision while both are drawn, or before rows are cut, fails. " +
+    "Checked in the extraction; in a comparison, in the diff and each held pane, or without one at each end of the animation, as the renderer's modes go, so a count taken from one revision while both are drawn, or before rows are cut, fails; a renderer that counts nothing in its first presentation is skipped there. " +
     "The kit's `Group` counts from the entries its rows are drawn from (`listedCount`), so the two can't disagree. Skipped for a renderer that draws no counted header.",
+  'scope-hidden':
+    'In the Changes scope, nothing the renderer draws is counted hidden: every item it visibly draws (`data-entity-id`) that the scope leaves out, such as a lone unchanged row a list keeps between two changes rather than folding, is in what the renderer reports drawing beyond the scope (its `scope` message), which the host subtracts from its hidden count. ' +
+    "The kit's `DataTable`, `useFolds` and subset canvases report theirs; a list folded with `foldList` reports its `keptBeyondScope` with `useScopeKept`. " +
+    "Checked with the host's Changes scope in the diff, which draws both revisions' items folded alike, or without a diff in each held pane and at each end of the animation; skipped for a renderer without the Changes scope (`changesScope`) or a comparison without changes.",
   'extraction-status':
     "A single extraction, as a host shows a projection's current state, reserves no room for change status: nothing marked as status room (data-change-footer: the kit's card footer band, status cell or glyph) takes space, at full and phone width. Nothing has a status there, so reserved room is only a blank strip at the foot of each card. The kit's EntityCard and Group reserve it only in a comparison; DataTable takes comparing.",
   'quiet-endpoints':
@@ -223,7 +231,7 @@ export const checkDescriptions: Record<CheckId, string> = {
     "A painted box centred in a bar, chip or button (an icon, a pill, a mark) sits at equal, whole-pixel gaps either side: a half pixel either side, or a pixel more on one side, is drawn unevenly once snapped to device pixels. A box centres on whole pixels in whole, even room: the kit's `pk-label` gives a label a whole line box, and icons are even squares. Measured on every painted HTML box centred in its nearest painted ancestor at most 48px across that way (at equal gaps, or a pixel apart in a table cell), with at most 16px either side; a collapsed table rule counts half to each cell. Checked at full width in the diff (or the extraction).",
   'text-breaks':
     'A line breaks only between words: after a space or one of `, . _ / - :`, before a capital starting a word in a camelCase name (`order|Service`), or before a `(`, `[` or `<` opening arguments, an index or a generic (`categorize|(transactions)`); never inside a word or just inside a bracket. A word longer than its line is cut with an ellipsis, whole in the tooltip or details.' +
-    "Read on each pair of lines of an SVG value marked data-projections-wrap (as the kit's `wrapText` cards are) and on HTML identifiers and the kit's `ValueList` items, separators included, as the browser wraps them (the kit's `BreakableText`). " +
+    "Read on each pair of lines of an SVG value marked data-projections-wrap (as the kit's `wrapText` cards are) and on HTML identifiers, the kit's `ValueList` items, separators included, and its chips' labels, each item on its own (a list may wrap between two items with no space), as the browser wraps them (the kit's `BreakableText`). " +
     "A separator alone on a line breaks before it, and one on its value's last line sits straight after it, not more than its font size away (as one after a box as wide as the line is). Checked in the extraction or the diff at full and phone width, and at both ends of a progress mode.",
   'kind-lines':
     "A card's kind label (marked data-projections-kind, as the kit's cards mark theirs) is the more important of it and its note (data-projections-kind-note): when the two don't fit, the note gives way first (to the tooltip), and a kind still too long is cut at its end, never its start (`…dency`). Checked where `text-breaks` is.",

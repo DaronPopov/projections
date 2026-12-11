@@ -5,6 +5,7 @@ import type {ComparisonModel} from '../model.js'
 import {sides, type Side} from '../scope-parts.js'
 import {massFoldPrefix} from './model.js'
 import type {Folding} from './groups.js'
+import {presenceStatus} from '../policy/presence.js'
 
 /**
  * The relationships that stay, with the folds' links added to `folding`: a relationship among one fold's items is the
@@ -66,7 +67,7 @@ export function foldRelationships<X extends Extraction>(
     }
   }
   for (const [id, {rows, ends}] of merged) {
-    const status = ends.before && ends.after ? 'modified' : ends.before ? 'removed' : 'added'
+    const status = presenceStatus(ends.before !== undefined, ends.after !== undefined, true)
     const items = Object.fromEntries(Object.entries(ends).map(([side, end]) => [side, {id, ...end}]))
     folding.links.push({id, ...items, status, correspondence: 'exact'})
     folding.stands.set(id, rows)

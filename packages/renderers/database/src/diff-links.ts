@@ -4,6 +4,7 @@ import type {SchemaLayout} from './schema.js'
 import {linkEnds, linkPortOffsets, linkTracks} from './links.js'
 import type {FrameLink} from './frame.js'
 import type {Analysis} from './diff-states.js'
+import {presenceStatus} from '@githubnext/projections-renderer-kit/policy'
 
 /** Every link of either revision, with its status, spread over its rows' ports and drafted on its own track. */
 export function diffLinks(model: ComparisonModel, {before, after, union}: Analysis, layout: SchemaLayout, showLinks: boolean): FrameLink[] {
@@ -25,8 +26,7 @@ export function diffLinks(model: ComparisonModel, {before, after, union}: Analys
     const was = beforeKeys.has(link.key),
       now = afterKeys.has(link.key)
     const relationship = relationships.get(link.relationship)
-    const status: FrameLink['status'] =
-      was && now ? (relationship && classifyChange(relationship) === 'modified' ? 'modified' : 'unchanged') : was ? 'removed' : 'added'
+    const status: FrameLink['status'] = presenceStatus(was, now, relationship !== undefined && classifyChange(relationship) === 'modified')
     return {
       ...link,
       shape: ends.shape,

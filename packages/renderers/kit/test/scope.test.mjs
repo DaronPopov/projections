@@ -7,6 +7,7 @@ import {
   foldList,
   followContext,
   isFold,
+  keptBeyondScope,
   layoutFilter,
   listedCount,
   partOwners,
@@ -39,6 +40,46 @@ test('a folded list counts each item it lists once, folded or opened', () => {
   assert.equal(listedCount(foldList(items, id => id, new Set(['c']), new Set(['a', 'd']))), 5)
   // Rows cut from the list (past a limit) aren't listed.
   assert.equal(listedCount(foldList(items, id => id, undefined).slice(0, 3)), 3)
+})
+
+test('a folded list reports the lone items it keeps drawn beyond the scope, not an opened run', () => {
+  const items = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+  const shown = new Set(['b', 'd', 'f'])
+  // a, c, e and g are each a run of one, kept as rows: drawn, so not hidden.
+  assert.deepEqual(
+    keptBeyondScope(
+      foldList(items, id => id, shown),
+      id => id,
+      shown,
+    ),
+    ['a', 'c', 'e', 'g'],
+  )
+  // A run of two folds; opened, its items are still the fold's, which the person opened.
+  const wide = new Set(['c'])
+  assert.deepEqual(
+    keptBeyondScope(
+      foldList(items, id => id, wide),
+      id => id,
+      wide,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    keptBeyondScope(
+      foldList(items, id => id, wide, new Set(['a', 'd'])),
+      id => id,
+      wide,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    keptBeyondScope(
+      foldList(['a', 'b', 'c'], id => id, new Set(['a', 'c'])),
+      id => id,
+      new Set(['a', 'c']),
+    ),
+    ['b'],
+  )
 })
 
 const api = (entities, relationships = []) => ({protocolVersion: 0, schema: 'api/v0', entities, relationships})

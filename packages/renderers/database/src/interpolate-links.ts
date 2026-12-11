@@ -5,6 +5,7 @@ import type {FrameLink, FrameTable} from './frame.js'
 import {selfLoop, sideX, turnRoom, type LinkShape} from './links.js'
 import {nearest, type Placed, type Stage, type Staged} from './interpolate.js'
 import {showsAfter} from '@githubnext/projections-renderer-sdk/crossover'
+import {presenceStatus} from '@githubnext/projections-renderer-kit/policy'
 
 /** A link's drawing at this frame: moving with the cards, or redrawn, with how present the drawing is. */
 function linkShapeAt(staged: Staged, key: string, {from, to, mix}: Stage): {shape: LinkShape | undefined; presence: number} {
@@ -107,7 +108,7 @@ export function frameLinks(staged: Staged, t: number, stage: Stage, tables: read
       sides,
       tracks: shape.tracks,
       opacity: linkOpacity,
-      status: first && final ? 'unchanged' : first ? 'removed' : final ? 'added' : 'unchanged',
+      status: presenceStatus(first, final),
     })
   }
   return links

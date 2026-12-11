@@ -40,6 +40,8 @@ const IDENTITY_VERSIONS: &[(&str, &str)] = &[
     // 0.4.1 (#784): a dependency is its requested type and occurrence (`dependsOn:constructor:com.example.Repository#2`),
     // not its parameter position.
     ("spring-di", "2"),
+    // 0.4.1 (#728): a registration is `<service>:registration:<binding>[#n]`, its position its link's `ordinal`.
+    ("dotnet-di", "2"),
 ];
 
 /// A built-in extractor's identity version (see [`IDENTITY_VERSIONS`]).
@@ -442,6 +444,16 @@ pub fn per_file_input(id: &str) -> Option<&'static str> {
     }
 }
 
+/// Why the lockfile `definition` reads can't be read because of its version (a newer `bun.lock` than
+/// `workspace-dependencies` reads, say), as extracting would fail with it; `read` reads a file relative to the project.
+/// `projections doctor` and `explore` say it before the extractor runs. `None` for other extractors.
+pub fn unsupported_lockfile(definition: &Value, read: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+    if definition["extractor"] != projections_extractor_workspace_dependencies::ID {
+        return None;
+    }
+    projections_extractor_workspace_dependencies::unsupported_lockfile(definition, read)
+}
+
 /// Whether a Terraform file configures a root module a plan runs in (a backend,
 /// HCP Terraform or a provider), read as `terraform-modules` reads it: explore
 /// proposes `terraform-infrastructure` where one exists and `terraform-modules`
@@ -568,6 +580,7 @@ mod tests {
         assert_eq!(identity_version("cargo-dependencies"), "2");
         assert_eq!(identity_version("nestjs-di"), "4");
         assert_eq!(identity_version("spring-di"), "2");
+        assert_eq!(identity_version("dotnet-di"), "2");
         assert_eq!(identity_version("workspace-dependencies"), "1");
     }
 

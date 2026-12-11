@@ -1,7 +1,8 @@
 import {useCallback, useMemo, type ReactNode} from 'react'
 import type {ControlValue} from '@githubnext/projections-renderer-sdk/protocol'
 import {groupRows, isSortable, nextSort, sortTableRows, type SortableColumn, type TableRow, type TableSort} from '../table.js'
-import {foldList, type ChangesScope, type Folded} from '../scope.js'
+import {foldList, keptBeyondScope, type ChangesScope, type Folded} from '../scope.js'
+import {useScopeKept} from './shell/scope.js'
 import {tableSortOf, tableSortValue} from '../table-controls.js'
 import {Row} from './data-table-row.js'
 import {absentAt, groupPresence, rowPresence} from './data-table-presence.js'
@@ -243,6 +244,13 @@ export function DataTable<T>({
   )
   const {folds, expand, collapse} = useFoldState(scope)
   const entries = useMemo(() => tableEntries(ordered, group, scope?.shown, folds), [ordered, group, scope, folds])
+  // A lone row kept between two shown ones is drawn, so the host doesn't count it hidden.
+  const kept = useMemo(() => {
+    if (!scope) return []
+    const listed = entries.filter((entry): entry is Folded<TableRow<T>> => entry.type !== 'group')
+    return keptBeyondScope(listed, row => row.id, scope.shown)
+  }, [entries, scope])
+  useScopeKept(scope, kept)
   const template = tableTracks(columns, comparing)
   const sorted = sort && columns.some(column => column.id === sort.column && isSortable(column)) ? sort : null
   return (

@@ -57,6 +57,9 @@ export const limit = 10
 /** Most IDs one problem names; the rest go unnamed. */
 export const namedIds = 3
 
+/** Most items one problem names; the rest are elided (`…`). */
+export const namedItems = 5
+
 // measure/accents/hues.ts
 
 /** Least chroma (0–255, scaled by alpha) a color needs to read as a hue rather than a neutral. */

@@ -467,11 +467,12 @@
   text-box: none;
 }
 /*
- * Fields (`Fields`): names in a column of their own, at most half the list's width, so a name as long as an API's key
- * (`client_secret_expires_at`) wraps between its words (`Identifier`) instead of pushing its value past the card's edge;
- * the values take the rest and wrap within it.
+ * Fields (`Fields`): names in a column of their own, at most half the list's width, the values taking the rest and
+ * wrapping within it. A list with a name too long for that column stacks instead (below).
  */
 .pk .pk-fields {
+  /* The narrowest a value's column may be beside its names (`valuesSqueezed` in `fields.tsx`), in the values' font. */
+  --pk-fields-value-min: 12ch;
   display: grid;
   grid-template-columns: fit-content(50%) minmax(0, 1fr);
   gap: 0 var(--projections-space-2);
@@ -490,6 +491,30 @@
 }
 .pk .pk-field > dd .pk-value-change {
   vertical-align: baseline;
+}
+/*
+ * Fields whose longest name doesn't fit on one line in its column, or leaves its values a column narrower than
+ * `--pk-fields-value-min` (`stacksFields` in `fields.tsx`), stack, the whole list at once: each name on its own line,
+ * its value under it, indented by the list's inset, so a value reads as its name's and neither wraps into a sliver. A stacked name's box hugs its text, so a change of font resizes it and the
+ * list measures again. While measuring, a name is set at its widest, on one line.
+ */
+.pk .pk-fields[data-stacked] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pk .pk-fields[data-stacked] > .pk-field > dt {
+  justify-self: start;
+}
+.pk .pk-fields[data-stacked] > .pk-field > dd {
+  padding-inline-start: var(--projections-space-3);
+}
+.pk .pk-fields[data-pk-measuring] > .pk-field > dt {
+  width: max-content;
+}
+/* The probe `valueMinimum` measures the values' minimum on (code values' font is its identifier mark's), off the grid and unseen. */
+.pk .pk-fields > .pk-fields-value-min {
+  position: absolute;
+  visibility: hidden;
+  inline-size: var(--pk-fields-value-min);
 }
 .pk .pk-stack {
   display: flex;

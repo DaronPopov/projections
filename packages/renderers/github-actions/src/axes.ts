@@ -2,6 +2,7 @@
 import {orderFor, type MatrixData, type Run, type Side} from './model.js'
 import {valueText} from './runs.js'
 import type {Axis, AxisValue} from './grid.js'
+import {presenceStatus} from '@githubnext/projections-renderer-kit/policy'
 
 /** The two revisions a grid compares (the same one twice when they can't be compared), and the side it draws. */
 export interface Pair {
@@ -47,7 +48,7 @@ export function axes(pair: Pair) {
     key,
     runner: key === runner,
     values: orderFor(was(key), is(key), side)
-      .map((text): AxisValue => ({text, mark: !was(key).includes(text) ? 'added' : !is(key).includes(text) ? 'removed' : 'unchanged'}))
+      .map((text): AxisValue => ({text, mark: presenceStatus(was(key).includes(text), is(key).includes(text))}))
       .filter(value => (side === 'before' ? value.mark !== 'added' : side === 'after' ? value.mark !== 'removed' : true)),
   })
   const rowKey = across ? undefined : first
