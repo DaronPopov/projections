@@ -473,7 +473,7 @@ fn native_dotnet_roslyn_service_collection_and_ef_model_integration() {
         .iter()
         .filter(|node| node["kind"] == "registration")
         .collect();
-    assert_eq!(registrations.len(), 19);
+    assert_eq!(registrations.len(), 22);
     let registration_ids: Vec<_> = registrations.iter().filter_map(|node| node["id"].as_str()).collect();
     assert!(
         registration_ids
@@ -489,13 +489,55 @@ fn native_dotnet_roslyn_service_collection_and_ef_model_integration() {
             "a closed generic factory is identified by its type arguments: {registration_ids:?}"
         );
     }
-    assert_eq!(
-        registrations
+    let factories: Vec<_> = registrations
+        .iter()
+        .filter(|node| node["data"]["registrationKind"] == "factory")
+        .collect();
+    assert_eq!(factories.len(), 7);
+    for factory in &factories {
+        let written = factory.to_string();
+        assert!(
+            !["<>", "b__", "DisplayClass"].iter().any(|generated| written.contains(generated)),
+            "a factory is named by its source, never by the names its compiler makes up: {written}"
+        );
+    }
+    let factory_ids: Vec<_> = factories.iter().filter_map(|node| node["id"].as_str()).collect();
+    for (suffix, shown) in [
+        (
+            ":unkeyed:registration:factory:Fixture:Fixture.Composition::Services:lambda",
+            "lambda in Composition.Services",
+        ),
+        (
+            ":unkeyed:registration:factory:Fixture:Fixture.Composition::Services:lambda#2",
+            "lambda in Composition.Services #2",
+        ),
+        (
+            ":System.String:factory:registration:factory:Fixture:Fixture.Composition::Services:lambda",
+            "lambda in Composition.Services",
+        ),
+        (
+            ":unkeyed:registration:factory:Fixture:Fixture.Composition::AddNamed:lambda",
+            "lambda in Composition.AddNamed",
+        ),
+        (
+            ":unkeyed:registration:factory:Fixture:Fixture.Composition::AddGeneric<Fixture:Fixture.OtherMessage>:lambda",
+            "lambda in Composition.AddGeneric<OtherMessage>",
+        ),
+    ] {
+        let factory = factories
             .iter()
-            .filter(|node| node["data"]["registrationKind"] == "factory")
-            .count(),
-        4
-    );
+            .find(|node| node["id"].as_str().is_some_and(|id| id.ends_with(suffix)))
+            .unwrap_or_else(|| panic!("a lambda is its declaring member's and its occurrence there, {suffix}: {factory_ids:?}"));
+        assert_eq!(factory["data"]["factory"], shown, "a factory reads as its source names it");
+    }
+    for closed in ["Message", "OtherMessage"] {
+        assert!(
+            factories
+                .iter()
+                .any(|node| node["data"]["factory"] == format!("Composition.Build<{closed}>")),
+            "a named factory reads as C# names it: {factory_ids:?}"
+        );
+    }
     assert_eq!(
         registrations
             .iter()
@@ -643,6 +685,23 @@ fn native_dotnet_roslyn_service_collection_and_ef_model_integration() {
     assert_eq!(canonical(&di), canonical(&asynchronous));
     let parameterless = collect("dotnet-di", json!({"factoryMethod":"ParameterlessServices"})).unwrap();
     assert_eq!(count(&parameterless, "entities", "registration"), 1);
+    // A function and a member added before the factories renumber every name the compiler makes up for them.
+    let moved = root.join("Moved.cs");
+    let compiled = fs::read_to_string(&moved).unwrap();
+    let shifted = compiled.replace(
+        "    public static IServiceCollection Services(JsonElement input)\n    {\n",
+        "    public static Func<int> Shifted() => () => 1;\n\n    public static IServiceCollection Services(JsonElement input)\n    {\n        Func<int> shifted = () => 2;\n        _ = shifted();\n",
+    );
+    assert_ne!(compiled, shifted);
+    fs::write(&moved, shifted).unwrap();
+    let recompiled = collect("dotnet-di", json!({"factoryMethod":"Services"})).unwrap();
+    fs::write(&moved, compiled).unwrap();
+    let recompilation = compare(&di, &recompiled);
+    assert!(
+        recompilation["changes"].as_array().unwrap().is_empty(),
+        "recompiling unchanged registrations changes none of them: {:#}",
+        recompilation["changes"]
+    );
 
     let schema = collect("efcore-schema", json!({"factoryMethod":"Database"})).unwrap();
     assert_eq!(count(&schema, "entities", "table"), 2);

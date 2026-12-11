@@ -5,6 +5,7 @@ import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 // `npm test` compiles src/ (without the browser entry) to this cache directory first.
 import {buildDiModel} from '../node_modules/.cache/test/model.js'
+import {unnamedFactory} from '../node_modules/.cache/test/constants.js'
 import {createDiTransition} from '../node_modules/.cache/test/transition.js'
 import {layoutDiModel} from '../node_modules/.cache/test/layout.js'
 import {lifetimeBlocks, lifetimeMark, lifetimePattern, markSpan} from '../node_modules/.cache/test/lifetime-mark.js'
@@ -538,4 +539,57 @@ test('a name shown only to tell lookalike cards apart never marks the card chang
   const clock = createDiTransition(model, scheduleSteps(model))(1).units.find(unit => unit.id === 'service:systemClock')
   assert.equal(clock.unit.note, 'systemClock', 'the second Clock bean makes the name worth showing')
   assert.equal(clock.status, 'unchanged')
+})
+
+test('a factory registration reads as its factory, and several from one service read apart', () => {
+  // As dotnet-di writes them: no implementation entity, and the factory as its source names it.
+  const service = (name, key = 'unkeyed') => ({id: `service:App:${name}:${key}`, kind: 'service', label: name, data: {type: name, key}})
+  const factory = (name, binds, data) => ({
+    id: `service:App:${name}:unkeyed:registration:factory:${binds}`,
+    kind: 'registration',
+    label: name,
+    data: {lifetime: 'Singleton', registrationKind: 'factory', ...data},
+  })
+  const registrations = [
+    factory('IClock', 'App.Setup::CreateClock()', {factory: 'Setup.CreateClock'}),
+    factory('IGreeting', 'App.Setup::AddCore:lambda', {factory: 'lambda in Setup.AddCore'}),
+    factory('IGreeting', 'App.Setup::AddCore:lambda#2', {factory: 'lambda in Setup.AddCore #2', lifetime: 'Scoped'}),
+    // An extractor that declares no factory name.
+    factory('IAudit', 'anonymous', {}),
+  ]
+  const link = (registration, ordinal) => ({
+    id: `link:${registration.id}`,
+    kind: 'registration',
+    from: registration.id.split(':registration:')[0],
+    to: registration.id,
+    data: {ordinal},
+  })
+  const model = buildDiModel({
+    entities: [service('IClock'), service('IGreeting'), service('IAudit'), ...registrations],
+    relationships: registrations.map(link),
+  })
+  const unit = name => model.units.find(candidate => candidate.id === `service:App:${name}:unkeyed`)
+  assert.deepEqual(
+    [unit('IClock').contract, unit('IClock').implementation],
+    ['IClock', 'Setup.CreateClock'],
+    'a factory is not its service registered as its own type',
+  )
+  assert.deepEqual(
+    unit('IGreeting').entries.map(entry => entry.implementation),
+    ['lambda in Setup.AddCore', 'lambda in Setup.AddCore #2'],
+  )
+  assert.equal(unit('IGreeting').contract, 'IGreeting')
+  assert.deepEqual([unit('IAudit').contract, unit('IAudit').implementation], ['IAudit', unnamedFactory])
+  const clock = {
+    protocolVersion: 0,
+    schema: 'architecture/v0',
+    entities: [service('IClock'), registrations[0]],
+    relationships: [link(registrations[0], 0)],
+  }
+  const html = renderToStaticMarkup(
+    createElement(DependencyInjectionRenderer, {...rendererProps(extractionModel(clock), []), comparing: false}),
+  )
+  assert.doesNotMatch(html, /Self-registered/u)
+  assert.match(html, /<text class="node-kind di-contract"[^>]*>IClock</u)
+  assert.match(html, /<text class="node-label di-implementation"[^>]*>Setup.CreateClock</u)
 })

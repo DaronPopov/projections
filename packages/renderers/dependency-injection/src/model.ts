@@ -12,6 +12,7 @@ import {
   typeOf,
 } from './composition.js'
 import {anonymousEffectTag, anonymousEffectTags, effectTagNames} from './effect-tags.js'
+import {unnamedFactory} from './constants.js'
 
 /** A service's shown type: an anonymous Effect service's name from `tagNames`, otherwise its type's short name. */
 function shownType(entity: Entity | undefined, fallback: string, tagNames: ReadonlyMap<string, string>): string {
@@ -21,6 +22,19 @@ function shownType(entity: Entity | undefined, fallback: string, tagNames: Reado
 }
 
 export type Lifetime = 'singleton' | 'scoped' | 'transient' | 'unknown'
+
+/**
+ * Rule "a factory reads as its factory": a registration that declares itself a factory (`registrationKind: 'factory'`)
+ * and has no implementation type reads as the factory its extraction names (`data.factory`, as written), or as
+ * `unnamedFactory` when it names none, never as its service registered as its own type. A factory with an
+ * implementation (a NestJS `useFactory` function, an Effect layer) reads as that implementation, as any registration
+ * does. Every registration's factory is named apart where its extractor tells them apart (dotnet-di's `#2`), so a
+ * service's factory rows read apart too.
+ */
+function factoryOf(registration: Entity | undefined): string | undefined {
+  if (text(registration?.data?.registrationKind) !== 'factory') return undefined
+  return text(registration?.data?.factory) ?? unnamedFactory
+}
 
 /**
  * One registration of a service, as its card lists it when the service has several (see `listsRegistrations`): what it
@@ -141,9 +155,10 @@ export function buildDiModel(
     const alias = registration ? aliases.get(registration.id) : undefined
     const aliasOf = alias ? shownType(nodes.get(alias.to), alias.to, tagNames) : undefined
     const implementationType = typeOf(implementation) ?? registration?.data.implementation
+    const factory = implementationType === undefined ? factoryOf(registration) : undefined
     const contractType = typeOf(service)
     const serviceName = shownType(service, service.label, tagNames)
-    const selfRegistered = !implementationType || implementationType === contractType
+    const selfRegistered = !factory && (!implementationType || implementationType === contractType)
     const parts = [service.id]
     for (const id of registrationIds) {
       claimed.add(id)
@@ -180,7 +195,7 @@ export function buildDiModel(
           id,
           link: listedBy.get(id),
           implementationId: entryImplementationId,
-          implementation: entryAliasOf ?? (entryType === undefined ? serviceName : shortName(entryType)),
+          implementation: entryAliasOf ?? (entryType === undefined ? (factoryOf(entry) ?? serviceName) : shortName(entryType)),
           lifetime: entryLifetime,
           scope: scopeOf(entry.data.scope, entryLifetime),
           declaredLifetime: entryDeclared !== entryLifetime ? entryDeclared : undefined,
@@ -192,7 +207,7 @@ export function buildDiModel(
     const entries = listed.map((entry, position): DiRegistration => ({...entry, position, count: listed.length}))
     const name = text(service.data.name)
     const shownContract = selfRegistered ? undefined : serviceName
-    const shownImplementation = aliasOf ?? (implementationType === undefined ? serviceName : shortName(implementationType))
+    const shownImplementation = aliasOf ?? factory ?? (implementationType === undefined ? serviceName : shortName(implementationType))
     units.push({
       id: service.id,
       serviceId: service.id,

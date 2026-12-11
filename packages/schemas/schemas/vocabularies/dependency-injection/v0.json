@@ -75,6 +75,14 @@
                           "description": "The implementation type the registration names.",
                           "type": "string"
                         },
+                        "registrationKind": {
+                          "description": "How the registration produces its instance, such as `type`, `instance` or `factory` (a function the container calls).",
+                          "type": "string"
+                        },
+                        "factory": {
+                          "description": "A factory registration's factory, as its source names it: a function or method, or the member that declares an anonymous one.",
+                          "type": "string"
+                        },
                         "module": {"description": "The module that provides it (NestJS).", "type": "string"}
                       }
                     }

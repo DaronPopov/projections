@@ -233,6 +233,16 @@ export const dataRules = [
           "Registration order, for an extractor that writes it on the registration rather than on the service's `registration` relationship.",
       },
       implementation: {type: 'string', description: 'The implementation type the registration names.'},
+      registrationKind: {
+        type: 'string',
+        description:
+          'How the registration produces its instance, such as `type`, `instance` or `factory` (a function the container calls).',
+      },
+      factory: {
+        type: 'string',
+        description:
+          "A factory registration's factory, as its source names it: a function or method, or the member that declares an anonymous one.",
+      },
       module: {type: 'string', description: 'The module that provides it (NestJS).'},
     },
   },

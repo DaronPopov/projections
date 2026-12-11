@@ -109,13 +109,8 @@ internal static partial class Composition
             else if (factory is not null)
             {
                 data["registrationKind"] = "factory";
-                var declaringType = factory.Method.DeclaringType;
-                // A closed generic factory names its type arguments, so Create<Foo> and Create<Bar> differ.
-                var typeArguments = factory.Method.IsGenericMethod ? $"<{string.Join(",", factory.Method.GetGenericArguments().Select(TypeId))}>" : "";
-                data["factory"] = binds = $"{(declaringType is null ? "<dynamic>" : TypeId(declaringType))}::{factory.Method.Name}{typeArguments}({string.Join(",", factory.Method.GetParameters().Select(p => TypeId(p.ParameterType)))})";
-                data["factoryTargetType"] = factory.Target is null ? null : TypeId(factory.Target.GetType());
+                (binds, shown) = FactoryBinding(factory.Method);
                 binds = "factory:" + binds;
-                shown = factory.Method.Name;
             }
             else throw new InvalidOperationException($"Unsupported service descriptor for {serviceType}");
             /*
@@ -129,7 +124,14 @@ internal static partial class Composition
             occurrences[(service, binds)] = seen + 1;
             var suffix = seen == 0 ? "" : $"#{seen + 1}";
             var registration = $"{service}:registration:{binds}{suffix}";
-            graph.Add(registration, "registration", $"{serviceType.Name}: {shown}{suffix}", data);
+            // A factory reads as its source names it, and the same one registered again by its occurrence, so a
+            // service's factory registrations read apart.
+            if (factory is not null)
+            {
+                if (seen > 0) shown = $"{shown} {suffix}";
+                data["factory"] = shown;
+            }
+            graph.Add(registration, "registration", factory is null ? $"{serviceType.Name}: {shown}{suffix}" : $"{serviceType.Name}: {shown}", data);
             graph.Link("registration", service, registration, new() { ["ordinal"] = ordinal });
             var implementation = implementationType ?? instance?.GetType();
             if (implementation is not null)

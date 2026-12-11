@@ -24,6 +24,8 @@ The engine checks every typed field, and reports a violation at its path. Other 
 | `registration` | `data.declaredLifetime` | string |  | The lifetime the registration asked for, when the container changed it. |
 | `registration` | `data.ordinal` | number |  | Registration order, for an extractor that writes it on the registration rather than on the service's `registration` relationship. |
 | `registration` | `data.implementation` | string |  | The implementation type the registration names. |
+| `registration` | `data.registrationKind` | string |  | How the registration produces its instance, such as `type`, `instance` or `factory` (a function the container calls). |
+| `registration` | `data.factory` | string |  | A factory registration's factory, as its source names it: a function or method, or the member that declares an anonymous one. |
 | `registration` | `data.module` | string |  | The module that provides it (NestJS). |
 | `implementation` | `data.type` | string |  | The implementation type. |
 

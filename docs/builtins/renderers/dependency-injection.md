@@ -48,11 +48,15 @@ folds them into one card:
 
 - **Service and implementation.** The top line names the service contract (or
   `Self-registered` when a class is registered as its own type), with the
-  implementation right underneath to show what satisfies it. Anonymous Effect
-  service contracts use the last part of their tag, such as `BridgeHealth` for
-  `adobe-mcp/BridgeHealth`. When two tags in a comparison end the same, each
-  keeps the leading parts that tell it apart, such as `billing/Cache` and
-  `search/Cache`.
+  implementation right underneath to show what satisfies it. A factory
+  registration with no implementation type (`registrationKind: "factory"`) names
+  its factory there instead, as the extraction's `factory` writes it
+  (`Setup.CreateClock`, `lambda in Setup.AddCore #2`), or `factory` when it
+  names none, so a service's several factory registrations read apart. Anonymous
+  Effect service contracts use the last part of their tag, such as
+  `BridgeHealth` for `adobe-mcp/BridgeHealth`. When two tags in a comparison end
+  the same, each keeps the leading parts that tell it apart, such as
+  `billing/Cache` and `search/Cache`.
 - **Lifetime mark.** A stroke beside the lines encodes the lifetime visually:
   solid for singleton, dashed for scoped, and dotted for transient. The lifetime
   name also appears on the top right (`Singleton`, `Scoped`, `Transient`, or a

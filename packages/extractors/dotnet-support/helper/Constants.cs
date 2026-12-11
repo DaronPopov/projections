@@ -46,4 +46,23 @@ internal static class Constants
 
     /// <summary>The most exceptions of a failure's chain the summary names.</summary>
     public const int FailureCauses = 8;
+
+    /// <summary>
+    /// An anonymous factory function, in its registration's ID (`…::Services:lambda`) and as it reads (see
+    /// <see cref="AnonymousFactoryLabel"/>).
+    /// </summary>
+    public const string AnonymousFactory = "lambda";
+
+    /// <summary>How an anonymous factory reads, given the member whose body declares it: `lambda in Composition.Services`.</summary>
+    public const string AnonymousFactoryLabel = AnonymousFactory + " in {0}";
+
+    /// <summary>The owner of a factory with no declaring type (a compiled expression), in its registration's ID.</summary>
+    public const string DynamicFactoryOwner = "<dynamic>";
+
+    /// <summary>
+    /// Characters that only compiler-generated names hold, never a C#, Visual Basic or F# identifier: C#'s closures and
+    /// functions (`&lt;&gt;c__DisplayClass18_0`, `&lt;Services&gt;b__3_0`), Visual Basic's (`_Closure$__1`) and F#'s
+    /// (`Services@23`).
+    /// </summary>
+    public static readonly char[] GeneratedNameCharacters = ['<', '$', '@'];
 }

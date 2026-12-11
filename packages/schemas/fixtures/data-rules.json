@@ -322,6 +322,8 @@
         {"name":"declaredLifetime","type":"string","required":false},
         {"name":"ordinal","type":"number","required":false},
         {"name":"implementation","type":"string","required":false},
+        {"name":"registrationKind","type":"string","required":false},
+        {"name":"factory","type":"string","required":false},
         {"name":"module","type":"string","required":false}
       ]
     },
