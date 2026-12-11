@@ -1,8 +1,9 @@
-import type {Entity, Extraction} from '@githubnext/projections-schemas'
+import type {Entity} from '@githubnext/projections-schemas'
 import {compareIds, sameValue, type ComparisonModel, type Folded} from '@githubnext/projections-renderer-kit'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import type {RendererKind} from '@githubnext/projections-renderer-sdk/protocol'
 import type {Side} from './signature.js'
+export {comparisonNames, qualifiedNames, readableId} from './names.js'
 export {declarationLimit, compactRows} from './constants.js'
 
 /** Declarations one revision exports, in its own ID order, so each side lists exactly what its extraction alone would. */
@@ -13,85 +14,6 @@ export function revisionRows(model: ComparisonModel, side: Side): EntityChange<E
 /** Every declaration of a comparison, removed ones included, in ID order. */
 export function comparisonRows(model: ComparisonModel): EntityChange<Entity>[] {
   return model.entities.toSorted((a, b) => compareIds(a.id, b.id))
-}
-
-/** An ID as people read it: extractors percent-encode the IDs nested in it (`ts-api%3A(root)` is `ts-api:(root)`). */
-export function readableId(id: string): string {
-  let text = id
-  for (let depth = 0; depth < 8 && /%[0-9A-F]{2}/iu.test(text); depth++) {
-    try {
-      text = decodeURIComponent(text)
-    } catch {
-      break
-    }
-  }
-  return text
-}
-
-/**
- * Each declaration's name as code would spell it: the labels of the declarations that contain it and its own, joined
- * with `.` (`Response.headers`), from one extraction's `contains` relationships. A label that already starts with its
- * container's label and a separator (`specify bundle add` in `specify bundle`) spells the path itself, so it replaces
- * that label instead of repeating it. Where two declarations would share a name (the same export from two entry
- * points), each is named by its readable ID instead.
- */
-export function qualifiedNames(extraction: Extraction): Map<string, string> {
-  return distinct(spelledNames(extraction), new Set())
-}
-
-/**
- * Both revisions' qualified names (see `qualifiedNames`), a declaration whose name is shared in either revision named
- * by its readable ID in both, so a name that becomes unique (one of two same-named declarations removed) doesn't read
- * as a rename.
- */
-export function comparisonNames(model: Pick<ComparisonModel, 'before' | 'after'>): {
-  before: Map<string, string>
-  after: Map<string, string>
-} {
-  const before = spelledNames(model.before),
-    after = spelledNames(model.after)
-  const shared = new Set([...sharedNames(before), ...sharedNames(after)])
-  const ids = new Set([...before, ...after].filter(([, name]) => shared.has(name)).map(([id]) => id))
-  return {before: distinct(before, ids), after: distinct(after, ids)}
-}
-
-/** The names more than one declaration has. */
-function sharedNames(names: ReadonlyMap<string, string>): Set<string> {
-  const counts = new Map<string, number>()
-  for (const name of names.values()) counts.set(name, (counts.get(name) ?? 0) + 1)
-  return new Set([...counts].filter(([, count]) => count > 1).map(([name]) => name))
-}
-
-/** `names` with each shared name, and each of `ids`, replaced by the declaration's readable ID. */
-function distinct(names: ReadonlyMap<string, string>, ids: ReadonlySet<string>): Map<string, string> {
-  const shared = sharedNames(names)
-  return new Map([...names].map(([id, name]) => [id, shared.has(name) || ids.has(id) ? readableId(id) : name]))
-}
-
-/** Each declaration's name spelled from its containers' labels and its own, before shared names are told apart. */
-function spelledNames(extraction: Extraction): Map<string, string> {
-  const labels = new Map(extraction.entities.map(entity => [entity.id, entity.label]))
-  const parent = new Map<string, string>()
-  for (const relationship of extraction.relationships) {
-    if (relationship.kind === 'contains' && labels.has(relationship.from)) parent.set(relationship.to, relationship.from)
-  }
-  const names = new Map<string, string>()
-  for (const {id, label} of extraction.entities) {
-    const chain = [label]
-    const seen = new Set([id])
-    for (let up = parent.get(id); up !== undefined && !seen.has(up); up = parent.get(up)) {
-      seen.add(up)
-      chain.unshift(labels.get(up)!)
-    }
-    let [name, outer] = ['', '']
-    for (const inner of chain) {
-      if (name === '') name = inner
-      else name = spellsPath(inner, outer) ? name.slice(0, name.length - outer.length) + inner : `${name}.${inner}`
-      outer = inner
-    }
-    names.set(id, name)
-  }
-  return names
 }
 
 /**
@@ -213,16 +135,4 @@ export function limitEntries<T>(
     drawn++
   }
   return {entries: kept, drawn, total}
-}
-
-/**
- * Whether `label` starts with its container's label and a separator, as a full path does (`specify bundle add`): a
- * character that can't continue an identifier (not a letter, digit, combining mark, `_`, `$` or joiner).
- */
-function spellsPath(label: string, container: string): boolean {
-  return (
-    label.length > container.length &&
-    label.startsWith(container) &&
-    /^[^\p{ID_Continue}$\u200C\u200D]/u.test(label.slice(container.length))
-  )
 }

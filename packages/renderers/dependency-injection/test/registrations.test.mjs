@@ -2,9 +2,16 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
-import {stepEmphasis} from '@githubnext/projections-renderer-kit'
+import {stepEmphasis, stepWindows} from '@githubnext/projections-renderer-kit'
 // `npm test` compiles src/ (without the browser entry) to this cache directory first.
-import {implementationChange, matchRegistrations, nameBefore, rowChangeParts} from '../node_modules/.cache/test/registrations.js'
+import {
+  implementationChange,
+  matchRegistrations,
+  nameBefore,
+  registrationSlots,
+  rowChangeParts,
+} from '../node_modules/.cache/test/registrations.js'
+import {rowFrames, transitionListing} from '../node_modules/.cache/test/listing-transition.js'
 import {registrationsText} from '../node_modules/.cache/test/registration-text.js'
 import {collectionNotes} from '../node_modules/.cache/test/collection.js'
 import {createDiDiff, diListing, rowLifetime} from '../node_modules/.cache/test/diff-model.js'
@@ -14,13 +21,14 @@ import {createDiTransition} from '../node_modules/.cache/test/transition.js'
 import {buildDiModel} from '../node_modules/.cache/test/model.js'
 import {DependencyInjectionRenderer} from '../node_modules/.cache/test/renderer.js'
 import {ListingCard, ListingDiffCard, serviceLabel} from '../node_modules/.cache/test/listing-card.js'
-import {rowFrames, transitionListing} from '../node_modules/.cache/test/listing-transition.js'
-import {compared, scheduleSteps} from './engine.mjs'
+import {compared, scheduleSteps, stepEnds} from './engine.mjs'
 import {loadPair} from './fixtures.mjs'
 
 const noop = () => undefined
 const entry = (id, implementation, lifetime = 'transient') => ({
   id,
+  position: 0,
+  count: 1,
   implementationId: `implementation:${implementation}`,
   implementation,
   lifetime,
@@ -31,32 +39,44 @@ const listed = card => card.listing.rows.map(({row}) => row)
 const configure = 'service:Gateway:IConfigureOptions<ForwardedHeadersOptions>:unkeyed'
 const filters = 'service:Gateway:IStartupFilter:unkeyed'
 
-test('registrations are matched across revisions by implementation in order, never by position', () => {
-  const [a, b, c] = [entry('r0', 'A'), entry('r1', 'B'), entry('r2', 'C')]
+test("registrations are matched across revisions by the comparison's identity, merged in order", () => {
+  // An extractor identifies a registration by its binding (dotnet-di since identity version 2), and the same binding
+  // registered again by its occurrence: the IDs here are the comparison's presented rows.
+  const reg = (implementation, lifetime) => entry(`registration:${implementation}`, implementation.replace(/#\d+$/u, ''), lifetime)
+  const [a, b, c] = [reg('A'), reg('B'), reg('C')]
   // Appended: the first stays, the new one is added.
-  assert.deepEqual(shape(matchRegistrations([a], [entry('r0', 'A'), entry('r1', 'B', 'singleton')])), [
+  assert.deepEqual(shape(matchRegistrations([a], [reg('A'), reg('B', 'singleton')])), [
     ['A', 'unchanged'],
     ['B', 'added'],
   ])
-  // Inserted in the middle: only it is added, though every later registration's positional ID shifted.
-  assert.deepEqual(shape(matchRegistrations([a, entry('r1', 'C')], [entry('r0', 'A'), entry('r1', 'B'), entry('r2', 'C')])), [
+  // Inserted in the middle: only it is added.
+  assert.deepEqual(shape(matchRegistrations([a, c], [reg('A'), reg('B'), reg('C')])), [
     ['A', 'unchanged'],
     ['B', 'added'],
     ['C', 'unchanged'],
   ])
   // Removed from the middle, and a lifetime changed in place.
-  assert.deepEqual(shape(matchRegistrations([a, b, c], [entry('r0', 'A'), entry('r1', 'C', 'scoped')])), [
+  assert.deepEqual(shape(matchRegistrations([a, b, c], [reg('A'), reg('C', 'scoped')])), [
     ['A', 'unchanged'],
     ['B', 'removed'],
     ['C', 'modified'],
   ])
   // Replaced in a gap: the removed come first, then the added.
-  assert.deepEqual(shape(matchRegistrations([a, b, c], [entry('r0', 'A'), entry('r1', 'D'), entry('r2', 'C')])), [
+  assert.deepEqual(shape(matchRegistrations([a, b, c], [reg('A'), reg('D'), reg('C')])), [
     ['A', 'unchanged'],
     ['B', 'removed'],
     ['D', 'added'],
     ['C', 'unchanged'],
   ])
+  // The same binding registered again is its own row: the second occurrence is the one added.
+  assert.deepEqual(
+    matchRegistrations([a, c], [reg('A'), reg('C'), reg('A#2')]).map(row => [row.entry.id, row.status]),
+    [
+      ['registration:A', 'unchanged'],
+      ['registration:C', 'unchanged'],
+      ['registration:A#2', 'added'],
+    ],
+  )
 })
 
 test('a service registered more than once lists every registration, the last marked resolved', () => {
@@ -118,7 +138,10 @@ test('appending a registration reads as one added row, not a swap, a lifetime ch
   )
   // Nothing struck through or swapped: the setup row is plain, the new one marked added, and the resolved note is on it.
   assert.doesNotMatch(html, /Registration count|Transient → Singleton|class="di-was"/u)
-  assert.match(html, /<g class="di-row-registration" data-entity-id="[^"]*IConfigureOptions[^"]*registration:1" data-change="added"/u)
+  assert.match(
+    html,
+    /<g class="di-row-registration" data-entity-id="[^"]*IConfigureOptions[^"]*registration:Gateway:ConfigureForwardedHeadersOptions" data-change="added"/u,
+  )
   assert.match(html, /<text[^>]*>Added<\/text>/u)
   assert.match(
     html,
@@ -402,9 +425,9 @@ test('a listing card stays neutral when it holds a change its rows or its servic
 
   // Animated: the rename is emphasized over its implementation's step, and the card holds it then.
   const [before, after] = [listed2([a, entry('r1', 'B')]), listed2([aRenamed, entry('r1', 'B')])]
-  const listing = transitionListing(before, after, 18, changeOf)
+  const listing = transitionListing(before, after, 18, {windowsOf: noop, fallback: {time: 0.5, radius: 0.16}}, changeOf)
   const renameStep = id => (id === 'implementation:A' ? {time: 0.5, radius: 0.1} : undefined)
-  const rows = rowFrames(listing, true, 0.5, renameStep, {window: {time: 0.5, radius: 0.16}, row: 'service:S', local: 0.5})
+  const rows = rowFrames(listing, true, 0.5, renameStep, {window: {time: 0.5, radius: 0.16}, row: 'service:S'})
   const frame = {
     id: 'service:S',
     before,
@@ -449,14 +472,17 @@ test('a listing card stays neutral when it holds a change its rows or its servic
 test("each renamed implementation's name follows its own step, as its emphasis does, not its registration's", () => {
   const [a, aRenamed] = renamed('r0', 'A', 'ARenamed')
   const [b, bRenamed] = renamed('r1', 'B', 'BRenamed')
-  const listing = transitionListing(listed2([a, b]), listed2([aRenamed, bRenamed]), 18)
+  const listing = transitionListing(listed2([a, b]), listed2([aRenamed, bRenamed]), 18, {
+    windowsOf: noop,
+    fallback: {time: 0.5, radius: 0.16},
+  })
   // The renames are two steps; the registrations no step changes.
   const steps = new Map([
     ['implementation:A', {time: 0.3, radius: 0.1}],
     ['implementation:B', {time: 0.7, radius: 0.1}],
   ])
   const shown = progress =>
-    rowFrames(listing, true, progress, id => steps.get(id), {window: {time: 0.5, radius: 0.16}, row: 'service:S', local: 0}).map(row => [
+    rowFrames(listing, true, progress, id => steps.get(id), {window: {time: 0.5, radius: 0.16}, row: 'service:S'}).map(row => [
       row.implementationStepRow,
       row.revision,
     ])
@@ -473,4 +499,212 @@ test("each renamed implementation's name follows its own step, as its emphasis d
     ['implementation:A', 'after'],
     ['implementation:B', 'after'],
   ])
+})
+
+test('a registration inserted above a row makes room over the step that moves its link, then arrives', async () => {
+  const {before, after} = loadPair('forwarded-headers')
+  const {model} = await compared(before, after)
+  const transition = createDiTransition(model, scheduleSteps(model))
+  const shifted = progress =>
+    transition(progress)
+      .units.find(unit => unit.id === filters)
+      .listing.rows.find(row => row.entry.implementation === 'ForwardedHeadersStartupFilter')
+  const inserted = progress =>
+    transition(progress)
+      .units.find(unit => unit.id === filters)
+      .listing.rows.find(row => row.entry.implementation === 'ProxyHeadersStartupFilter')
+  // At Before the shifted row sits where Before packs it, one row up; at After in its own place.
+  assert.ok(shifted(0).dy < 0)
+  assert.equal(shifted(1).dy, 0)
+  // It moves in its link's own step (the comparator's first), before the inserted row arrives.
+  const [firstEnd] = stepEnds(scheduleSteps(model))
+  assert.equal(shifted(firstEnd).dy, 0)
+  assert.equal(inserted(firstEnd).opacity, 0)
+})
+
+test('a reorder pairs each registration with itself: no row is added or removed, the moved one moves', () => {
+  const reg = implementation => ({...entry(`registration:${implementation}`, implementation), link: `link:${implementation}`})
+  const [a, b] = [reg('A'), reg('B')]
+  assert.deepEqual(shape(matchRegistrations([a, b], [b, a])), [
+    ['B', 'unchanged'],
+    ['A', 'unchanged'],
+  ])
+  assert.deepEqual(
+    registrationSlots([a, b], [b, a]).map(slot => [slot.row.entry.implementation, slot.kind]),
+    [
+      ['A', 'moves-from'],
+      ['B', 'stays'],
+      ['A', 'moves-to'],
+    ],
+  )
+})
+
+/** A service's unit with these registrations, as `buildDiModel` composes it. */
+const unitWith = entries => ({
+  id: 'service:S',
+  serviceId: 'service:S',
+  service: 'IService',
+  implementation: entries.at(-1).implementation,
+  lifetime: 'transient',
+  registrations: entries.length,
+  entries: entries.map((item, position) => ({...item, position, count: entries.length, resolved: position === entries.length - 1})),
+  parts: [],
+})
+/** A step at `time` changing `rows`, with its kit windows (`stepWindows`), the way a schedule lays them out. */
+const stepAt = (time, entities, relationships = []) => ({time, radius: 0.12, entities, relationships, id: `step-${time}`, index: 0})
+
+/** No row is drawn over another while both are visible, at any moment, and none past the card's bottom. */
+function assertNeverOverlaps(before, after, steps, label) {
+  const rows = new Map()
+  for (const item of [...before, ...after]) {
+    rows.set(item.id, {
+      id: item.id,
+      status: 'unchanged',
+      before: before.includes(item) ? item : undefined,
+      after: after.includes(item) ? item : undefined,
+    })
+  }
+  const windows = new Map(steps.flatMap(step => [...step.entities, ...step.relationships].map(id => [id, stepWindows(step, rows)])))
+  const stepOf = id => steps.find(step => step.entities.includes(id) || step.relationships.includes(id))
+  const listing = transitionListing(unitWith(before), unitWith(after), 18, {
+    windowsOf: id => windows.get(id),
+    fallback: {time: 0.5, radius: 0.16},
+  })
+  for (let index = 0; index <= 200; index++) {
+    const progress = index / 200
+    const drawn = rowFrames(listing, true, progress, stepOf, {window: {time: 0.5, radius: 0.16}, row: 'service:S'})
+      .filter(row => row.opacity > 0.001)
+      .map(row => ({name: row.entry.implementation, top: row.text.top + row.dy, bottom: row.text.top + row.dy + row.text.extent}))
+      .toSorted((x, y) => x.top - y.top)
+    for (const [at, row] of drawn.entries()) {
+      const next = drawn[at + 1]
+      if (next) assert.ok(row.bottom <= next.top + 1e-6, `${label} at ${progress}: ${row.name} overlaps ${next.name}`)
+      assert.ok(row.bottom <= listing.layout.height - 18 + 1e-6, `${label} at ${progress}: ${row.name} passes the card's bottom`)
+    }
+  }
+}
+
+test('rows never overlap while one is replaced by a taller one, whatever order the steps come in', () => {
+  const reg = (implementation, ordinal) => ({
+    ...entry(`registration:${implementation}`, implementation),
+    link: `link:${implementation}:${ordinal}`,
+  })
+  const [a, b, c] = [reg('A', 0), reg('B', 1), reg('C', 2)]
+  const d = reg('DAVeryLongImplementationNameThatWrapsOntoMoreThanOneLine', 1)
+  const before = [a, b, c],
+    after = [a, d, c]
+  const removeB = ['registration:B'],
+    addD = [d.id]
+  assertNeverOverlaps(before, after, [stepAt(0.5, [...removeB, ...addD])], 'one step')
+  assertNeverOverlaps(before, after, [stepAt(0.3, removeB), stepAt(0.7, addD)], 'removal first')
+  assertNeverOverlaps(before, after, [stepAt(0.3, addD), stepAt(0.7, removeB)], 'addition first')
+})
+
+test('an insertion makes room before it arrives, even when its step comes before the shifted link', () => {
+  const [a, c] = [
+    {...entry('registration:A', 'A'), link: 'link:A'},
+    {...entry('registration:C', 'C'), link: 'link:C'},
+  ]
+  const b = {...entry('registration:B', 'BAVeryLongImplementationNameThatWrapsOntoMoreThanOneLine'), link: 'link:B'}
+  assertNeverOverlaps([a, c], [a, b, c], [stepAt(0.3, [b.id]), stepAt(0.7, [], ['link:C'])], 'addition first')
+  assertNeverOverlaps([a, c], [a, b, c], [stepAt(0.3, [], ['link:C']), stepAt(0.7, [b.id])], 'link first')
+})
+
+test('a reordered row fades out, its places swap while it is hidden, and it fades in: it never crosses a visible row', () => {
+  const reg = implementation => ({...entry(`registration:${implementation}`, implementation), link: `link:${implementation}`})
+  const [a, b, c] = [reg('A'), reg('B'), reg('C')]
+  const links = ['link:A', 'link:B', 'link:C']
+  assertNeverOverlaps([a, b], [b, a], [stepAt(0.5, [], ['link:A', 'link:B'])], 'swap')
+  assertNeverOverlaps([a, b, c], [c, a, b], [stepAt(0.5, [], links)], 'last to first')
+  assertNeverOverlaps([a, b, c], [c, a, b], [stepAt(0.3, [], ['link:C']), stepAt(0.7, [], ['link:A', 'link:B'])], 'moved first')
+  assertNeverOverlaps([a, b, c], [c, a, b], [stepAt(0.3, [], ['link:A', 'link:B']), stepAt(0.7, [], ['link:C'])], 'moved last')
+})
+
+test("the resolved note moves with the reorder that changes the last registration, not the unit's fallback window", () => {
+  const reg = implementation => ({...entry(`registration:${implementation}`, implementation), link: `link:${implementation}`})
+  const [a, b] = [reg('A'), reg('B')]
+  const step = stepAt(0.2, [], ['link:A', 'link:B'])
+  const rows = new Map([a, b].map(item => [item.id, {id: item.id, status: 'unchanged', before: item, after: item}]))
+  const windows = stepWindows(step, rows)
+  const listing = transitionListing(unitWith([a, b]), unitWith([b, a]), 18, {
+    windowsOf: id => (id === 'link:A' || id === 'link:B' ? windows : undefined),
+    fallback: {time: 0.5, radius: 0.16},
+  })
+  const resolvedAt = progress =>
+    Object.fromEntries(
+      rowFrames(listing, true, progress, noop, {window: {time: 0.5, radius: 0.16}, row: 'service:S'}).map(row => [
+        row.entry.implementation,
+        row.resolved,
+      ]),
+    )
+  const end = step.time + step.radius
+  // Settled once the reorder's step ends, long before the fallback window (0.34 to 0.66) begins.
+  assert.deepEqual(resolvedAt(end), {A: 1, B: 0})
+  // What a row's label says (its place and whether it is resolved) settles with it, not over the fallback window.
+  const labels = progress =>
+    Object.fromEntries(
+      rowFrames(listing, true, progress, noop, {window: {time: 0.5, radius: 0.16}, row: 'service:S'}).map(row => [
+        row.entry.implementation,
+        [row.entry.position, row.entry.resolved, row.revision],
+      ]),
+    )
+  assert.deepEqual(labels(0), {A: [0, false, 'after'], B: [1, true, 'after']})
+  assert.deepEqual(labels(end), {A: [1, true, 'after'], B: [0, false, 'after']})
+  assert.deepEqual(resolvedAt(0), {A: 0, B: 1})
+  assert.deepEqual(resolvedAt(0.4), resolvedAt(0.6))
+})
+
+test('a row paired with a different binding is modified, and says its implementation changed', () => {
+  const [row] = matchRegistrations([entry('r0', 'A')], [entry('r0', 'B')])
+  assert.equal(row.status, 'modified')
+  assert.deepEqual(row.facets, ['implementation'])
+  // Its lifetime didn't change: its pill shows it once, never `Transient → Transient`.
+  assert.deepEqual(rowLifetime(row), [{text: 'Transient', code: false}])
+  assert.deepEqual(
+    rowChangeParts(row, implementationChange(row, noop)).map(part => part.label),
+    ['Implementation changed'],
+  )
+  const [both] = matchRegistrations([entry('r0', 'A')], [entry('r0', 'B', 'singleton')])
+  assert.deepEqual(
+    rowChangeParts(both, undefined).map(part => part.label),
+    ['Implementation and lifetime changed'],
+  )
+  // A renamed implementation is the same row of the comparison: no binding change.
+  const [rename] = matchRegistrations([entry('r0', 'A')], [{...entry('r0', 'ARenamed'), implementationId: 'implementation:A'}])
+  assert.equal(rename.status, 'unchanged')
+})
+
+test("a reversal keeps the row at the same place, and moves the others over their own links' steps", () => {
+  const reg = (implementation, position) => ({
+    ...entry(`registration:${implementation}`, implementation),
+    link: `link:${implementation}`,
+    position,
+  })
+  const before = [reg('A', 0), reg('B', 1), reg('C', 2)]
+  const after = [reg('C', 0), reg('B', 1), reg('A', 2)]
+  assert.deepEqual(
+    registrationSlots(before, after).map(slot => [slot.row.entry.implementation, slot.kind]),
+    [
+      ['A', 'moves-from'],
+      ['C', 'moves-to'],
+      ['B', 'stays'],
+      ['C', 'moves-from'],
+      ['A', 'moves-to'],
+    ],
+  )
+  // Only the links whose ordinal changed are scheduled: everything settles by the step's end.
+  const step = stepAt(0.2, [], ['link:A', 'link:C'])
+  assertNeverOverlaps(before, after, [step], 'reversal')
+  const windows = stepWindows(step, new Map())
+  const listing = transitionListing(unitWith(before), unitWith(after), 18, {
+    windowsOf: id => (id === 'link:A' || id === 'link:C' ? windows : undefined),
+    fallback: {time: 0.5, radius: 0.16},
+  })
+  const frames = progress =>
+    rowFrames(listing, true, progress, noop, {window: {time: 0.5, radius: 0.16}, row: 'service:S'}).map(row => [
+      row.entry.implementation,
+      row.dy,
+      row.opacity,
+    ])
+  assert.deepEqual(frames(step.time + step.radius), frames(1))
 })

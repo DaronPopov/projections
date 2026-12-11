@@ -4,13 +4,13 @@ description: "Interprets custom comparator files: YAML and CEL rules"
 
 # The rules interpreter
 
-The interpreter for custom comparators: comparator files
-(`<name>.comparator.yaml`, `format: projections.comparator`), YAML declarations
+The interpreter for custom comparators: comparator files (`comparator.yaml` or
+`<name>.comparator.yaml`, `format: projections.comparator`), YAML declarations
 and [CEL](https://cel.dev) expressions, the comparator rules, layered over the
 default comparator. A definition names one with
-`"comparator": "<path>.comparator.yaml"`, or
-`{"file": "<path>.comparator.yaml", "options": {...}}`. The crates keep their
-internal `rules` names.
+`"comparator": ".github/projections/<id>/comparator.yaml"`, or
+`{"file": ".github/projections/<id>/comparator.yaml", "options": {...}}`. The
+crates keep their internal `rules` names.
 
 [Write a custom comparator](../../../docs/guides/order-of-changes.md#write-a-custom-comparator)
 walks through one;
@@ -22,8 +22,9 @@ and the equivalence results); the
 
 - [`yaml/`](yaml): `projections-rules-yaml`: the YAML subset, with each scalar's
   line and column, and [`suite`](yaml/src/suite), the comparator test format
-  (`*.comparator.test.yaml`) and its judge. It evaluates nothing, so the CLI
-  reads tests with it and runs rules only in the sandbox.
+  (`comparator.test.yaml` and `*.comparator.test.yaml`) and its judge. It
+  evaluates nothing, so the CLI reads tests with it and runs rules only in the
+  sandbox.
 - [`src/rules/`](src/rules): The model: sections, variables, typed functions.
 - [`src/check/`](src/check), [`src/types.rs`](src/types.rs): The load-time
   checker over the declared types.
@@ -65,7 +66,7 @@ runs.
 cargo test --release -p projections-comparator-rules   # everything, with the full generated corpus and the regression ceilings
 cargo test -p projections-rules-yaml                     # the YAML subset and the test format
 cargo test -p projections-rules-editor                   # the editors' language service
-cargo test -p projections-cli --test comparator_tests    # every *.comparator.test.yaml in the repository, run as projections check runs them
+cargo test -p projections-cli --test comparator_tests    # every comparator test file in the repository, run as projections check runs them
 npm run check:comparators                                # every comparator file and docs example: schema, checks and lint (after npm run build)
 npm run test:rust:rules-coverage                         # the built-in rules comparators' rule coverage gates, with what is uncovered by line
 cargo run --release -p projections-comparator-rules --example check -- file.comparator.yaml   # diagnostics with line and column

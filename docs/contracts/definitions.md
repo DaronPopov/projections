@@ -1,13 +1,16 @@
 # Projection definitions
 
 A projection definition ties an extractor, an optional comparator, and a
-renderer together into a named view for a repository. Definitions live in
-`.github/projections/<id>.json` or `.projections/<id>.json` inside a
+renderer together into a named view for a repository. Each projection is a
+folder named for its ID in a definition directory, `.github/projections` or
+`.projections`, inside a
 [project](../runner/execution.md#nested-projects)—either the repository root or
-a nested directory that keeps its own definitions. Every path in a definition is
-relative to its project, which is also the working directory where its extractor
-runs. Leading `../` segments can reach outside a nested project, though never
-outside the repository itself.
+a nested directory that keeps its own definitions. The definition is the
+folder's `projection.json` (`.github/projections/<id>/projection.json`), and its
+`id` must match the folder's name. Every path in a definition is relative to its
+project, not to the definition file, and the project is also the working
+directory where its extractor runs. Leading `../` segments can reach outside a
+nested project, though never outside the repository itself.
 
 ```json
 {
@@ -32,9 +35,9 @@ The core component fields work as follows:
   for it. The default, `checkout`, may read what they install or generate.
 - `comparator` is optional; when omitted, Projections uses the default
   comparator with no options. To use a custom comparator, point to a
-  [comparator file](comparisons.md#comparator-files) whose path ends in
-  `.comparator.yaml` or `.comparator.yml`. You can pass either the path string
-  on its own (`"comparator": "tools/order.comparator.yaml"`) or
+  [comparator file](comparisons.md#comparator-files), named `comparator.yaml` or
+  ending in `.comparator.yaml` (or `.yml`). You can pass either the path string
+  on its own (`"comparator": ".github/projections/<id>/comparator.yaml"`) or
   `{file, sources?, options?}` to pass options (available to the file as
   `options`) and declare extra source files it depends on. The default
   comparator uses an object without `file`—either `{}` or
@@ -46,9 +49,9 @@ The core component fields work as follows:
   definition whether or not you list it in `sources`. Comparator files are the
   only supported custom comparators—there are no comparator modules or
   JavaScript comparators. If a definition still uses `comparator.module`, the
-  old `comparator.rules` key (renamed to `file`), or a path that doesn't end in
-  `.comparator.y(a)ml`, Projections reports it as invalid with guidance on
-  migrating to a comparator file, while still loading other valid definitions.
+  old `comparator.rules` key (renamed to `file`), or a path that isn't a
+  comparator file, Projections reports it as invalid with guidance on migrating
+  to a comparator file, while still loading other valid definitions.
 - `renderer` is either a built-in renderer ID or `{bundle, sources?}`, where
   `bundle` is a directory containing `index.html` and `renderer.json` (plus an
   optional `THIRD_PARTY_NOTICES.txt`, which hosts ignore).
@@ -152,20 +155,28 @@ A definition directory can also contain `environment.json`, the repository's
 environment file (`format: "projections.environment"`,
 [schema](../../packages/schemas/schemas/environment/v0.json)), which specifies
 the prepare steps that make a checkout ready for toolchain extractors. That
-filename is reserved and is never treated as a projection definition. See
+filename is reserved: it stays directly in the definition directory and is never
+treated as a projection definition. See
 [Environments and workspaces](../runner/environments.md#environments-and-workspaces).
 
-## Where a projection's other files go
+## A projection's folder
 
-Every other `.json` file directly in a definition directory is read as a
-definition. A custom extractor's code, its `package.json` and lockfile, its
-reference data and a custom renderer's package belong in a subfolder, usually
-named for the projection, which its definition then points into:
+Everything that belongs to one projection lives in its folder, the way an action
+lives in `.github/actions/<name>/action.yml`: the definition, its
+[structural rules](structural-rules.md) and their tests, its custom comparator
+and its tests, and a custom extractor's code, `package.json` and lockfile,
+reference data and a custom renderer's package. The definition points into the
+folder with project-relative paths:
 
 ```text
 .github/projections/
-  access-map.json              the definition
+  environment.json             the environment file (not a projection)
   access-map/
+    projection.json            the definition
+    rules.yaml                 structural rules, if it has any
+    rules.test.yaml            their tests
+    comparator.yaml            a custom comparator, if it has one
+    comparator.test.yaml       its tests
     extract.mjs                its extractor
     package.json               the extractor's dependencies, if it has any
     package-lock.json
@@ -180,13 +191,44 @@ named for the projection, which its definition then points into:
     "command": ["node", ".github/projections/access-map/extract.mjs"],
     "sources": [".github/projections/access-map", ".github/projections/lib"]
   },
+  "comparator": ".github/projections/access-map/comparator.yaml",
   "renderer": "graph"
 }
 ```
 
+A folder without a `projection.json`, such as `lib/` above, is not a projection.
 A `package.json`, `package-lock.json` or `npm-shrinkwrap.json` left directly in
 the definition directory is reported as an invalid definition that says to move
 it into a subfolder; the valid definitions beside it still load.
+
+### The flat layout
+
+Earlier releases kept a projection's files side by side in the definition
+directory: `<id>.json`, `<id>.rules.yaml`, `<id>.rules.test.yaml` and
+`<id>.comparator.yaml` (or `<id>/<id>.comparator.yaml`) with its tests. That
+layout is deprecated and is still read for one release: each definition found in
+it prints a warning on stderr that names `projections migrate`. A projection
+whose ID is defined in both layouts is an invalid definition, which `list` and
+`check` report, never a silent choice between them.
+
+`projections migrate` moves every flat projection in the project into its
+folder, renaming its files as it goes:
+
+| Flat layout                                           | Folder layout               |
+| ----------------------------------------------------- | --------------------------- |
+| `<id>.json`                                           | `<id>/projection.json`      |
+| `<id>.rules.yaml`                                     | `<id>/rules.yaml`           |
+| `<id>.rules.test.yaml`                                | `<id>/rules.test.yaml`      |
+| `<id>.comparator.yaml` or `<id>/<id>.comparator.yaml` | `<id>/comparator.yaml`      |
+| `<id>.comparator.test.yaml` (or in `<id>/`)           | `<id>/comparator.test.yaml` |
+
+In a Git repository it moves them with `git mv`, so their history follows. It
+rewrites the paths in the definition that name moved files, and the relative
+paths inside moved files (a `$schema`, a `# yaml-language-server: $schema=`
+comment, a comparator test's fixtures and snapshots) so they still resolve.
+`--dry-run` lists the moves without making them, and `--json` prints them.
+Running it again changes nothing, and `-C <dir>` migrates a nested project.
+`environment.json` stays where it is.
 
 ### Invalid definitions
 

@@ -137,7 +137,9 @@ function Schema({props, document: shownDocument}: {props: RendererProps<typeof a
   // What it draws is the frame it settles on, not one it passes through on the way.
   useDrawnPart(useMemo(() => schemaDrawn(target, admittedTags), [target, admittedTags]))
   const crossings = useMemo(() => linkCrossings(frame), [frame])
-  const tableCount = (union ? union.layout : transition!.layouts.at(-1)!).tables.size
+  // What the frame it settles on draws, as it draws it: at Before, Before's tables; in the diff, both revisions'.
+  const tableCount = target.tables.filter(table => table.opacity > 0).length
+  const linkCount = target.links.filter(link => link.opacity > 0).length
   // Opens with the whole schema in view, fitted to the stage (never magnified); zoom enlarges it. Every step shares
   // the transition's width and height, so the fit never changes while scrubbing.
   const width = Math.max(available, Math.ceil(frame.width))
@@ -210,7 +212,7 @@ function Schema({props, document: shownDocument}: {props: RendererProps<typeof a
           {empty && <EmptyDomain>No database entities in this {props.comparing ? 'comparison' : 'extraction'}.</EmptyDomain>}
           {!empty && (
             <p className="sr-only" role="status">
-              {tableCount} tables, {frame.links.length} relationships shown.
+              {tableCount} tables, {linkCount} relationships shown.
             </p>
           )}
           {/* Kept while a step has no tables, so the framing never changes while scrubbing. */}

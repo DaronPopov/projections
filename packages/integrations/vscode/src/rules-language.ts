@@ -44,7 +44,7 @@ function range(document: vscode.TextDocument, at: {line: number; column: number;
 }
 
 /**
- * Editing comparator files (`*.comparator.yaml`) and their tests (`*.comparator.test.yaml`): semantic highlighting of the
+ * Editing comparator files (`comparator.yaml`, `*.comparator.yaml`) and their tests (`comparator.test.yaml`): semantic highlighting of the
  * CEL in exactly the values that are expressions, live diagnostics from the checker that loads them, hovers and
  * completions. Everything runs in the language service the extension ships (`projections_rules_editor` in
  * `rules-editor.wasm`, built from the rules interpreter's own reader and checker), in a worker thread, so it needs

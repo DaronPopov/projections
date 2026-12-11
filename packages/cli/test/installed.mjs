@@ -221,7 +221,7 @@ try {
     assert.equal(prReview.site, undefined)
   }
   cli('init', 'native-ts', '--extractor', 'typescript-public-api')
-  const typescriptDefinition = path.join(repo, '.github/projections/native-ts.json')
+  const typescriptDefinition = path.join(repo, '.github/projections/native-ts/projection.json')
   const authored = JSON.parse(await readFile(typescriptDefinition, 'utf8'))
   await writeFile(typescriptDefinition, JSON.stringify({...authored, inputs: {...authored.inputs, entrypoints: ['index.ts']}}))
   await writeFile(path.join(repo, 'index.ts'), 'export function nativeExport(value: string): string { return value }\n')
@@ -280,7 +280,7 @@ try {
       '<configuration><packageSources><clear /></packageSources><auditSources><clear /></auditSources></configuration>\n',
     )
     cli('init', 'native-dotnet', '--extractor', 'dotnet-public-api')
-    const dotnetDefinition = path.join(repo, '.github/projections/native-dotnet.json')
+    const dotnetDefinition = path.join(repo, '.github/projections/native-dotnet/projection.json')
     const dotnetAuthored = JSON.parse(await readFile(dotnetDefinition, 'utf8'))
     await writeFile(
       dotnetDefinition,

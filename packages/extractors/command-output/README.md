@@ -11,8 +11,8 @@ source with no output change is a no-op; even a whitespace change in stdout is
 meaningful. Commands use stable IDs so the same invocation remains the same
 entity across revisions. Adding or removing a command adds or removes an entity.
 
-Place a definition in `.github/projections/parcel-output.json` in the CLI
-repository:
+Place a definition in `.github/projections/parcel-output/projection.json` in the
+CLI repository:
 
 ```json
 {

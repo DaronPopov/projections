@@ -122,7 +122,8 @@ By default, the comparator only reports _that_ a declaration changed. To see
 whether a change breaks consumers, use the `api-compatibility` comparator file
 shipped with Projections. Copy
 [`api-compatibility.comparator.yaml`](../../../packages/comparators/api-compatibility/api-compatibility.comparator.yaml)
-into your repository and reference it in your definition:
+into the projection's folder as `comparator.yaml` and reference it in your
+definition:
 
 ```json
 {
@@ -131,7 +132,7 @@ into your repository and reference it in your definition:
   "extractor": "dotnet-public-api",
   "renderer": "api",
   "inputs": {"project": "src/Http/Http.csproj"},
-  "comparator": ".github/projections/api-compatibility.comparator.yaml",
+  "comparator": ".github/projections/api/comparator.yaml",
   "execution": {"timeoutMs": 300000, "environment": ["HOME"]}
 }
 ```

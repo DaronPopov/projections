@@ -282,6 +282,55 @@ test('a long list draws each nested row on one line, closer together', async ({p
   expect(long).toBeLessThan(short * 0.75)
 })
 
+test('a compact name wraps where its row has room, and is a density cut only where wrapping would grow a one-line row', async ({page}) => {
+  const prefix = 'Aspire.Hosting.Redis.RedisBuilderExtensions'
+  const long = (name: string) => `${prefix}.${name}(IResourceBuilder<RedisCommanderResource>, Int32?, CancellationToken)`
+  const tall = Array.from({length: 6}, (_, index) => `System.Int32? port${index}`).join(', ')
+  const surface = extraction('api/v0', [
+    {id: 'tall', kind: 'method', label: long('WithHostPort'), data: {signature: `public static void WithHostPort(${tall}, ${tall})`}},
+    {id: 'flat', kind: 'method', label: long('WithDataVolume'), data: {signature: 'void WithDataVolume()'}},
+    ...Array.from({length: 35}, (_, index) => declaration(`filler${index}`, `filler${index}(): void`)),
+  ])
+  await page.setViewportSize({width: 1280, height: 900})
+  const renderer = await openRenderer(page, {renderer: 'api', extraction: surface})
+  const name = (id: string) => renderer.frame.locator(`[data-entity-id="${id}"] .entity-link`)
+  const lines = (id: string) =>
+    name(id).evaluate(button => Math.round(button.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(button).lineHeight)))
+  await expect(name('tall')).toBeVisible()
+  // Beside a signature of several lines, the name wraps whole: no cut, on more than one line.
+  await expect(name('tall')).not.toHaveAttribute('data-projections-cut')
+  expect(await lines('tall')).toBeGreaterThan(1)
+  expect(await name('tall').evaluate(button => button.scrollWidth <= button.clientWidth)).toBe(true)
+  // Beside a one-line signature, wrapping would grow the row: one line, cut on purpose, whole in its title.
+  await expect(name('flat')).toHaveAttribute('data-projections-cut', 'density')
+  await expect(name('flat')).toHaveAttribute('title', long('WithDataVolume'))
+  expect(await lines('flat')).toBe(1)
+  // The cut is the button's own ellipsis, where its room ends: its text is one run, no long segment clipped on its own.
+  expect(
+    await name('flat').evaluate(
+      button =>
+        button.scrollWidth > button.clientWidth &&
+        button.querySelector('.pk-unbreakable-text') !== null &&
+        [...button.querySelectorAll('.pk-unbreakable-text')].every(segment => getComputedStyle(segment).display === 'inline'),
+    ),
+  ).toBe(true)
+  // Stacked under its name in a narrow frame, a row is more than a line anyway: the name wraps.
+  await page.setViewportSize({width: 390, height: 900})
+  await expect(name('flat')).not.toHaveAttribute('data-projections-cut')
+  expect(await lines('flat')).toBeGreaterThan(1)
+  // Wide again, it is one line again.
+  await page.setViewportSize({width: 1280, height: 900})
+  await expect(name('flat')).toHaveAttribute('data-projections-cut', 'density')
+  // Drawn at a host's scale (a stage zoomed to fit its frame), rows are measured in their own pixels: nothing flips.
+  await renderer.frame.locator('body').evaluate(body => {
+    body.style.transform = 'scale(0.5)'
+    body.style.transformOrigin = '0 0'
+  })
+  await page.setViewportSize({width: 1240, height: 900})
+  await expect(name('tall')).not.toHaveAttribute('data-projections-cut')
+  await expect(name('flat')).toHaveAttribute('data-projections-cut', 'density')
+})
+
 test("a focus on a declaration past the list's limit opens on the declaration that contains it", async ({page}) => {
   const name = (index: number) => `fn${String(index).padStart(3, '0')}`
   const declarations = Array.from({length: 600}, (_, index) => declaration(name(index), `${name(index)}(): void`))

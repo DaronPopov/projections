@@ -250,7 +250,7 @@ export interface CommandExtractor extends Static<typeof CommandExtractorSchema> 
  */
 export interface DefaultComparator extends Static<typeof DefaultComparatorSchema> {}
 /**
- * A custom comparator in its object form: a comparator file (`<name>.comparator.yaml`) run sandboxed over the
+ * A custom comparator in its object form: a comparator file (`comparator.yaml` or `<name>.comparator.yaml`) run sandboxed over the
  * default comparator, with its options. A definition may also name the file alone, as a string.
  */
 export interface CustomComparator extends Static<typeof CustomComparatorSchema> {}
@@ -266,7 +266,7 @@ export interface PresentationSettings extends Static<typeof PresentationSettings
 /** Which token estimator version, and which family, a definition's extractor estimates tokens with. */
 export interface TokenSettings extends Static<typeof TokenSettingsSchema> {}
 /**
- * A projection definition, `.github/projections/<id>.json`, as the runner normalizes it: without `$schema`, which only
+ * A projection definition, `.github/projections/<id>/projection.json`, as the runner normalizes it: without `$schema`, which only
  * points editors at the schema.
  */
 export interface Definition extends Omit<
@@ -287,7 +287,7 @@ export interface Definition extends Omit<
  * `ExtractionDocument`, whose `extraction` is used.
  */
 export type ScenarioExtraction = string | Extraction
-/** A comparator file (`<name>.comparator.yaml`) by path relative to the scenarios file, alone or as `{file, options}`; or the default comparator with options. */
+/** A comparator file (`comparator.yaml` or `<name>.comparator.yaml`) by path relative to the scenarios file, alone or as `{file, options}`; or the default comparator with options. */
 export type ScenarioComparator = Static<typeof ScenarioComparatorSchema>
 type ScenarioCommon = Omit<Static<typeof ScenarioSchema>, 'extraction' | 'before' | 'after' | 'comparator' | 'presentation'> & {
   presentation?: PresentationSettings

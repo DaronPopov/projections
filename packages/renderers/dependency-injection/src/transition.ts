@@ -1,5 +1,13 @@
 import type {ChangeStatus, DependencyInjectionExtraction} from '@githubnext/projections-schemas'
-import {smoothstep, stepProgress, unscheduledWindow, type ComparisonModel, type ScheduledStep} from '@githubnext/projections-renderer-kit'
+import {
+  smoothstep,
+  stepProgress,
+  stepWindows,
+  unscheduledWindow,
+  type ComparisonModel,
+  type ScheduledStep,
+  type StepWindows,
+} from '@githubnext/projections-renderer-kit'
 import {endSnap} from './constants.js'
 import {diCardHeight, diMetrics} from './geometry.js'
 import {lifetimePattern, markSpan, morphPattern, type LifetimePattern} from './lifetime-mark.js'
@@ -137,11 +145,23 @@ export function createDiTransition(
     }),
   )
   const drawn = union.map(item => ({...item, window: stepOf.get(linkRow.get(item.key)!) ?? unscheduledWindow}))
-  // Cards that list registrations: their rows and layout, the same at every moment, so a card never resizes.
+  // Each step's windows (the kit's `stepWindows`), by the rows it changes: a listing's rows make room, fade and move in them.
+  const windowsOf = new Map<string, StepWindows>()
+  for (const step of schedule) {
+    const windows = stepWindows(step, entityRows)
+    for (const row of [...step.entities, ...step.relationships]) windowsOf.set(row, windows)
+  }
+  // Cards that list registrations: their places and layout, as tall as they ever pack, so a card never resizes.
   const footer = height - diCardHeight(false)
   const listings = new Map(
     ids.flatMap(id => {
-      const listing = transitionListing(beforeUnits.get(id), afterUnits.get(id), footer, row => entityRows.get(row))
+      const listing = transitionListing(
+        beforeUnits.get(id),
+        afterUnits.get(id),
+        footer,
+        {windowsOf: row => (row === undefined ? undefined : windowsOf.get(row)), fallback: unitWindow.get(id) ?? unscheduledWindow},
+        row => entityRows.get(row),
+      )
       return listing ? [[id, listing] as const] : []
     }),
   )
@@ -173,7 +193,6 @@ export function createDiTransition(
                 rows: rowFrames(listing, !!a && !!b, progress, row => stepOf.get(row), {
                   window: unitWindow.get(id) ?? unscheduledWindow,
                   row: unitPart.get(id) ?? id,
-                  local,
                 }),
               }
             : undefined,

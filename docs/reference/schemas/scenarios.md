@@ -43,7 +43,7 @@ Type: [`path`](#path) or [Extraction](extraction.md).
 
 ### `comparator`
 
-A comparator file (`<name>.comparator.yaml`) by path relative to the scenarios file, as a string or `{file, options}`; an object without `file` is the default comparator with options.
+A comparator file (`comparator.yaml` or `<name>.comparator.yaml`) by path relative to the scenarios file, as a string or `{file, options}`; an object without `file` is the default comparator with options.
 
 Type: object or [`path`](#path) and string or object.
 

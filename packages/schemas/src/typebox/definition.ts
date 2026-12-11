@@ -93,16 +93,16 @@ export const DefaultComparatorSchema = Closed(
   {description: 'The default comparator, with its options. An object without `file` is always the default comparator.'},
 )
 /**
- * A comparator file's path, a `RepositoryPath` (relative to the project) ending in `.comparator.yaml` or `.comparator.yml`; the
- * definition schema's `$defs/comparatorFile`.
+ * A comparator file's path, a `RepositoryPath` (relative to the project) named `comparator.yaml` or ending in
+ * `.comparator.yaml` (or `.yml`); the definition schema's `$defs/comparatorFile`.
  */
 export const ComparatorFilePath = define(
   document,
   'comparatorFile',
   Type.Unsafe<string>({
     description:
-      "A comparator file (`<name>.comparator.yaml` or `.comparator.yml`), relative to the definition's project: the custom comparator, run sandboxed over the default comparator.",
-    allOf: [RepositoryPath, {type: 'string', pattern: '\\.comparator\\.ya?ml$'}],
+      "A comparator file (`comparator.yaml` in the projection's folder, `.github/projections/<id>/comparator.yaml`, or any `<name>.comparator.yaml`; or `.yml`), relative to the definition's project: the custom comparator, run sandboxed over the default comparator.",
+    allOf: [RepositoryPath, {type: 'string', pattern: '(?:^|[/.])comparator\\.ya?ml$'}],
   }),
 )
 /** The JSON Schema of a `CustomComparator`, `{file, sources?, options?}`. */
@@ -295,7 +295,7 @@ export const DefinitionSchema = define(
       comparator: Type.Optional(
         Type.Union([ComparatorFilePath, CustomComparatorSchema, DefaultComparatorSchema], {
           description:
-            'How changes are matched, explained and ordered. A string or an object with `file` names a custom comparator file (`<name>.comparator.yaml`); an object without `file` is the default comparator, with its options. Omitted, the default comparator with no options.',
+            'How changes are matched, explained and ordered. A string or an object with `file` names a custom comparator file (`comparator.yaml` or `<name>.comparator.yaml`); an object without `file` is the default comparator, with its options. Omitted, the default comparator with no options.',
         }),
       ),
       renderer: RendererReference,

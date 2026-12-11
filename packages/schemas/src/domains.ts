@@ -227,7 +227,11 @@ export const dataRules = [
       lifetime: {type: 'string', description: '`singleton`, `scoped` or `transient`, read case-insensitively.'},
       scope: {type: 'string', description: "The container's own name for the lifetime, such as `prototype` or `request`."},
       declaredLifetime: {type: 'string', description: 'The lifetime the registration asked for, when the container changed it.'},
-      ordinal: {type: 'number', description: 'Registration order; the container resolves the last registration of a service.'},
+      ordinal: {
+        type: 'number',
+        description:
+          "Registration order, for an extractor that writes it on the registration rather than on the service's `registration` relationship.",
+      },
       implementation: {type: 'string', description: 'The implementation type the registration names.'},
       module: {type: 'string', description: 'The module that provides it (NestJS).'},
     },
@@ -238,6 +242,19 @@ export const dataRules = [
     collection: 'entities',
     kinds: ['implementation'],
     fields: {type: {type: 'string', description: 'The implementation type.'}},
+  },
+  {
+    schema: 'architecture/v0',
+    vocabulary: 'dependency-injection/v0',
+    collection: 'relationships',
+    kinds: ['registration'],
+    fields: {
+      ordinal: {
+        type: 'number',
+        description:
+          "The registration's place among its service's registrations, from 0; the container resolves the last. On the link rather than the registration, so inserting one changes only the links after it.",
+      },
+    },
   },
   {
     schema: 'architecture/v0',

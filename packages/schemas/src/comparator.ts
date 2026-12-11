@@ -10,7 +10,7 @@ export function customComparator(comparator: unknown): {file: string; options?: 
   return undefined
 }
 
-/** Whether a path names a comparator file: `<name>.comparator.yaml` or `<name>.comparator.yml`. */
+/** Whether a path names a comparator file: `comparator.yaml` (a projection folder's), or `<name>.comparator.yaml`; or `.yml`. */
 export function isComparatorFile(path: string): boolean {
-  return path.endsWith('.comparator.yaml') || path.endsWith('.comparator.yml')
+  return /(?:^|[/\\.])comparator\.ya?ml$/u.test(path)
 }

@@ -18,11 +18,12 @@ module.exports = async function currentView({folder, api, invoke}) {
   await fs.mkdir(path.join(folder.fsPath, '.github', 'workflows'), {recursive: true})
   const ciFile = path.join(folder.fsPath, '.github', 'workflows', 'ci.yml')
   await fs.writeFile(ciFile, workflow(job('build', 'Build') + job('test', 'Test', 'build')))
+  await fs.mkdir(path.join(folder.fsPath, '.github', 'projections', 'ci-jobs'), {recursive: true})
   await fs.writeFile(
-    path.join(folder.fsPath, '.github', 'projections', 'ci-jobs.json'),
+    path.join(folder.fsPath, '.github', 'projections', 'ci-jobs', 'projection.json'),
     `${JSON.stringify({id: 'ci-jobs', title: 'CI pipeline', extractor: 'github-actions-jobs', renderer: 'dag', inputs: {workflowPath: '.github/workflows/ci.yml'}}, null, 2)}\n`,
   )
-  await git('add', '.github/workflows/ci.yml', '.github/projections/ci-jobs.json')
+  await git('add', '.github/workflows/ci.yml', '.github/projections/ci-jobs')
   await git('-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'Add CI workflow')
   await fs.writeFile(ciFile, workflow(job('build', 'Build') + job('unit', 'Unit tests', 'build') + job('deploy', 'Deploy', 'unit')))
   await git('add', '.github/workflows/ci.yml')
@@ -41,7 +42,7 @@ module.exports = async function currentView({folder, api, invoke}) {
     90_000,
   )
   assert.match(view, /^The projection tab in front is "CI pipeline" \(projection ci-jobs\) in /mu, view)
-  assert.match(view, /^Definition: \.github\/projections\/ci-jobs\.json; extractor \x60github-actions-jobs\x60/mu, view)
+  assert.match(view, /^Definition: \.github\/projections\/ci-jobs\/projection\.json; extractor \x60github-actions-jobs\x60/mu, view)
   assert.match(view, /, pinned to this tab\./u, view)
   assert.match(view, new RegExp(`^Revisions: before ${before}, after ${after}\\.$`, 'm'), view)
   // The mode the tab shows, as its title bar's mode toggle reads it (which it reports every half second).

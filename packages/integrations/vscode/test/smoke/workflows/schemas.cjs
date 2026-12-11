@@ -6,7 +6,7 @@ const {until} = require('../helpers.cjs')
 
 module.exports = async function schemas({folder}) {
   // A bad definition is reported from the bundled schema, with schema downloads off.
-  const bad = vscode.Uri.joinPath(folder, '.github', 'projections', 'bad.json')
+  const bad = vscode.Uri.joinPath(folder, '.github', 'projections', 'bad', 'projection.json')
   await vscode.workspace.fs.writeFile(bad, Buffer.from('{"id": "bad", "extractor": 42}\n'))
   try {
     await vscode.window.showTextDocument(bad)
@@ -22,6 +22,6 @@ module.exports = async function schemas({folder}) {
     assert.ok(!messages.some(message => /Unable to load schema|Downloading schemas is disabled/u.test(message)), messages.join(' | '))
   } finally {
     await vscode.commands.executeCommand('workbench.action.closeActiveEditor')
-    await vscode.workspace.fs.delete(bad)
+    await vscode.workspace.fs.delete(vscode.Uri.joinPath(bad, '..'), {recursive: true})
   }
 }

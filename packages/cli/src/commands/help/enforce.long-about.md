@@ -1,6 +1,6 @@
 ```text
 Enforces each projection's structural rules on one revision. A projection's rules live beside its definition,
-in .github/projections/<id>.rules.yaml, and are read from the same revision as the extraction they judge:
+in .github/projections/<id>/rules.yaml, and are read from the same revision as the extraction they judge:
   extract   the revision is extracted, as projections show does
   evaluate  every rule judges that one extraction: pass, violation, inconclusive or error
   match     violations are matched with the rules' exceptions; an entry that matches no violation is stale,

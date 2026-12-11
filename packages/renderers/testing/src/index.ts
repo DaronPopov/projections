@@ -20,6 +20,7 @@ export {
   entityTexts,
   identifierFonts,
   entitySamples,
+  headerCounts,
   hoveredEntities,
   horizontalOverflow,
   legends,

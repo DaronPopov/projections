@@ -141,12 +141,12 @@ test('the sweep summarizes each projection, adopting writes previewed files, and
   await prisma.getByRole('checkbox', {name: 'Adopt'}).check()
   await page.getByRole('button', {name: 'Preview adopting Prisma schema'}).click()
   const adopt = page.getByRole('region', {name: 'Adopt'})
-  await expect(adopt).toContainText('.github/projections/prisma-schema.json')
+  await expect(adopt).toContainText('.github/projections/prisma-schema/projection.json')
   await expect(adopt).toContainText('prisma-schema-pr-7')
   await adopt.getByRole('button', {name: /^Write/u}).click()
   await expect(adopt).toContainText('Adopted prisma-schema')
   await expect(prisma.getByText('Adopted')).toBeVisible()
-  const definition = JSON.parse(await readFile(join(explore.repo, '.github/projections/prisma-schema.json'), 'utf8')) as {
+  const definition = JSON.parse(await readFile(join(explore.repo, '.github/projections/prisma-schema/projection.json'), 'utf8')) as {
     extractor?: unknown
   }
   expect(definition.extractor).toBe('prisma-schema')

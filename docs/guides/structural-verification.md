@@ -17,8 +17,8 @@ format.
 
 ## Write a rule
 
-Rules live beside the projection they judge, in
-`.github/projections/<id>.rules.yaml`. For the built-in `workspace-dependencies`
+Rules live in the folder of the projection they judge, in
+`.github/projections/<id>/rules.yaml`. For the built-in `workspace-dependencies`
 projection of an npm workspace:
 
 ```yaml
@@ -65,8 +65,8 @@ rules:
 
 ## Test it
 
-Rule tests live in `.github/projections/<id>.rules.test.yaml`. Each case is one
-small extraction and what each rule must find in it:
+Rule tests live beside them, in `.github/projections/<id>/rules.test.yaml`. Each
+case is one small extraction and what each rule must find in it:
 
 ```yaml
 format: projections.rule-tests
@@ -132,7 +132,7 @@ records one. A violation whose items cite no file, such as a Django model label,
 is at its rule in the rules file.
 
 ```text
-✗ workspace-dependencies (.github/projections/workspace-dependencies.rules.yaml): fail
+✗ workspace-dependencies (.github/projections/workspace-dependencies/rules.yaml): fail
   ✗ ui-never-reaches-db [required] violation: 1 unexcepted, 0 excepted of 2 selected
       ✗ `ui` reaches `db` through `ui` → `api` → `db`: `ui` never reaches `data` (ui-never-reaches-db).
         at packages/ui/package.json

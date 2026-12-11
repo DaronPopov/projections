@@ -156,7 +156,7 @@ impl Loader<'_> {
         let written = local_path(file, &file_label)?;
         ensure!(
             projections_comparator_runtime::is_comparator_file(written),
-            "{file_label} must name a comparator file, ending in `.comparator.yaml` or `.comparator.yml`"
+            "{file_label} must name a comparator file: `comparator.yaml`, or a name ending in `.comparator.yaml` or `.comparator.yml`"
         );
         let options = match options {
             Some(options) => {

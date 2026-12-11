@@ -115,10 +115,11 @@ shipped with Projections tells you which direction it moved—flagging changes
 that widen an unattended agent's authority as warnings, and changes that narrow
 it as notes. Copy
 `packages/comparators/agentic-workflows/agentic-workflows.comparator.yaml` into
-your repository and reference it in your definition:
+the projection's folder as `comparator.yaml` and reference it in your
+definition:
 
 ```json
-"comparator": {"file": ".github/projections/agentic-workflows.comparator.yaml", "options": {"gates": ["guardrail"]}}
+"comparator": {"file": ".github/projections/agentic-workflows/comparator.yaml", "options": {"gates": ["guardrail"]}}
 ```
 
 It keeps the default comparator's matching and statuses while adding:

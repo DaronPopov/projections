@@ -8,6 +8,7 @@ import type {Definition} from './projections/definitions.js'
 import {declaredFiles, editKey, editState, parseStatus, touchedEntries, type EditState} from './edits.js'
 import {execFileOutput as run} from './exec.ts'
 import {noop} from './noop.ts'
+import {definitionFiles, type LayoutReader} from './definition-layout.ts'
 
 /** A pair's sides as people read them, and whether it runs backwards. */
 export interface PairLabels {
@@ -168,18 +169,15 @@ export async function definitionEdits(
   const location = await checkoutLocation(cwd)
   if (!location) return {states, keys}
   const {top, prefix} = location
-  const paths = new Map<string, string>()
-  for (const directory of ['.github/projections', '.projections']) {
-    const names = await readdir(join(cwd, directory)).catch(() => [] as string[])
-    for (const name of names.filter(item => item.endsWith('.json')).toSorted()) {
-      try {
-        const id = (JSON.parse(await readFile(join(cwd, directory, name), 'utf8')) as {id?: unknown}).id
-        if (typeof id === 'string' && !paths.has(id)) paths.set(id, `${prefix}${directory}/${name}`)
-      } catch {
-        // Not a definition (or not yet valid JSON): its projection is reported elsewhere.
-      }
-    }
+  const reader: LayoutReader = {
+    list: path =>
+      readdir(join(cwd, ...path.split('/')), {withFileTypes: true}).then(
+        entries => entries.map(entry => ({name: entry.name, directory: entry.isDirectory()})),
+        () => [],
+      ),
+    read: path => readFile(join(cwd, ...path.split('/')), 'utf8'),
   }
+  const paths = new Map([...(await definitionFiles(reader))].map(([id, path]) => [id, `${prefix}${path}`]))
   const files = new Map(definitions.map(definition => [definition.id, declaredFiles(definition, prefix)]))
   const all = [...new Set([...paths.values(), ...[...files.values()].flat()])]
   if (!all.length) return {states, keys}

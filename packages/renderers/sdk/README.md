@@ -28,6 +28,7 @@ optional peers.
 | `/languages` | GitHub Linguist languages and colors: `languageOfPath`, `languageNamed`, `languageColor`, `linguistRelease` |
 | `/presentation` | Deterministic presentation helpers: `presentComparison`, `createFrame`, `filterFrame`, `presence`, `diffEmphasis`, quantities, `viewerReducer`, the summary bar's counts and words (`summaryItems`, `summaryCounts`, `humanizeKind`, `summarySentence`), and a comparison's review in words (`reviewSentence`) |
 | `/crossover` | Internal to the SDK and the renderer kit: where every crossfade turns from a row's before side to its after side (`showsAfter`, `crossfaded`, `shownSide`, `comparisonSide`). Not part of `@githubnext/projections-sdk` |
+| `/order` | Internal to the SDK and the renderer kit: the code-unit order IDs and keys sort by (`compareIds`, which the kit exports). Not part of `@githubnext/projections-sdk` |
 | `.` | `/protocol`, `/client`, `/interactions`, `/rings` and `/presentation` together |
 
 See [packages/renderers/README.md](../README.md) for the package layout and a

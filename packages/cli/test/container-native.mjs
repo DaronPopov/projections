@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {cp, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises'
+import {cp, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -27,9 +27,10 @@ try {
   git('config', 'user.name', 'Native container proof')
   git('config', 'user.email', 'container@example.invalid')
   git('config', 'commit.gpgsign', 'false')
-  const definition = JSON.parse(await readFile(path.join(root, '.github/projections/services-node.json'), 'utf8'))
+  const definition = JSON.parse(await readFile(path.join(root, '.github/projections/services-node/projection.json'), 'utf8'))
+  await mkdir(path.join(root, '.github/projections/container-policy'), {recursive: true})
   await writeFile(
-    path.join(root, '.github/projections/container-policy.json'),
+    path.join(root, '.github/projections/container-policy/projection.json'),
     JSON.stringify({
       ...definition,
       id: 'container-policy',

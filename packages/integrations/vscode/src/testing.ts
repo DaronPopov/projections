@@ -9,6 +9,7 @@ import {plan} from './testing/run.js'
 import {TestState, type Watched} from './testing/state.js'
 import {applyTree} from './testing/tree.js'
 import {noop} from './noop.ts'
+import {comparatorTestsWatchGlob} from './definition-layout.js'
 
 /** The projections a folder defines, by ID with their titles, and their changes (the side bar's models). */
 export interface ProjectionSource {
@@ -16,13 +17,12 @@ export interface ProjectionSource {
   readonly onDidChange: vscode.Event<void>
 }
 
-const pattern = '**/*.comparator.test.{yaml,yml}'
 const refreshDelayMs = 250
 
 /**
  * Projections in VS Code's Testing view: one item per projection, whose children are its checks (`projections
  * check`'s steps, through the `check` tool) and its comparator tests, one per case at its line in the
- * `*.comparator.test.yaml` (so the gutter runs them); a test file no projection uses is an item of its own. Listing and
+ * `comparator.test.yaml` (so the gutter runs them); a test file no projection uses is an item of its own. Listing and
  * running go through the folder's shared `projections serve --stdio` backend (`GET /api/comparator-tests`, `POST
  * /api/comparator-tests/run`); the view lists again when the backend reports working tree changes. Running needs no
  * trust (comparators run sandboxed; checks run what the workspace's trust allows); the **Update snapshots** profile,
@@ -57,7 +57,7 @@ export class ProjectionTests implements vscode.Disposable {
       true,
     )
     if (vscode.workspace.isTrusted) this.addUpdateProfile()
-    const watcher = vscode.workspace.createFileSystemWatcher(pattern)
+    const watcher = vscode.workspace.createFileSystemWatcher(comparatorTestsWatchGlob)
     this.disposables.push(
       this.controller,
       watcher,

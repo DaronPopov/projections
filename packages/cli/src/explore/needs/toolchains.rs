@@ -11,7 +11,7 @@ use std::path::Path;
 
 /// The toolchain detector: an `install` need for each toolchain the candidate's definition needs and this machine
 /// lacks.
-pub(super) fn detect(root: &Path, candidate: &Value) -> Vec<super::Need> {
+pub(super) fn detect(root: &Path, _files: &[String], candidate: &Value) -> Vec<super::Need> {
     let project = crate::project::directory(root);
     let variable = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
     of(root, &project, &candidate["definition"], variable)

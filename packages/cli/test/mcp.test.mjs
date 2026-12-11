@@ -135,7 +135,7 @@ test('projections mcp speaks MCP: initialize, list tools, call them, and write i
   assert.equal(unknown.error.code, -32602)
 
   // A write previews, refuses a preview the file no longer matches, and writes with a current one.
-  const definition = path.join(root, '.github/projections/services-node.json')
+  const definition = path.join(root, '.github/projections/services-node/projection.json')
   const preview = await server.tool('set_part', {projection: 'services-node', renderer: 'graph'})
   assert.equal(preview.isError, false, preview.text)
   assert.match(preview.text, /- {3}"renderer": "architecture"/u)
@@ -239,7 +239,7 @@ test('serve --stdio offers the same tools, and the view actions, as tools/list a
   const adopt = {projections: ['repository-map'], bookmarks: 0}
   const preview = await backend.tool('adopt', adopt)
   assert.equal(preview.isError, false, preview.text)
-  assert.match(preview.text, /Would create \S*repository-map\.json/u)
+  assert.match(preview.text, /Would create \S*repository-map\/projection\.json/u)
   assert.ok(preview.structuredContent.confirm)
   assert.doesNotMatch(preview.text, /confirm: "/u)
   // Without --trust, and outside an explore session, writing is refused.

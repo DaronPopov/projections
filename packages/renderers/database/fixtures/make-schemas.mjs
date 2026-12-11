@@ -63,8 +63,8 @@ for (const {name, definition, trust} of projects.filter(project => !values.only 
     for (const revision of ['before', 'after']) {
       git('rm', '-rq', '--ignore-unmatch', '.')
       cpSync(path.join(here, name, revision), repository, {recursive: true})
-      mkdirSync(path.join(repository, '.github/projections'), {recursive: true})
-      writeFileSync(path.join(repository, '.github/projections/database.json'), `${JSON.stringify(definition, null, 2)}\n`)
+      mkdirSync(path.join(repository, '.github/projections/database'), {recursive: true})
+      writeFileSync(path.join(repository, '.github/projections/database/projection.json'), `${JSON.stringify(definition, null, 2)}\n`)
       git('add', '-A')
       git('commit', '-qm', revision)
     }

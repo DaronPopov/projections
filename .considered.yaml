@@ -53,6 +53,7 @@ exclude:
     # A comparator is one file by design (one file is one comparator and its digest; the format has no include), so
     # its size follows the rules it holds rather than how the code is organised.
     - '**/*.comparator.yaml'
+    - '**/.github/projections/*/comparator.yaml'
     # A design record is one decision, read end to end, so it stays one page however long the decision is.
     - 'docs/design/**'
     # An agent skill is a prompt, read whole by an agent; its length and line breaks follow the guidance it gives.
@@ -198,13 +199,13 @@ variances:
     reason: "Schema descriptions: each `description` is one string, published verbatim in the JSON Schema and the generated schema reference. oxfmt can't wrap a string."
     metrics:
       filesystem.longest_line:
-        max: 490
+        max: 485
   packages/schemas/src/typebox/comparator.ts:
     kind: declarative
     reason: "Schema descriptions: each `description` is one string, published verbatim in the JSON Schema and the generated schema reference. oxfmt can't wrap a string."
     metrics:
       filesystem.longest_line:
-        max: 414
+        max: 410
   tools/scripts/reference-docs/agents.mjs:
     kind: declarative
     reason: "The agent prompt files' task steps: each step is one string, written verbatim as one list item of docs/agents/*.md. oxfmt can't wrap a string."

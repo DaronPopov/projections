@@ -146,11 +146,12 @@ receives the core `context`.
 
 ## Comparator files
 
-A custom comparator is a YAML file named `<name>.comparator.yaml` (or `.yml`)
-using a restricted YAML subset: one document, at most 1 MiB and 32 nesting
-levels, no anchors, aliases, tags, merge keys, or duplicate keys, with plain
-scalars resolved via YAML 1.2's core schema narrowed to `null`, booleans, and
-decimal numbers. Once parsed, it must validate against
+A custom comparator is a YAML file named `comparator.yaml` (usually in its
+projection's folder) or `<name>.comparator.yaml` (or either with `.yml`) using a
+restricted YAML subset: one document, at most 1 MiB and 32 nesting levels, no
+anchors, aliases, tags, merge keys, or duplicate keys, with plain scalars
+resolved via YAML 1.2's core schema narrowed to `null`, booleans, and decimal
+numbers. Once parsed, it must validate against
 [`comparator/v0.json`](../../packages/schemas/schemas/comparator/v0.json)
 (`format: projections.comparator`, `version: 0`).
 
@@ -195,9 +196,10 @@ change—never on comments or formatting.
 ## Comparator tests
 
 Tests for a comparator file live right next to it with `.test` before the
-extension: `X.comparator.test.yaml` for `X.comparator.yaml` (and `.yml`
-likewise). They use the same restricted YAML subset (one document, up to 1 MiB,
-no anchors, aliases, tags, merge keys, or duplicate keys) and validate against
+extension: `comparator.test.yaml` for `comparator.yaml`, and
+`X.comparator.test.yaml` for `X.comparator.yaml` (and `.yml` likewise). They use
+the same restricted YAML subset (one document, up to 1 MiB, no anchors, aliases,
+tags, merge keys, or duplicate keys) and validate against
 [`comparator-tests/v0.json`](../../packages/schemas/schemas/comparator-tests/v0.json):
 `format: projections.comparator-tests`, `version: 0`, optional `description` and
 `options`, and a non-empty `cases` list. Unknown fields, duplicate case names,

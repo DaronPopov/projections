@@ -16,7 +16,7 @@ const ci = {
   folder: 'acme',
   projection: 'ci-jobs',
   title: 'CI pipeline',
-  definitionFile: '.github/projections/ci-jobs.json',
+  definitionFile: '.github/projections/ci-jobs/projection.json',
   parts: {extractor: 'github-actions-jobs', renderer: 'dag'},
   choice: {id: 'branch', name: 'Branch changes', detail: '2 commits'},
   pinned: false,
@@ -63,7 +63,7 @@ test('the current view names the projection, its choice and revisions, mode, cou
   assert.match(text, /^The projection tab in front is "CI pipeline" \(projection ci-jobs\) in acme\.$/mu)
   assert.match(
     text,
-    /^Definition: \.github\/projections\/ci-jobs\.json; extractor \x60github-actions-jobs\x60, renderer \x60dag\x60, the default comparator\.$/mu,
+    /^Definition: \.github\/projections\/ci-jobs\/projection\.json; extractor \x60github-actions-jobs\x60, renderer \x60dag\x60, the default comparator\.$/mu,
   )
   assert.match(text, /^Showing: Branch changes \(2 commits\)\. Before caf6ab7e \(merge base with main/mu)
   assert.match(text, /→ After d698c162 \(feature\/ci/u)

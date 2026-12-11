@@ -124,7 +124,7 @@ A projection definition names its extractor, its renderer, and optionally its
 comparator:
 
 ```json
-// .github/projections/dependencies.json
+// .github/projections/dependencies/projection.json
 {
   "id": "dependencies",
   "title": "Package dependencies",
@@ -175,7 +175,7 @@ handles common cases, though all three extension points are first-class.
 |---|---|---|
 | **Extractor** | Projections doesn't understand a concept in your codebase | A program in any language, using the toolchain your project already has |
 | **Renderer** | You want a different way to present extractions and comparisons | A web page that runs in a sandboxed frame |
-| **Comparator** | The default matching or ordering doesn't explain your changes well | A comparator file (`<name>.comparator.yaml`): YAML declarations and [CEL](https://cel.dev) expressions |
+| **Comparator** | The default matching or ordering doesn't explain your changes well | A comparator file (`comparator.yaml`): YAML declarations and [CEL](https://cel.dev) expressions |
 
 Projections ships as a single standalone executable. Built-in extractors rely
 only on the toolchain your project already uses—.NET for Entity Framework Core
@@ -428,7 +428,8 @@ From here, pick the guide that matches what you're building:
 
 **Projection** — A view of one aspect of a codebase, such as _Package
 dependencies_. A projection pairs an extractor, a comparator, and a renderer
-with their configuration, defined in `.github/projections/`.
+with their configuration, defined in its own folder,
+`.github/projections/<id>/`.
 
 **Revision** — The snapshot of a repository that an extractor inspects, either a
 specific commit or a working tree with uncommitted changes.

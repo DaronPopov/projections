@@ -5,8 +5,9 @@
 //! entry is `["<name>@<resolution>", …, {dependencies, …}?, …]`.
 
 use super::{Builder, Entries, LOCKED_KINDS, Lockfile, Target, split_name};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use projections_extractor_sdk::parse_json;
+use serde_json::Value;
 use std::collections::BTreeMap;
 
 /// What a `packages` key installs.
@@ -102,13 +103,58 @@ pub(super) fn bun_target(packages: &BTreeMap<String, Installed>, from: &str, key
     }
 }
 
+/// The newest `lockfileVersion` read. Bun's versions so far: 1 stopped listing a
+/// workspace package's dependencies in its `packages` entry (which isn't read
+/// either way), 2 only made Bun's own parsing stricter, and 3 lets `overrides`
+/// values be objects of scoped rules. None changed how `packages` records what
+/// was installed, which is what resolution reads.
+const NEWEST_VERSION: u64 = 3;
+
+/// Why `version` isn't read, when it is newer than [`NEWEST_VERSION`].
+pub(super) fn unsupported(version: u64) -> Option<String> {
+    (version > NEWEST_VERSION).then(|| {
+        format!(
+            "lockfileVersion {version} is newer than this extractor reads (bun.lock versions 0 to {NEWEST_VERSION}). Upgrade Projections; if the newest release still can't read it, report it at https://github.com/githubnext/projections/issues with the Bun version that wrote it"
+        )
+    })
+}
+
+/// The lockfile's `lockfileVersion`.
+pub(super) fn version(lock: &Value) -> Result<u64> {
+    lock["lockfileVersion"].as_u64().context("lockfileVersion must be a number")
+}
+
+/// Checks `overrides`: each value is a version (`"is-odd": "0.1.2"`) or, from
+/// lockfile version 3, an object of scoped rules keyed by the package they
+/// apply under (`"is-even": {"is-odd": "0.1.2"}`, `"is-number@^6": {".": "6.0.0"}`).
+/// Bun reads both shapes at every version. They aren't needed to resolve:
+/// `packages` records what each override installed, where it installed it.
+fn check_overrides(lock: &Value) -> Result<()> {
+    let Some(overrides) = lock.get("overrides") else {
+        return Ok(());
+    };
+    let overrides = overrides.as_object().context("overrides must be an object")?;
+    for (key, value) in overrides {
+        let versions = match value {
+            Value::String(_) => continue,
+            Value::Object(rules) => rules.values().all(Value::is_string),
+            _ => false,
+        };
+        ensure!(
+            versions,
+            "overrides[{key:?}] must be a version or an object of versions, as Bun writes it"
+        );
+    }
+    Ok(())
+}
+
 pub(super) fn bun(text: &str) -> Result<Lockfile> {
     let lock = parse_json(&strict_json(text))?;
-    let version = lock["lockfileVersion"].as_u64().context("lockfileVersion must be a number")?;
-    ensure!(
-        version <= 2,
-        "lockfileVersion {version} is not supported; this extractor reads bun.lock versions 0 to 2"
-    );
+    let version = version(&lock)?;
+    if let Some(problem) = unsupported(version) {
+        bail!(problem);
+    }
+    check_overrides(&lock)?;
     let workspaces: BTreeMap<String, String> = lock["workspaces"]
         .as_object()
         .context("workspaces must be an object")?

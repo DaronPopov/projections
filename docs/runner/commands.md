@@ -103,17 +103,17 @@ projections validate /tmp/services.extraction.json
   extractions failed and the first reason, exiting nonzero if all failed.
   Projections that run repository code are skipped unless `--trust` is passed.
 - `adopt ID...` writes definitions for the chosen explore candidates into
-  `.github/projections/ID.json` (or `.projections/` if the repository uses it,
-  never overwriting an existing file) and adds the `--bookmarks N` (default 3)
-  changes where each moved the most to `.projections-bookmarks.json`. It finds
-  them by sweeping `--last N` changes (spread across `--since` when given),
-  defaulting to each one's latest finished sweep's, or the last 20, and writes
-  the sweep's progress to standard error as `explore --sweep` does. It reuses
-  the latest `explore --sweep` results for each pure projection (one whose
-  extractions depend only on the repository's files) whose definition digest,
-  change (the commits before and after) and CLI version still match, sweeping
-  only the rest (environmental and observed projections are always swept), and
-  notes what it reused on standard error and in `--json` output's `notes`. Each
+  `.github/projections/ID/projection.json` (or `.projections/` if in use, never
+  overwriting an existing file) and adds the `--bookmarks N` (default 3) changes
+  where each moved the most to `.projections-bookmarks.json`. It finds them by
+  sweeping `--last N` changes (spread across `--since` when given), defaulting
+  to each one's latest finished sweep's, or the last 20, and writes the sweep's
+  progress to standard error as `explore --sweep` does. It reuses the latest
+  `explore --sweep` results for each pure projection (one whose extractions
+  depend only on the repository's files) whose definition digest, change (the
+  commits before and after) and CLI version still match, sweeping only the rest
+  (environmental and observed projections are always swept), and notes what it
+  reused on standard error and in `--json` output's `notes`. Each
   `explore --sweep` keeps its results (each cell's status and counts, never the
   extractions; failed cells aren't kept, so they are retried) in the per-user
   cache as `sweeps/<repository>.results.json`, replacing those of the
@@ -141,8 +141,8 @@ projections validate /tmp/services.extraction.json
   existing command instead, `--renderer NAME` to pick a built-in renderer,
   `--renderer custom` to scaffold a renderer package (TypeScript, Vite, React,
   the renderer SDK, and kit) in `ID/renderer/`, or `--comparator custom` to
-  scaffold a starter comparator file (`ID/ID.comparator.yaml`) and its tests.
-  For an existing projection, only the requested parts are added and only their
+  scaffold a starter comparator file, `ID/comparator.yaml`, and its tests. For
+  an existing projection, only the requested parts are added and only their
   definition fields are updated. Calling it without `ID` writes only the skill.
   It never overwrites existing projection files and never runs code. Because
   `@githubnext/projections-sdk` isn't published to npm yet, custom renderers
@@ -151,6 +151,7 @@ projections validate /tmp/services.extraction.json
   `DIR` (for instance, one built from a Git submodule) and a development build
   from a clone from its `dist/dogfood/`, by a relative `file:` path (a tarball
   outside the repository is copied into the package's `vendor/` first).
+- `migrate` moves flat-layout projections into folders (`--dry-run` previews).
 - `check [-p ID]...` verifies projections end to end (all projections defined in
   the working tree by default). It confirms that the definition is valid, the
   working tree extracts cleanly, and a rerun produces the same extraction up to
@@ -172,8 +173,8 @@ projections validate /tmp/services.extraction.json
   declared volatile, since they mark items modified unnecessarily). Finally, it
   compares `HEAD` against the working tree using the working tree's definition,
   runs any comparator tests beside a custom comparator file
-  (`*.comparator.test.yaml`, with `--update` to rewrite snapshots and
-  `--coverage` to report exercised functions, expressions, and branches—see
+  (`comparator.test.yaml`, with `--update` to rewrite snapshots and `--coverage`
+  to report exercised functions, expressions, and branches—see
   [Comparator tests](stdio-backend.md#comparator-tests)), checks that a custom
   renderer's bundle is built and newer than its sources, and runs the standard
   renderer checks in a headless browser against the working tree, the comparison
@@ -206,8 +207,7 @@ projections validate /tmp/services.extraction.json
   `--trust` and supports `--json` for the `projections.prepare` document. See
   [Environments and workspaces](environments.md#environments-and-workspaces).
 - `workspace list` and `workspace clean` inspect the workspaces Projections
-  keeps for toolchain extractions of other commits and delete any that aren't in
-  use.
+  keeps for toolchain extractions of other commits and delete unused ones.
 - `show [REVISION]` runs a projection's extractor on a single revision (the
   working tree by default) and prints the result. Specify the projection with
   `-p ID` (optional if the revision defines only one) or use `--all` to show

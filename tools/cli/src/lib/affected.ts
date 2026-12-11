@@ -26,7 +26,11 @@ export function kindsOf(paths: readonly string[]): ChangeKind[] {
     if (/\.rs$|(?:^|\/)Cargo\.(?:toml|lock)$|^rust-toolchain\.toml$/u.test(path)) kinds.add('rust')
     if (/\.go$|(?:^|\/)go\.(?:mod|sum)$/u.test(path)) kinds.add('go')
     if (path.endsWith('.md')) kinds.add('docs')
-    if (/\.comparator(?:\.test)?\.ya?ml$/u.test(path) || path.startsWith('packages/comparators/') || path.startsWith('packages/schemas/')) {
+    if (
+      /(?:^|[/.])comparator(?:\.test)?\.ya?ml$/u.test(path) ||
+      path.startsWith('packages/comparators/') ||
+      path.startsWith('packages/schemas/')
+    ) {
       kinds.add('comparators')
     }
     if (/(?:^|\/)package(?:-lock)?\.json$|(?:^|\/)tsconfig[\w.]*\.json$|^\.npmrc$/u.test(path)) kinds.add('manifests')

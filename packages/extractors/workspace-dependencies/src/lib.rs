@@ -70,6 +70,34 @@ struct Graph {
     unresolved: Vec<Value>,
 }
 
+/// Why the lockfile `definition` reads can't be read because of its version
+/// (a newer `bun.lock` than this extractor reads, say), as extracting would fail
+/// with it, for `projections doctor` and `projections explore` to say before it
+/// runs. `read` reads a file relative to the project, `None` when it is absent.
+/// `None` when the lockfile is read, or the workspace fails for another reason
+/// (extracting says why).
+pub fn unsupported_lockfile(definition: &Value, read: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+    let requested = definition["inputs"]["root"].as_str().unwrap_or(".");
+    let prefix = repository_path(requested).ok()?;
+    let base = if prefix.is_empty() { String::new() } else { format!("{prefix}/") };
+    let manifest = projections_extractor_sdk::parse_json(without_bom(&read(&format!("{base}package.json"))?)).ok()?;
+    let texts: BTreeMap<&str, String> = manager::LOCKFILES
+        .into_iter()
+        .filter_map(|name| Some((name, read(&format!("{base}{name}"))?)))
+        .collect();
+    let lockfiles: Vec<&str> = texts.keys().copied().collect();
+    let read_text = |name: &str| -> Result<Option<String>> {
+        Ok(match texts.get(name) {
+            Some(text) => Some(text.clone()),
+            None => read(&format!("{base}{name}")),
+        })
+    };
+    let manager = manager::detect(definition, &manifest, &lockfiles, &read_text).ok()?;
+    let name = manager.lockfile(&lockfiles)?;
+    let problem = Lockfile::unsupported_version(manager, without_bom(&texts[name]))?;
+    Some(format!("Cannot read {base}{name}: {problem}"))
+}
+
 pub fn collect(cx: &Context) -> Result<Value> {
     let (files, definition) = (cx.files()?, cx.definition());
     let requested = input(definition, "root", Some("."))?;

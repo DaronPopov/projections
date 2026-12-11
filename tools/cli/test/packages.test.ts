@@ -113,5 +113,6 @@ test('change kinds select gates', () => {
   assert.deepEqual(kindsOf(['a/Cargo.toml']), ['rust'])
   assert.deepEqual(kindsOf(['x/package.json', 'package-lock.json']), ['manifests'])
   assert.deepEqual(kindsOf(['rules/x.comparator.yaml']), ['comparators'])
+  assert.deepEqual(kindsOf(['service/.projections/deps/comparator.test.yaml']), ['comparators'])
   assert.deepEqual(kindsOf(['.github/workflows/ci.yml']), ['workflows'])
 })

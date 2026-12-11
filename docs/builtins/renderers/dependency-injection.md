@@ -111,11 +111,15 @@ Animated, and Swipe. Set `presentation.mode` to open in a different mode.
   (`Lifetime changed`). A card that lists registrations marks each row with its
   own change: an added or removed registration's pill takes its change's colour,
   a removed name is struck through, a changed lifetime shows old → new in the
-  row's pill, and a status line at the row's right says what changed (`Added`);
-  the card says what changed in them (`Registration added`). Rows are matched
-  across revisions by implementation, in order, never by position, so appending
-  or inserting a registration adds one row and leaves the others unchanged.
-  Cards whose dependencies changed list them directly
+  row's pill, and a status line at the row's right says what changed (`Added`,
+  `Lifetime changed`, `Implementation changed`); the card says what changed in
+  them (`Registration added`). Rows are matched across revisions by the
+  comparison's identity, which `dotnet-di` gives a registration by what it binds
+  rather than its place, so appending or inserting a registration adds one row
+  and leaves the others unchanged. In Animated mode the rows below an inserted
+  registration first slide down to make room, then it fades in; a reordered
+  registration fades out, then in at its new place, rather than sliding through
+  the rows between. Cards whose dependencies changed list them directly
   (`− IPricing + IPriceCalculator`) with `Dependencies changed` in the band,
   alongside green added arrows and red dashed removed arrows. Long names wrap
   rather than truncating, expanding the card as needed.
@@ -216,10 +220,11 @@ to draw the same extraction as plain cards and arrows.
 **In VS Code**, select **+ New Projection…** in the Projections view, choose
 **Write a custom extractor, renderer or comparator** › **Custom renderer**, and
 pick the built-in extractor it draws. VS Code scaffolds the definition
-(`.github/projections/<id>.json`) and a TypeScript, Vite, and React renderer
-package built on the renderer kit (`.github/projections/<id>/renderer`), then
-opens both the definition and the projection tab. You can also choose **Ask an
-agent to write it** and describe what you want shown.
+(`.github/projections/<id>/projection.json`) and a TypeScript, Vite, and React
+renderer package built on the renderer kit
+(`.github/projections/<id>/renderer`), then opens both the definition and the
+projection tab. You can also choose **Ask an agent to write it** and describe
+what you want shown.
 
 **With the CLI**:
 

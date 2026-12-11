@@ -32,6 +32,7 @@ const readOnly: ReadonlySet<ProbeCall> = new Set<ProbeCall>([
   'stageFrame',
   'revealTarget',
   'revealed',
+  'headerCounts',
   'accents',
   'dashes',
   'frames',

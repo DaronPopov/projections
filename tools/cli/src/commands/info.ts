@@ -142,7 +142,7 @@ export function explainReport(root: string, target: string) {
   if (kind(/\.(?:json|ya?ml|css|html)$/u)) checks.push(`${TOOLS} check --only format --affected`)
   if (kind(/\.rs$|Cargo\.toml$/u)) checks.push(`${TOOLS} check --only cargo-fmt,clippy --affected`)
   if (kind(/\.go$|(?:^|\/)go\.mod$/u)) checks.push(`${TOOLS} check --only go --affected`)
-  if (kind(/\.comparator(?:\.test)?\.ya?ml$/u) || kind(/\.md$/u)) checks.push(`${TOOLS} check --only comparators`)
+  if (kind(/(?:^|[/.])comparator(?:\.test)?\.ya?ml$/u) || kind(/\.md$/u)) checks.push(`${TOOLS} check --only comparators`)
   if (kind(/(?:^|\/)README\.md$/u)) checks.push(`${TOOLS} check --only readmes`)
   if (kind(/\.md$/u)) checks.push(`${TOOLS} check --only links`)
   if (!checks.length) checks.push(`${TOOLS} check --affected`)

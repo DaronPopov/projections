@@ -14,7 +14,7 @@ definitions into [`packages/schemas/schemas/definition/v0.json`](../../../packag
 | `title` | string |  | At least 1 character. |
 | `description` | string |  | At least 1 character. |
 | `extractor` | string or object | Yes |  |
-| `comparator` | [`comparatorFile`](#comparatorfile) or object or object |  | How changes are matched, explained and ordered. A string or an object with `file` names a custom comparator file (`<name>.comparator.yaml`); an object without `file` is the default comparator, with its options. Omitted, the default comparator with no options. |
+| `comparator` | [`comparatorFile`](#comparatorfile) or object or object |  | How changes are matched, explained and ordered. A string or an object with `file` names a custom comparator file (`comparator.yaml` or `<name>.comparator.yaml`); an object without `file` is the default comparator, with its options. Omitted, the default comparator with no options. |
 | `renderer` | [`renderer`](#renderer) | Yes |  |
 | `inputs` | [`data`](extraction.md#data) |  |  |
 | `correspondence` | map of array of string |  |  |
@@ -75,7 +75,7 @@ No other properties are allowed.
 
 ### `comparatorFile`
 
-A comparator file (`<name>.comparator.yaml` or `.comparator.yml`), relative to the definition's project: the custom comparator, run sandboxed over the default comparator.
+A comparator file (`comparator.yaml` in the projection's folder, `.github/projections/<id>/comparator.yaml`, or any `<name>.comparator.yaml`; or `.yml`), relative to the definition's project: the custom comparator, run sandboxed over the default comparator.
 
 Type: [`path`](#path) and string.
 

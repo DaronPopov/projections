@@ -2,7 +2,7 @@
 
 # Comparator file
 
-A custom comparator file (`<name>.comparator.yaml`): YAML declarations the rules interpreter runs over the default comparator, sandboxed. Identity passes add correspondences; comparator rules, CEL expressions checked against declared types when the file loads, classify changes, order them into steps and add metadata. See the guide's "Write a custom comparator" and docs/design/declarative-comparators.md. The schema is published at its ID, `https://schemas.projections.githubnext.com/comparator/v0.json`; it is generated from TypeBox
+A custom comparator file (`comparator.yaml`, `X.comparator.yaml`): YAML declarations the rules interpreter runs over the default comparator, sandboxed. Identity passes add correspondences; comparator rules, CEL expressions type-checked when the file loads, classify changes, order them into steps and add metadata. See the guide's "Write a custom comparator" and docs/design/declarative-comparators.md. The schema is published at its ID, `https://schemas.projections.githubnext.com/comparator/v0.json`; it is generated from TypeBox
 definitions into [`packages/schemas/schemas/comparator/v0.json`](../../../packages/schemas/schemas/comparator/v0.json).
 
 ## Document

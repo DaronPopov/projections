@@ -55,10 +55,10 @@ the details.
   while you edit any of that projection's own files (its title remains
   "Definition" since the tab already names the projection). It lists the
   definition file, **Extractor** (its ID or script name, with **Show Extraction
-  Output** inline), **Comparator** (default or file name, with its
-  `.comparator.test.yaml` nested underneath and **Configure…** inline),
-  **Renderer** (revealing a custom bundle or opening docs, with its source entry
-  and `scenarios.json` underneath so you can open the renderer workbench), and
+  Output** inline), **Comparator** (default or file name, with its comparator
+  tests file nested underneath and **Configure…** inline), **Renderer**
+  (revealing a custom bundle or opening docs, with its source entry and
+  `scenarios.json` underneath so you can open the renderer workbench), and
   **Environment** (`environment.json`, if present). Selecting a row never kicks
   you out of VS Code: built-in docs open right in Markdown preview
   ([Built-in documentation](#built-in-documentation)) while keeping this view on

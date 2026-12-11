@@ -1,8 +1,10 @@
 // The Changes scope's folds: a run of items a list doesn't show, drawn as one row that expands in place.
 import {useCallback, useState, createElement, type ElementType} from 'react'
 import {ChevronsDownUp, ChevronsUpDown} from 'lucide'
-import {foldList, type ChangesScope, type Folded} from '../scope.js'
+import {foldList, keptBeyondScope, type ChangesScope, type Folded} from '../scope.js'
+import {useScopeKept} from './shell/scope.js'
 import {surfaceMark} from '../surfaces.js'
+import {listedMark} from '../counts.js'
 import {useDrawnItem} from './drawn-report.js'
 import {keyed} from '@githubnext/projections-renderer-sdk/presentation'
 import {entityAliasesAttribute} from '@githubnext/projections-renderer-sdk/interactions'
@@ -41,7 +43,8 @@ export function useFoldState(scope: ChangesScope | undefined): FoldState {
 /**
  * Folds a list for the Changes scope (`foldList`) and keeps which folds the person expanded, until the scope's shown
  * items change. Without a scope every item is listed. A renderer that folds with it declares `capabilities:
- * {changesScope: true}`, so the host opens comparisons on the Changes scope.
+ * {changesScope: true}`, so the host opens comparisons on the Changes scope. It reports a lone item it keeps drawn between
+ * shown ones (`useScopeKept`), which the host then doesn't count as hidden.
  */
 export function useFolds<T>(
   items: readonly T[],
@@ -49,7 +52,10 @@ export function useFolds<T>(
   scope: ChangesScope | undefined,
 ): {entries: Folded<T>[]; expand: (key: string) => void; collapse: (key: string) => void} {
   const {folds, expand, collapse} = useFoldState(scope)
-  return {entries: foldList(items, idOf, scope?.shown, folds), expand, collapse}
+  const entries = foldList(items, idOf, scope?.shown, folds)
+  // A lone item kept between two shown ones is drawn, so the host doesn't count it hidden.
+  useScopeKept(scope, scope ? keptBeyondScope(entries, idOf, scope.shown) : [])
+  return {entries, expand, collapse}
 }
 
 /**
@@ -103,6 +109,7 @@ export function Fold({
       className={`pk-fold${className ? ` ${className}` : ''}`}
       data-fold={open ? 'open' : 'closed'}
       {...surfaceMark('band')}
+      {...listedMark(open ? 0 : count)}
       {...(id === undefined ? {} : {'data-entity-id': id, 'data-projections-action': ''})}
       {...(id === undefined || open || presents === undefined || presents.length === 0
         ? {}

@@ -34,7 +34,7 @@ for (const [name, value] of [
 }
 
 write(
-  '.github/projections/teams.json',
+  '.github/projections/teams/projection.json',
   JSON.stringify({
     id: 'teams',
     title: 'Teams',
@@ -59,7 +59,7 @@ result(
 `,
 )
 write(
-  '.github/projections/services.json',
+  '.github/projections/services/projection.json',
   JSON.stringify({
     id: 'services',
     title: 'Services',
@@ -81,7 +81,7 @@ process.stdout.write(JSON.stringify({protocolVersion: 0, schema: 'graph/v0', ent
 )
 // Data tables a skipped step would have written: nothing in this job produces them.
 write(
-  '.github/projections/tables.json',
+  '.github/projections/tables/projection.json',
   JSON.stringify({
     id: 'tables',
     title: 'Tables',

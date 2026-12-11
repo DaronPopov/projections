@@ -145,9 +145,9 @@ service tests validate these responses against it
   `git status` that extractors read), and `extractor:<id>`, `renderer:<id>`,
   `comparator:<id>`, `rules:<id>` or `scenarios:<id>` for a definition's
   declared files (`sources`, extractor command files, comparator file, renderer
-  bundle and dev server record, its `<id>.rules.yaml`, or renderer
-  `scenarios.json`). `complete` is false if `N` is older than the 64 retained
-  generations. `tree` holds the latest working-tree Git tree hash (matching
+  bundle and dev server record, its `rules.yaml`, or renderer `scenarios.json`).
+  `complete` is false if `N` is older than the 64 retained generations. `tree`
+  holds the latest working-tree Git tree hash (matching
   `provenance.execution.tree`) when available so clients can tell which
   displayed extractions are stale. Changes are debounced until files are quiet
   for 120 ms (up to 2 s max) so multi-step editor saves appear as one clean
@@ -215,8 +215,8 @@ service tests validate these responses against it
   should run for the projection at `REV` (default `working-tree`): either
   `{"default": true}` (pointing to `engine/default-comparator.wasm`) or
   `{"rules": "<base64 comparator file>", "digest": "sha256:<comparator digest>"}`.
-  Pass `?rules=PATH&ref=REV` to fetch any `*.comparator.yaml` file at that
-  revision the same way so the Inspector can test it.
+  Pass `?rules=PATH&ref=REV` to fetch any comparator file at that revision the
+  same way so the Inspector can test it.
 - `GET /api/comparator-tests` (repository mode) parses the working tree's
   comparator test files without running them; see
   [Comparator tests](#comparator-tests).
@@ -414,8 +414,8 @@ directly.
 
 ## Comparator tests
 
-Tests for a custom comparator live right beside it—`X.comparator.test.yaml` for
-`X.comparator.yaml` (see the
+Tests for a custom comparator live right beside it—`comparator.test.yaml` for
+`comparator.yaml`, `X.comparator.test.yaml` for `X.comparator.yaml` (see the
 [comparator test format](../contracts/comparisons.md#comparator-tests)).
 `projections check` runs them automatically as its `comparator-tests` step for
 every projection using a custom comparator, right after the comparison and
@@ -476,17 +476,17 @@ dedicated test-change notification.
 
 ```json
 {"jsonrpc": "2.0", "id": 7, "method": "request", "params": {"method": "POST", "path": "/api/comparator-tests/run",
-  "body": {"path": ".github/projections/deps/deps.comparator.test.yaml", "cases": ["core leads"]}}}
+  "body": {"path": ".github/projections/deps/comparator.test.yaml", "cases": ["core leads"]}}}
 ```
 
 ```json
 {"jsonrpc": "2.0", "id": 7, "result": {"status": 200, "contentType": "application/json; charset=utf-8", "body": {"results": [{
-  "path": ".github/projections/deps/deps.comparator.test.yaml", "comparator": ".github/projections/deps/deps.comparator.yaml",
+  "path": ".github/projections/deps/comparator.test.yaml", "comparator": ".github/projections/deps/comparator.yaml",
   "projection": "deps", "cases": [{"id": "core leads", "name": "core leads", "status": "fail", "durationMs": 41,
-    "location": {"path": ".github/projections/deps/deps.comparator.test.yaml", "line": 4, "column": 11},
+    "location": {"path": ".github/projections/deps/comparator.test.yaml", "line": 4, "column": 11},
     "message": "`package:@acme/core` (step 2) is not in a step before `package:@acme/docs` (step 1)",
     "failures": [{"expectation": "/cases/0/expect/order/1",
       "message": "`package:@acme/core` (step 2) is not in a step before `package:@acme/docs` (step 1)",
-      "location": {"path": ".github/projections/deps/deps.comparator.test.yaml", "line": 8, "column": 34},
+      "location": {"path": ".github/projections/deps/comparator.test.yaml", "line": 8, "column": 34},
       "expected": ["package:@acme/core", "package:@acme/docs"], "actual": [2, 1]}]}]}]}}}
 ```

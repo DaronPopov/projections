@@ -1,6 +1,6 @@
 // Arrows a card can run straight along: the layered layout balances whole layers, which can leave a card's only arrow
 // jogging for no reason.
-import {lineSpline, sampleSpline, type GraphLayout, type LayoutEdge, type Point} from '@githubnext/projections-renderer-kit'
+import {compareIds, lineSpline, sampleSpline, type GraphLayout, type LayoutEdge, type Point} from '@githubnext/projections-renderer-kit'
 import type {Size} from './stage.js'
 import type {Orientation} from './direction.js'
 import {slideClearance, routeClearance, shaftClearance, endReach, pixelTolerance} from './constants.js'
@@ -110,7 +110,7 @@ function straightenAcross(layout: GraphLayout, edges: readonly LayoutEdge[], siz
   // From the left of the drawing across, so a card slid into line is where the cards after it line up with; edges
   // starting in one column by ID, so the result doesn't depend on the order the relationships came in.
   const left = (edge: LayoutEdge) => layout.points.get(edge.from)?.x ?? 0
-  const order = (a: LayoutEdge, b: LayoutEdge) => left(a) - left(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  const order = (a: LayoutEdge, b: LayoutEdge) => left(a) - left(b) || compareIds(a.id, b.id)
   for (const edge of edges.toSorted(order)) {
     if (layout.shared.has(edge.id)) continue
     const route = routes.get(edge.id)

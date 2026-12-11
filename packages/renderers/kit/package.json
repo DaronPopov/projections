@@ -21,6 +21,10 @@
       "types": "./dist/react.d.ts",
       "import": "./dist/react.js"
     },
+    "./policy": {
+      "types": "./dist/policy.d.ts",
+      "import": "./dist/policy.js"
+    },
     "./base.css": "./base.css",
     "./react.css": "./react.css",
     "./package.json": "./package.json"

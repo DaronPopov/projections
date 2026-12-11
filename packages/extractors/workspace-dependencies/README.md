@@ -84,6 +84,14 @@ rules:
   (`<workspace name>/<name>`), else the top-level `<name>`; `@workspace:`
   resolutions are workspace links, and an alias's entry names the real package.
 
+`bun.lock` versions 0 to 3 are read. Version 1 stopped listing a workspace
+package's dependencies in its `packages` entry, version 2 only made Bun's own
+parsing stricter, and version 3 lets `overrides` values be objects of scoped
+rules (`"is-even": { "is-odd": "0.1.2" }`, `"is-number@^6": { ".": "6.0.0" }`).
+None changed how `packages` records what was installed, which is what is read:
+an override's effect is already there. A newer version fails with a message
+naming it, which `projections doctor` and `projections explore` also report.
+
 Bun before 1.2 wrote only the binary `bun.lockb`, which isn't read: with it the
 graph has the declared ranges without resolved versions, and
 `metadata.limitations` says to run `bun install --save-text-lockfile` once,

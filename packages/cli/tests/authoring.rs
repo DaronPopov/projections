@@ -71,7 +71,7 @@ fn init_scaffolds_an_extractor_with_a_built_in_renderer_that_runs_from_a_subdire
     git(root, &["commit", "--quiet", "--allow-empty", "-m", "Start"]);
     let report = succeed(cli(&root.join("services"), &["init", "service-map"]));
     for path in [
-        ".github/projections/service-map.json",
+        ".github/projections/service-map/projection.json",
         ".github/projections/service-map/extract.mjs",
         ".agents/skills/projections/SKILL.md",
     ] {
@@ -95,7 +95,7 @@ fn init_scaffolds_an_extractor_with_a_built_in_renderer_that_runs_from_a_subdire
     assert!(report.contains("Ask your coding agent"));
     assert!(!root.join("AGENTS.md").exists(), "only the skill is written");
     assert!(!root.join(".github/projections/service-map/renderer").exists());
-    let definition = read(root, ".github/projections/service-map.json");
+    let definition = read(root, ".github/projections/service-map/projection.json");
     assert_eq!(definition["title"], "Service map");
     assert_eq!(definition["renderer"], "graph");
     assert!(definition.get("comparator").is_none());
@@ -118,7 +118,7 @@ fn the_go_starter_runs_as_scaffolded() {
     fs::write(root.join("go.mod"), "module example.com/fixture\n\ngo 1.21\n").unwrap();
     git(root, &["commit", "--quiet", "--allow-empty", "-m", "Start"]);
     succeed(cli(root, &["init", "layout", "--no-skill"]));
-    let definition = read(root, ".github/projections/layout.json");
+    let definition = read(root, ".github/projections/layout/projection.json");
     assert_eq!(
         definition["extractor"]["command"],
         json!(["go", "run", ".github/projections/layout/extract.go"])
@@ -148,7 +148,7 @@ fn the_swift_starter_runs_as_scaffolded() {
     git(root, &["commit", "--quiet", "--allow-empty", "-m", "Start"]);
     // Package.swift selects Swift, which has no extractor SDK: the starter speaks the protocol itself.
     succeed(cli(root, &["init", "layout", "--no-skill"]));
-    let definition = read(root, ".github/projections/layout.json");
+    let definition = read(root, ".github/projections/layout/projection.json");
     assert_eq!(
         definition["extractor"]["command"],
         json!(["swift", ".github/projections/layout/extract.swift"])
@@ -185,7 +185,7 @@ fn init_adds_a_custom_renderer_and_comparator_to_an_existing_projection() {
     assert!(error.contains("already exists"), "{error}");
 
     let report = succeed(cli(root, &["init", "flags", "--renderer", "custom", "--comparator", "custom"]));
-    assert!(report.contains("Updated:\n  .github/projections/flags.json"), "{report}");
+    assert!(report.contains("Updated:\n  .github/projections/flags/projection.json"), "{report}");
     assert!(report.contains("npm install && npm run watch"), "{report}");
     assert!(report.contains("Projections: Open Renderer Scenarios…"), "{report}");
     for path in [
@@ -204,7 +204,7 @@ fn init_adds_a_custom_renderer_and_comparator_to_an_existing_projection() {
             "{path} was not created"
         );
     }
-    let definition = read(root, ".github/projections/flags.json");
+    let definition = read(root, ".github/projections/flags/projection.json");
     assert_eq!(definition["title"], "Feature flags: Bob's \"best\"");
     assert_eq!(
         definition["extractor"]["command"][1], ".github/projections/flags/extract.py",
@@ -213,9 +213,9 @@ fn init_adds_a_custom_renderer_and_comparator_to_an_existing_projection() {
     // The starter only reads the revision's files, so the environment's prepare steps never run for it.
     assert_eq!(definition["extractor"]["access"], "files");
     assert_eq!(definition["renderer"]["bundle"], ".github/projections/flags/renderer/dist");
-    assert_eq!(definition["comparator"], ".github/projections/flags/flags.comparator.yaml");
+    assert_eq!(definition["comparator"], ".github/projections/flags/comparator.yaml");
     assert!(
-        root.join(".github/projections/flags/flags.comparator.test.yaml").is_file(),
+        root.join(".github/projections/flags/comparator.test.yaml").is_file(),
         "the comparator's tests are scaffolded beside it"
     );
     let manifest = read(root, ".github/projections/flags/renderer/package.json");
@@ -286,7 +286,7 @@ fn init_adds_a_custom_renderer_and_comparator_to_an_existing_projection() {
         .find(|step| step["id"] == "comparator-tests")
         .unwrap();
     assert_eq!(tests["status"], "pass", "{tests}");
-    assert_eq!(tests["file"], ".github/projections/flags/flags.comparator.test.yaml");
+    assert_eq!(tests["file"], ".github/projections/flags/comparator.test.yaml");
     assert_eq!(tests["message"], "2 cases pass");
 
     // The starter comparator checks and runs.
@@ -296,7 +296,7 @@ fn init_adds_a_custom_renderer_and_comparator_to_an_existing_projection() {
     fs::write(root.join("docs/index.md"), "# Docs\n").unwrap();
     let compared = succeed(cli(root, &["compare", "HEAD", "-p", "flags", "--trust"]));
     assert!(
-        compared.contains("Comparator: .github/projections/flags/flags.comparator.yaml"),
+        compared.contains("Comparator: .github/projections/flags/comparator.yaml"),
         "{compared}"
     );
     assert!(compared.contains("Added entity docs [directory:docs]"), "{compared}");
@@ -710,7 +710,7 @@ fn init_keeps_a_skill_it_did_not_write_and_never_assumes_a_toolchain() {
         "{report}"
     );
     assert_eq!(fs::read_to_string(&skill).unwrap(), "customized\n");
-    let definition = read(root, ".github/projections/x.json");
+    let definition = read(root, ".github/projections/x/projection.json");
     assert_eq!(
         definition["extractor"]["command"],
         serde_json::json!(["go", "run", ".github/projections/x/extract.go"])
@@ -752,7 +752,7 @@ fn init_no_skill_writes_the_projection_alone() {
     let report = succeed(cli(root, &["init", "x", "--language", "go", "--no-skill"]));
     assert!(report.contains("Agent skill: not written (--no-skill)\n"), "{report}");
     assert!(report.contains("follow the guide `projections help authoring` prints"), "{report}");
-    assert!(root.join(".github/projections/x.json").is_file());
+    assert!(root.join(".github/projections/x/projection.json").is_file());
     for directory in [".agents", ".claude", ".github/skills"] {
         assert!(!root.join(directory).exists(), "{directory}");
     }
@@ -779,10 +779,11 @@ fn init_uses_built_in_components_when_asked() {
             "dependencies",
         ],
     ));
-    let definition = read(root, ".github/projections/deps.json");
+    let definition = read(root, ".github/projections/deps/projection.json");
     assert_eq!(definition["extractor"], "workspace-dependencies");
     assert_eq!(definition["renderer"], "dependencies");
-    assert!(!root.join(".github/projections/deps").exists());
+    // A built-in extractor and renderer need nothing in the folder but the definition.
+    assert_eq!(fs::read_dir(root.join(".github/projections/deps")).unwrap().count(), 1);
     let error = fail(cli(root, &["init", "other", "--extractor", "nonsense"]));
     assert!(error.contains("projections extractor list"), "{error}");
 }
@@ -872,7 +873,7 @@ fn init_accepts_only_built_in_renderers_the_guide_lists() {
     }
     let error = fail(cli(root, &["init", "files", "--renderer", "tree"]));
     assert!(error.contains("There is no built-in renderer tree"), "{error}");
-    assert!(!root.join(".github/projections/files.json").exists());
+    assert!(!root.join(".github/projections/files/projection.json").exists());
     // Every renderer the error offers is one the guide lists, and is accepted.
     let offered = error
         .split("Built-in renderers: ")
@@ -883,7 +884,7 @@ fn init_accepts_only_built_in_renderers_the_guide_lists() {
         assert!(guide.contains(&format!("`{name}`")), "{name} is not in the guide");
     }
     succeed(cli(root, &["init", "files", "--renderer", "dag"]));
-    let definition: Value = serde_json::from_slice(&fs::read(root.join(".github/projections/files.json")).unwrap()).unwrap();
+    let definition: Value = serde_json::from_slice(&fs::read(root.join(".github/projections/files/projection.json")).unwrap()).unwrap();
     assert_eq!(definition["renderer"], "dag");
 }
 
@@ -1182,7 +1183,8 @@ fn a_go_public_api_proposal_grants_home_so_go_finds_its_module_cache() {
     assert!(go["definition"]["execution"]["timeoutMs"].is_null(), "{go}");
     assert_eq!(go["timeoutMs"], 600000);
     succeed(cli(root, &["adopt", "go-public-api", "--bookmarks", "0"]));
-    let written: Value = serde_json::from_str(&fs::read_to_string(root.join(".github/projections/go-public-api.json")).unwrap()).unwrap();
+    let written: Value =
+        serde_json::from_str(&fs::read_to_string(root.join(".github/projections/go-public-api/projection.json")).unwrap()).unwrap();
     assert_eq!(written["execution"]["environment"], grants);
     assert!(written["execution"]["timeoutMs"].is_null(), "{written}");
 
@@ -1230,7 +1232,8 @@ fn explore_proposes_go_public_api_for_a_module_below_the_root() {
     assert!(found[0]["adopted"].is_null());
     succeed(cli(root, &["adopt", "go-public-api-golang-api", "--bookmarks", "0"]));
     let written: Value =
-        serde_json::from_str(&fs::read_to_string(root.join(".github/projections/go-public-api-golang-api.json")).unwrap()).unwrap();
+        serde_json::from_str(&fs::read_to_string(root.join(".github/projections/go-public-api-golang-api/projection.json")).unwrap())
+            .unwrap();
     assert_eq!(written["inputs"]["module"], "samples/golang-api");
     assert_eq!(go(root)[0]["adopted"], "go-public-api-golang-api");
 }
@@ -1521,7 +1524,8 @@ fn explore_proposes_one_workflow_projection_per_workflow_and_skips_vendored_tree
     // The trial runs with its input, and adopting it writes the input.
     succeed(cli(root, &["adopt", "github-actions-jobs-ci", "--bookmarks", "0"]));
     let written: Value =
-        serde_json::from_str(&fs::read_to_string(root.join(".github/projections/github-actions-jobs-ci.json")).unwrap()).unwrap();
+        serde_json::from_str(&fs::read_to_string(root.join(".github/projections/github-actions-jobs-ci/projection.json")).unwrap())
+            .unwrap();
     assert_eq!(written["inputs"]["workflowPath"], ".github/workflows/ci.yml");
     let listed: Value = serde_json::from_str(&succeed(cli(root, &["explore", "--list", "--json"]))).unwrap();
     let adopted = |id: &str| {
@@ -2772,13 +2776,16 @@ fn adopting_writes_definitions_and_bookmarks_and_ci_is_left_to_the_person() {
     });
 
     let preview = succeed(cli(root, &["adopt", "prisma-schema", "--dry-run"]));
-    assert!(preview.contains("Would create .github/projections/prisma-schema.json"), "{preview}");
+    assert!(
+        preview.contains("Would create .github/projections/prisma-schema/projection.json"),
+        "{preview}"
+    );
     assert!(!root.join(".github").exists());
     let adopted: Value = serde_json::from_str(&succeed(cli(root, &["adopt", "prisma-schema", "--json"]))).unwrap();
     assert_eq!(adopted["written"], true);
     assert_eq!(adopted["bookmarked"][0]["id"], "prisma-schema-pr-7");
     assert!(adopted["skipped"].as_array().unwrap().is_empty(), "{adopted}");
-    let definition = read(root, ".github/projections/prisma-schema.json");
+    let definition = read(root, ".github/projections/prisma-schema/projection.json");
     assert_eq!(definition["extractor"], "prisma-schema");
     // The bookmark runs like any other.
     let listed: Value = serde_json::from_str(&succeed(cli(root, &["bookmark", "list", "--json"]))).unwrap();
@@ -2789,7 +2796,7 @@ fn adopting_writes_definitions_and_bookmarks_and_ci_is_left_to_the_person() {
     // A built-in extractor explore doesn't propose is adopted by name, from its template.
     let adopted: Value = serde_json::from_str(&succeed(cli(root, &["adopt", "repository-map", "--json"]))).unwrap();
     assert_eq!(adopted["bookmarked"][0]["id"], "repository-map-pr-7", "{adopted}");
-    let map = read(root, ".github/projections/repository-map.json");
+    let map = read(root, ".github/projections/repository-map/projection.json");
     assert_eq!(
         (map["extractor"].as_str(), map["renderer"].as_str()),
         (Some("repository-map"), Some("file-packing"))
@@ -2803,7 +2810,7 @@ fn adopting_writes_definitions_and_bookmarks_and_ci_is_left_to_the_person() {
     .unwrap();
     let preview = succeed(cli(root, &["adopt", "github-actions-jobs", "--bookmarks", "0", "--dry-run"]));
     assert!(
-        preview.contains("Would create .github/projections/github-actions-jobs.json"),
+        preview.contains("Would create .github/projections/github-actions-jobs/projection.json"),
         "{preview}"
     );
     // So is one that reads a .NET project or a TypeScript configuration (the root one when unset).
@@ -2818,7 +2825,7 @@ fn adopting_writes_definitions_and_bookmarks_and_ci_is_left_to_the_person() {
         .unwrap();
         let preview = succeed(cli(root, &["adopt", extractor, "--bookmarks", "0", "--dry-run"]));
         assert!(
-            preview.contains(&format!("Would create .github/projections/{extractor}.json")),
+            preview.contains(&format!("Would create .github/projections/{extractor}/projection.json")),
             "{preview}"
         );
     }
@@ -2849,7 +2856,7 @@ fn adopting_writes_definitions_and_bookmarks_and_ci_is_left_to_the_person() {
     for extractor in ["efcore-schema", "typescript-public-api"] {
         let preview = succeed(cli(root, &["adopt", extractor, "--bookmarks", "0", "--dry-run"]));
         assert!(
-            preview.contains(&format!("Would create .github/projections/{extractor}.json")),
+            preview.contains(&format!("Would create .github/projections/{extractor}/projection.json")),
             "{preview}"
         );
     }
@@ -2930,7 +2937,7 @@ fn a_nested_project_keeps_its_own_definitions() {
     );
     // Init writes into the project.
     succeed(cli(&app, &["init", "more", "--extractor", "repository-map"]));
-    assert!(app.join(".github/projections/more.json").is_file());
+    assert!(app.join(".github/projections/more/projection.json").is_file());
     assert!(fail(cli(root, &["list", "--root", "/"])).contains("outside the repository"));
 }
 
@@ -2982,7 +2989,7 @@ fn a_nested_project_s_paths_are_relative_to_it_and_its_extractors_run_there() {
     fs::write(root.join("packages/shared/README.md"), "shared\n").unwrap();
     // A starter extractor, written by init with paths relative to the project.
     succeed(cli(root, &["--root", "packages/app", "init", "tool", "--language", "node"]));
-    let tool: Value = serde_json::from_str(&fs::read_to_string(app.join(".github/projections/tool.json")).unwrap()).unwrap();
+    let tool: Value = serde_json::from_str(&fs::read_to_string(app.join(".github/projections/tool/projection.json")).unwrap()).unwrap();
     assert_eq!(
         tool["extractor"]["command"],
         json!(["node", ".github/projections/tool/extract.mjs"])
@@ -3439,7 +3446,7 @@ fn doctor_reports_the_configuration_an_adopted_definition_still_needs() {
     assert!(!text.contains("Nothing is missing."), "{text}");
 
     // Once it says which to plan, it no longer reads as proposed, and doctor says nothing of it.
-    let file = root.join(".github/projections/terraform-infrastructure.json");
+    let file = root.join(".github/projections/terraform-infrastructure/projection.json");
     let mut definition: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
     definition["inputs"]["directory"] = json!("infra");
     fs::write(&file, definition.to_string()).unwrap();
@@ -3883,12 +3890,12 @@ fn an_interrupted_adopt_concludes_nothing_and_writes_nothing() {
     assert!(interrupted.is_match(&stderr), "{stderr}");
     assert!(!stderr.contains("showed no change"), "{stderr}");
     assert!(output.stdout.is_empty(), "{}", String::from_utf8_lossy(&output.stdout));
-    assert!(!root.join(".github/projections/prisma-schema.json").exists());
+    assert!(!root.join(".github/projections/prisma-schema/projection.json").exists());
     assert!(!root.join(".projections-bookmarks.json").exists());
     // So adopting again isn't refused as already adopted: it finishes, with its bookmarks.
     let adopted: Value = serde_json::from_str(&succeed(cli(root, &["adopt", "prisma-schema", "--json"]))).unwrap();
     assert_eq!(adopted["adopted"], json!(["prisma-schema"]), "{adopted}");
-    assert!(root.join(".github/projections/prisma-schema.json").exists());
+    assert!(root.join(".github/projections/prisma-schema/projection.json").exists());
     let bookmarks = fs::read_to_string(root.join(".projections-bookmarks.json")).unwrap();
     assert!(bookmarks.contains("prisma-schema-pr-"), "{bookmarks}");
 }

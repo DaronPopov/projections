@@ -13,6 +13,7 @@
  * words the result (badges, notices and titles).
  */
 import type {RevisionPair} from './projections/pairs.js'
+import {definitionDirectories} from './definition-layout.ts'
 import {staleByChanges} from './staleness/changes.ts'
 import {readsEdits, workingTree} from './staleness/edits.ts'
 import {staleByIdentity} from './staleness/identity.ts'
@@ -167,8 +168,8 @@ export function staleness(stamp: ResultStamp, input: StalenessInput): Staleness 
   return inPlaceToolchain && byChanges.why === 'working tree' ? byChanges : undefined
 }
 
-/** Where definition files live: a change there is a definition change. */
-const definitionDirectories = ['.github/projections/', '.projections/']
+/** Where definition files live (either layout): a change there is a definition change. */
+const definitionRoots = definitionDirectories.map(directory => `${directory}/`)
 
 /**
  * The changed files that bear on a result: for one applying the committed definition in a tab that keeps showing it
@@ -185,5 +186,5 @@ export function relevantFiles(
 ): string[] {
   const under = (path: string, roots: readonly string[]) =>
     roots.some(root => path === root.replace(/\/+$/u, '') || path.startsWith(root.endsWith('/') ? root : `${root}/`))
-  return files.filter(path => !under(path, presentation) && (readsEdits(stamp, applies) || !under(path, definitionDirectories)))
+  return files.filter(path => !under(path, presentation) && (readsEdits(stamp, applies) || !under(path, definitionRoots)))
 }

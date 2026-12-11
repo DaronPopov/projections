@@ -355,7 +355,7 @@ test('M5: the scope identity is each scope path’s Git object, hashed as local 
 })
 
 test('Show committed: only definition files changed is no change for a result applying the committed definition', () => {
-  const files = ['.github/projections/packages.json', '.projections/other.json', 'packages/web/package.json']
+  const files = ['.github/projections/packages/projection.json', '.projections/other/projection.json', 'packages/web/package.json']
   assert.deepEqual(relevantFiles({...branch, definition: 'HEAD'}, files), ['packages/web/package.json'])
   assert.deepEqual(relevantFiles({...branch, definition: 'HEAD'}, files.slice(0, 2)), [])
   // A result applying your edits read them: every file counts.

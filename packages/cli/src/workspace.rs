@@ -108,18 +108,8 @@ fn definitions(root: &Path) -> (Vec<PathBuf>, Vec<Value>) {
     let mut paths = Vec::new();
     let mut definitions = Vec::new();
     for directory in crate::project::directories() {
-        let directory = root.join(directory);
-        paths.push(directory.clone());
-        let Ok(entries) = fs::read_dir(&directory) else {
-            continue;
-        };
-        let mut files: Vec<_> = entries
-            .filter_map(Result::ok)
-            .map(|entry| entry.path())
-            .filter(|path| path.extension().is_some_and(|extension| extension == "json"))
-            .collect();
-        files.sort();
-        for file in files {
+        paths.push(root.join(&directory));
+        for (file, _) in crate::layout::definition_files_on_disk(root, &directory) {
             if let Some(definition) = fs::read(&file)
                 .ok()
                 .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())

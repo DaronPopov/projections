@@ -19,9 +19,9 @@ module.exports = async function customRenderer({folder, tests, api}) {
     extractor: 'workspace-dependencies',
     renderer: {bundle: '.github/projections/cards/dist'},
   }
-  await fs.writeFile(`${cards}.json`, `${JSON.stringify(cardsDefinition, null, 2)}\n`)
+  await fs.writeFile(path.join(cards, 'projection.json'), `${JSON.stringify(cardsDefinition, null, 2)}\n`)
   const git = (...args) => run(folder.fsPath, ...args)
-  await git('add', '.github/projections/cards.json', '.github/projections/cards')
+  await git('add', '.github/projections/cards')
   await git('-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'Package cards')
   await until('the cards row', async () => api.rows()[0].projections.some(row => row.id === 'cards'))
   await vscode.commands.executeCommand('projections.openProjection', folder, 'cards', {preview: false})

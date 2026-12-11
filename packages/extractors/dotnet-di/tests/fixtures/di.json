@@ -3,7 +3,7 @@
   "schema": "architecture/v0",
   "entities": [
     { "id": "service:Fixture:IMessage:unkeyed", "kind": "service", "label": "IMessage", "data": { "key": "unkeyed" } },
-    { "id": "service:Fixture:IMessage:unkeyed:registration:0", "kind": "registration", "label": "IMessage [0]", "data": { "lifetime": "Singleton", "ordinal": 0, "registrationKind": "type", "implementation": "Fixture:Message" } }
+    { "id": "service:Fixture:IMessage:unkeyed:registration:Fixture:Message", "kind": "registration", "label": "IMessage: Message", "data": { "lifetime": "Singleton", "registrationKind": "type", "implementation": "Fixture:Message" } }
   ],
-  "relationships": [{ "id": "registration:IMessage:0", "kind": "registration", "from": "service:Fixture:IMessage:unkeyed", "to": "service:Fixture:IMessage:unkeyed:registration:0" }]
+  "relationships": [{ "id": "registration:IMessage:Message", "kind": "registration", "from": "service:Fixture:IMessage:unkeyed", "to": "service:Fixture:IMessage:unkeyed:registration:Fixture:Message", "data": { "ordinal": 0 } }]
 }

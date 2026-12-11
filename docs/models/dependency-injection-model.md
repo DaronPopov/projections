@@ -92,7 +92,7 @@ the remaining fields are documented here and stay open.
 | `service` | `type` (the contract; the label otherwise), `key` (a keyed service's key), `name` (the container's own name for it), `aliases` (other names), `token`, `tokenKind`, `module`, `exported` |
 | `registration` | `lifetime` (`singleton`, `scoped` or `transient`; read case-insensitively), `scope` (the container's own name for it), `declaredLifetime` (when the container overrode the declared lifetime), `ordinal`, `registrationKind`, `implementation`, `factory`, `primary`, `fallback`, `qualifiers`, `lazy`, `proxied`, `conditions`, `initializedAfter`, `module`, `exported`, `role`, `origin` |
 | `implementation` | `type`, or `factory` for a factory function |
-| `registration` (service → registration) | The binding |
+| `registration` (service → registration) | The binding; `ordinal`, its place among its service's registrations (.NET; others may write it on the registration) |
 | `implements` (registration → implementation) | What the registration produces |
 | `dependsOn` (implementation → service) | `parameter`, `injection` (`constructor`, `property`, `field`, `method`, `factory`, `factory-method`), the requested `token` or `requestedType`, `qualifier`, `optional`, `collection`, `lazy` |
 | `aliases` (registration → service) | A registration that forwards to another service instead of producing an instance |
@@ -125,9 +125,16 @@ extraction (see each extractor's README).
 Because the model originated with .NET, the mapping is direct: a
 `ServiceDescriptor` becomes a registration, its service type and key identify
 the service, and its implementation or instance type is the implementation.
-Multiple registrations for the same service keep their order (`ordinal`), with
-the last one winning for single injections — shown by the renderer as one row
-per registration on the service's card, the last marked resolved.
+Multiple registrations for the same service keep their order, with the last one
+winning for single injections — shown by the renderer as one row per
+registration on the service's card, the last marked resolved. A registration is
+identified by what it binds its service to (its implementation or instance type,
+or its factory method), and a binding registered again by its occurrence
+(`…:registration:Orders:OrderValidator#2`), never by its place: inserting one in
+the middle of a service's registrations would otherwise shift every later one's
+ID, and each would read as swapped. Its place is the `ordinal` of the service's
+link to it, so a registration that only moved changes its link, not itself.
+`dotnet-di`'s identity version is 2 since IDs took this form.
 
 Factory registrations are opaque delegates receiving an `IServiceProvider`.
 Because nothing records what they resolve at runtime, they appear as
@@ -187,11 +194,11 @@ requested type, and `@Primary`, `@Fallback`, qualifiers, or parameter names pick
 the winner.
 
 Because those are genuinely different mechanisms, we represent them differently:
-.NET stacks registrations with `ordinal` values, whereas Spring records the
-decision where it occurred — pointing `dependsOn` at the selected bean and
-attaching `primary`, `fallback`, and `qualifiers` to the registration. Moving
-`@Primary` from one bean to another then shows up as dependency arrows moving,
-which is exactly what changed at runtime.
+.NET stacks registrations, each link's `ordinal` its place, whereas Spring
+records the decision where it occurred — pointing `dependsOn` at the selected
+bean and attaching `primary`, `fallback`, and `qualifiers` to the registration.
+Moving `@Primary` from one bean to another then shows up as dependency arrows
+moving, which is exactly what changed at runtime.
 
 ### Collections
 

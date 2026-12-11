@@ -14,15 +14,15 @@ use super::{
 /// Where custom comparators are documented, for messages about the forms they replaced.
 pub const COMPARATOR_DOCS: &str = concat!(crate::docs_base!(), "docs/guides/comparators.md");
 
-/// A comparator file's path: relative to the project, ending in `.comparator.yaml`
-/// or `.comparator.yml`.
+/// A comparator file's path: relative to the project, named `comparator.yaml`
+/// or ending in `.comparator.yaml` (or `.yml`).
 fn comparator_file<'a>(value: &'a Value, label: &str) -> Result<&'a str> {
     let path = repository_path(value, label)?;
     if !projections_comparator_runtime::is_comparator_file(path) {
         return Err(FieldError {
             pointer: format!("/{}", label.replace('.', "/")),
             message: format!(
-                "{label} must name a comparator file, ending in `.comparator.yaml` or `.comparator.yml` (for example `{}`). See {COMPARATOR_DOCS}",
+                "{label} must name a comparator file: `comparator.yaml` in the projection's folder, or a name ending in `.comparator.yaml` or `.comparator.yml` (for example `{}`). See {COMPARATOR_DOCS}",
                 suggested_comparator_file(path)
             ),
         }

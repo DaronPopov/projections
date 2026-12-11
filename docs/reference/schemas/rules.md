@@ -2,7 +2,7 @@
 
 # Structural rules
 
-Structural rules for one projection, in `<id>.rules.yaml` beside its definition: named selectors and tables, and rules that judge one extraction, each with its recorded exceptions. The projection step enforces them, and `projections enforce` runs them locally. See docs/contracts/structural-rules.md. The schema is published at its ID, `https://schemas.projections.githubnext.com/rules/v0.json`; it is generated from TypeBox
+Structural rules for one projection, in `rules.yaml` in the projection folder, beside its definition (`.github/projections/<id>/rules.yaml`; the deprecated flat layout reads `<id>.rules.yaml`): named selectors and tables, and rules that judge one extraction, each with its recorded exceptions. The projection step enforces them, and `projections enforce` runs them locally. See docs/contracts/structural-rules.md. The schema is published at its ID, `https://schemas.projections.githubnext.com/rules/v0.json`; it is generated from TypeBox
 definitions into [`packages/schemas/schemas/rules/v0.json`](../../../packages/schemas/schemas/rules/v0.json).
 
 ## Document

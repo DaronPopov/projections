@@ -115,8 +115,8 @@ function extract(files) {
       writeFileSync(join(root, path), `${JSON.stringify(document, null, 2)}\n`)
     }
     const definition = {id: 'gallery', title: 'Renderer gallery', extractor: 'renderer-scenarios', renderer: 'gallery'}
-    mkdirSync(join(root, '.github/projections'), {recursive: true})
-    writeFileSync(join(root, '.github/projections/gallery.json'), JSON.stringify(definition))
+    mkdirSync(join(root, '.github/projections/gallery'), {recursive: true})
+    writeFileSync(join(root, '.github/projections/gallery/projection.json'), JSON.stringify(definition))
     const git = (...args) =>
       execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args], {cwd: root, stdio: 'pipe'})
     git('init', '--quiet')

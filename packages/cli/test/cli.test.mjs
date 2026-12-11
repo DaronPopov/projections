@@ -60,7 +60,8 @@ test('real CLI collects both sample languages, compares history, exports immutab
 
 test('one invalid definition is reported where it is wrong, and the others still list and check', async t => {
   const {root} = await fixture(t)
-  await writeFile(path.join(root, '.github/projections/legacy.json'), legacyDefinition)
+  await mkdir(path.join(root, '.github/projections/legacy'), {recursive: true})
+  await writeFile(path.join(root, '.github/projections/legacy/projection.json'), legacyDefinition)
   commit(root)
   const listed = await failed(cli(root, ['list', '--json']), /1 definition file is invalid/u)
   const document = JSON.parse(listed)
@@ -68,27 +69,27 @@ test('one invalid definition is reported where it is wrong, and the others still
   assert.equal(document.invalid.length, 1)
   const [invalid] = document.invalid
   assert.equal(invalid.id, 'legacy')
-  assert.equal(invalid.path, '.github/projections/legacy.json')
+  assert.equal(invalid.path, '.github/projections/legacy/projection.json')
   assert.equal(invalid.diagnostics[0].pointer, '/comparator/module')
-  assert.deepEqual(invalid.diagnostics[0].location, {path: '.github/projections/legacy.json', line: 7, column: 5})
+  assert.deepEqual(invalid.diagnostics[0].location, {path: '.github/projections/legacy/projection.json', line: 7, column: 5})
   assert.match(
     invalid.diagnostics[0].message,
     /^Module comparators were removed; name a comparator file instead: \x60"comparator": "<path>\.comparator\.yaml"\x60\. See https:\/\/github\.com\/githubnext\/projections\/blob\/main\/docs\/guides\/comparators\.md$/u,
   )
   const text = await failed(cli(root, ['list']), /1 definition file is invalid/u)
   assert.match(text, /services-node: /u)
-  assert.match(text, /legacy: invalid: \.github\/projections\/legacy\.json:7:5: Module comparators were removed/u)
+  assert.match(text, /legacy: invalid: \.github\/projections\/legacy\/projection\.json:7:5: Module comparators were removed/u)
 
   const checked = JSON.parse(await failed(cli(root, ['check', '--no-render', '--json']), /./u))
   assert.equal(checked.ok, false)
   const legacy = checked.projections.find(item => item.id === 'legacy')
   assert.equal(legacy.steps[0].status, 'fail')
-  assert.match(legacy.steps[0].message, /legacy\.json:7:5: Module comparators were removed/u)
+  assert.match(legacy.steps[0].message, /legacy\/projection\.json:7:5: Module comparators were removed/u)
   assert.equal(legacy.diagnostics[0].pointer, '/comparator/module')
   // The valid projections are still checked (they run repository code, so their extraction needs --trust).
   assert.ok(checked.projections.some(item => item.id === 'services-node' && item.steps[0].status === 'pass'))
   // A projection the command names that is invalid fails with its diagnostic, not as unknown.
-  await failed(cli(root, ['show', '-p', 'legacy']), /legacy\.json:7:5: Module comparators were removed/u)
+  await failed(cli(root, ['show', '-p', 'legacy']), /legacy\/projection\.json:7:5: Module comparators were removed/u)
 })
 
 test('comparator files run in the embedded interpreter, deterministically', async t => {
@@ -98,8 +99,9 @@ test('comparator files run in the embedded interpreter, deterministically', asyn
     fileURLToPath(new URL('../../../examples/comparators/priority-order/priority-order.comparator.yaml', import.meta.url)),
     path.join(root, 'tools/order.comparator.yaml'),
   )
+  await mkdir(path.join(root, '.github/projections/services-ordered'), {recursive: true})
   await writeFile(
-    path.join(root, '.github/projections/services-ordered.json'),
+    path.join(root, '.github/projections/services-ordered/projection.json'),
     JSON.stringify({
       id: 'services-ordered',
       title: 'Services, queue first',
@@ -187,10 +189,10 @@ test('extractor list/init work without execution; invalid flags, duplicate outpu
     ],
   )
   await cli(root, ['init', 'files', '--extractor', 'repository-map'])
-  const definition = JSON.parse(await readFile(path.join(root, '.github/projections/files.json'), 'utf8'))
+  const definition = JSON.parse(await readFile(path.join(root, '.github/projections/files/projection.json'), 'utf8'))
   assert.equal(definition.extractor, 'repository-map')
   await cli(root, ['init', 'custom', '--command', JSON.stringify([process.execPath, 'collect.mjs'])])
-  const custom = JSON.parse(await readFile(path.join(root, '.github/projections/custom.json'), 'utf8'))
+  const custom = JSON.parse(await readFile(path.join(root, '.github/projections/custom/projection.json'), 'utf8'))
   assert.deepEqual(custom.extractor.command, [process.execPath, 'collect.mjs'])
   await assert.rejects(cli(root, ['init', 'files']), /already exists/u)
   await assert.rejects(cli(root, ['extractor', 'list', '--trust']), /unexpected argument/u)
