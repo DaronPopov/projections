@@ -47,7 +47,9 @@ pub enum Download {
 /// Why CI has no artifact for a commit no run of the Projections workflow ran
 /// for. GitHub lists no run its triggers skipped (a `pull_request` `paths`
 /// filter that matches none of the pull request's files, say), so that is the
-/// usual cause; a commit never pushed has none either.
+/// usual cause; a commit never pushed has none either. A run that did run, of
+/// a workflow file not counted as the Projections workflow, is said instead
+/// when its file uses the Action ([`Unrecognized`]).
 pub const NOT_RUN: &str = "no run of the Projections workflow ran for it (its triggers, such as a `paths` filter, may have skipped it), so CI has no extraction of it";
 
 /// How far a run of the Projections workflow has got, as GitHub's API
