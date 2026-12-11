@@ -105,6 +105,12 @@ export const CliScreenshotSchema = define(
             width: Count,
             height: Count,
             notices: Type.Array(Type.String()),
+            complete: Type.Optional(
+              Type.Boolean({
+                description:
+                  'False when the renderer did not finish painting in time: the image shows only what it had drawn, and the command fails.',
+              }),
+            ),
             bytes: Count,
             defaults: Type.Optional(Type.String({description: 'Which of the projection and revisions came from what the viewer shows.'})),
           },

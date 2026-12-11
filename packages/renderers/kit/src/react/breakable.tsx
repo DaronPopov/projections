@@ -85,8 +85,20 @@ function breaksAfter(text: string, next: string | undefined): boolean {
  * set whole and cut short where the line is too narrow for both. A line
  * break is its own break opportunity, with none drawn after it (`endsInLineBreak`), so it reads as a space where text
  * collapses white space and still ends the line where text keeps it.
+ * A `title` names what the text stands for when it shows less (a name without the prefix its list shows once): a long
+ * segment's title has it rather than the text, so hovering it says what hovering what holds it says.
  */
-export function BreakableText({text, next, suffix}: {text: string; next?: string | undefined; suffix?: ReactNode}) {
+export function BreakableText({
+  text,
+  next,
+  suffix,
+  title = text,
+}: {
+  text: string
+  next?: string | undefined
+  suffix?: ReactNode
+  title?: string
+}) {
   const segments = textSegments(text)
   const trailing = breaksAfter(text, next) && !endsInLineBreak(text) ? <Break /> : null
   if (!text) return suffix === undefined ? text : <span className="pk-breakable">{suffix}</span>
@@ -112,7 +124,7 @@ export function BreakableText({text, next, suffix}: {text: string; next?: string
         <Fragment key={key}>
           {index > 0 && !endsInLineBreak(segments[index - 1] ?? '') && <Break />}
           {whole(segment, index) ? (
-            <Unbreakable segment={segment} title={text} {...(inside && index === segments.length - 1 ? {suffix} : {})} />
+            <Unbreakable segment={segment} title={title} {...(inside && index === segments.length - 1 ? {suffix} : {})} />
           ) : (
             <Segment segment={segment} />
           )}

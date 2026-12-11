@@ -42,6 +42,8 @@ const IDENTITY_VERSIONS: &[(&str, &str)] = &[
     ("spring-di", "2"),
     // 0.4.1 (#728): a registration is `<service>:registration:<binding>[#n]`, its position its link's `ordinal`.
     ("dotnet-di", "2"),
+    // A resource from an undecided `#if` branch is `<name> [<its branch's own test>]`, whatever its siblings.
+    ("aspire-app-model", "2"),
 ];
 
 /// A built-in extractor's identity version (see [`IDENTITY_VERSIONS`]).
@@ -581,6 +583,7 @@ mod tests {
         assert_eq!(identity_version("nestjs-di"), "4");
         assert_eq!(identity_version("spring-di"), "2");
         assert_eq!(identity_version("dotnet-di"), "2");
+        assert_eq!(identity_version("aspire-app-model"), "2");
         assert_eq!(identity_version("workspace-dependencies"), "1");
     }
 

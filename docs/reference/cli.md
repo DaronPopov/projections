@@ -329,7 +329,7 @@ projections show [OPTIONS] [REVISION]
 | `--side <SIDE>` | Comparisons: draw one side alone, with the renderer of the definition that explained the comparison. One of `before`, `after`. |
 | `--browser <PATH>` | Chrome, Chromium or Edge executable. Default: PROJECTIONS_BROWSER, else found on PATH or in its usual install location. |
 | `--browser-no-sandbox` | Run the browser without its sandbox, which Chrome needs to start as root (in a container, say). Custom renderers from the repository then run without the browser's process isolation. Default: off, unless PROJECTIONS_BROWSER_NO_SANDBOX is 1. |
-| `--timeout <SECONDS>` | Seconds the renderer may take to finish painting. Default: 60, and more for large extractions. |
+| `--timeout <SECONDS>` | Seconds the renderer may take to finish painting; a PNG out of time is still saved, showing what it had drawn by then, and the command warns that it does and fails. Default: 60, and more for large extractions. |
 | `--trust` | Run repository code: the projection's extractor, on every selected revision, and its custom renderer. Review it first. |
 | `--container-image <IMAGE>` | Run extractors in this locally prepared container image@sha256; never pulled. |
 | `--container-engine <CONTAINER_ENGINE>` | One of `docker`, `podman`. |
@@ -585,7 +585,7 @@ projections compare [OPTIONS] <BASE>[..<HEAD>]
 | `--side <SIDE>` | Comparisons: draw one side alone, with the renderer of the definition that explained the comparison. One of `before`, `after`. |
 | `--browser <PATH>` | Chrome, Chromium or Edge executable. Default: PROJECTIONS_BROWSER, else found on PATH or in its usual install location. |
 | `--browser-no-sandbox` | Run the browser without its sandbox, which Chrome needs to start as root (in a container, say). Custom renderers from the repository then run without the browser's process isolation. Default: off, unless PROJECTIONS_BROWSER_NO_SANDBOX is 1. |
-| `--timeout <SECONDS>` | Seconds the renderer may take to finish painting. Default: 60, and more for large extractions. |
+| `--timeout <SECONDS>` | Seconds the renderer may take to finish painting; a PNG out of time is still saved, showing what it had drawn by then, and the command warns that it does and fails. Default: 60, and more for large extractions. |
 | `--trust` | Run repository code: the projection's extractor, on every selected revision, and its custom renderer. Review it first. |
 | `--container-image <IMAGE>` | Run extractors in this locally prepared container image@sha256; never pulled. |
 | `--container-engine <CONTAINER_ENGINE>` | One of `docker`, `podman`. |

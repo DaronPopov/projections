@@ -132,7 +132,9 @@ project or external service, a window for an executable, a container, a cylinder
 for a database, database server, cache or storage, a radio tower for a broker,
 queue, topic or subscription, and a gear for a parameter or connection string (a
 key for a secret parameter). A card's data can name another through the **Icon**
-control.
+control. A resource an `#if` branch adds says when it applies under its name
+(`when !UsePostgreSQL && UseSqlServer`), unless the **Subtitle** control names
+another field.
 
 Single revisions with up to 60 components render fully expanded; larger graphs
 open at the 8 px text floor on the top row so you can scroll without clicking

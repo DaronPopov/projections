@@ -14,6 +14,10 @@
   overflow: auto;
   background-color: var(--graph-bg);
 }
+/* The stage's message, when it draws no cards, fills it and is centred in it, as on the kit's graph canvas. */
+.di-scroll > .empty-state {
+  flex: 1 1 auto;
+}
 .di-scroll:focus-visible {
   outline: var(--projections-focus-ring-width) solid var(--focus);
   outline-offset: calc(-1 * var(--projections-focus-ring-width));

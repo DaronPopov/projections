@@ -86,20 +86,26 @@ the extractor reads the subset of C# AppHosts are written in, tolerantly:
    constructor's `name`. A resource added more than once (in both branches of an
    `if`) is one entity, unless conditional compilation branches the symbols
    don't decide add it: what a statement or call on a line of such a branch adds
-   or relates is conditional, a resource has its condition (`data.condition`),
-   and a resource is keyed by its name and condition, so the same name in two
-   branches is two entities, each labelled `name [condition]` (`graph.rs`). Each
-   branch of such a group starts from the variables as they were before it, and
-   after the group a variable is what any branch (or, without an `#else`, none)
-   left it. Statements under `if`, `else`, `switch` or a loop mark what they add
-   as conditional, and so does what follows a `return` under a condition in a
-   helper. A value a condition chooses (a variable assigned in a branch,
-   `a ? b : c`, a helper's different returns) is every alternative, and a
-   reference to it is a conditional relationship to each. `null` is an
-   alternative that is no resource: a call on it (`connector?.WaitFor(cache)`
-   when a helper may return `null`) is made on the other alternatives only, so
-   it is neither drawn nor unresolved. A `Main` method runs as the entry point,
-   and so does any other method that calls
+   or relates is conditional, a resource has its full condition
+   (`data.condition`), and a resource is keyed by its name and its branch's own
+   test, whether or not another branch adds the same name: `db [UseSqlServer]`
+   for `#elif UseSqlServer`, `db [else]` for `#else` (or an `#elif` the symbols
+   make true), enclosing branches' tests first for a nested `#if`
+   (`db [Cloud / UseRedis]`), so the same name in two branches is two entities,
+   and adding or deleting a sibling branch leaves the others' keys alone
+   (`Evaluator::branch_key`). Two branches of different groups with one test
+   (two `#else`s) adding the same name are told apart by the later one's full
+   condition (`db [else: !Fast]`). Each branch of such a group starts from the
+   variables as they were before it, and after the group a variable is what any
+   branch (or, without an `#else`, none) left it. Statements under `if`, `else`,
+   `switch` or a loop mark what they add as conditional, and so does what
+   follows a `return` under a condition in a helper. A value a condition chooses
+   (a variable assigned in a branch, `a ? b : c`, a helper's different returns)
+   is every alternative, and a reference to it is a conditional relationship to
+   each. `null` is an alternative that is no resource: a call on it
+   (`connector?.WaitFor(cache)` when a helper may return `null`) is made on the
+   other alternatives only, so it is neither drawn nor unresolved. A `Main`
+   method runs as the entry point, and so does any other method that calls
    `DistributedApplication.CreateBuilder` and that nothing in the file calls (a
    test fixture's instance method); other methods run only when called. A
    project named by its directory (`AddProject("api", "../Api")`) is the one
@@ -153,7 +159,11 @@ resource with a referenced Shared project's `const` and `static readonly`
 fields. `tests/fixtures/templated` is a template's AppHost before and after a
 change that adds a SQLite branch to its database choice: each branch's resources
 are their own, and the symbols its `Directory.Build.props` defines decide their
-branches. `tests/fixtures/catalogs` is an AppHost before and after a refactor
-that moves its resources into helpers: services from an enum catalog added by a
-`ToDictionary` lambda, a database named from an engine catalog and custom
-resources, each named statically, so nothing is drawn added or removed.
+branches. `tests/fixtures/branches` is a template's AppHost before and after a
+change that deletes the first branch of its database choice: the surviving
+branches keep their IDs and are modified, and their extractions are the graph
+renderer's `aspire-branches` scenario. `tests/fixtures/catalogs` is an AppHost
+before and after a refactor that moves its resources into helpers: services from
+an enum catalog added by a `ToDictionary` lambda, a database named from an
+engine catalog and custom resources, each named statically, so nothing is drawn
+added or removed.

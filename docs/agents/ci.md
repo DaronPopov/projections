@@ -467,6 +467,11 @@ with one of these reasons:
 - The run projected it with another definition.
 - No run of the Projections workflow ran for that commit: its triggers, such as
   a `paths` filter, skipped it.
+- A run of a workflow file that uses the Action at that commit ran for it, but
+  `--ci` didn't count it as the Projections workflow: the file isn't on the
+  default branch yet, doesn't use the Action there, or `ciWorkflows` doesn't
+  name it. The notice names the run and suggests merging the file or naming it
+  with `--ci-workflow`.
 - No run of the Projections workflow has published an artifact for that commit.
 
 If the side can't be extracted locally either (its build output exists only in

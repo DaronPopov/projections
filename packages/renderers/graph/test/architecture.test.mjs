@@ -9,6 +9,7 @@ import {
   collapseAbove,
   oneRevisionCollapseAbove,
 } from '../node_modules/.cache/test/architecture/collapse.js'
+import {aspireSubtitle} from '../node_modules/.cache/test/architecture/conditions.js'
 import {colorValue} from '../node_modules/.cache/test/facts/fields.js'
 
 const engine = createNativeEngine()
@@ -345,4 +346,34 @@ test('an Aspire AppHost is a boundary round the resources it declares', async ()
   })
   // Every resource of both revisions, the added ordering ones and the unchanged ones alike.
   assert.equal(moduleGroups(nodes, edges, architectureBoundaryKinds).get('app-host:src/Shop.AppHost')?.length, nodes.length - 1)
+})
+
+test('in the diff, an Aspire card whose condition change is listed says no when; every other conditional card does', async () => {
+  const before = fixture('aspire-branches-before'),
+    after = fixture('aspire-branches-after')
+  const model = comparisonModel(before, after, await engine.compare(before, after))
+  const subtitles = diff => {
+    const subtitle = aspireSubtitle(model, diff)
+    return Object.fromEntries(model.entities.map(row => [row.id.replace('src/AppHost:', ''), subtitle(row.after ?? row.before)]))
+  }
+  // The PostgreSQL branch is deleted: its resources are removed, and the survivors' conditions change.
+  assert.deepEqual(subtitles(true), {
+    'app-host:src/AppHost': undefined,
+    'AppDb [UsePostgreSQL]': 'when UsePostgreSQL',
+    'AppDb [UseSqlServer]': undefined,
+    'AppDb [else]': undefined,
+    'dbserver [UsePostgreSQL]': 'when UsePostgreSQL',
+    'dbserver [UseSqlServer]': undefined,
+    web: undefined,
+  })
+  // Outside the diff no field changes are listed, so every conditional card says when it applies.
+  assert.equal(subtitles(false)['dbserver [UseSqlServer]'], 'when UseSqlServer')
+  // A resource modified otherwise, and an unchanged one, keep theirs in the diff.
+  const changed = structuredClone(after)
+  changed.entities.find(row => row.id === 'src/AppHost:dbserver [UseSqlServer]').data.method = 'AddSqlServer'
+  const other = comparisonModel(after, changed, await engine.compare(after, changed))
+  assert.equal(other.entities.find(row => row.id === 'src/AppHost:dbserver [UseSqlServer]').status, 'modified')
+  const subtitle = aspireSubtitle(other, true)
+  assert.equal(subtitle(changed.entities.find(row => row.id === 'src/AppHost:dbserver [UseSqlServer]')), 'when UseSqlServer')
+  assert.equal(subtitle(changed.entities.find(row => row.id === 'src/AppHost:AppDb [else]')), 'when !UseSqlServer')
 })

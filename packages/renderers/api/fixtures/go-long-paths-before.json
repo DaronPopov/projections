@@ -1,0 +1,968 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "package",
+          "term": "package",
+          "visibility": "public"
+        },
+        "signature": "package dynamic"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic",
+      "kind": "package",
+      "label": "github.com/traefik/traefik/v3/pkg/config/dynamic"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "type",
+          "term": "type",
+          "visibility": "public"
+        },
+        "signature": "type Middleware struct"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Middleware",
+      "kind": "type",
+      "label": "Middleware"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func() *Middleware"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *Middleware) DeepCopy() *Middleware"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Middleware.DeepCopy",
+      "kind": "method",
+      "label": "DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func(*Middleware)"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *Middleware) DeepCopyInto(out *Middleware)"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Middleware.DeepCopyInto",
+      "kind": "method",
+      "label": "DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "type",
+          "term": "type",
+          "visibility": "public"
+        },
+        "signature": "type Mirroring struct"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring",
+      "kind": "type",
+      "label": "Mirroring"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func() *Mirroring"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *Mirroring) DeepCopy() *Mirroring"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring.DeepCopy",
+      "kind": "method",
+      "label": "DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func(*Mirroring)"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *Mirroring) DeepCopyInto(out *Mirroring)"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring.DeepCopyInto",
+      "kind": "method",
+      "label": "DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func()"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (s *Mirroring) SetDefaults()"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring.SetDefaults",
+      "kind": "method",
+      "label": "SetDefaults"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "type",
+          "term": "type",
+          "visibility": "public"
+        },
+        "signature": "type RequestMirror struct"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.RequestMirror",
+      "kind": "type",
+      "label": "RequestMirror"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func() *RequestMirror"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *RequestMirror) DeepCopy() *RequestMirror"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.RequestMirror.DeepCopy",
+      "kind": "method",
+      "label": "DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func(*RequestMirror)"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *RequestMirror) DeepCopyInto(out *RequestMirror)"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.RequestMirror.DeepCopyInto",
+      "kind": "method",
+      "label": "DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "type",
+          "term": "type",
+          "visibility": "public"
+        },
+        "signature": "type Router struct"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Router",
+      "kind": "type",
+      "label": "Router"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func() *Router"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *Router) DeepCopy() *Router"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Router.DeepCopy",
+      "kind": "method",
+      "label": "DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func(*Router)"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *Router) DeepCopyInto(out *Router)"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Router.DeepCopyInto",
+      "kind": "method",
+      "label": "DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "type",
+          "term": "type",
+          "visibility": "public"
+        },
+        "signature": "type ServersTransport struct"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport",
+      "kind": "type",
+      "label": "ServersTransport"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func() *ServersTransport"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *ServersTransport) DeepCopy() *ServersTransport"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport.DeepCopy",
+      "kind": "method",
+      "label": "DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func(*ServersTransport)"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *ServersTransport) DeepCopyInto(out *ServersTransport)"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport.DeepCopyInto",
+      "kind": "method",
+      "label": "DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func()"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (s *ServersTransport) SetDefaults()"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport.SetDefaults",
+      "kind": "method",
+      "label": "SetDefaults"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "type",
+          "term": "type",
+          "visibility": "public"
+        },
+        "signature": "type Service struct"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service",
+      "kind": "type",
+      "label": "Service"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func() *Service"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *Service) DeepCopy() *Service"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service.DeepCopy",
+      "kind": "method",
+      "label": "DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func(*Service)"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *Service) DeepCopyInto(out *Service)"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service.DeepCopyInto",
+      "kind": "method",
+      "label": "DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func()"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (s *Service) SetDefaults()"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service.SetDefaults",
+      "kind": "method",
+      "label": "SetDefaults"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "type",
+          "term": "type",
+          "visibility": "public"
+        },
+        "signature": "type TCPRouter struct"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPRouter",
+      "kind": "type",
+      "label": "TCPRouter"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func() *TCPRouter"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *TCPRouter) DeepCopy() *TCPRouter"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPRouter.DeepCopy",
+      "kind": "method",
+      "label": "DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func(*TCPRouter)"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *TCPRouter) DeepCopyInto(out *TCPRouter)"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPRouter.DeepCopyInto",
+      "kind": "method",
+      "label": "DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "type",
+          "term": "type",
+          "visibility": "public"
+        },
+        "signature": "type TCPService struct"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPService",
+      "kind": "type",
+      "label": "TCPService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func() *TCPService"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *TCPService) DeepCopy() *TCPService"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPService.DeepCopy",
+      "kind": "method",
+      "label": "DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func(*TCPService)"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *TCPService) DeepCopyInto(out *TCPService)"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPService.DeepCopyInto",
+      "kind": "method",
+      "label": "DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "type",
+          "term": "type",
+          "visibility": "public"
+        },
+        "signature": "type UDPRouter struct"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPRouter",
+      "kind": "type",
+      "label": "UDPRouter"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func() *UDPRouter"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *UDPRouter) DeepCopy() *UDPRouter"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPRouter.DeepCopy",
+      "kind": "method",
+      "label": "DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func(*UDPRouter)"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *UDPRouter) DeepCopyInto(out *UDPRouter)"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPRouter.DeepCopyInto",
+      "kind": "method",
+      "label": "DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "type",
+          "term": "type",
+          "visibility": "public"
+        },
+        "signature": "type UDPService struct"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPService",
+      "kind": "type",
+      "label": "UDPService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func() *UDPService"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *UDPService) DeepCopy() *UDPService"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPService.DeepCopy",
+      "kind": "method",
+      "label": "DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func(*UDPService)"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *UDPService) DeepCopyInto(out *UDPService)"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPService.DeepCopyInto",
+      "kind": "method",
+      "label": "DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "type",
+          "term": "type",
+          "visibility": "public"
+        },
+        "signature": "type WeightedRoundRobin struct"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.WeightedRoundRobin",
+      "kind": "type",
+      "label": "WeightedRoundRobin"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func() *WeightedRoundRobin"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *WeightedRoundRobin) DeepCopy() *WeightedRoundRobin"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.WeightedRoundRobin.DeepCopy",
+      "kind": "method",
+      "label": "DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "contract": {
+          "declaration": "method",
+          "native": {
+            "receiver": "pointer"
+          },
+          "term": "method",
+          "type": {
+            "text": "func(*WeightedRoundRobin)"
+          },
+          "visibility": "public"
+        },
+        "signature": "func (in *WeightedRoundRobin) DeepCopyInto(out *WeightedRoundRobin)"
+      },
+      "id": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.WeightedRoundRobin.DeepCopyInto",
+      "kind": "method",
+      "label": "DeepCopyInto"
+    }
+  ],
+  "metadata": {
+    "analysis": "`go/types` exported package-level declarations, method sets and selectable fields of importable packages",
+    "ecosystem": "go"
+  },
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Middleware\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Middleware"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.RequestMirror\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.RequestMirror"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Router\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Router"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPRouter\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPRouter"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPService\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPRouter\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPRouter"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPService\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPService"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.WeightedRoundRobin\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.WeightedRoundRobin"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Middleware",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Middleware\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Middleware.DeepCopy\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Middleware.DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Middleware",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Middleware\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Middleware.DeepCopyInto\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Middleware.DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring.DeepCopy\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring.DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring.DeepCopyInto\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring.DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring.SetDefaults\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Mirroring.SetDefaults"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.RequestMirror",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.RequestMirror\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.RequestMirror.DeepCopy\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.RequestMirror.DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.RequestMirror",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.RequestMirror\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.RequestMirror.DeepCopyInto\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.RequestMirror.DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Router",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Router\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Router.DeepCopy\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Router.DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Router",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Router\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Router.DeepCopyInto\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Router.DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport.DeepCopy\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport.DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport.DeepCopyInto\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport.DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport.SetDefaults\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.ServersTransport.SetDefaults"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service.DeepCopy\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service.DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service.DeepCopyInto\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service.DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service.SetDefaults\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.Service.SetDefaults"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPRouter",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPRouter\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPRouter.DeepCopy\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPRouter.DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPRouter",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPRouter\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPRouter.DeepCopyInto\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPRouter.DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPService",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPService\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPService.DeepCopy\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPService.DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPService",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPService\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPService.DeepCopyInto\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.TCPService.DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPRouter",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPRouter\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPRouter.DeepCopy\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPRouter.DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPRouter",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPRouter\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPRouter.DeepCopyInto\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPRouter.DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPService",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPService\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPService.DeepCopy\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPService.DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPService",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPService\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPService.DeepCopyInto\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.UDPService.DeepCopyInto"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.WeightedRoundRobin",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.WeightedRoundRobin\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.WeightedRoundRobin.DeepCopy\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.WeightedRoundRobin.DeepCopy"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.WeightedRoundRobin",
+      "id": "edge:contains:[\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.WeightedRoundRobin\",\"go:github.com/traefik/traefik/v3/pkg/config/dynamic.WeightedRoundRobin.DeepCopyInto\"]",
+      "kind": "contains",
+      "to": "go:github.com/traefik/traefik/v3/pkg/config/dynamic.WeightedRoundRobin.DeepCopyInto"
+    }
+  ],
+  "schema": "api/v0"
+}

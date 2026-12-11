@@ -37,6 +37,10 @@
         "width": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "height": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "notices": {"type": "array", "items": {"type": "string"}},
+        "complete": {
+          "description": "False when the renderer did not finish painting in time: the image shows only what it had drawn, and the command fails.",
+          "type": "boolean"
+        },
         "bytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
         "defaults": {
           "description": "Which of the projection and revisions came from what the viewer shows.",

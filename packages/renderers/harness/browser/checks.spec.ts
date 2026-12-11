@@ -54,10 +54,6 @@ const knownIssues: Record<string, Partial<Record<CheckId, string>>> = {
   'dependency-injection/captive-introduced': {'diff-changes': diImplementationSwap, 'nested-accents': diPartUnderChange},
   'dependency-injection/captive-fixed': {'diff-changes': diImplementationSwap, 'nested-accents': diPartUnderChange},
   'dependency-injection/large-shop': {'diff-changes': diImplementationSwap, 'nested-accents': diPartUnderChange},
-  'dependency-injection/empty': {
-    'opens-fitted':
-      'With no registrations the view draws its empty-state message, not a canvas, and at phone width opens that message zoomed past the text floor.',
-  },
   ...Object.fromEntries(databaseScenarios.map(key => [key, {'extraction-status': databaseStatusRoom}])),
   'database/prisma-licensing': {
     'neutral-endpoints':

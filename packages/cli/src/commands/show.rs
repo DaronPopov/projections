@@ -11,7 +11,7 @@ use anyhow::{Context, Result, bail};
 use clap::Args;
 use serde_json::{Value, json};
 
-use super::image::{Png, draw, draw_with, ready_to_draw, renderer_revision};
+use super::image::{Drawn, Png, draw, draw_with, ready_to_draw, renderer_revision};
 use super::{Definition, Execution, batch_failed, install_cancellation, install_cancellation_for, output, present, reported, write_sarif};
 use crate::{
     artifact, help_text, render,
@@ -269,14 +269,16 @@ async fn present_and_draw(
     png: &Png,
     text: impl FnOnce(&Value) -> String,
     notices: &[String],
-    draw: impl AsyncFnOnce(Value) -> Result<()>,
+    draw: impl AsyncFnOnce(Value) -> Result<Drawn>,
 ) -> Result<()> {
+    // The document is out whatever the image came to; an incomplete one fails the command after it (`Drawn::outcome`).
     if png.draws() && format.json && format.output.is_none() {
-        draw(document.clone()).await?;
-        return present(&document, format, || text(&document), notices);
+        let drawn = draw(document.clone()).await?;
+        present(&document, format, || text(&document), notices)?;
+        return drawn.outcome();
     }
     present(&document, format, || text(&document), notices)?;
-    draw(document).await
+    draw(document).await?.outcome()
 }
 
 pub async fn compare(directory: &Path, args: Compare) -> Result<()> {

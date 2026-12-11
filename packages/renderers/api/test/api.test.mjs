@@ -26,6 +26,8 @@ import {ApiView} from '../node_modules/.cache/test/view.js'
 import {declarationSections, rowSection} from '../node_modules/.cache/test/sections.js'
 import {nameFit} from '../node_modules/.cache/test/name-fit.js'
 import {DeclarationName} from '../node_modules/.cache/test/name-view.js'
+import {packageName, packageNames} from '../node_modules/.cache/test/names.js'
+import {sharedRoutePrefix, withoutRoutePrefix} from '../node_modules/.cache/test/routes.js'
 import {Attributes} from '../node_modules/.cache/test/attributes-view.js'
 import {plain} from '../../kit/test/markup.mjs'
 
@@ -470,6 +472,8 @@ test('a long list is compact: a nested declaration is named by its qualified nam
   // Unmeasured (drawn without layout), a compact name wraps, so what tells it apart is never hidden.
   assert.match(rowsOf(long)['Pet field3'], /class="entity-link api-compact-name"[^>]*title="Pet\.field3"[^>]*><span class="pk-breakable">/u)
   assert.doesNotMatch(long, /data-projections-cut/u)
+  // What it shows is its accessible name; its whole name, its title, describes it.
+  assert.doesNotMatch(rowsOf(long)['Pet field3'], /aria-label/u)
   assert.doesNotMatch(long, /class="semantic-id"/u)
   // An extraction's list is compact alike.
   assert.match(render(props(extractionModel(schema(31)), {comparing: false, highlighting: 0})), /data-density="compact"/u)
@@ -674,6 +678,135 @@ test('a compact name is cut only where wrapping would make a one-line row taller
   assert.match(name('Pet.field3'), /class="entity-link api-compact-name"[^>]*title="Pet\.field3"[^>]*><span class="pk-breakable">/u)
   assert.match(name(undefined), /class="entity-link pk-truncate"[^>]*title="field3"[^>]*>field3</u)
   assert.doesNotMatch(name(undefined), /data-projections-cut/u)
+  // A route that leaves out its section's prefix shows less than its whole name: what it shows is its text, and so its
+  // accessible name, which the cut (drawn by CSS at its start) leaves alone; the whole name is its title.
+  const route = renderToStaticMarkup(
+    createElement(DeclarationName, {
+      label: 'GET (/locale/:locale)/notifications',
+      qualified: 'GET (/locale/:locale)/notifications',
+      shown: 'GET /notifications',
+      select: {},
+      onClick: noop,
+    }),
+  )
+  assert.equal(plain(route), 'GET /notifications')
+  // Every title is the whole name, the button's and a long segment's alike, so hovering any part of it says it.
+  assert.deepEqual(
+    [...new Set([...route.matchAll(/title="([^"]*)"/gu)].map(([, title]) => title))],
+    ['GET (/locale/:locale)/notifications'],
+  )
+  assert.match(route, /class="pk-unbreakable"/u)
+  assert.doesNotMatch(route, /aria-label/u)
+})
+
+test('a compact name is named from its package down, and cut at its start so its end stays', () => {
+  const contains = (from, to) => ({id: `${from}>${to}`, kind: 'contains', from, to})
+  const pkg = path => ({
+    ...declaration(path, `package ${path}`, 'package'),
+    label: path,
+    data: {signature: `package ${path}`, contract: {declaration: 'package'}},
+  })
+  const extraction = {
+    ...api([
+      pkg('github.com/traefik/traefik/v3/pkg/config/dynamic'),
+      {...declaration('RequestMirror', 'type RequestMirror struct'), label: 'RequestMirror'},
+      {...declaration('DeepCopyInto', 'func (in *RequestMirror) DeepCopyInto(out *RequestMirror)'), label: 'DeepCopyInto'},
+      {...declaration('Job', 'interface Job'), label: 'Job'},
+      {...declaration('Job.run', 'run(): void'), label: 'run'},
+    ]),
+    relationships: [
+      contains('github.com/traefik/traefik/v3/pkg/config/dynamic', 'RequestMirror'),
+      contains('RequestMirror', 'DeepCopyInto'),
+      contains('Job', 'Job.run'),
+    ],
+  }
+  const full = comparisonNames({before: extraction, after: extraction})
+  const relative = comparisonNames({before: extraction, after: extraction}, true)
+  assert.equal(full.after.get('DeepCopyInto'), 'github.com/traefik/traefik/v3/pkg/config/dynamic.RequestMirror.DeepCopyInto')
+  assert.equal(relative.after.get('DeepCopyInto'), 'dynamic.RequestMirror.DeepCopyInto')
+  // The package row itself, and declarations in no package, are named as before.
+  assert.equal(relative.after.get('github.com/traefik/traefik/v3/pkg/config/dynamic'), 'github.com/traefik/traefik/v3/pkg/config/dynamic')
+  assert.equal(relative.after.get('Job.run'), 'Job.run')
+  // A label already spelling its package's path is named from the package's own name too.
+  const qualified = {
+    ...api([
+      pkg('example.com/project/dynamic'),
+      {...declaration('Mirror', 'type RequestMirror struct'), label: 'example.com/project/dynamic.RequestMirror'},
+      {...declaration('Mirror.DeepCopy', 'func DeepCopy()'), label: 'DeepCopy'},
+    ]),
+    relationships: [contains('example.com/project/dynamic', 'Mirror'), contains('Mirror', 'Mirror.DeepCopy')],
+  }
+  const spelled = comparisonNames({before: qualified, after: qualified}, true)
+  assert.equal(spelled.after.get('Mirror'), 'dynamic.RequestMirror')
+  assert.equal(spelled.after.get('Mirror.DeepCopy'), 'dynamic.RequestMirror.DeepCopy')
+  assert.equal(packageName('github.com/traefik/traefik/v3'), 'traefik')
+  assert.equal(packageName('throttle'), 'throttle')
+  // Packages of the same own name are written by as much of their paths as tells them apart, so their declarations'
+  // names don't read the same.
+  const twins = {
+    ...api([
+      pkg('example.com/client/dynamic'),
+      pkg('example.com/server/dynamic'),
+      {...declaration('client.New', 'func New()'), label: 'New'},
+      {...declaration('server.New', 'func New()'), label: 'New'},
+    ]),
+    relationships: [contains('example.com/client/dynamic', 'client.New'), contains('example.com/server/dynamic', 'server.New')],
+  }
+  const apart = comparisonNames({before: twins, after: twins}, true)
+  assert.equal(apart.after.get('client.New'), 'client/dynamic.New')
+  assert.equal(apart.after.get('server.New'), 'server/dynamic.New')
+  assert.deepEqual(
+    packageNames(['github.com/a/x/v2', 'github.com/b/x/v3', 'github.com/c/y']),
+    new Map([
+      ['github.com/a/x/v2', 'a/x'],
+      ['github.com/b/x/v3', 'b/x'],
+      ['github.com/c/y', 'y'],
+    ]),
+  )
+})
+
+test('a path prefix every route shares is shown once, on whole segments', () => {
+  const route = label => ({...declaration(label, label, 'route'), label})
+  const forem = [route('GET (/locale/:locale)/articles'), route('POST (/locale/:locale)/articles'), route('GET (/locale/:locale)')]
+  assert.equal(sharedRoutePrefix(forem), '(/locale/:locale)')
+  assert.equal(withoutRoutePrefix('GET (/locale/:locale)/articles', '(/locale/:locale)'), 'GET /articles')
+  assert.equal(withoutRoutePrefix('GET (/locale/:locale)', '(/locale/:locale)'), 'GET /')
+  // Never part of a segment, and never when a route isn't a verb and a path, or one route doesn't share it.
+  assert.equal(sharedRoutePrefix([route('GET /users'), route('GET /user_sessions')]), undefined)
+  assert.equal(sharedRoutePrefix([route('GET /admin/a'), {...route('x'), label: 'scope admin'}]), undefined)
+  assert.equal(sharedRoutePrefix([route('GET /admin/a'), route('GET /b')]), undefined)
+  assert.equal(withoutRoutePrefix('GET /b', '/admin'), 'GET /b')
+  // Never inside an optional group, and a route is the prefix alone only when it is one optional group.
+  assert.equal(sharedRoutePrefix([route('GET (/locale/:locale)/articles'), route('GET (/locale/:region)/comments')]), undefined)
+  assert.equal(
+    sharedRoutePrefix([route('GET (/locale/:locale)/admin(/:version)'), route('GET (/locale/:locale)/admin(/:version)/users')]),
+    '(/locale/:locale)',
+  )
+  // A required prefix that is a route's whole path is that route, not a prefix: `GET /pets` would read `GET /`.
+  assert.equal(sharedRoutePrefix([route('GET /pets'), route('GET /pets/{petId}')]), undefined)
+  assert.equal(sharedRoutePrefix([route('GET /pets/{petId}'), route('GET /pets/{petId}/photo')]), '/pets')
+})
+
+test("a route prefix is the shown revision's, so an unchanged route reads the same whatever the other removes", async () => {
+  const route = label => ({...declaration(label, label, 'route'), label})
+  const kept = Array.from({length: 32}, (_, index) => route(`GET /api/resource${index}`))
+  // `/resource0`, removed, would read as `/api/resource0` does without the prefix.
+  const withLegacy = api([...kept, route('GET /legacy'), route('GET /resource0')])
+  const withoutLegacy = api(kept)
+  const diff = rowsOf(render(props(await comparison(withLegacy, withoutLegacy), {diff: true})))
+  const same = rowsOf(render(props(await comparison(withoutLegacy, withoutLegacy), {diff: true})))
+  // After shares `/api`: an unchanged route leaves it out, as an unchanged comparison draws it.
+  assert.match(plain(diff['GET /api/resource0']), /^GET \/resource0/u)
+  assert.equal(diff['GET /api/resource0'], same['GET /api/resource0'])
+  // A removed route outside it keeps its whole path and says so, so it doesn't read as one under it.
+  assert.match(plain(diff['GET /legacy']), /^GET \/legacy \(not under \/api\)/u)
+  assert.match(plain(diff['GET /resource0']), /^GET \/resource0 \(not under \/api\)/u)
+  assert.match(plain(diff['GET /api/resource0']), /^GET \/resource0(?! \(not)/u)
+  // The Before pane's routes share nothing, so each keeps its whole path.
+  assert.match(
+    plain(rowsOf(render(props(await comparison(withLegacy, withoutLegacy), {progress: 0})))['GET /api/resource0']),
+    /^GET \/api\/resource0/u,
+  )
 })
 
 test('an unchanged row in the diff is drawn exactly as an unchanged comparison draws it', async () => {

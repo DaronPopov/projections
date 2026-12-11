@@ -278,6 +278,17 @@ test("a modified card names the data changes it doesn't mark itself in plain wor
   const typedAfter = extraction([unit({payload: [1]})], [])
   const typed = comparisonModel(typedBefore, typedAfter, await engine.compare(typedBefore, typedAfter)).entities[0]
   assert.deepEqual(cardChanges(typed, [], 'en'), [{key: 'payload', before: '["1"]', after: '[1]', prose: true}])
+  // A leading field comes first, however many changes come before it otherwise.
+  const resource = (n, condition) => extraction([unit({build: n, calls: n, command: n, condition})], [])
+  const conditioned = comparisonModel(
+    resource(1, 'A && B'),
+    resource(2, 'B'),
+    await engine.compare(resource(1, 'A && B'), resource(2, 'B')),
+  )
+  assert.deepEqual(
+    cardChanges(conditioned.entities[0], [], 'en', ['condition']).map(line => line.key),
+    ['condition', 'build', 'calls', 'command'],
+  )
   assert.equal(fieldWords('provedFunctions'), 'proved functions')
   assert.equal(fieldWords('max_retry-count'), 'max retry count')
   assert.equal(fieldWords('HTTPStatus'), 'http status')

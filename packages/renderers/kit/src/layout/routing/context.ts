@@ -1,6 +1,8 @@
 // The state shared by every phase of routing: the cards, their faces along the axis, and each route's segments.
 import type {Point} from '../../edge-arrows.js'
 import {polylinesCross} from '../../routes/crossings.js'
+import {crossingWork} from '../../routes/crossing-work.js'
+import {routePolishSamples} from '../../constants.js'
 import {sampleSpline, type Spline} from '../../splines.js'
 import type {LayoutEdge} from '../model.js'
 import {straightRuns} from '../geometry.js'
@@ -107,10 +109,16 @@ export interface RoutingContext {
   previousLayer: (id: string) => number
   /** How much wider the layer gap must grow for parallel runs to keep full turns. */
   crowding: number
+  /**
+   * Whether this pass may still polish its routes (corridors, track orders, untangling, trunk swaps, unhiding): until
+   * it has walked `routePolishSamples` samples testing routes for crossings.
+   */
+  polishing: () => boolean
 }
 
 export function routingContext(input: RoutingInput): RoutingContext {
   const {boxes, cards, direction} = input
+  const walked = crossingWork.walked
   const axis = direction === 'DOWN' ? {x: 0, y: 1} : {x: 1, y: 0}
   const along = (point: Point) => point.x * axis.x + point.y * axis.y
   const across = (point: Point) => point.x * axis.y + point.y * axis.x
@@ -270,5 +278,6 @@ export function routingContext(input: RoutingInput): RoutingContext {
     firstGap,
     previousLayer,
     crowding: 0,
+    polishing: () => crossingWork.walked - walked < routePolishSamples,
   }
 }

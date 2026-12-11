@@ -24,9 +24,19 @@ export function FactGraph(
      * whose data names none through the **Icon** control.
      */
     kindIcon?: ((entity: Entity) => SubjectIconName | undefined) | undefined
+    /**
+     * The subtitle the presentation gives a card (an Aspire resource's `when …` condition), for a card whose data
+     * names none through the **Subtitle** control. Pass a stable function.
+     */
+    kindSubtitle?: ((entity: Entity) => string | undefined) | undefined
+    /**
+     * The data fields a modified card lists before its other changes in the diff, so its line limit never hides them (an
+     * Aspire resource's `condition`, which its card then doesn't repeat as its subtitle).
+     */
+    leadingFields?: readonly string[] | undefined
   },
 ) {
-  const {document, extraControls, kindIcon, ...canvas} = props
+  const {document, extraControls, kindIcon, kindSubtitle, leadingFields, ...canvas} = props
   const {rendererName, declareControls, controls, colorMode} = canvas
   const model = document ?? canvas.model
   const fields = useMemo(() => factFields(model), [model])
@@ -59,8 +69,8 @@ export function FactGraph(
   // Diff mode: a modified card's changed data fields, except those the card itself marks as changed.
   const changedFields = useMemo(() => {
     const pointers = [sizeBy, badges, labels, highlights, tags].map(pointerField).filter((field): field is string => field !== undefined)
-    return (row: EntityChange<Entity>) => cardChanges(row, pointers, locale)
-  }, [sizeBy, badges, labels, highlights, tags, locale])
+    return (row: EntityChange<Entity>) => cardChanges(row, pointers, locale, leadingFields)
+  }, [sizeBy, badges, labels, highlights, tags, locale, leadingFields])
   // Only the chosen kind of relationship is drawn; a presentation that derives its model (architecture) limits it first.
   const graph = useMemo(() => withRelationships(canvas.model, shown), [canvas.model, shown])
   useLegend(props.reportLegend, facts.legend)
@@ -76,6 +86,13 @@ export function FactGraph(
       return value === undefined || value === null || value === '' ? kindIcon(entity) : named(entity)
     }
   }, [facts.icon, kindIcon, icon])
+  // The subtitle the **Subtitle** control's field gives, else the one the presentation gives.
+  const cardSubtitle = useMemo(() => {
+    const chosen = facts.subtitle
+    if (!kindSubtitle) return chosen
+    if (!chosen) return kindSubtitle
+    return (entity: Entity) => chosen(entity) ?? kindSubtitle(entity)
+  }, [facts.subtitle, kindSubtitle])
   // A label in words ("Refresh upcoming and missing episodes", a scheduled task's name) is set in sans, as words; one
   // that is code (`TmdbRefreshUpcomingEpisodes`) stays monospace (`labelsInWords`). A presentation's own prose cards (a
   // collapsed boundary's summary) stay sans.
@@ -92,7 +109,7 @@ export function FactGraph(
       model={graph}
       badges={facts.badges}
       accent={facts.accent}
-      subtitle={facts.subtitle}
+      subtitle={cardSubtitle}
       icon={cardIcon}
       prose={labelInWords}
       detail={facts.detail ?? canvas.detail}

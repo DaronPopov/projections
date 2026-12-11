@@ -374,6 +374,11 @@ test('code breaks only at its break opportunities, and a long word is cut withou
   assert.doesNotMatch(html(createElement(BreakableText, {text: 'the\n  ', next: 'team'})), /pk-wbr/u)
   // A short word is still in its element, which turns off breaking anywhere.
   assert.equal(html(createElement(BreakableText, {text: 'abcdefghij'})), '<span class="pk-breakable">abcdefghij</span>')
+  // A long word's title is the whole text, or what the text stands for where it shows less.
+  assert.match(html(createElement(BreakableText, {text: 'GET /notifications'})), /title="GET \/notifications"/u)
+  const scoped = html(createElement(BreakableText, {text: 'GET /notifications', title: 'GET (/locale/:locale)/notifications'}))
+  assert.match(scoped, /<span class="pk-unbreakable" title="GET \(\/locale\/:locale\)\/notifications">/u)
+  assert.equal(plain(scoped), 'GET /notifications')
 })
 
 test('a run of a longer value breaks after itself only where the whole value may', () => {

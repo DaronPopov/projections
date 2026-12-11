@@ -65,6 +65,7 @@ pub(crate) struct Conditions {
 #[derive(Debug, Default, PartialEq)]
 struct Region {
     clauses: Vec<String>,
+    tests: Vec<String>,
     branches: Vec<(usize, usize)>,
 }
 
@@ -77,6 +78,11 @@ impl Conditions {
     /// The conditions `line` is read under, outermost first; none when it is unconditional.
     pub fn at(&self, line: usize) -> &[String] {
         self.region(line).map_or(&[], |region| region.clauses.as_slice())
+    }
+
+    /// The own tests of the undecided branches enclosing `line`, outermost first (see `Preprocessor::tests`).
+    pub fn tests(&self, line: usize) -> &[String] {
+        self.region(line).map_or(&[], |region| region.tests.as_slice())
     }
 
     /// The undecided branches enclosing `line`, outermost first: each `#if` group's ID and the branch's index in it.
@@ -125,6 +131,7 @@ pub(crate) fn lex_with(source: &str, symbols: &Symbols) -> Lexed {
             index = end;
             let region = Region {
                 clauses: preprocessor.clauses(),
+                tests: preprocessor.tests(),
                 branches: preprocessor.branches(),
             };
             if conditions.last().is_none_or(|(_, last): &(usize, Region)| *last != region) {

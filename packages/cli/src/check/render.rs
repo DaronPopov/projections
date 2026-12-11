@@ -169,8 +169,15 @@ impl Checker<'_> {
             &self.browsers,
         )
         .await;
-        match rendered.and_then(|rendered| crate::create_file(png, &rendered.png)) {
-            Ok(()) => steps.push(step("png", "Image", "pass", format!("Wrote {}", png.display()))),
+        // An image the renderer ran out of time on is saved, for a person to see how far it got, and fails the step.
+        match rendered.and_then(|rendered| crate::create_file(png, &rendered.png).map(|()| rendered.incomplete)) {
+            Ok(None) => steps.push(step("png", "Image", "pass", format!("Wrote {}", png.display()))),
+            Ok(Some(reason)) => steps.push(step(
+                "png",
+                "Image",
+                "fail",
+                format!("Wrote {}, which is not a complete capture: {reason}", png.display()),
+            )),
             Err(error) => steps.push(failed("png", "Image", &error)),
         }
         Ok(())

@@ -1,0 +1,780 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "index",
+        "conditions": [],
+        "constraints": [],
+        "controller": "articles",
+        "defaults": [],
+        "endpoint": null,
+        "name": "articles",
+        "path": "(/locale/:locale)/articles",
+        "pattern": "(/locale/:locale)/articles(.:format)",
+        "scope": null,
+        "signature": "articles#index",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "id": "route:(/locale/:locale)/articles GET",
+      "kind": "route",
+      "label": "GET (/locale/:locale)/articles"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "create",
+        "conditions": [],
+        "constraints": [],
+        "controller": "articles",
+        "defaults": [],
+        "endpoint": null,
+        "name": "articles",
+        "path": "(/locale/:locale)/articles",
+        "pattern": "(/locale/:locale)/articles(.:format)",
+        "scope": null,
+        "signature": "articles#create",
+        "verbs": [
+          "POST"
+        ]
+      },
+      "id": "route:(/locale/:locale)/articles POST",
+      "kind": "route",
+      "label": "POST (/locale/:locale)/articles"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "destroy",
+        "conditions": [],
+        "constraints": [],
+        "controller": "articles",
+        "defaults": [],
+        "endpoint": null,
+        "name": "article",
+        "path": "(/locale/:locale)/articles/:id",
+        "pattern": "(/locale/:locale)/articles/:id(.:format)",
+        "scope": null,
+        "signature": "articles#destroy",
+        "verbs": [
+          "DELETE"
+        ]
+      },
+      "id": "route:(/locale/:locale)/articles/:id DELETE",
+      "kind": "route",
+      "label": "DELETE (/locale/:locale)/articles/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "show",
+        "conditions": [],
+        "constraints": [],
+        "controller": "articles",
+        "defaults": [],
+        "endpoint": null,
+        "name": "article",
+        "path": "(/locale/:locale)/articles/:id",
+        "pattern": "(/locale/:locale)/articles/:id(.:format)",
+        "scope": null,
+        "signature": "articles#show",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "id": "route:(/locale/:locale)/articles/:id GET",
+      "kind": "route",
+      "label": "GET (/locale/:locale)/articles/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "update",
+        "conditions": [],
+        "constraints": [],
+        "controller": "articles",
+        "defaults": [],
+        "endpoint": null,
+        "name": "article",
+        "path": "(/locale/:locale)/articles/:id",
+        "pattern": "(/locale/:locale)/articles/:id(.:format)",
+        "scope": null,
+        "signature": "articles#update",
+        "verbs": [
+          "PATCH"
+        ]
+      },
+      "id": "route:(/locale/:locale)/articles/:id PATCH",
+      "kind": "route",
+      "label": "PATCH (/locale/:locale)/articles/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "index",
+        "conditions": [],
+        "constraints": [],
+        "controller": "comments",
+        "defaults": [],
+        "endpoint": null,
+        "name": "comments",
+        "path": "(/locale/:locale)/comments",
+        "pattern": "(/locale/:locale)/comments(.:format)",
+        "scope": null,
+        "signature": "comments#index",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "id": "route:(/locale/:locale)/comments GET",
+      "kind": "route",
+      "label": "GET (/locale/:locale)/comments"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "create",
+        "conditions": [],
+        "constraints": [],
+        "controller": "comments",
+        "defaults": [],
+        "endpoint": null,
+        "name": "comments",
+        "path": "(/locale/:locale)/comments",
+        "pattern": "(/locale/:locale)/comments(.:format)",
+        "scope": null,
+        "signature": "comments#create",
+        "verbs": [
+          "POST"
+        ]
+      },
+      "id": "route:(/locale/:locale)/comments POST",
+      "kind": "route",
+      "label": "POST (/locale/:locale)/comments"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "destroy",
+        "conditions": [],
+        "constraints": [],
+        "controller": "comments",
+        "defaults": [],
+        "endpoint": null,
+        "name": "comment",
+        "path": "(/locale/:locale)/comments/:id",
+        "pattern": "(/locale/:locale)/comments/:id(.:format)",
+        "scope": null,
+        "signature": "comments#destroy",
+        "verbs": [
+          "DELETE"
+        ]
+      },
+      "id": "route:(/locale/:locale)/comments/:id DELETE",
+      "kind": "route",
+      "label": "DELETE (/locale/:locale)/comments/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "show",
+        "conditions": [],
+        "constraints": [],
+        "controller": "comments",
+        "defaults": [],
+        "endpoint": null,
+        "name": "comment",
+        "path": "(/locale/:locale)/comments/:id",
+        "pattern": "(/locale/:locale)/comments/:id(.:format)",
+        "scope": null,
+        "signature": "comments#show",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "id": "route:(/locale/:locale)/comments/:id GET",
+      "kind": "route",
+      "label": "GET (/locale/:locale)/comments/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "update",
+        "conditions": [],
+        "constraints": [],
+        "controller": "comments",
+        "defaults": [],
+        "endpoint": null,
+        "name": "comment",
+        "path": "(/locale/:locale)/comments/:id",
+        "pattern": "(/locale/:locale)/comments/:id(.:format)",
+        "scope": null,
+        "signature": "comments#update",
+        "verbs": [
+          "PATCH"
+        ]
+      },
+      "id": "route:(/locale/:locale)/comments/:id PATCH",
+      "kind": "route",
+      "label": "PATCH (/locale/:locale)/comments/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "index",
+        "conditions": [],
+        "constraints": [],
+        "controller": "notifications",
+        "defaults": [],
+        "endpoint": null,
+        "name": "notifications",
+        "path": "(/locale/:locale)/notifications",
+        "pattern": "(/locale/:locale)/notifications(.:format)",
+        "scope": null,
+        "signature": "notifications#index",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "id": "route:(/locale/:locale)/notifications GET",
+      "kind": "route",
+      "label": "GET (/locale/:locale)/notifications"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "create",
+        "conditions": [],
+        "constraints": [],
+        "controller": "notifications",
+        "defaults": [],
+        "endpoint": null,
+        "name": "notifications",
+        "path": "(/locale/:locale)/notifications",
+        "pattern": "(/locale/:locale)/notifications(.:format)",
+        "scope": null,
+        "signature": "notifications#create",
+        "verbs": [
+          "POST"
+        ]
+      },
+      "id": "route:(/locale/:locale)/notifications POST",
+      "kind": "route",
+      "label": "POST (/locale/:locale)/notifications"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "destroy",
+        "conditions": [],
+        "constraints": [],
+        "controller": "notifications",
+        "defaults": [],
+        "endpoint": null,
+        "name": "notification",
+        "path": "(/locale/:locale)/notifications/:id",
+        "pattern": "(/locale/:locale)/notifications/:id(.:format)",
+        "scope": null,
+        "signature": "notifications#destroy",
+        "verbs": [
+          "DELETE"
+        ]
+      },
+      "id": "route:(/locale/:locale)/notifications/:id DELETE",
+      "kind": "route",
+      "label": "DELETE (/locale/:locale)/notifications/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "show",
+        "conditions": [],
+        "constraints": [],
+        "controller": "notifications",
+        "defaults": [],
+        "endpoint": null,
+        "name": "notification",
+        "path": "(/locale/:locale)/notifications/:id",
+        "pattern": "(/locale/:locale)/notifications/:id(.:format)",
+        "scope": null,
+        "signature": "notifications#show",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "id": "route:(/locale/:locale)/notifications/:id GET",
+      "kind": "route",
+      "label": "GET (/locale/:locale)/notifications/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "update",
+        "conditions": [],
+        "constraints": [],
+        "controller": "notifications",
+        "defaults": [],
+        "endpoint": null,
+        "name": "notification",
+        "path": "(/locale/:locale)/notifications/:id",
+        "pattern": "(/locale/:locale)/notifications/:id(.:format)",
+        "scope": null,
+        "signature": "notifications#update",
+        "verbs": [
+          "PATCH"
+        ]
+      },
+      "id": "route:(/locale/:locale)/notifications/:id PATCH",
+      "kind": "route",
+      "label": "PATCH (/locale/:locale)/notifications/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "index",
+        "conditions": [],
+        "constraints": [],
+        "controller": "organizations",
+        "defaults": [],
+        "endpoint": null,
+        "name": "organizations",
+        "path": "(/locale/:locale)/organizations",
+        "pattern": "(/locale/:locale)/organizations(.:format)",
+        "scope": null,
+        "signature": "organizations#index",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "id": "route:(/locale/:locale)/organizations GET",
+      "kind": "route",
+      "label": "GET (/locale/:locale)/organizations"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "create",
+        "conditions": [],
+        "constraints": [],
+        "controller": "organizations",
+        "defaults": [],
+        "endpoint": null,
+        "name": "organizations",
+        "path": "(/locale/:locale)/organizations",
+        "pattern": "(/locale/:locale)/organizations(.:format)",
+        "scope": null,
+        "signature": "organizations#create",
+        "verbs": [
+          "POST"
+        ]
+      },
+      "id": "route:(/locale/:locale)/organizations POST",
+      "kind": "route",
+      "label": "POST (/locale/:locale)/organizations"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "destroy",
+        "conditions": [],
+        "constraints": [],
+        "controller": "organizations",
+        "defaults": [],
+        "endpoint": null,
+        "name": "organization",
+        "path": "(/locale/:locale)/organizations/:id",
+        "pattern": "(/locale/:locale)/organizations/:id(.:format)",
+        "scope": null,
+        "signature": "organizations#destroy",
+        "verbs": [
+          "DELETE"
+        ]
+      },
+      "id": "route:(/locale/:locale)/organizations/:id DELETE",
+      "kind": "route",
+      "label": "DELETE (/locale/:locale)/organizations/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "show",
+        "conditions": [],
+        "constraints": [],
+        "controller": "organizations",
+        "defaults": [],
+        "endpoint": null,
+        "name": "organization",
+        "path": "(/locale/:locale)/organizations/:id",
+        "pattern": "(/locale/:locale)/organizations/:id(.:format)",
+        "scope": null,
+        "signature": "organizations#show",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "id": "route:(/locale/:locale)/organizations/:id GET",
+      "kind": "route",
+      "label": "GET (/locale/:locale)/organizations/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "update",
+        "conditions": [],
+        "constraints": [],
+        "controller": "organizations",
+        "defaults": [],
+        "endpoint": null,
+        "name": "organization",
+        "path": "(/locale/:locale)/organizations/:id",
+        "pattern": "(/locale/:locale)/organizations/:id(.:format)",
+        "scope": null,
+        "signature": "organizations#update",
+        "verbs": [
+          "PATCH"
+        ]
+      },
+      "id": "route:(/locale/:locale)/organizations/:id PATCH",
+      "kind": "route",
+      "label": "PATCH (/locale/:locale)/organizations/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "index",
+        "conditions": [],
+        "constraints": [],
+        "controller": "reading_list_items",
+        "defaults": [],
+        "endpoint": null,
+        "name": "reading_list_items",
+        "path": "(/locale/:locale)/reading_list_items",
+        "pattern": "(/locale/:locale)/reading_list_items(.:format)",
+        "scope": null,
+        "signature": "reading_list_items#index",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "id": "route:(/locale/:locale)/reading_list_items GET",
+      "kind": "route",
+      "label": "GET (/locale/:locale)/reading_list_items"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "create",
+        "conditions": [],
+        "constraints": [],
+        "controller": "reading_list_items",
+        "defaults": [],
+        "endpoint": null,
+        "name": "reading_list_items",
+        "path": "(/locale/:locale)/reading_list_items",
+        "pattern": "(/locale/:locale)/reading_list_items(.:format)",
+        "scope": null,
+        "signature": "reading_list_items#create",
+        "verbs": [
+          "POST"
+        ]
+      },
+      "id": "route:(/locale/:locale)/reading_list_items POST",
+      "kind": "route",
+      "label": "POST (/locale/:locale)/reading_list_items"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "destroy",
+        "conditions": [],
+        "constraints": [],
+        "controller": "reading_list_items",
+        "defaults": [],
+        "endpoint": null,
+        "name": "reading_list_item",
+        "path": "(/locale/:locale)/reading_list_items/:id",
+        "pattern": "(/locale/:locale)/reading_list_items/:id(.:format)",
+        "scope": null,
+        "signature": "reading_list_items#destroy",
+        "verbs": [
+          "DELETE"
+        ]
+      },
+      "id": "route:(/locale/:locale)/reading_list_items/:id DELETE",
+      "kind": "route",
+      "label": "DELETE (/locale/:locale)/reading_list_items/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "show",
+        "conditions": [],
+        "constraints": [],
+        "controller": "reading_list_items",
+        "defaults": [],
+        "endpoint": null,
+        "name": "reading_list_item",
+        "path": "(/locale/:locale)/reading_list_items/:id",
+        "pattern": "(/locale/:locale)/reading_list_items/:id(.:format)",
+        "scope": null,
+        "signature": "reading_list_items#show",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "id": "route:(/locale/:locale)/reading_list_items/:id GET",
+      "kind": "route",
+      "label": "GET (/locale/:locale)/reading_list_items/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "update",
+        "conditions": [],
+        "constraints": [],
+        "controller": "reading_list_items",
+        "defaults": [],
+        "endpoint": null,
+        "name": "reading_list_item",
+        "path": "(/locale/:locale)/reading_list_items/:id",
+        "pattern": "(/locale/:locale)/reading_list_items/:id(.:format)",
+        "scope": null,
+        "signature": "reading_list_items#update",
+        "verbs": [
+          "PATCH"
+        ]
+      },
+      "id": "route:(/locale/:locale)/reading_list_items/:id PATCH",
+      "kind": "route",
+      "label": "PATCH (/locale/:locale)/reading_list_items/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "index",
+        "conditions": [],
+        "constraints": [],
+        "controller": "tags",
+        "defaults": [],
+        "endpoint": null,
+        "name": "tags",
+        "path": "(/locale/:locale)/tags",
+        "pattern": "(/locale/:locale)/tags(.:format)",
+        "scope": null,
+        "signature": "tags#index",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "id": "route:(/locale/:locale)/tags GET",
+      "kind": "route",
+      "label": "GET (/locale/:locale)/tags"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "create",
+        "conditions": [],
+        "constraints": [],
+        "controller": "tags",
+        "defaults": [],
+        "endpoint": null,
+        "name": "tags",
+        "path": "(/locale/:locale)/tags",
+        "pattern": "(/locale/:locale)/tags(.:format)",
+        "scope": null,
+        "signature": "tags#create",
+        "verbs": [
+          "POST"
+        ]
+      },
+      "id": "route:(/locale/:locale)/tags POST",
+      "kind": "route",
+      "label": "POST (/locale/:locale)/tags"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "destroy",
+        "conditions": [],
+        "constraints": [],
+        "controller": "tags",
+        "defaults": [],
+        "endpoint": null,
+        "name": "tag",
+        "path": "(/locale/:locale)/tags/:id",
+        "pattern": "(/locale/:locale)/tags/:id(.:format)",
+        "scope": null,
+        "signature": "tags#destroy",
+        "verbs": [
+          "DELETE"
+        ]
+      },
+      "id": "route:(/locale/:locale)/tags/:id DELETE",
+      "kind": "route",
+      "label": "DELETE (/locale/:locale)/tags/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "show",
+        "conditions": [],
+        "constraints": [],
+        "controller": "tags",
+        "defaults": [],
+        "endpoint": null,
+        "name": "tag",
+        "path": "(/locale/:locale)/tags/:id",
+        "pattern": "(/locale/:locale)/tags/:id(.:format)",
+        "scope": null,
+        "signature": "tags#show",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "id": "route:(/locale/:locale)/tags/:id GET",
+      "kind": "route",
+      "label": "GET (/locale/:locale)/tags/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "update",
+        "conditions": [],
+        "constraints": [],
+        "controller": "tags",
+        "defaults": [],
+        "endpoint": null,
+        "name": "tag",
+        "path": "(/locale/:locale)/tags/:id",
+        "pattern": "(/locale/:locale)/tags/:id(.:format)",
+        "scope": null,
+        "signature": "tags#update",
+        "verbs": [
+          "PATCH"
+        ]
+      },
+      "id": "route:(/locale/:locale)/tags/:id PATCH",
+      "kind": "route",
+      "label": "PATCH (/locale/:locale)/tags/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "index",
+        "conditions": [],
+        "constraints": [],
+        "controller": "users",
+        "defaults": [],
+        "endpoint": null,
+        "name": "users",
+        "path": "(/locale/:locale)/users",
+        "pattern": "(/locale/:locale)/users(.:format)",
+        "scope": null,
+        "signature": "users#index",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "id": "route:(/locale/:locale)/users GET",
+      "kind": "route",
+      "label": "GET (/locale/:locale)/users"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "create",
+        "conditions": [],
+        "constraints": [],
+        "controller": "users",
+        "defaults": [],
+        "endpoint": null,
+        "name": "users",
+        "path": "(/locale/:locale)/users",
+        "pattern": "(/locale/:locale)/users(.:format)",
+        "scope": null,
+        "signature": "users#create",
+        "verbs": [
+          "POST"
+        ]
+      },
+      "id": "route:(/locale/:locale)/users POST",
+      "kind": "route",
+      "label": "POST (/locale/:locale)/users"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "destroy",
+        "conditions": [],
+        "constraints": [],
+        "controller": "users",
+        "defaults": [],
+        "endpoint": null,
+        "name": "user",
+        "path": "(/locale/:locale)/users/:id",
+        "pattern": "(/locale/:locale)/users/:id(.:format)",
+        "scope": null,
+        "signature": "users#destroy",
+        "verbs": [
+          "DELETE"
+        ]
+      },
+      "id": "route:(/locale/:locale)/users/:id DELETE",
+      "kind": "route",
+      "label": "DELETE (/locale/:locale)/users/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "show",
+        "conditions": [],
+        "constraints": [],
+        "controller": "users",
+        "defaults": [],
+        "endpoint": null,
+        "name": "user",
+        "path": "(/locale/:locale)/users/:id",
+        "pattern": "(/locale/:locale)/users/:id(.:format)",
+        "scope": null,
+        "signature": "users#show",
+        "verbs": [
+          "GET"
+        ]
+      },
+      "id": "route:(/locale/:locale)/users/:id GET",
+      "kind": "route",
+      "label": "GET (/locale/:locale)/users/:id"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "action": "update",
+        "conditions": [],
+        "constraints": [],
+        "controller": "users",
+        "defaults": [],
+        "endpoint": null,
+        "name": "user",
+        "path": "(/locale/:locale)/users/:id",
+        "pattern": "(/locale/:locale)/users/:id(.:format)",
+        "scope": null,
+        "signature": "users#update",
+        "verbs": [
+          "PATCH"
+        ]
+      },
+      "id": "route:(/locale/:locale)/users/:id PATCH",
+      "kind": "route",
+      "label": "PATCH (/locale/:locale)/users/:id"
+    }
+  ],
+  "metadata": {
+    "framework": "rails"
+  },
+  "protocolVersion": 0,
+  "relationships": [],
+  "schema": "api/v0"
+}

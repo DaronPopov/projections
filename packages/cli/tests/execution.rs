@@ -885,6 +885,87 @@ fn a_fork_pull_request_run_is_never_the_repository_ci() {
 }
 
 #[test]
+fn a_projections_workflow_only_on_a_branch_is_named_rather_than_blamed_on_a_paths_filter() {
+    let (repository, first, _, published) = published();
+    // The commit's push run of a workflow file that uses the Action at that
+    // commit but isn't on the default branch, and an unrelated workflow's run.
+    let mut projections = serde_json::from_str::<Value>(&workflow_run(4242, "push", "acme/demo")).unwrap();
+    projections["path"] = json!(".github/workflows/projections.yml");
+    let unrelated = workflow_run(4241, "push", "acme/demo");
+    let lookup = |runs: &str, workflows: Vec<String>| {
+        let bin = tempfile::tempdir().unwrap();
+        let gh = fake_gh(
+            bin.path(),
+            &[
+                (&format!("*\"actions/runs?head_sha={first}\"*"), &format!("printf '%s' '{runs}'")),
+                (
+                    &format!("*\"contents/.github/workflows/projections.yml?ref={first}\"*"),
+                    USES_ACTION,
+                ),
+                (
+                    "*\"contents/.github/workflows/projections.yml\"*",
+                    "echo 'gh: Not Found (HTTP 404)' >&2; exit 1",
+                ),
+                ("*\"contents/.github/workflows/ci.yml\"*", "printf 'jobs: {}\\n'"),
+                (
+                    "*\"actions/runs/4242/artifacts\"*",
+                    r#"printf '%s' '{"artifacts":[{"name":"projections","expired":false}]}'"#,
+                ),
+                (
+                    "\"run download 4242\"*",
+                    &format!("shift 8; cp -R '{}/.' \"$1\"", published.path().display()),
+                ),
+                ("*", r#"printf '%s' '{"workflow_runs":[]}'"#),
+            ],
+        );
+        let runner = with_gh(&repository, &gh)
+            .with_cache_base(tempfile::tempdir().unwrap().path())
+            .with_ci_artifacts(Vec::new(), true, workflows);
+        let document = runner.show("probe", &first, None).unwrap();
+        let calls = fs::read_to_string(bin.path().join("calls.log")).unwrap();
+        (document, runner.take_ci_notices(), calls)
+    };
+    let notice = |reason: &str| {
+        format!(
+            "CI hasn't projected `probe` at `{}`: {reason}. It was extracted here instead.",
+            projections_cli::runtime::short(&first)
+        )
+    };
+
+    let (document, notices, _) = lookup(&format!("{{\"workflow_runs\":[{unrelated},{projections}]}}"), Vec::new());
+    assert!(repository.probe_ran());
+    assert_ne!(document["provenance"]["execution"]["source"], "ci");
+    assert_eq!(
+        notices,
+        [notice(
+            "run 4242 of `.github/workflows/projections.yml` ran for it, but that workflow file isn't on the repository's default branch, so `--ci` doesn't count it as the Projections workflow: merge it to the default branch, or name it with `--ci-workflow projections.yml`"
+        )]
+    );
+    assert!(!notices[0].contains("paths"), "{notices:?}");
+
+    // An unrelated workflow's run alone explains nothing.
+    let (_, notices, _) = lookup(&format!("{{\"workflow_runs\":[{unrelated}]}}"), Vec::new());
+    assert!(repository.probe_ran());
+    assert_eq!(
+        notices,
+        [notice(
+            "no run of the Projections workflow ran for it (its triggers, such as a `paths` filter, may have skipped it), so CI has no extraction of it"
+        )]
+    );
+
+    // Naming it accepts its run, without reading any branch's copy of a workflow file.
+    let (document, notices, calls) = lookup(
+        &format!("{{\"workflow_runs\":[{unrelated},{projections}]}}"),
+        vec!["projections.yml".into()],
+    );
+    assert!(!repository.probe_ran());
+    assert_eq!(document["provenance"]["execution"]["ci"]["run"], 4242);
+    assert_eq!(document["provenance"]["execution"]["official"], true);
+    assert!(notices.is_empty(), "{notices:?}");
+    assert!(!calls.contains("?ref="), "{calls}");
+}
+
+#[test]
 fn a_workflow_github_cannot_read_is_an_error_not_an_ineligible_workflow() {
     let (repository, first, _, _published) = published();
     let runs = format!("{{\"workflow_runs\":[{}]}}", workflow_run(4242, "push", "acme/demo"));
