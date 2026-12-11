@@ -9,8 +9,8 @@
 //! Relationships are direct, never paths: routes call handlers and middleware, functions call functions, read and
 //! write stores, call outside services and are gated by feature flags, so a change to one function's calls is one
 //! changed relationship. Each package is a boundary around its drawn functions; one with a single caller in its own
-//! package is folded into it. A module larger than [`MAX_FUNCTIONS`] drawn functions is drawn package by package
-//! instead (`inputs.detail`).
+//! package is folded into it. `inputs.detail: "packages"` draws each package as one component instead; the default
+//! is always functions, however large the module, since a package graph hides the changes a comparison is for.
 
 mod detail;
 
@@ -20,10 +20,6 @@ use projections_extractor_sdk::{Context, Descriptor, Trust, array, exported, ext
 use serde_json::{Value, json};
 
 pub const ID: &str = "go-request-flows";
-
-/// The most functions drawn one by one: past it, `detail: "auto"` draws packages instead, so a large service stays
-/// readable. A comparison's two revisions are each judged alone, so pin `detail` for a module near the limit.
-pub const MAX_FUNCTIONS: usize = 400;
 
 pub fn descriptor() -> Descriptor {
     Descriptor {
@@ -38,7 +34,7 @@ pub fn descriptor() -> Descriptor {
         inputs: json!({
             "module": "Module directory (holding go.mod), relative to the repository root; default the root",
             "patterns": "Go package patterns, relative to the module; default [\"./...\"]. Flows are followed only through the packages they match",
-            "detail": "auto (the default), functions or packages: draw each package's entry functions, or only its packages; auto draws packages past 400 functions",
+            "detail": "functions (the default) or packages: draw each package's entry functions, or only its packages, an overview in which a comparison shows only the relationships between packages that change",
             "flagChecks": "The module's own feature-flag checks, by name relative to the module (`internal/flags.(*Flags).Enabled`, `internal/flags.Enabled`): each function's first string parameter is the flag's key, so a call passing a constant there, also through the module's own wrappers, is gated by that flag",
             "goHelperPath": "Optional compatible helper executable",
             "goPath": "Go executable"
@@ -200,11 +196,10 @@ pub fn collect(cx: &Context) -> Result<Value> {
             }
         }
     }
-    let drawn = detail.drawn(detail::functions(&entities));
-    if drawn == detail::Drawn::Packages {
+    if detail == detail::Detail::Packages {
         (entities, relationships) = detail::packages(entities, relationships);
     }
-    metadata.insert("detail".into(), json!(drawn.name()));
+    metadata.insert("detail".into(), json!(detail.name()));
     metadata.insert("limitations".into(), json!(LIMITATIONS));
     let mut extraction = extraction("architecture/v0", entities, relationships, Some(Value::Object(metadata)));
     extraction["presence"] = json!("present");
@@ -314,6 +309,36 @@ mod tests {
         let extraction = collect_with(&root, json!({"module": "services/billing"})).unwrap();
         assert_eq!(extraction["entities"], json!([]));
         assert_eq!(extraction["presence"], "absent");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// A large module is still drawn function by function: drawn by package, a comparison of two revisions that change
+    /// which functions call what would show no change at all.
+    #[test]
+    fn a_large_module_keeps_function_detail() {
+        let root = scratch();
+        let mut large = model();
+        for index in 0..500 {
+            let id = format!("func:api.helper{index}");
+            large["entities"]
+                .as_array_mut()
+                .unwrap()
+                .push(json!({"id": id, "kind": "function", "label": "helper"}));
+            large["relationships"].as_array_mut().unwrap().push(json!({
+                "id": format!("contains:package:example.com/shop/api->{id}"), "kind": "contains",
+                "from": "package:example.com/shop/api", "to": id}));
+        }
+        let definition = json!({"id": ID, "extractor": ID, "inputs": {"goHelperPath": "/opt/go-helper"}});
+        let cx = testing::trusted(&root, definition).with_tools(move |_| {
+            Ok(Output {
+                stdout: large.to_string(),
+                stderr: String::new(),
+            })
+        });
+        let extraction = collect(&cx).unwrap();
+        assert_eq!(extraction["metadata"]["detail"], "functions");
+        assert!(extraction["entities"].as_array().unwrap().len() > 500);
+        assert!(collect_with(&root, json!({"detail": "auto"})).is_err());
         fs::remove_dir_all(&root).unwrap();
     }
 

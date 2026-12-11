@@ -26,9 +26,12 @@ Drawn with the [architecture](../../renderers/graph/README.md) presentation.
 Inputs `module`, `patterns`, `goPath` and `goHelperPath`, the requirements (Go
 1.24 or newer, `--trust`) and cache handling are those of
 [Go support](../go-support/README.md); `module` and `patterns` behave as in
-[Go public API](../go-public-api/README.md). `detail` is `auto` (the default),
-`functions` or `packages`: `auto` draws each package's functions up to
-`MAX_FUNCTIONS` (400) and only packages beyond.
+[Go public API](../go-public-api/README.md). `detail` is `functions` (the
+default) or `packages`, never chosen by size: a package graph merges every call
+between two packages into one relationship, so the changes a pull request makes
+inside a large module would vanish from its comparison, and the `architecture`
+renderer collapses unchanged boundaries in a large comparison instead.
+`flagChecks` names the module's own flag checks (see Flags below).
 
 ## What it extracts
 

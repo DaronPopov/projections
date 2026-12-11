@@ -121,11 +121,13 @@ well as one that reads a map:
 
 A route lists its method, path, router library, handler and middleware. What
 each route reaches is derived from the arrows into `metadata.reaches`, a fact
-rather than a change of its own. With `detail` at `auto`, a module of more than
-400 drawn functions is drawn package by package instead: each package one card,
-with the relationships between packages. Set `detail` to `functions` or
-`packages` to choose, and pin it for a module near the limit, so both revisions
-of a comparison are drawn alike.
+rather than a change of its own. Functions are drawn however large the module
+is, since a change to which functions call what is the change a review needs; in
+a large comparison the renderer collapses what didn't change. Set `detail` to
+`packages` for an overview with each package one card and the relationships
+between packages: a comparison at that level shows only the relationships
+between packages that appear or disappear, so most changes inside a package
+don't show.
 
 ## Options
 

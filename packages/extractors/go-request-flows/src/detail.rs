@@ -4,58 +4,32 @@ use anyhow::{Result, bail};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// `inputs.detail`.
+/// `inputs.detail`: what each package draws. It never depends on the module's size: a comparison's revisions are
+/// extracted one at a time, and a package graph merges every call between two packages into one relationship, so the
+/// changes a pull request makes (which functions call what) would vanish from a large module's comparison. The
+/// architecture renderer collapses unchanged boundaries in a large comparison instead.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Detail {
-    Auto,
     Functions,
     Packages,
-}
-
-/// What a collection draws.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Drawn {
-    Functions,
-    Packages,
-}
-
-impl Drawn {
-    pub fn name(self) -> &'static str {
-        match self {
-            Drawn::Functions => "functions",
-            Drawn::Packages => "packages",
-        }
-    }
 }
 
 impl Detail {
     pub fn read(inputs: &Value) -> Result<Self> {
         Ok(match inputs.get("detail").and_then(Value::as_str) {
-            None if inputs.get("detail").is_none_or(Value::is_null) => Detail::Auto,
-            Some("auto") => Detail::Auto,
+            None if inputs.get("detail").is_none_or(Value::is_null) => Detail::Functions,
             Some("functions") => Detail::Functions,
             Some("packages") => Detail::Packages,
-            _ => bail!("inputs.detail must be auto, functions or packages"),
+            _ => bail!("inputs.detail must be functions or packages"),
         })
     }
 
-    /// What to draw for a module of `functions` functions: auto draws packages past [`crate::MAX_FUNCTIONS`].
-    pub fn drawn(self, functions: usize) -> Drawn {
+    pub fn name(self) -> &'static str {
         match self {
-            Detail::Functions => Drawn::Functions,
-            Detail::Packages => Drawn::Packages,
-            Detail::Auto if functions > crate::MAX_FUNCTIONS => Drawn::Packages,
-            Detail::Auto => Drawn::Functions,
+            Detail::Functions => "functions",
+            Detail::Packages => "packages",
         }
     }
-}
-
-/// How many functions the helper's output draws: the entities its packages contain.
-pub fn functions(entities: &[Value]) -> usize {
-    entities
-        .iter()
-        .filter(|entity| entity["id"].as_str().is_some_and(|id| id.starts_with("func:")))
-        .count()
 }
 
 /// The graph with each package standing for the functions it contains: their relationships join the package, those
