@@ -30,7 +30,7 @@ func checkout(w http.ResponseWriter, r *http.Request) {
 
 // login checks the service's own flags: through its flag type, and through a rollout function behind a method.
 func login(w http.ResponseWriter, r *http.Request) {
-	if flags.Enabled("receipts-v2") && accounts.Passkeys(r.Context(), 7) {
+	if flags.Enabled(r.Context(), "receipts-v2", "checkout") && accounts.Passkeys(r.Context(), 7) {
 		w.WriteHeader(http.StatusAccepted)
 		return
 	}
