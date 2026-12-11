@@ -8,6 +8,16 @@ request, it shows a new route, a handler that now writes to a different store,
 or a route that newly calls an outside API.
 
 <!-- generated: facts -->
+
+- ID: `go-request-flows`
+- Extraction schema:
+  [`architecture/v0`](../../reference/schemas/architecture.md)
+- Drawn by default with: [`architecture`](../renderers/graph.md)
+- Needs `--trust`: When it runs ecosystem tools or repository code
+  (`when-executing-tools`)
+- Default timeout: 10 minutes (`execution.timeoutMs` 600000)
+- Suggested when the repository has: `go.mod`, `**/go.mod`
+
 <!-- end generated: facts -->
 
 ## When to use it
@@ -135,6 +145,16 @@ don't show.
 ## Options
 
 <!-- generated: inputs -->
+<!-- prettier-ignore -->
+| Input | Meaning |
+|---|---|
+| `detail` | functions (the default) or packages: draw each package's entry functions, or only its packages, an overview in which a comparison shows only the relationships between packages that change. |
+| `flagChecks` | The module's own feature-flag checks, by name relative to the module (`internal/flags.(*Flags).Enabled`, `internal/flags.Enabled`): each function's first string parameter is the flag's key, so a call passing a constant there, also through the module's own wrappers, is gated by that flag. |
+| `goHelperPath` | Optional compatible helper executable. |
+| `goPath` | Go executable. |
+| `module` | Module directory (holding go.mod), relative to the repository root; default the root. |
+| `patterns` | Go package patterns, relative to the module; default ["./..."]. Flows are followed only through the packages they match. |
+
 <!-- end generated: inputs -->
 
 Build a `goHelperPath` helper with the project's own Go
@@ -164,6 +184,27 @@ touches, stays open.
 ## Start from this definition
 
 <!-- generated: definition -->
+
+```json
+{
+  "execution": {
+    "environment": [
+      "HOME",
+      "USERPROFILE",
+      "APPDATA",
+      "LOCALAPPDATA",
+      "GOPATH",
+      "GOCACHE",
+      "GOMODCACHE"
+    ]
+  },
+  "extractor": "go-request-flows",
+  "id": "go-request-flows",
+  "renderer": "architecture",
+  "title": "Go request flows"
+}
+```
+
 <!-- end generated: definition -->
 
 ## Limitations

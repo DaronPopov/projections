@@ -40,6 +40,7 @@ Built-in extractors that use it by default:
 | Built-in extractor                                                          | Its default `renderer` |
 | --------------------------------------------------------------------------- | ---------------------- |
 | [`workspace-dependencies`](../extractors/workspace-dependencies.md)         | `dependencies`         |
+| [`go-request-flows`](../extractors/go-request-flows.md)                     | `architecture`         |
 | [`cargo-dependencies`](../extractors/cargo-dependencies.md)                 | `dependencies`         |
 | [`swift-package-dependencies`](../extractors/swift-package-dependencies.md) | `dependencies`         |
 | [`xcode-modules`](../extractors/xcode-modules.md)                           | `dependencies`         |
