@@ -92,11 +92,14 @@ async function tokenlessReleases(repository) {
 const temporary = process.env.RUNNER_TEMP
 if (!temporary) throw new Error('RUNNER_TEMP is not set; run this inside GitHub Actions')
 const directory = path.join(temporary, 'projections-cli')
-rmSync(directory, {recursive: true, force: true})
-mkdirSync(path.join(directory, 'bin'), {recursive: true})
 const windows = process.env.RUNNER_OS === 'Windows'
 let installed = path.join(directory, 'bin', windows ? 'projections.exe' : 'projections')
 const given = (process.env.INPUT_CLI_PATH ?? '').trim()
+// A cli-path CLI is left where it is, even when an earlier step put it in this directory.
+if (!given) {
+  rmSync(directory, {recursive: true, force: true})
+  mkdirSync(path.join(directory, 'bin'), {recursive: true})
+}
 
 if (given) {
   // An earlier step installed (and, its own way, verified) the CLI. Verifying it here would need the very network access

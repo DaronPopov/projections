@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawn, spawnSync} from 'node:child_process'
-import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
+import {chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {createServer} from 'node:http'
 import {tmpdir} from 'node:os'
 import path from 'node:path'
@@ -925,6 +925,14 @@ test('cli-path uses a CLI an earlier step installed, without downloading or veri
   assert.ok(fixture.outputs().includes(`cli-version=projections ${cliVersion}\n`))
   assert.deepEqual(fixture.calls(), [])
   assert.deepEqual(fixture.fetched(), [])
+  // Even in the directory an install otherwise clears first.
+  mkdirSync(fixture.cliDirectory, {recursive: true})
+  const placed = path.join(fixture.cliDirectory, 'projections')
+  copyFileSync(cli, placed)
+  const inPlace = fixture.install({INPUT_CLI_PATH: placed})
+  assert.equal(inPlace.status, 0, inPlace.stderr)
+  assert.ok(fixture.outputs().includes(`cli-path=${placed}\n`))
+  assert.ok(existsSync(placed))
   const missing = fixture.install({
     INPUT_CLI_PATH: path.join(fixture.cliDirectory, 'missing'),
   })
