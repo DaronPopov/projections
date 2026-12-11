@@ -82,7 +82,9 @@ export function cutRuns(runs: readonly LabelRun[], room: number, textScale = 1, 
 
 /** What decides a card label's runs: the renderer's prose cards, and each entity's runs (see `GraphCanvasProps`). */
 export interface CardLabelText {
+  /** Whether a card's label is the renderer's own words (a summary card), drawn as text whole. */
   prose?: ((entity: Entity) => boolean) | undefined
+  /** Each other card's label as runs; absent, the label is code whole. */
   labelRuns?: ((entity: Entity) => readonly LabelRun[]) | undefined
 }
 

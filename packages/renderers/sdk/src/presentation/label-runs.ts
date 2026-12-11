@@ -4,18 +4,25 @@ import {kindLabelFormat, undeclaredLabelFormat, type Extraction, type LabelForma
 
 /** One run of a label in one format: `code` is set in the code font, `text` in the UI font. */
 export interface LabelRun {
+  /** The run's text: the runs of a label, in order, join to it. */
   text: string
+  /** What the run is, which decides its font. */
   format: LabelFormat
 }
 
 /** What `labelRuns` reads of an item: its kind and label, how it declares the label's format, and its endpoints. */
 export interface LabelledItem {
+  /** The item's kind, whose label format a declared vocabulary may give. */
   kind: string
+  /** The label; absent or empty, it has no runs. */
   label?: string | undefined
+  /** What the whole label is, when the item declares it. */
   labelFormat?: LabelFormat | undefined
+  /** The label as runs, when the item declares them; they take precedence over `labelFormat`. */
   labelParts?: readonly LabelPart[] | undefined
   /** A relationship's endpoints: an item with both is a relationship, whose kinds a vocabulary declares apart. */
   from?: string | undefined
+  /** A relationship's target, with `from`. */
   to?: string | undefined
 }
 
