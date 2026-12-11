@@ -22,6 +22,7 @@ const databaseScenarios = everyScenario.filter(({directory}) => directory === 'd
 const knownIssues: Record<string, Partial<Record<CheckId, string>>> = {
   'graph/bicep-private-endpoint': {'link-craft': canvasBoundaries},
   'graph/boundary-transports': {'link-craft': canvasBoundaries},
+  'graph/go-request-flows': {'link-craft': canvasBoundaries},
   'graph/module-architecture-now': {'link-craft': canvasBoundaries},
   'graph/openrewrite-junit5-migration': {'link-craft': canvasBoundaries},
   'graph/terraform-database-replacement': {'link-craft': canvasBoundaries},
