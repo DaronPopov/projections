@@ -2,7 +2,7 @@
 import {cardBorderOutset} from '../border.js'
 import type {ArrowBox, Point} from '../edge-arrows.js'
 import type {TransitionBlock, TransitionEdge, TransitionNode} from '../graph-transition.js'
-import {arrowEnding, splinePath} from '../splines.js'
+import {arrowEnding, splinePath, type Spline} from '../splines.js'
 
 /** A card's box at its current presence: entering and leaving cards scale from 90%. */
 export function cardBox(node: Pick<TransitionNode, 'x' | 'y' | 'width' | 'height' | 'opacity'>): ArrowBox {
@@ -34,7 +34,7 @@ export function drawnEdge(
   from: TransitionNode,
   to: TransitionNode,
   outset = cardBorderOutset(),
-): {d: string; start: Point; tip: Point; base: Point; head: string; direction: Point} {
+): {d: string; shaft: Spline; start: Point; tip: Point; base: Point; head: string; direction: Point} {
   const points = [...edge.points]
   // Entering and leaving cards scale about their centre; the route's ends (and their tangents) follow the faces.
   // The arrowhead's straight lead-in (the last segment) and the handle before it move together, so the run stays straight.
@@ -49,7 +49,7 @@ export function drawnEdge(
   follow(last, last >= 5 ? [last, last - 1, last - 2, last - 3, last - 4] : [last, last - 1], to)
   const {shaft, tip, base, head, direction} = arrowEnding(points, cardBox(to), outset)
   const [start = base] = shaft
-  return {d: splinePath(shaft), start, tip, base, head, direction}
+  return {d: splinePath(shaft), shaft, start, tip, base, head, direction}
 }
 
 /** What `raisedEdges` reads from an edge: its key, its entity's ID and the cards at its ends. */

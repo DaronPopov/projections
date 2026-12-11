@@ -8,6 +8,7 @@ import type {RendererProps} from '../shell/props.js'
 import type {FieldLine} from '../../diff/lines.js'
 import {zoomControls} from '../../zoom.js'
 import type {CardAccent, CardBadge} from '../../graph-canvas/badges.js'
+import type {EdgeLabelStudy} from '../../graph-canvas/edge-labels.js'
 export {graphCanvasPace, graphEntityLimit} from '../../constants.js'
 
 /**
@@ -145,6 +146,13 @@ export interface GraphCanvasProps extends RendererProps {
   icon?: ((entity: Entity) => string | undefined) | undefined
   /** A card's accent: a band in its paint along the card's leading edge, its meaning in the card's accessible name. */
   accent?: ((entity: Entity) => CardAccent | undefined) | undefined
+  /**
+   * Edge labels (design study, `EdgeLabelStudy`): which relationships carry a pill naming their kind or change, and how
+   * parallel ones are labelled. Unset reads the study's page-wide setting (`edgeLabelStudy`), which is none.
+   */
+  edgeLabels?: EdgeLabelStudy | undefined
+  /** A relationship kind in words, for edge labels (default `kindWords`: `waits-for` → `waits for`). */
+  relationshipKindName?: ((kind: string) => string) | undefined
   /** A relationship's paint while its change isn't emphasized, such as a color per relationship kind. */
   relationshipColor?: ((relationship: Relationship) => string | undefined) | undefined
   /**

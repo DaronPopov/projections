@@ -48,6 +48,29 @@ or generic, never inside a word. Only a word longer than a whole line is cut
 with an ellipsis, and the card's tooltip has it whole. If a value exceeds six
 lines, the card notes that the full value is in the detail panel.
 
+**Edge labels (design study, #739).** Off by default. `edgeLabels`
+(`EdgeLabelStudy`, else the page-wide `globalThis.projectionsEdgeLabels` that
+`edgeLabelStudy` reads) draws a small sans pill on a relationship naming its kind
+or its change. `edgeLabels` decides which relationships carry one: `minimal`
+labels only two cards joined by more than one kind; `needed` adds every
+relationship in a drawing of more than one kind whose kind isn't otherwise clear
+(a color per kind with a legend is); `comparisons` adds every changed one, with
+what changed (`+ waits for`, `references → waits for`, `conditional: → true`).
+`parallel` `one` draws two kinds between the same cards as one route, midway
+between theirs, with one pill naming both (`references · waits for`); `each`
+keeps a route and a pill each. `placeEdgeLabels` puts each pill on its route's
+longest straight run (`straightRuns`), sliding along it and then trying shorter
+runs, where it keeps `edgeLabelMetrics.gap` from every card and every other pill
+and preferably covers no other line. Labels are placed in rank order (parallel,
+then changed, then the rest). A pill is never shrunk: with no room it becomes a
+one-letter marker that a key under the drawing names (`fallback` `marker`), or
+is left out, with the key counting it and its relationship's tooltip naming it
+(`tooltip`). The pill sits on the stage's color, so its line breaks around it.
+Its text is muted, or in its relationship's change hue, never on another strong
+color. Each pill fades with the relationship that carries it. Renderers that
+route their own relationships (dependency injection, GitHub Actions) use
+`labelRoutes` with the same rule.
+
 Several props tailor how cards look and behave:
 
 - `compound` accepts `true` for module boundaries, or a list of entity kinds

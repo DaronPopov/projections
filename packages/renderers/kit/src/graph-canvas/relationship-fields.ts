@@ -5,8 +5,8 @@ import type {ComparisonModel} from '../model.js'
 import type {FieldLine} from '../diff/lines.js'
 import {relationshipLines} from '../diff/relationship-lines.js'
 
-/** The kinds of relationship that join each pair of rows (`from`, then `to`), in either revision. */
-function kindsBetween(model: Pick<ComparisonModel, 'relationships' | 'entityRow'>): Map<string, Set<string>> {
+/** The kinds of relationship that join each pair of rows (`from`, then `to`, as `JSON.stringify([from, to])`), in either revision. */
+export function kindsBetween(model: Pick<ComparisonModel, 'relationships' | 'entityRow'>): Map<string, Set<string>> {
   const kinds = new Map<string, Set<string>>()
   for (const row of model.relationships) {
     for (const [relationship, rows] of [
