@@ -4,7 +4,6 @@ import {sampleSpline, type Spline} from '../splines.js'
 import {edgeLabelMetrics} from '../constants.js'
 import {
   edgeLabels,
-  labelText,
   type EdgeLabel,
   type EdgeLabelFallback,
   type EdgeLabelKey,
@@ -30,36 +29,41 @@ export interface PlacedEdgeLabel {
   centre: Point
 }
 
-/** Measures a run of the pill's text, in layout units. */
-export type TextMeasure = (text: string) => number
+/** Measures a run of the pill's text, in layout units: in monospace when it is `code`, else sans. */
+export type TextMeasure = (text: string, code?: boolean) => number
 
-/** The kit's estimate of the pill's text width: the prose advance per character (`edgeLabelMetrics.advance`). */
-const estimate: TextMeasure = text => text.length * edgeLabelMetrics.advance
+/** The kit's estimate of the pill's text width: the prose or code advance per character (`edgeLabelMetrics`). */
+const estimate: TextMeasure = (text, code) => text.length * (code ? edgeLabelMetrics.codeAdvance : edgeLabelMetrics.advance)
 
 const measures = new Map<string, TextMeasure>()
 
 /**
- * The pill's text width as the page draws it: measured on a canvas in the theme's extra-small sans, once per font, else
- * (outside a browser) the kit's estimate.
+ * The pill's text width as the page draws it: measured on a canvas in the theme's extra-small sans (or monospace, for
+ * code), once per pair of fonts, else (outside a browser) the kit's estimate.
  */
 export function canvasTextMeasure(): TextMeasure {
   if (typeof document === 'undefined') return estimate
   const style = getComputedStyle(document.documentElement)
-  const font = `${style.getPropertyValue('--projections-font-size-xs').trim() || '12px'} ${style.getPropertyValue('--projections-font-family').trim() || 'sans-serif'}`
-  const known = measures.get(font)
+  const size = style.getPropertyValue('--projections-font-size-xs').trim() || '12px'
+  const sans = `${size} ${style.getPropertyValue('--projections-font-family').trim() || 'sans-serif'}`
+  const mono = `${size} ${style.getPropertyValue('--projections-font-family-mono').trim() || 'monospace'}`
+  const known = measures.get(`${sans}|${mono}`)
   if (known) return known
   const context = document.createElement('canvas').getContext('2d')
   if (!context) return estimate
-  context.font = font
-  const measure: TextMeasure = text => context.measureText(text).width
-  measures.set(font, measure)
+  const measure: TextMeasure = (text, code) => {
+    context.font = code ? mono : sans
+    return context.measureText(text).width
+  }
+  measures.set(`${sans}|${mono}`, measure)
   return measure
 }
 
-/** A pill's size for its text: whole units, so its box's edges land on whole pixels at 1×. */
+/** A pill's size for its text, each part measured in its own font: whole units, so its box's edges land on whole pixels at 1×. */
 export function pillSize(label: Pick<EdgeLabel, 'parts'>, measure: TextMeasure = estimate): {width: number; height: number} {
   const {inset, height} = edgeLabelMetrics
-  return {width: Math.ceil(measure(labelText(label)) + inset * 2), height}
+  const text = label.parts.reduce((width, part) => width + measure(part.text, part.code === true), 0)
+  return {width: Math.ceil(text + inset * 2), height}
 }
 
 /** A marker's size for its text: a square chip, wider for two letters. */

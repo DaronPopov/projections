@@ -108,9 +108,21 @@ export interface Extraction extends Omit<Static<typeof ExtractionSchema>, 'entit
 
 // Domain schemas ------------------------------------------------------------------------------------------------
 
-export {dataRules, domainDescriptions, fieldTypes, vocabularies} from './domains.js'
+export {dataRules, domainDescriptions, fieldTypes, relationshipKindLabels, vocabularies} from './domains.js'
 export {apiDeclarationKinds, apiDeclarations} from './api-contract.js'
-export type {DataOf, DataRule, FieldRule, FieldType, FieldValues, PrimitiveType, Shape, TypedData, TypedKind, ValueOf} from './domains.js'
+export type {
+  DataOf,
+  DataRule,
+  FieldRule,
+  FieldType,
+  FieldValues,
+  PrimitiveType,
+  RelationshipKindLabel,
+  Shape,
+  TypedData,
+  TypedKind,
+  ValueOf,
+} from './domains.js'
 
 /**
  * An entity of an extraction in domain schema `S` that declares vocabularies `V`, as the engine guarantees

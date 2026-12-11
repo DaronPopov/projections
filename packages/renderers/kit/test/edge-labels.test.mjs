@@ -108,3 +108,17 @@ test('a label on an S-bend sits on its curve, and never covers another line or c
   const kept = placeEdgeLabels(request, {cards: [], lines: new Map([['r', bend]]), outlines: [outline]}, 'tooltip').placed
   for (const one of kept) assert.ok(one.box.x >= outline.x || one.box.x + one.box.width <= outline.x, 'it straddles the outline')
 })
+
+test("a kind's declared label names it, as code, rather than words made from its identifier", () => {
+  const declared = {references: {text: 'WithReference', code: true}, 'waits-for': {text: 'WaitFor', code: true}}
+  const alike = edges.map(edge => (edge.key === 'w' ? {...edge, change: 'modified', fields: edges[0].fields} : edge))
+  const result = edgeLabels(alike, study('comparisons', 'one'), {...context, kindLabel: kind => declared[kind]})
+  const pair = result.labels.find(label => label.key === 'r')
+  assert.equal(labelText(pair), 'WithReference · WaitFor · + conditional: true')
+  assert.deepEqual(
+    pair.parts.filter(part => part.code).map(part => part.text),
+    ['WithReference', 'WaitFor'],
+    'the declared labels are code; the change is not',
+  )
+  assert.equal(labelText(result.labels.find(label => label.key === 'd')), '+ WithReference')
+})

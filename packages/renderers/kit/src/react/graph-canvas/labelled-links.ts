@@ -51,7 +51,10 @@ export function labelLinks(
   links: readonly DrawnLink[],
   study: EdgeLabelStudy,
   context: {
-    props: Pick<GraphCanvasProps, 'comparing' | 'relationshipColor' | 'relationshipKindName' | 'changedRelationshipFields'>
+    props: Pick<
+      GraphCanvasProps,
+      'comparing' | 'relationshipColor' | 'relationshipKindName' | 'relationshipKindLabel' | 'changedRelationshipFields'
+    >
     model: Pick<ComparisonModel, 'relationships' | 'entityRow'>
     kinds: number
     nodes: readonly TransitionNode[]
@@ -81,6 +84,7 @@ export function labelLinks(
     kindsShown: props.relationshipColor !== undefined,
     kindsBetween: (from, to) => between.get(JSON.stringify([from, to]))?.size ?? 0,
     ...(props.relationshipKindName ? {nameOf: props.relationshipKindName} : {}),
+    ...(props.relationshipKindLabel ? {kindLabel: props.relationshipKindLabel} : {}),
   })
   const byKey = new Map(links.map(link => [link.edge.key, link]))
   const routesOf = (keys: readonly string[]): Spline[] =>

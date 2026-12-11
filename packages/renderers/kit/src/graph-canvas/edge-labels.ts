@@ -30,6 +30,18 @@ export interface EdgeLabelStudy {
   scope: EdgeLabelScope
   parallel: ParallelLabels
   fallback: EdgeLabelFallback
+  /**
+   * Vocabularies the drawing's extractions declare, for the study's pages (an extraction's own `vocabularies` declare
+   * them otherwise): their kinds' declared labels name relationships (`GraphCanvasProps.relationshipKindLabel`).
+   */
+  vocabularies?: readonly string[]
+}
+
+/** A relationship kind as a label names it: a vocabulary's declared label, in monospace when it is code. */
+export interface KindLabel {
+  text: string
+  /** Drawn in monospace, as code (an API's name such as `WithReference`). */
+  code?: true
 }
 
 /** The kit's drawing today: no edge labels. */
@@ -54,6 +66,8 @@ export interface EdgeLabelPart {
   tone: EdgeLabelTone
   /** An old value, struck through. */
   struck?: true
+  /** Code, in monospace: a kind's declared label that names an API (`KindLabel.code`). */
+  code?: true
 }
 
 /** What `edgeLabels` reads from a drawn relationship. */
@@ -83,6 +97,11 @@ export interface EdgeLabelContext {
   kindsBetween: (fromId: string, toId: string) => number
   /** A kind in words (`waits-for` → `waits for`). */
   nameOf?: (kind: string) => string
+  /**
+   * A kind's declared label (a vocabulary's `relationshipKindLabels`), used before `nameOf`: the vocabulary's own term,
+   * never text derived from the kind's identifier.
+   */
+  kindLabel?: (kind: string) => KindLabel | undefined
 }
 
 /** A label: the relationships it names (more than one when parallel ones are drawn as one), its text and its rank. */
@@ -127,13 +146,13 @@ function toneOf(change: string): EdgeLabelTone {
 }
 
 /** One changed field as text: `+ key: new`, `− key: old`, or `key: ` then the old value struck, `→` and the new one. */
-function fieldParts(line: FieldLine, nameOf: (kind: string) => string): EdgeLabelPart[] {
+function fieldParts(line: FieldLine, labelOf: (kind: string) => KindLabel): EdgeLabelPart[] {
   if (line.summary) return [{text: line.key, tone: 'modified'}]
   if (line.key === 'kind' && line.before !== undefined && line.after !== undefined) {
     return [
-      {text: nameOf(line.before), tone: 'removed', struck: true},
+      {...labelOf(line.before), tone: 'removed', struck: true},
       {text: ' → ', tone: 'muted'},
-      {text: nameOf(line.after), tone: 'added'},
+      {...labelOf(line.after), tone: 'added'},
     ]
   }
   if (line.before === undefined) return [{text: `+ ${line.key}: ${line.after ?? ''}`, tone: 'added'}]
@@ -185,17 +204,21 @@ export function edgeLabels(
 ): {labels: EdgeLabel[]; merged: ReadonlySet<string>; key: EdgeLabelKey[]} {
   if (study.scope === 'off') return {labels: [], merged: new Set(), key: []}
   const nameOf = context.nameOf ?? kindWords
+  const labelOf = (kind: string): KindLabel => context.kindLabel?.(kind) ?? {text: nameOf(kind)}
+  const kindParts = (kind: string, tone: EdgeLabelTone, sign = ''): EdgeLabelPart[] => [
+    ...(sign ? [{text: `${sign} `, tone}] : []),
+    {...labelOf(kind), tone},
+  ]
   const parallel = (edge: LabelledEdge) => context.kindsBetween(edge.fromId, edge.toId) > 1
   const kindNamed = (edge: LabelledEdge) => parallel(edge) || (study.scope !== 'minimal' && context.kinds > 1 && !context.kindsShown)
   const tellsChange = (edge: LabelledEdge) => study.scope === 'comparisons' && context.comparing && changeTones.has(edge.change)
   const tone = (edge: LabelledEdge) => (context.comparing ? toneOf(edge.change) : 'muted')
   const changesOf = (edge: LabelledEdge) =>
-    tellsChange(edge) && edge.change === 'modified' ? (edge.fields ?? []).map(line => fieldParts(line, nameOf)) : []
+    tellsChange(edge) && edge.change === 'modified' ? (edge.fields ?? []).map(line => fieldParts(line, labelOf)) : []
   const partsOf = (edge: LabelledEdge): EdgeLabelPart[] => {
-    const name = nameOf(edge.kind)
-    if (tellsChange(edge) && edge.change === 'added') return [{text: `+ ${name}`, tone: 'added'}]
-    if (tellsChange(edge) && edge.change === 'removed') return [{text: `− ${name}`, tone: 'removed'}]
-    const own = kindNamed(edge) ? [{text: name, tone: tone(edge)}] : []
+    if (tellsChange(edge) && edge.change === 'added') return kindParts(edge.kind, 'added', '+')
+    if (tellsChange(edge) && edge.change === 'removed') return kindParts(edge.kind, 'removed', '−')
+    const own = kindNamed(edge) ? kindParts(edge.kind, tone(edge)) : []
     return joined([own, ...changesOf(edge)])
   }
   // Relationships drawn as one whose fields changed alike say so once, after their kinds (`references · waits for ·
@@ -209,7 +232,7 @@ export function edgeLabels(
       shared.length > 0 &&
       members.every(member => member.change === 'modified' && JSON.stringify(changesOf(member)) === text)
     if (!alike) return joined(members.map(partsOf))
-    return joined([...members.map(member => [{text: nameOf(member.kind), tone: tone(member)}]), ...shared])
+    return joined([...members.map(member => kindParts(member.kind, tone(member))), ...shared])
   }
   // With `one`, the relationships from one card to another, of more than one kind, share the first's route and label.
   const groups = new Map<string, LabelledEdge[]>()
@@ -217,7 +240,7 @@ export function edgeLabels(
     const pair = study.parallel === 'one' && parallel(edge) ? JSON.stringify([edge.fromId, edge.toId]) : edge.key
     groups.set(pair, [...(groups.get(pair) ?? []), edge])
   }
-  const letters = kindLetters([...new Set(edges.map(edge => nameOf(edge.kind)))])
+  const letters = kindLetters([...new Set(edges.map(edge => labelOf(edge.kind).text))])
   const labels: EdgeLabel[] = []
   const merged = new Set<string>()
   for (const members of groups.values()) {
@@ -231,12 +254,12 @@ export function edgeLabels(
       key: carrier.key,
       members: members.map(member => member.key),
       parts,
-      marker: [...new Set(members.map(member => letters.get(nameOf(member.kind)) ?? ''))].join('·'),
+      marker: [...new Set(members.map(member => letters.get(labelOf(member.kind).text) ?? ''))].join('·'),
       tone: tone(carrier),
       rank: (parallel(carrier) ? 2 : 0) + (changed ? 1 : 0),
     })
   }
-  const kindOf = new Map(edges.map(edge => [edge.key, nameOf(edge.kind)]))
+  const kindOf = new Map(edges.map(edge => [edge.key, labelOf(edge.kind).text]))
   const named = new Set(labels.flatMap(label => label.members.map(key => kindOf.get(key) ?? '')))
   return {
     labels,

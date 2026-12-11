@@ -71,6 +71,7 @@ export type {
   EdgeLabelScope,
   EdgeLabelStudy,
   EdgeLabelTone,
+  KindLabel,
   LabelledEdge,
   ParallelLabels,
 } from './graph-canvas/edge-labels.js'

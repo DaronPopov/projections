@@ -14,13 +14,24 @@ const scopes = {s1: 'minimal', s2: 'needed', s3: 'comparisons'}
 const parallels = {p1: 'one', p2: 'each'}
 const fallbacks = {fa: 'marker', fb: 'tooltip'}
 
-/** A variant's name as the study's options: `off`, or `s2-p1` with an optional fallback (`s2-p1-fa`). */
+/**
+ * A variant's name as the study's options: `off`, or `s2-p1` with optional tokens: a fallback (`fa` markers, the
+ * default, or `fb`), and `api` for the kinds' declared labels of the proposed `aspire/v0` vocabulary, standing in for
+ * the extraction declaring it.
+ */
 function studyOf(variant) {
   if (variant === 'off') return {scope: 'off'}
-  const [scope, parallel, fallback = 'fa'] = variant.split('-')
-  return {scope: scopes[scope], parallel: parallels[parallel], fallback: fallbacks[fallback]}
+  const [scope, parallel, ...tokens] = variant.split('-')
+  return {
+    scope: scopes[scope],
+    parallel: parallels[parallel],
+    fallback: fallbacks[tokens.find(token => token in fallbacks) ?? 'fa'],
+    ...(tokens.includes('api') ? {vocabularies: ['aspire/v0']} : {}),
+  }
 }
 
+// `--set vocabulary`: today's word labels beside the vocabulary's declared ones, and a change in each.
+const vocabularyGrid = {'graph/aspire-frontend': ['s1-p1', 's1-p1-api', 's3-p1', 's3-p1-api']}
 const grid = {
   'graph/aspire-frontend': ['off', 's1-p1', 's1-p2', 's2-p1', 's2-p2', 's3-p1', 's3-p2', 's3-p2-fb'],
   'dependency-injection/orders': ['off', 's2-p1', 's3-p1', 's3-p1-fb'],
@@ -51,9 +62,9 @@ async function open(browser, inspector, {scenario, variant, width, theme, mode =
   return {context, stage}
 }
 
-async function drawGrid(browser, inspector, out) {
+async function drawGrid(browser, inspector, out, set = grid) {
   const stats = {}
-  for (const [scenario, variants] of Object.entries(grid)) {
+  for (const [scenario, variants] of Object.entries(set)) {
     for (const variant of variants) {
       for (const width of widths) {
         for (const theme of themes) {
@@ -184,6 +195,7 @@ const {positionals, values} = parseArgs({
     width: {type: 'string', default: '1280'},
     theme: {type: 'string', default: 'light'},
     strip: {type: 'string'},
+    set: {type: 'string'},
   },
 })
 const {fixtures, bundles} = inspectorArguments()
@@ -192,7 +204,7 @@ const browser = await chromium.launch()
 try {
   if (positionals[0] === 'scrub') {
     await scrub(browser, inspector, values.out, {...values, width: Number(values.width)})
-  } else await drawGrid(browser, inspector, values.out)
+  } else await drawGrid(browser, inspector, values.out, values.set === 'vocabulary' ? vocabularyGrid : grid)
 } finally {
   await browser.close()
   await inspector.close()
