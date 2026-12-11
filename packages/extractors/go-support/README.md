@@ -80,8 +80,8 @@ dropped once it returns, so only the program's types stay in memory. The
 `packages` mode reports the matched packages and their package-scope names; it
 proves loading and type checking. The `api` mode (`api.go`, with `api_types.go`
 and `api_facts.go`) writes the [Go public API](../go-public-api/README.md) as
-`api/v0`. The `flows` mode (`flows.go`, with `flows_routes.go`, `flows_calls.go`
-and `flows_sinks.go`) writes the
+`api/v0`. The `flows` mode (`flows.go` and the other `flows_*.go` files:
+routers, calls and sinks) writes the
 [Go request flows](../go-request-flows/README.md) as `architecture/v0`.
 
 The helper must keep using only the standard library; its `go` directive is the

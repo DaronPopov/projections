@@ -1,0 +1,109 @@
+package main
+
+// Settling route discovery: which routers each alias holds, how each router is mounted, and the routes they serve.
+
+import "go/types"
+
+// settle solves the points-to analysis: every alias holds the routers that flow to it.
+func (f *flows) settle() {
+	for _, call := range f.dispatched {
+		for _, fn := range f.implementations(call.method) {
+			signature := fn.Type().(*types.Signature)
+			if call.index < signature.Params().Len() {
+				flow(f.varAlias(signature.Params().At(call.index)), call.value)
+			}
+		}
+	}
+	var all []*alias
+	seen := map[*alias]bool{}
+	var collect func(a *alias)
+	collect = func(a *alias) {
+		if a == nil || seen[a] {
+			return
+		}
+		seen[a] = true
+		all = append(all, a)
+		for _, next := range a.flows {
+			collect(next)
+		}
+	}
+	for _, a := range f.vars {
+		collect(a)
+	}
+	for _, a := range f.results {
+		collect(a)
+	}
+	for _, reg := range f.registrations {
+		collect(reg.alias)
+	}
+	for _, m := range f.mounts {
+		collect(m.parent)
+		collect(m.child)
+	}
+	for _, u := range f.uses {
+		collect(u.alias)
+	}
+	for _, r := range f.routers {
+		collect(r.parent)
+	}
+	collect(f.defaultServeMux)
+	for _, a := range f.aliases {
+		collect(a)
+	}
+	work := append([]*alias(nil), all...)
+	for len(work) > 0 {
+		a := work[len(work)-1]
+		work = work[:len(work)-1]
+		for _, next := range a.flows {
+			grew := false
+			for r := range a.points {
+				if !next.points[r] {
+					next.points[r] = true
+					grew = true
+				}
+			}
+			if grew {
+				work = append(work, next)
+			}
+		}
+	}
+	// An alias no router reaches (a parameter of a function only tests call, a receiver of unknown origin) holds a
+	// router of its own, a root, so what's registered on it keeps its own path.
+	implicit := func(a *alias, framework string) {
+		if a != nil && len(a.points) == 0 {
+			a.points[f.newRouter(framework)] = true
+		}
+	}
+	for _, reg := range f.registrations {
+		if reg.unless == nil || len(reg.unless.points) == 0 {
+			implicit(reg.alias, reg.framework)
+		}
+	}
+	for _, m := range f.mounts {
+		implicit(m.parent, "")
+	}
+	for _, r := range f.routers {
+		if r.parent != nil {
+			implicit(r.parent, r.framework)
+			for parent := range r.parent.points {
+				if parent != r {
+					r.links = append(r.links, routerLink{parent, r.parentPrefix, r.parentMW})
+				}
+			}
+		}
+	}
+	for _, m := range f.mounts {
+		for parent := range m.parent.points {
+			for child := range m.child.points {
+				if parent != child {
+					child.links = append(child.links, routerLink{parent, m.prefix, nil})
+				}
+			}
+		}
+	}
+	for _, u := range f.uses {
+		for r := range u.alias.points {
+			r.middleware = append(r.middleware, u.middleware...)
+		}
+	}
+}

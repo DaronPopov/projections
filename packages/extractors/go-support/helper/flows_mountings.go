@@ -1,0 +1,102 @@
+package main
+
+// How each router is reached from the roots, and the routes the registrations make.
+
+import "sort"
+
+// mounting is one way a router is reached from a root: the prefix and the middleware applied along it.
+type mounting struct {
+	prefix     string
+	middleware []mwRef
+}
+
+// maxMountings bounds the ways one router is reached, so a router mounted in many places can't multiply its routes
+// without bound.
+const maxMountings = 16
+
+// mountings lists how r is reached from the roots, memoized; a cycle ends a path.
+func (f *flows) mountings(r *router, memo map[*router][]mounting, visiting map[*router]bool) []mounting {
+	if found, ok := memo[r]; ok {
+		return found
+	}
+	if visiting[r] {
+		return nil
+	}
+	visiting[r] = true
+	defer delete(visiting, r)
+	var out []mounting
+	for _, link := range r.links {
+		for _, above := range f.mountings(link.parent, memo, visiting) {
+			middleware := append(append(append([]mwRef(nil), above.middleware...), link.middleware...), r.middleware...)
+			out = append(out, mounting{joinPath(above.prefix, link.prefix), middleware})
+			if len(out) >= maxMountings {
+				break
+			}
+		}
+	}
+	if len(out) == 0 {
+		out = []mounting{{"", append([]mwRef(nil), r.middleware...)}}
+	}
+	memo[r] = out
+	return out
+}
+
+// route is one method and path, with every registration of it.
+type route struct {
+	method, path string
+	frameworks   map[string]bool
+	handlers     []handlerRef
+	middleware   []mwRef
+	file         string
+	line         int
+}
+
+func (f *flows) routes() []*route {
+	memo := map[*router][]mounting{}
+	byID := map[string]*route{}
+	for _, reg := range f.registrations {
+		if reg.unless != nil && len(reg.unless.points) > 0 {
+			continue
+		}
+		routers := sortedRouters(reg.alias.points, f.routers)
+		for _, r := range routers {
+			for _, m := range f.mountings(r, memo, map[*router]bool{}) {
+				for _, method := range reg.methods {
+					path := joinPath(m.prefix, reg.path)
+					if path == "" {
+						path = "/"
+					}
+					id := method + " " + path
+					found := byID[id]
+					if found == nil {
+						found = &route{method: method, path: path, frameworks: map[string]bool{}, file: reg.file, line: reg.line}
+						byID[id] = found
+					}
+					found.frameworks[reg.framework] = true
+					found.handlers = append(found.handlers, reg.handler)
+					found.middleware = append(found.middleware, m.middleware...)
+					found.middleware = append(found.middleware, reg.middleware...)
+				}
+			}
+		}
+	}
+	out := make([]*route, 0, len(byID))
+	for _, r := range byID {
+		out = append(out, r)
+	}
+	sort.Slice(out, func(i, j int) bool { return routeID(out[i]) < routeID(out[j]) })
+	return out
+}
+
+// sortedRouters lists a set of routers in the order they were made, for determinism.
+func sortedRouters(set map[*router]bool, order []*router) []*router {
+	var out []*router
+	for _, r := range order {
+		if set[r] {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func routeID(r *route) string { return "route:" + r.method + " " + r.path }

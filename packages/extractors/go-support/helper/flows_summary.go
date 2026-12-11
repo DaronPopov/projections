@@ -1,0 +1,174 @@
+package main
+
+// Call summaries: for each function the matched packages declare, which of
+// their functions it calls or refers to, which interface methods it calls and
+// which sinks it reaches directly. Function literals belong to the function
+// that writes them (a closure is taken to run), and a function value referred
+// to (a callback, a method value) counts as a call. Interface calls resolve by
+// class hierarchy analysis over the module's own types.
+
+import (
+	"go/ast"
+	"go/constant"
+	"go/token"
+	"go/types"
+	"strconv"
+)
+
+// fnFacts summarizes one function, or an inline handler literal.
+type fnFacts struct {
+	obj  *types.Func // nil for a literal
+	pkg  *types.Package
+	file string
+	line int
+	// calls are the module functions it calls or refers to; dynamic the module interface methods it calls.
+	calls   map[*types.Func]bool
+	dynamic map[*types.Func]bool
+	// sinks are what it reaches directly, by sink key, and access how: reads, writes or calls.
+	sinks  map[string]bool
+	access map[string]map[string]bool
+	// flags are the feature flags it checks, by key, with their provider; flagParams the parameters it passes to a
+	// flag check as the key, so a caller passing a constant there checks that flag.
+	flags      map[string]string
+	flagParams map[int]string
+	// args are its calls to module functions with what each argument is: a constant or one of its own parameters.
+	args []callArgs
+}
+
+// callArgs is one call to a module function and what its arguments are.
+type callArgs struct {
+	callee *types.Func
+	args   []argument
+}
+
+// argument is a constant string (text set), or a parameter of the calling function (param at least 0), or neither.
+type argument struct {
+	text   string
+	isText bool
+	param  int
+}
+
+// sink is one place flows leave the module.
+type sink struct {
+	kind, system string
+	clients      map[string]bool
+}
+
+func (s *sink) key() string { return s.kind + ":" + s.system }
+
+// summarize records what body calls in facts. Strings it writes (URLs, gRPC method names) name the hosts and
+// services its client calls reach.
+func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
+	params := map[*types.Var]int{}
+	if facts.obj != nil {
+		signature := facts.obj.Type().(*types.Signature)
+		for i := 0; i < signature.Params().Len(); i++ {
+			params[signature.Params().At(i)] = i
+		}
+	}
+	describe := func(arg ast.Expr) argument {
+		if tv, ok := info.Types[arg]; ok && tv.Value != nil && tv.Value.Kind() == constant.String {
+			return argument{text: constant.StringVal(tv.Value), isText: true, param: -1}
+		}
+		if ident, ok := unparen(arg).(*ast.Ident); ok {
+			if v, ok := info.Uses[ident].(*types.Var); ok {
+				if index, ok := params[v]; ok {
+					return argument{param: index}
+				}
+			}
+		}
+		return argument{param: -1}
+	}
+	var calls []sinkCall
+	var hosts, services []string
+	text := func(value constant.Value) {
+		if value == nil || value.Kind() != constant.String {
+			return
+		}
+		s := constant.StringVal(value)
+		if host := urlHost(s); host != "" {
+			hosts = append(hosts, host)
+		}
+		if service := grpcService(s); service != "" {
+			services = append(services, service)
+		}
+	}
+	ast.Inspect(body, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.BasicLit:
+			if node.Kind == token.STRING {
+				if value, err := strconv.Unquote(node.Value); err == nil {
+					text(constant.MakeString(value))
+				}
+			}
+		case *ast.CallExpr:
+			callee := staticCallee(info, node)
+			if callee == nil || callee.Pkg() == nil {
+				return true
+			}
+			if f.program.Matched[callee.Pkg().Path()] {
+				described := callArgs{callee: callee.Origin()}
+				for _, arg := range node.Args {
+					described.args = append(described.args, describe(arg))
+				}
+				facts.args = append(facts.args, described)
+			} else if provider, ok := flagCheck(callee); ok {
+				for _, arg := range node.Args {
+					if described := describe(arg); described.isText {
+						facts.flags[described.text] = provider
+						break
+					} else if described.param >= 0 && isString(info.TypeOf(arg)) {
+						facts.flagParams[described.param] = provider
+						break
+					}
+				}
+			}
+		case *ast.Ident:
+			switch obj := info.Uses[node].(type) {
+			case *types.Const:
+				text(obj.Val())
+			case *types.Func:
+				if call, ok := f.use(facts, obj); ok {
+					calls = append(calls, call)
+				}
+			}
+		}
+		return true
+	})
+	for _, call := range calls {
+		systems := []string{call.system}
+		switch {
+		case call.kind == sinkHTTP && call.system == outboundHTTP:
+			systems = f.named(hosts, f.hosts[facts.pkg.Path()], call.system)
+		case call.kind == sinkGRPC && call.system == "gRPC":
+			systems = f.named(services, f.services[facts.pkg.Path()], call.system)
+			for i, service := range systems {
+				if service != call.system {
+					systems[i] = "gRPC " + service
+				}
+			}
+		}
+		for _, system := range systems {
+			key := f.sink(call.kind, system, call.client)
+			facts.sinks[key] = true
+			if facts.access[key] == nil {
+				facts.access[key] = map[string]bool{}
+			}
+			facts.access[key][call.access] = true
+		}
+	}
+}
+
+// named is what a client call reaches: the hosts (or services) the function's own strings name, else the one its
+// package's strings name, else the generic system.
+func (f *flows) named(own []string, pkg map[string]bool, generic string) []string {
+	if len(own) > 0 {
+		return unique(own)
+	}
+	if len(pkg) == 1 {
+		for only := range pkg {
+			return []string{only}
+		}
+	}
+	return []string{generic}
+}

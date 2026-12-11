@@ -12,6 +12,9 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+mod relevance;
+pub use relevance::package_sources;
+
 /// Where installed distributions keep the helper source.
 pub const HELPER_ASSET: &str = "helpers/go";
 
@@ -49,39 +52,6 @@ pub fn module(definition: &Value) -> Result<Option<String>> {
     let module = input(definition, "module", None)?;
     let module = repository_path(module).context("inputs.module must be a directory inside the repository")?;
     Ok((!module.is_empty()).then_some(module))
-}
-
-/// The hints for the Go sources the package `patterns` match, within the module: `api/*.go` for `./api`,
-/// `api/**/*.go` for `./api/...`, every Go file for `./...`, and for an import path, which may name any package,
-/// every Go file too.
-pub fn package_sources(inputs: &Value) -> Vec<String> {
-    use projections_extractor_sdk::relevance::literal;
-
-    let every = || vec!["**/*.go".to_owned()];
-    let Some(patterns) = inputs.get("patterns").and_then(Value::as_array) else {
-        return every();
-    };
-    let mut hints: Vec<String> = Vec::new();
-    let mut seen = std::collections::HashSet::new();
-    for pattern in patterns.iter().filter_map(Value::as_str) {
-        let Some(local) = pattern.strip_prefix("./").or_else(|| (pattern == ".").then_some("")) else {
-            return every();
-        };
-        let (directory, recursive) = match local.strip_suffix("...") {
-            Some(directory) => (directory.trim_end_matches('/'), true),
-            None => (local.trim_end_matches('/'), false),
-        };
-        let glob = if recursive { "**/*.go" } else { "*.go" };
-        let hint = if directory.is_empty() {
-            glob.to_owned()
-        } else {
-            format!("{}/{glob}", literal(directory))
-        };
-        if seen.insert(hint.clone()) {
-            hints.push(hint);
-        }
-    }
-    if hints.is_empty() { every() } else { hints }
 }
 
 /// Runs the helper's `mode` over `patterns` in the module directory
@@ -327,7 +297,15 @@ mod tests {
             }
             sources += 1;
             let source = fs::read_to_string(&file).unwrap();
-            let imports = source.split_once("import (").unwrap().1.split_once(')').unwrap().0;
+            // An import block, or single imports, or none.
+            let imports = match source.split_once("import (") {
+                Some((_, block)) => block.split_once(')').unwrap().0.to_owned(),
+                None => source
+                    .lines()
+                    .filter_map(|line| line.strip_prefix("import "))
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+            };
             for import in imports.split_whitespace() {
                 let path = import.trim_matches('"');
                 assert!(
