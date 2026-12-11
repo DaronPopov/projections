@@ -25,14 +25,17 @@ export interface Composition {
 
 /**
  * The registrations an extraction keeps, by their wrappers: every one with `include: all`; otherwise the
- * application's, and the framework registrations they inject.
+ * application's, and the framework registrations they inject. Only the application's own injections count, never
+ * those of a framework registration kept along the way: following those would reach as far down a framework's chain
+ * (a queue, its options, their holder, the shared configuration) as the links' order happened to allow.
  */
 function keptRegistrations(registrations: Registrations, links: Link[], include: string): Set<Wrapper> {
-  const kept = new Set<Registration>()
+  const own = new Set<Registration>()
   for (const registration of registrations.byWrapper.values()) {
-    if (include === 'all' || registration.application) kept.add(registration)
+    if (include === 'all' || registration.application) own.add(registration)
   }
-  for (const link of links) if (kept.has(link.from)) kept.add(link.to)
+  const kept = new Set(own)
+  for (const link of links) if (own.has(link.from)) kept.add(link.to)
   return new Set([...kept].map(registration => registration.wrapper))
 }
 

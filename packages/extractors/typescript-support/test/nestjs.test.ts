@@ -629,6 +629,53 @@ class Base {}
   assert.equal(entity(state, 'service:GModule:class:<mixin>').label, '<mixin>')
 })
 
+test('every boot keeps the same framework registrations: those the application injects, not what they inject', async t => {
+  // Like `@nestjs/bullmq`: each queue injects its options, which inject a holder, which injects the shared
+  // configuration. Nest names `mixin()` classes at random, and with them the graph's edges, whose order then differs
+  // on every boot.
+  const library = path.join(await checkout(), 'node_modules/@acme/queues')
+  await mkdir(library, {recursive: true})
+  await writeFile(path.join(library, 'package.json'), JSON.stringify({name: '@acme/queues', version: '1.0.0', main: 'index.js'}))
+  await writeFile(
+    path.join(library, 'index.js'),
+    `const { Inject, Injectable, Module, mixin } = require('@nestjs/common');
+class QueueConfig {}
+Injectable()(QueueConfig);
+const injecting = (Target, Dependency) => { Inject(Dependency)(Target, undefined, 0); Injectable()(Target); return Target; };
+class QueuesModule {
+  static forRoot() { return { global: true, module: QueuesModule, providers: [QueueConfig], exports: [QueueConfig] }; }
+  static register(name) {
+    const Holder = injecting(mixin(class Holder { constructor(config) { this.config = config; } }), QueueConfig);
+    const Options = injecting(mixin(class Options { constructor(holder) { this.holder = holder; } }), Holder);
+    const Queue = injecting(mixin(class Queue { constructor(options) { this.options = options; } }), Options);
+    return { module: QueuesModule, providers: [Holder, Options, { provide: 'Queue_' + name, useClass: Queue }], exports: ['Queue_' + name] };
+  }
+}
+Module({})(QueuesModule);
+module.exports = { QueuesModule };
+`,
+  )
+  const names = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+  const root = await revision(t, {
+    files: {
+      'src/root.module.ts': `import { Inject, Injectable, Module } from '@nestjs/common';
+import { QueuesModule } from '@acme/queues';
+@Injectable() export class Dispatcher {
+  constructor(${names.map(name => `@Inject('Queue_${name}') readonly ${name}: unknown`).join(', ')}) {}
+}
+@Module({ imports: [QueuesModule.forRoot(), ${names.map(name => `QueuesModule.register('${name}')`).join(', ')}], providers: [Dispatcher] })
+export class RootModule {}
+`,
+    },
+  })
+  const inputs = {module: 'src/root.module.ts#RootModule'}
+  const first = await collect(root, inputs)
+  for (let boot = 2; boot <= 4; boot++) assert.deepEqual(await collect(root, inputs), first, `boot ${boot}`)
+
+  const kept = (kind: string) => first.entities.filter(item => item.kind === 'service' && item.id.includes(kind)).length
+  assert.deepEqual([kept(':string:Queue_'), kept(':class:Options'), kept(':class:Holder'), kept(':class:QueueConfig')], [8, 0, 0, 0])
+})
+
 /** Libraries installed in the checkout whose modules provide classes named like the fixture application's own. */
 async function installLibraries(): Promise<void> {
   const library = path.join(await checkout(), 'node_modules/@acme/api-keys')

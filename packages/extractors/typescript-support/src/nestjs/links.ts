@@ -1,3 +1,4 @@
+import {compareIds} from '../values.js'
 import {declaredDependencies, lookup} from './metadata.js'
 import type {Dependency, Graph, NestModule, Registration, Wrapper} from './model.js'
 
@@ -49,9 +50,13 @@ export function registrationsOf(
   return {byWrapper, byId}
 }
 
-/** The injections the serialized graph records, then those it left out, by Nest's own lookup. */
+/**
+ * The injections the serialized graph records, by what they connect, then those it left out, by Nest's own lookup.
+ * Nest names each edge by hashing IDs it makes up on every boot, and an object lists names that read as integers
+ * first, in numeric order, so the graph's own order differs from one boot to the next.
+ */
 export function linksOf(graph: Graph, registrations: Registrations): Link[] {
-  const links: Link[] = []
+  const recorded: [key: string, link: Link][] = []
   const covered = new Set<string>()
   for (const edge of Object.values((graph.edges as Graph['edges'] | undefined) ?? {})) {
     if (
@@ -68,9 +73,14 @@ export function linksOf(graph: Graph, registrations: Registrations): Link[] {
     const dependency = declaredDependencies(from.wrapper).find(
       item => item.keyOrIndex === keyOrIndex && (edge.metadata.injectionType === 'property') === (item.injection === 'property'),
     )
-    covered.add(`${from.wrapper.id}:${edge.metadata.injectionType === 'property' ? 'property' : 'parameter'}:${String(keyOrIndex)}`)
-    links.push({from, to, dependency, confidence: 'authoritative', alias: from.wrapper.isAlias === true})
+    const injection = edge.metadata.injectionType === 'property' ? 'property' : 'parameter'
+    covered.add(`${from.wrapper.id}:${injection}:${String(keyOrIndex)}`)
+    recorded.push([
+      `${from.registration}\n${injection}\n${String(keyOrIndex)}\n${to.registration}`,
+      {from, to, dependency, confidence: 'authoritative', alias: from.wrapper.isAlias === true},
+    ])
   }
+  const links = recorded.toSorted(([a], [b]) => compareIds(a, b)).map(([, link]) => link)
   // Preview leaves some injections unrecorded (property injection into a request-scoped
   // tree); those follow Nest's own module-scoped lookup of the declared token.
   for (const from of registrations.byWrapper.values()) {
