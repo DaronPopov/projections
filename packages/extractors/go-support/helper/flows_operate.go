@@ -5,7 +5,6 @@ package main
 import (
 	"go/ast"
 	"go/types"
-	"strings"
 )
 
 // operate applies a router method to the routers receiver holds, and returns the alias of the router it returns.
@@ -88,25 +87,6 @@ func (r *routes) apply(call *ast.CallExpr, receiver *alias, fw *framework, op ro
 	return nil
 }
 
-// prefixes are the paths a fiber Use argument names: a constant string, or a slice literal of them.
-func (r *routes) prefixes(arg ast.Expr) ([]string, bool) {
-	if text, ok := r.text(arg); ok {
-		return []string{text}, true
-	}
-	lit, ok := unparen(arg).(*ast.CompositeLit)
-	if !ok {
-		return nil, false
-	}
-	if slice, ok := r.info.TypeOf(lit).Underlying().(*types.Slice); !ok || !isString(slice.Elem()) {
-		return nil, false
-	}
-	var out []string
-	for _, element := range lit.Elts {
-		out = append(out, r.path(element))
-	}
-	return out, len(out) > 0
-}
-
 // groupFunction passes the group made to the function a group is configured in: a literal's or a module function's
 // first parameter.
 func (r *routes) groupFunction(arg ast.Expr, made *alias) {
@@ -169,23 +149,4 @@ func (r *routes) register(call *ast.CallExpr, receiver *alias, fw *framework, op
 		alias: receiver, framework: fw.name, methods: methods, path: route,
 		handler: handler, middleware: middleware, file: file, line: line, unless: sub,
 	})
-}
-
-// splitPattern splits a net/http pattern into its method (ANY without one) and the rest.
-func splitPattern(pattern string) (string, string) {
-	if method, rest, ok := strings.Cut(pattern, " "); ok && method != "" && strings.ToUpper(method) == method && !strings.Contains(method, "/") {
-		return method, strings.TrimLeft(rest, " \t")
-	}
-	return methodAny, pattern
-}
-
-// joinPath joins a prefix and a path as routers do: `/api` and `/items` is `/api/items`, and `/api` and `/` is `/api`.
-func joinPath(prefix, path string) string {
-	switch {
-	case prefix == "":
-		return path
-	case path == "" || path == "/":
-		return prefix
-	}
-	return strings.TrimRight(prefix, "/") + "/" + strings.TrimLeft(path, "/")
 }
