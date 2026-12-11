@@ -161,6 +161,8 @@ fn native_go_request_flows_echo_routes_groups_and_route_middleware() {
         [
             "GET / <- echo.home [echo.logger]",
             "GET /admin/stats <- echo.stats [echo.logger, echo.requireAdmin]",
+            // Route middleware wraps the handler argument, so it runs before a wrapper applied inline there.
+            "GET /reports <- echo.reports [echo.logger, echo.audit, echo.cache]",
             "PATCH /items/:id <- echo.patchItem [echo.logger]",
             // The handler comes first; middleware after it.
             "PUT /admin/config <- echo.config [echo.logger, echo.requireAdmin, echo.audit]",

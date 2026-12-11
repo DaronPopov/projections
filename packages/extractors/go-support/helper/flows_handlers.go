@@ -90,7 +90,8 @@ func (r *routes) handlerish(t types.Type) bool {
 	return ok
 }
 
-// handlerArgs splits a registration's handler arguments into the handler and route middleware.
+// handlerArgs splits a registration's handler arguments into the handler and route middleware, in the order a request
+// meets them: the route middleware, which wraps the handler argument, then the wrappers applied inline in it.
 func (r *routes) handlerArgs(args []ast.Expr, first int, style handlers) (handlerRef, []mwRef) {
 	rest := args[first:]
 	if len(rest) == 0 {
@@ -107,7 +108,7 @@ func (r *routes) handlerArgs(args []ast.Expr, first int, style handlers) (handle
 		}
 	}
 	handler, wrapped := r.handler(rest[at], 0)
-	return handler, append(wrapped, middleware...)
+	return handler, append(middleware, wrapped...)
 }
 
 // middlewares resolves the middleware arguments from first on.
