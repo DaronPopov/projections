@@ -108,6 +108,21 @@
                     }
                   }
                 ]
+              },
+              "renderer": {
+                "description": "When the projection draws with a custom renderer: its built bundle's `index.html` and `renderer.json`, copied from the projected checkout to `renderers/<id>/`, so a consumer that never checks out the repository draws the extraction with it. Absent for a built-in renderer, which the producer's CLI has, and when the job hadn't built the bundle.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["bundle", "files"],
+                "properties": {
+                  "bundle": {
+                    "description": "The bundle the definition names (`renderer.bundle`), project-relative.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  },
+                  "files": {"type": "array", "items": {"$ref": "#/$defs/rendererFile"}, "minItems": 2, "maxItems": 2}
+                }
               }
             }
           },
@@ -137,6 +152,18 @@
     "notices": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 4096}, "maxItems": 20},
     "path": {"type": "string", "pattern": "^projections/[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\\.json$"},
     "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "rendererFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^renderers/[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}/(?:index\\.html|renderer\\.json)$"
+        },
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
     "diagnostic": {
       "type": "object",
       "additionalProperties": false,

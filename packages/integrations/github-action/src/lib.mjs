@@ -2,6 +2,7 @@
 import {createHash} from 'node:crypto'
 import {extractionPresence, extractionSize} from './presence.mjs'
 import {proseSpans} from './prose.mjs'
+import {withRenderer} from './renderer-bundle.mjs'
 import {verificationMarkdown, withVerification} from './verification.mjs'
 
 export const artifactManifest = 'projections.artifact.json'
@@ -9,8 +10,8 @@ export const commentMarker = '<!-- projections:sticky-comment -->'
 export const maxProjections = 60
 // As the CLI reads a saved document back.
 export const maxDocumentBytes = 320 * 1024 * 1024
-const projectionId = /^[a-zA-Z0-9][\w.-]{0,99}$/u
-const commitSha = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u
+export const projectionId = /^[a-zA-Z0-9][\w.-]{0,99}$/u
+export const commitSha = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u
 /** The diagnostic the CLI reports when a definition's build outputs aren't on disk: nothing in this job produced them. */
 export const buildOutputsUnavailable = 'BUILD_OUTPUTS_UNAVAILABLE'
 
@@ -118,16 +119,20 @@ function decodeBatch(value, operation) {
 
 /**
  * Splits a CLI batch document into one file per projection plus the artifact
- * manifest. Returns the files to write, relative to the artifact root.
+ * manifest. Returns the files to write, relative to the artifact root, and a
+ * warning for each custom renderer `renderers` (which reads a bundle from the
+ * checkout) couldn't package.
  * @param {unknown} parsed The batch document the CLI wrote, parsed.
+ * @param {{subject: any, repository: any, run: any, cli: string, action?: string, trust: boolean, renderers?: (bundle: string) => {files?: [string, Buffer][], reason?: string}}} options
  */
-export function splitBatch(parsed, {subject, repository, run, cli, action, trust}) {
+export function splitBatch(parsed, {subject, repository, run, cli, action, trust, renderers}) {
   const batch = decodeBatch(parsed, 'show')
   if (batch.results.length > maxProjections) {
     throw new Error(`At most ${maxProjections} projections fit in one artifact; this run produced ${batch.results.length}`)
   }
   const files = new Map()
   const projections = []
+  const warnings = []
   for (const item of batch.results) {
     const id = item?.id
     if (typeof id !== 'string' || !projectionId.test(id) || projections.some(value => value.id === id)) {
@@ -154,7 +159,17 @@ export function splitBatch(parsed, {subject, repository, run, cli, action, trust
     const path = `projections/${id}.json`
     files.set(path, bytes)
     const verification = withVerification(id, item, files)
-    projections.push({id, status: item.status, path, sha256: sha256(bytes), ...notices(item.notices), ...verification})
+    const {renderer, warning} = withRenderer(id, document, files, renderers)
+    if (warning) warnings.push({id, message: warning})
+    projections.push({
+      id,
+      status: item.status,
+      path,
+      sha256: sha256(bytes),
+      ...notices(item.notices),
+      ...verification,
+      ...(renderer ? {renderer} : {}),
+    })
   }
   const manifest = {
     format: 'projections.artifact',
@@ -171,7 +186,7 @@ export function splitBatch(parsed, {subject, repository, run, cli, action, trust
     projections,
   }
   files.set(artifactManifest, Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`))
-  return {manifest, files}
+  return {manifest, files, warnings}
 }
 
 /** GitHub's limits: a job summary's step output is at most 1 MiB, a comment at most 65,536 characters. */
@@ -217,6 +232,8 @@ function code(value) {
   const pad = text.startsWith('`') || text.endsWith('`') ? ' ' : ''
   return `${fence}${pad}${text}${pad}${fence}`
 }
+/** Escapers for repository text in Markdown, for the pull request comparison's comment (pull-request/lib.mjs). */
+export {plain as markdownText, code as markdownCode, html as htmlText}
 const count = (number, one, many) => `${number} ${number === 1 ? one : many}`
 const short = sha => code(String(sha ?? '').slice(0, 7))
 
@@ -404,7 +421,7 @@ export function repositoryDirectory(text) {
   return value
 }
 
-const branchName = /^(?!-|\/|.*(?:\.\.|\/\/|\.lock$|\/$|@\{))[\w./-]{1,100}$/u
+export const branchName = /^(?!-|\/|.*(?:\.\.|\/\/|\.lock$|\/$|@\{))[\w./-]{1,100}$/u
 
 /**
  * Where the snapshots of this run are committed, if anywhere: on a push to the

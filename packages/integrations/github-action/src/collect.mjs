@@ -10,6 +10,7 @@ import {spawnSync} from 'node:child_process'
 import {appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import path from 'node:path'
 import {artifactManifest, cliArguments, eventSubject, splitBatch, uploadsSarif} from './lib.mjs'
+import {projectDirectory, readBundle} from './renderer-bundle.mjs'
 import {failedVerifications, verificationAnnotations} from './verification.mjs'
 
 const environment = process.env
@@ -47,14 +48,18 @@ if (!existsSync(batchPath)) throw new Error(`The Projections CLI failed with exi
 
 const [owner, name] = (environment.GITHUB_REPOSITORY ?? '').split('/')
 const version = spawnSync(cli, ['--version'], {encoding: 'utf8'}).stdout?.trim() || 'unknown'
-const {manifest, files} = splitBatch(JSON.parse(readFileSync(batchPath, 'utf8')), {
+// Each custom renderer's built bundle, from the checkout as this job left it, so consumers draw with it.
+const project = projectDirectory(repo)
+const {manifest, files, warnings} = splitBatch(JSON.parse(readFileSync(batchPath, 'utf8')), {
   subject,
   trust,
   cli: version,
   action: environment.ACTION_REPOSITORY ? `${environment.ACTION_REPOSITORY}@${environment.ACTION_REF}` : undefined,
   repository: {id: Number(environment.GITHUB_REPOSITORY_ID), owner, name},
   run: {id: Number(environment.GITHUB_RUN_ID), attempt: Number(environment.GITHUB_RUN_ATTEMPT)},
+  renderers: bundle => readBundle(project, bundle),
 })
+for (const {id, message} of warnings) console.log(`::warning title=Projection ${id}::${message}`)
 const directory = path.join(temporary, 'projections-artifact')
 rmSync(directory, {recursive: true, force: true})
 for (const [file, bytes] of files) {

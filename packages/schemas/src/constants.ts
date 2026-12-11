@@ -81,3 +81,8 @@ export const schemaBaseUrl = 'https://schemas.projections.githubnext.com/'
 export function schemaUrl(name: string, version = 0): string {
   return `${schemaBaseUrl}${name}/v${version}.json`
 }
+
+/** The longest custom renderer bundle path a CI artifact records (`renderer.bundle`, as a definition names it). */
+export const maxRendererBundlePath = 1024
+/** The files of a custom renderer bundle a CI artifact holds: `index.html` and `renderer.json`. */
+export const rendererBundleFiles = 2

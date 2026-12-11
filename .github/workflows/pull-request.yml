@@ -1,0 +1,136 @@
+# The pull request comparison: diff images of the projections a pull request changes, in one sticky comment. Call it
+# from a workflow that runs on workflow_run, when your Projections workflow completes (docs/setup/ci.md#pull-request-comments):
+#
+#   on:
+#     workflow_run:
+#       workflows: [Projections]
+#       types: [completed]
+#   jobs:
+#     comment:
+#       if: github.event.workflow_run.event == 'pull_request'
+#       uses: githubnext/projections/.github/workflows/pull-request.yml@v0
+#       permissions: {actions: read, contents: write, pull-requests: write}
+#
+# It only joins artifacts: your Projections workflow projects each commit in the job that built it (the base branch
+# on push, the pull request's merge commit on pull_request), and this compares the pull request's artifact with the
+# base branch's for the commit it merges into. It never checks out or extracts the pull request, so it is safe for
+# pull requests from forks. Three jobs keep the permissions apart: resolve reads the artifacts and installs the CLI;
+# render, with no token, compares and draws; publish commits the images and comments. The scripts are
+# packages/integrations/github-action/src/pull-request/, from this workflow's own commit.
+name: Projections pull request
+on:
+  workflow_call:
+    inputs:
+      artifact-name:
+        description: The artifact your Projections workflow uploads (the Action's artifact-name)
+        type: string
+        default: projections
+      snapshots-branch:
+        description: >-
+          Commit the images to this dedicated branch (created without history when missing) under pull/<number>/compare/,
+          so the comment shows them; needs contents: write. Empty links the artifact holding them instead.
+        type: string
+        default: projections-snapshots
+      head-renderers:
+        description: >-
+          Draw a custom renderer the pull request changes with the pull request's own bundle (in the browser's sandbox, in
+          a job with no token) rather than the base branch's.
+        type: boolean
+        default: false
+      retention-days:
+        description: Days to keep the comparison artifact (0 uses the repository default)
+        type: number
+        default: 0
+permissions: {}
+jobs:
+  resolve:
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      skip: ${{ steps.resolve.outputs.skip }}
+    steps:
+      - name: Check out the comparison's scripts
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: projections-workflow
+          sparse-checkout: packages/integrations/github-action/src
+          persist-credentials: false
+      - id: resolve
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_ARTIFACT_NAME: ${{ inputs.artifact-name }}
+          INPUT_HEAD_RENDERERS: ${{ inputs.head-renderers }}
+          INPUT_CLI_REPOSITORY: ${{ job.workflow_repository }}
+        run: node projections-workflow/packages/integrations/github-action/src/pull-request/resolve.mjs
+      - if: steps.resolve.outputs.skip == 'false'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: projections-pull-request-inputs
+          path: ${{ steps.resolve.outputs.directory }}
+          retention-days: 1
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: true
+  render:
+    needs: resolve
+    if: needs.resolve.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # No token: renderer code draws here, and nothing it could reach writes anywhere.
+    permissions: {}
+    outputs:
+      artifact-url: ${{ steps.upload.outputs.artifact-url }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: projections-pull-request-inputs
+          path: ${{ runner.temp }}/projections-pull-request-inputs
+      - id: render
+        shell: bash
+        env:
+          PROJECTIONS_INPUTS: ${{ runner.temp }}/projections-pull-request-inputs
+        run: node "$PROJECTIONS_INPUTS/action/src/pull-request/render.mjs"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: projections-pull-request
+          path: ${{ steps.render.outputs.directory }}
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: true
+  publish:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out the comparison's scripts
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: projections-workflow
+          sparse-checkout: packages/integrations/github-action/src
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: projections-pull-request
+          path: ${{ runner.temp }}/projections-pull-request
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECTIONS_COMPARISON: ${{ runner.temp }}/projections-pull-request
+          PROJECTIONS_ARTIFACT_URL: ${{ needs.render.outputs.artifact-url }}
+          INPUT_SNAPSHOTS_BRANCH: ${{ inputs.snapshots-branch }}
+        run: node projections-workflow/packages/integrations/github-action/src/pull-request/publish.mjs

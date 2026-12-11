@@ -1,4 +1,5 @@
 import Type from 'typebox'
+import {maxRendererBundlePath, rendererBundleFiles} from '../constants.js'
 import {ComparisonSchema} from './comparison.js'
 import {DefinitionSchema, DeterminismClass, Identifier, RendererReference, ReproducibilityLevel} from './definition.js'
 import {ExtractionSchema} from './extraction.js'
@@ -288,6 +289,14 @@ const PositiveId = define(artifact, 'id', Type.Integer({minimum: 1, maximum: Num
 const Notices = define(artifact, 'notices', Type.Array(Notice, {maxItems: 20}))
 const ArtifactPath = define(artifact, 'path', Type.String({pattern: '^projections/[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}\\.json$'}))
 const ArtifactSha256 = define(artifact, 'sha256', Type.String({pattern: '^[0-9a-f]{64}$'}))
+const RendererFile = define(
+  artifact,
+  'rendererFile',
+  Closed({
+    path: Type.String({pattern: '^renderers/[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}/(?:index\\.html|renderer\\.json)$'}),
+    sha256: ArtifactSha256,
+  }),
+)
 const ProjectionId = Type.String({pattern: '^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$'})
 const Bounded = (maxLength: number) => Type.String({minLength: 1, maxLength})
 
@@ -346,6 +355,22 @@ export const ArtifactProjectionSchema = Type.Union([
         {
           description:
             "When the projection has structural rules: its verification document (`projections.verification`), what enforcing them found in this extraction, and its enforcement; or why they couldn't be enforced.",
+        },
+      ),
+    ),
+    renderer: Type.Optional(
+      Closed(
+        {
+          bundle: Type.String({
+            minLength: 1,
+            maxLength: maxRendererBundlePath,
+            description: 'The bundle the definition names (`renderer.bundle`), project-relative.',
+          }),
+          files: Type.Array(RendererFile, {minItems: rendererBundleFiles, maxItems: rendererBundleFiles}),
+        },
+        {
+          description:
+            "When the projection draws with a custom renderer: its built bundle's `index.html` and `renderer.json`, copied from the projected checkout to `renderers/<id>/`, so a consumer that never checks out the repository draws the extraction with it. Absent for a built-in renderer, which the producer's CLI has, and when the job hadn't built the bundle.",
         },
       ),
     ),
