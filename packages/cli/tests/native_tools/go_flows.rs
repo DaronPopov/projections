@@ -450,7 +450,14 @@ fn native_go_request_flows_handlers_passed_as_parameters_and_local_constructors_
         assert!(find(&extraction, "relationships", id).is_some(), "{id}");
     }
     // A forwarded (http.Handler, error) and named results returned bare resolve as an explicit return does.
-    for route in ["ANY /mcp", "GET /forwarded", "GET /named", "GET /preview", "GET /reports", "POST /receive"] {
+    for route in [
+        "ANY /mcp",
+        "GET /forwarded",
+        "GET /named",
+        "GET /preview",
+        "GET /reports",
+        "POST /receive",
+    ] {
         assert_eq!(
             extraction["metadata"]["reaches"][format!("route:{route}")],
             json!(["SQL database"]),
@@ -474,7 +481,10 @@ fn native_go_request_flows_each_client_call_names_its_own_host() {
     // Only a call's URL argument names its host, not a URL in the form it posts; a request it sends names the host of
     // the URL it was built with, not one a header names.
     assert_eq!(extraction["metadata"]["reaches"]["route:POST /hooks"], json!(["hooks.example.com"]));
-    assert_eq!(extraction["metadata"]["reaches"]["route:GET /prices"], json!(["pricing.example.com"]));
+    assert_eq!(
+        extraction["metadata"]["reaches"]["route:GET /prices"],
+        json!(["pricing.example.com"])
+    );
     // A sink lists the clients the drawn functions reach it with: not resty, which only an unreachable function uses.
     assert_eq!(
         find(&extraction, "entities", "sink:web-service:outbound-http").unwrap()["data"]["clients"],
