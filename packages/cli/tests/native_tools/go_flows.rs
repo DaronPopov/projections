@@ -201,6 +201,21 @@ fn native_go_request_flows_fiber_routes_groups_and_mounted_apps() {
     );
 }
 
+#[test]
+fn native_go_request_flows_fiber_v3_runs_a_routes_handlers_in_order() {
+    if !enabled() {
+        return;
+    }
+    assert_eq!(
+        routes(&extract("routers/fiberv3")),
+        [
+            // As in v2, the last handler handles and those before it are middleware.
+            "GET /orders <- fiberv3.listOrders [fiberv3.auth]",
+            "POST /orders <- fiberv3.createOrder []",
+        ]
+    );
+}
+
 /// Compares `actual` with the JSON at `path`, or writes it there with `PROJECTIONS_UPDATE_GOLDEN=1`.
 fn golden(path: &Path, actual: &Value) {
     let rendered = format!("{}\n", serde_json::to_string_pretty(actual).unwrap());

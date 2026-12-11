@@ -25,9 +25,10 @@ type handlers int
 const (
 	// handlerOnly: one handler argument.
 	handlerOnly handlers = iota
-	// handlerLast: the last handler argument handles, those before are middleware (gin, fiber v2).
+	// handlerLast: the last handler argument handles, those before are middleware (gin, and fiber, which runs a route's
+	// handlers in order in every version).
 	handlerLast
-	// handlerFirst: the first handler argument handles, those after are middleware (echo, fiber v3).
+	// handlerFirst: the first handler argument handles, those after are middleware (echo).
 	handlerFirst
 )
 
@@ -181,8 +182,6 @@ func isDigits(text string) bool {
 	return true
 }
 
-// fiberV3 reports whether a fiber package is v3, whose handler comes first.
-func fiberV3(path string) bool { return strings.HasSuffix(path, "/v3") }
 
 // namedOf is a type's named type, through aliases and one pointer.
 func namedOf(t types.Type) *types.Named {

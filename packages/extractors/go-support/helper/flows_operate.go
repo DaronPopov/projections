@@ -126,9 +126,6 @@ func (r *routes) register(call *ast.CallExpr, receiver *alias, fw *framework, op
 		methods = []string{method}
 	}
 	style := op.handlers
-	if fw == fiber && fiberV3(path) {
-		style = handlerFirst
-	}
 	// A router passed as the handler is mounted, not routed: its routes keep their own paths, below any prefix
 	// http.StripPrefix removes, for the methods the registration names.
 	var sub *alias
