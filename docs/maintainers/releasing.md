@@ -228,10 +228,10 @@ first release:
    `<asset>.sigstore.json` after verifying each one without a token or a GitHub
    API request using `gh attestation verify --bundle`. The Action installs
    without a token on GitHub Enterprise Cloud (`*.ghe.com`), so it verifies that
-   bundle instead of querying the attestations API. Prereleases skip the
-   approved job, so they have no bundle; the Action then falls back to the
-   attestations API. The `@v0` tag needs no API request either, because the
-   Action reads its own version from
+   bundle instead of querying the attestations API. Prereleases run the approved
+   job too, so every release after v0.4.0 has the bundle; only for releases up
+   to v0.4.0 does the Action fall back to the attestations API. The `@v0` tag
+   needs no API request either, because the Action reads its own version from
    `packages/integrations/github-action/package.json` at the tag, which
    `tools version --tag` holds to the release tag.
 

@@ -88,23 +88,27 @@ jobs:
         with:
           subject-path: artifacts/*
       # The one bundle covering every asset, attached beside each CLI executable as <asset>.sigstore.json, so an install
-      # without a token (the Action on GitHub Enterprise Cloud, *.ghe.com) verifies it offline from release downloads
-      # alone, with no GitHub API request: gh attestation verify <asset> --repo <repository> --bundle <asset>.sigstore.json.
-      # Sigstore signs the bundle, so it needs no checksum of its own. Prereleases skip this job, so they attach none.
+      # without a token (the Action on GitHub Enterprise Cloud, *.ghe.com) verifies it from release downloads, with no
+      # GitHub API request: gh attestation verify <asset> --repo <repository> --bundle <asset>.sigstore.json. Sigstore
+      # signs the bundle, so it needs no checksum of its own. Prereleases run this job too (publish-prereleases), so
+      # every release after v0.4.0 attaches one.
       - name: Attach the attestation bundle beside each CLI executable
         shell: bash
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           set -euo pipefail
+          shopt -s nullglob
           mkdir bundles
           count=0
           for asset in artifacts/gh-projections-*; do
-            case "$asset" in *.sha256) continue ;; esac
+            case "$asset" in *.sha256 | *.sigstore.json) continue ;; esac
             name=$(basename "$asset")
             cp "$BUNDLE" "bundles/$name.sigstore.json"
-            # Verified offline as the Action will verify it, with no token, before it's attached.
-            env -u GH_TOKEN -u GITHUB_TOKEN gh attestation verify "$asset" --repo "$GITHUB_REPOSITORY" --bundle "bundles/$name.sigstore.json"
+            # Verified as the Action verifies it (install.mjs), with no token and the same policy, before it's attached.
+            env -u GH_TOKEN -u GITHUB_TOKEN gh attestation verify "$asset" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-approval.yml" --source-ref "$GITHUB_REF" \
+              --bundle "bundles/$name.sigstore.json"
             count=$((count + 1))
           done
           if [ "$count" = 0 ]; then
