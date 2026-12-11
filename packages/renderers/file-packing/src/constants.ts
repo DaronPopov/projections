@@ -92,7 +92,7 @@ export const offsetRingShare = 0.4
  * How much of its language's color a file's fill keeps, mixed into the ground it stands on (OKLab, as CSS
  * `color-mix(in oklab)`): a muted background, so its name can be drawn in the language's full color.
  */
-export const mutedShare = 0.4
+export const mutedShare = 0.55
 /** How much of that a removed file's ghost loses at full emphasis, so it reads as gone. */
 export const ghostFade = 0.5
 /** Least WCAG contrast a label keeps against its fill: AA for small text. */
