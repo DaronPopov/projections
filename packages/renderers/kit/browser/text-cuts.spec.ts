@@ -58,6 +58,7 @@ test("a group's long title wraps in its band, and only words cut on one line are
     'Refresh upcoming and missing series',
     'Clean the cache directory',
     'Clean the transcode…',
+    'Load configured implementation…',
     'Refresh…missing episodes',
   ])
 })

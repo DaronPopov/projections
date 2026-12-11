@@ -57,21 +57,23 @@ function htmlLines(element: Element, range: Range): number {
 /**
  * HTML text a renderer cut itself (a literal ellipsis against its text, as `cutAtBreak` or a start cut leaves it) on
  * fewer than `titleLines` lines, whose shown part could break onto another: the element holding the cut text, read
- * once each, a cut inside a box that cuts with CSS left to `htmlCuts`.
+ * once each. For the kit's `BreakableText`, read the whole value across its nested spans.
  */
 export function scriptCuts(root: Element): TextCut[] {
   const found: TextCut[] = []
   const seen = new Set<Element>()
   const range = document.createRange()
   for (const node of textNodes(root)) {
-    const element = node.parentElement
-    if (!element || seen.has(element) || element.closest('svg') || !cutMark.test(node.data)) continue
+    const parent = node.parentElement
+    if (!parent || !cutMark.test(node.data) || parent.closest('svg') || parent.closest(oneLine)) continue
+    const breakable = parent.closest('.pk-breakable')
+    const element = breakable && root.contains(breakable) ? breakable : parent
+    if (seen.has(element) || !visible(parent)) continue
     seen.add(element)
-    if (element.closest(oneLine) || !visible(element)) continue
     const shown = textNodes(element)
       .map(text => text.data)
       .join('')
-    if (!couldWrap(shown) || densityCut(element, shown)) continue
+    if (!couldWrap(shown) || densityCut(parent, shown)) continue
     const lines = htmlLines(element, range)
     if (lines >= titleLines) continue
     found.push({element: describe(element.closest('[data-entity-id]') ?? element), text: shown.trim(), lines})

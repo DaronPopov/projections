@@ -9,6 +9,7 @@ import {Fact, Facts} from '../src/react/facts.js'
 import {ValueChange} from '../src/react/diff-components.js'
 import {densityCut} from '../src/cut.js'
 import {Identifier} from '../src/react/components.js'
+import {BreakableText} from '../src/react/breakable.js'
 import {textNodes, wordBreaks} from '../../testing/src/measure/text-breaks.js'
 import '../react.css'
 
@@ -62,6 +63,12 @@ globalThis.showCuts = width => {
             cut('untitled', 'Refresh upcoming and missing series', {'data-projections-cut': 'density'}),
             cut('short-title', 'Clean the cache directory', {'data-projections-cut': 'density', title: 'x'}),
             h('p', {key: 'script', className: 'script'}, 'Clean the transcode…'),
+            h('p', {key: 'script-nested'}, h(BreakableText, {text: 'Load configured implementation…'})),
+            h(
+              'p',
+              {key: 'script-nested-dense', ...densityCut('Load configured implementation details')},
+              h(BreakableText, {text: 'Load configured implementation…'}),
+            ),
             h('p', {key: 'placeholder', className: 'placeholder'}, 'body?: {…} (multipart/form-data)'),
             // SVG: a middle cut on one line is reported; a diff card's excerpt of a long change is not.
             h(
