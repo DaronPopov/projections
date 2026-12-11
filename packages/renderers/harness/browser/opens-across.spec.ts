@@ -63,6 +63,7 @@ const opensAcrossFrom: Record<string, StageWidth | 'pans'> = {
   'graph/composer-monorepo-update': 1280,
   'graph/file-reflow-horizontal': 1280,
   'graph/go-module-update': 748,
+  'graph/go-request-flows': 'pans',
   'graph/mass-removal': 748,
   'graph/mcp-tools': 'pans',
   'graph/mix-phoenix-update': 1280,

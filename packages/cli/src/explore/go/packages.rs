@@ -130,7 +130,7 @@ enum Tests {
 
 /// The path within `module` of `file`, when it is one of that module's Go sources the build reads ([`source_of`],
 /// without tests).
-fn source<'a>(file: &'a str, module: &str, modules: &[&str]) -> Option<&'a str> {
+pub(super) fn source<'a>(file: &'a str, module: &str, modules: &[&str]) -> Option<&'a str> {
     source_of(file, module, modules, Tests::Excluded)
 }
 

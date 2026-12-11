@@ -258,6 +258,7 @@ pub fn explored(runner: &Runner, root: &Path, ids: &[String]) -> Result<Explored
         if let Some(found) = dotnet::candidates(root, descriptor, &matched, &files, &authored)
             .or_else(|| rust::candidates(root, descriptor, &files, &authored))
             .or_else(|| go::candidates(root, descriptor, &matched, &subjects, &authored, runner))
+            .or_else(|| go::flows::candidates(root, descriptor, &matched, &subjects, &authored))
             .or_else(|| lockfiles::candidates(descriptor, &matched, &authored))
             .or_else(|| prisma::candidates(descriptor, root, &files, &matched, &authored))
             .or_else(|| spring::candidates(descriptor, root, &files, &matched, &authored))

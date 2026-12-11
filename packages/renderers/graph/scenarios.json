@@ -1861,6 +1861,14 @@
     },
     {
       "renderer": "architecture",
+      "id": "go-request-flows",
+      "title": "Go request flows: orders charge through payments",
+      "description": "What go-request-flows reads from a synthetic Go shop, net/http in front of a chi API: each route's handler and middleware inside the API package, the functions they call in the store, cache and weather client packages, and the PostgreSQL, Redis and weather API they read, write or call. A new route reads an order, and the order handler now calls a payments client that calls the payment provider: the changes are those direct relationships, not a path per route.",
+      "before": "fixtures/go-request-flows-before.json",
+      "after": "fixtures/go-request-flows-after.json"
+    },
+    {
+      "renderer": "architecture",
       "id": "aspire-branches",
       "title": "Aspire: a template's #if branch is deleted",
       "description": "What aspire-app-model reads from a template's AppHost whose #if, #elif and #else chain picks its database, when the PostgreSQL branch is deleted. Each branch's resources are named by the branch's own test, so only the deleted branch's database and server are removed; the SQL Server and SQLite branches keep their names and are modified, because their full conditions changed, and every conditional card says when it applies.",

@@ -47,43 +47,10 @@ pub fn requires_trust(_inputs: &Value) -> bool {
 pub fn relevance(inputs: &Value) -> Vec<String> {
     use projections_extractor_sdk::relevance::*;
 
-    let sources = package_sources(inputs);
+    let sources = projections_extractor_go_support::package_sources(inputs);
     let mut patterns: Vec<&str> = sources.iter().map(String::as_str).collect();
     patterns.push("go.mod");
     under(&path(inputs, "module").unwrap_or_default(), &patterns)
-}
-
-/// The hints for the Go sources the package `patterns` match, within the module: `api/*.go` for `./api`,
-/// `api/**/*.go` for `./api/...`, every Go file for `./...`, and for an import path, which may name any package,
-/// every Go file too.
-fn package_sources(inputs: &Value) -> Vec<String> {
-    use projections_extractor_sdk::relevance::literal;
-
-    let every = || vec!["**/*.go".to_owned()];
-    let Some(patterns) = inputs.get("patterns").and_then(Value::as_array) else {
-        return every();
-    };
-    let mut hints: Vec<String> = Vec::new();
-    let mut seen = std::collections::HashSet::new();
-    for pattern in patterns.iter().filter_map(Value::as_str) {
-        let Some(local) = pattern.strip_prefix("./").or_else(|| (pattern == ".").then_some("")) else {
-            return every();
-        };
-        let (directory, recursive) = match local.strip_suffix("...") {
-            Some(directory) => (directory.trim_end_matches('/'), true),
-            None => (local.trim_end_matches('/'), false),
-        };
-        let glob = if recursive { "**/*.go" } else { "*.go" };
-        let hint = if directory.is_empty() {
-            glob.to_owned()
-        } else {
-            format!("{}/{glob}", literal(directory))
-        };
-        if seen.insert(hint.clone()) {
-            hints.push(hint);
-        }
-    }
-    if hints.is_empty() { every() } else { hints }
 }
 
 /// The programs this extractor runs with `inputs`, which `projections doctor` and `explore` check are installed.
@@ -110,10 +77,13 @@ pub fn collect(cx: &Context) -> Result<Value> {
     let d = cx.definition();
     let module = module(d)?;
     let empty = || Ok(extraction("api/v0", vec![], vec![], Some(json!({"ecosystem": "go"}))));
-    // A revision without the module (before it was added) has no API.
-    if let Some(module) = &module
-        && !cx.subject_exists(&format!("{module}/go.mod"))?
-    {
+    // A revision without the module (before it was added) has no API: the module's go.mod, or at the root a
+    // go.work, says it is there.
+    let manifest = match &module {
+        Some(module) => format!("{module}/go.mod"),
+        None => "go.mod".to_owned(),
+    };
+    if !cx.subject_exists(&manifest)? && (module.is_some() || !cx.subject_exists("go.work")?) {
         return empty();
     }
     // A path relative to the module, relative to the repository instead.
@@ -278,6 +248,20 @@ mod tests {
     #[test]
     fn without_a_module_the_root_is_loaded() {
         let root = scratch();
+        // A revision before the root module was added has no API, rather than failing to load it.
+        let (extraction, directory) = collect_with(&root, json!({}));
+        assert_eq!(directory, None);
+        let extraction = extraction.unwrap();
+        assert_eq!(extraction["entities"], json!([]));
+        assert_eq!(extraction["presence"], "absent");
+        // A workspace's go.work is enough at the root.
+        fs::write(root.join("go.work"), "go 1.24\n").unwrap();
+        let (extraction, directory) = collect_with(&root, json!({}));
+        assert_eq!(directory.as_deref(), root.to_str());
+        assert_eq!(extraction.unwrap()["presence"], "present");
+        fs::remove_file(root.join("go.work")).unwrap();
+
+        fs::write(root.join("go.mod"), "module example.com/ledger\n").unwrap();
         let (extraction, directory) = collect_with(&root, json!({}));
         assert_eq!(directory.as_deref(), root.to_str());
         let extraction = extraction.unwrap();

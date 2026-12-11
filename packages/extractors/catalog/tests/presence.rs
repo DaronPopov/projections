@@ -19,6 +19,7 @@ fn cases() -> Vec<(&'static str, Value, &'static str)> {
         ("effect-di", json!({"tsconfig": "tsconfig.json"}), "absent"),
         ("rust-public-api", json!({"rustdocJson": "target/doc/api.json"}), "absent"),
         ("go-public-api", json!({"module": "services/ledger"}), "absent"),
+        ("go-request-flows", json!({"module": "services/api"}), "absent"),
         ("swift-public-api", json!({"symbolGraphPath": "graphs"}), "absent"),
         ("python-public-api", json!({}), "absent"),
         ("cargo-dependencies", json!({}), "absent"),

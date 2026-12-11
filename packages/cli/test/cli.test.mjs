@@ -147,6 +147,7 @@ test('extractor list/init work without execution; invalid flags, duplicate outpu
       'typescript-public-api',
       'rust-public-api',
       'go-public-api',
+      'go-request-flows',
       'swift-public-api',
       'python-public-api',
       'cargo-dependencies',

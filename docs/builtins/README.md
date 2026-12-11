@@ -20,6 +20,7 @@ The VS Code extension also opens these pages when you select a built-in part.
 | [`typescript-public-api`](extractors/typescript-public-api.md) | TypeScript compiler public export model. | `api/v0` | [`api`](renderers/api.md) |
 | [`rust-public-api`](extractors/rust-public-api.md) | rustdoc JSON public items. | `api/v0` | [`api`](renderers/api.md) |
 | [`go-public-api`](extractors/go-public-api.md) | go/types exported declarations, method sets and fields. | `api/v0` | [`api`](renderers/api.md) |
+| [`go-request-flows`](extractors/go-request-flows.md) | The HTTP routes a Go module registers (net/http, chi, gorilla/mux, gin, echo, fiber), the module functions they call and the databases, caches, queues, outside services and feature flags those read, write, call or check. | `architecture/v0` | [`architecture`](renderers/graph.md) |
 | [`swift-public-api`](extractors/swift-public-api.md) | Swift compiler symbol graph public declarations. | `api/v0` | [`api`](renderers/api.md) |
 | [`python-public-api`](extractors/python-public-api.md) | A Python package's public modules, functions, classes and constants, parsed without importing it. | `api/v0` | [`api`](renderers/api.md) |
 | [`cargo-dependencies`](extractors/cargo-dependencies.md) | Resolved Cargo metadata. | `graph/v0` | [`dependencies`](renderers/graph.md) |

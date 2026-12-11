@@ -23,7 +23,7 @@ const TOOLCHAINS: [Toolchain; 4] = [
     Toolchain {
         name: "Go",
         programs: &["go"],
-        builtins: &["go-public-api"],
+        builtins: &["go-public-api", "go-request-flows"],
         // Not GOCACHE: the runner gives every extractor Projections' own build cache.
         variables: &["GOPATH", "GOMODCACHE"],
     },

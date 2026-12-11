@@ -36,7 +36,7 @@ type listed struct {
 	Incomplete      bool
 	Error           *struct{ Err string }
 	DepsErrors      []*struct{ Err string }
-	Module          *struct{ GoVersion string }
+	Module          *struct{ Path, GoVersion string }
 }
 
 // loaded is the type-checked program: the packages the patterns matched, in
@@ -47,7 +47,16 @@ type loaded struct {
 	Fset     *token.FileSet
 	Packages []*types.Package
 	Sizes    types.Sizes
+	// Matched holds the import paths of the matched packages, known before any is checked.
+	Matched map[string]bool
+	// Module is the path of the matched packages' module, when `go list` names one.
+	Module string
 }
+
+// visitor, when a mode sets one, sees each matched package's syntax and type
+// information as soon as it is checked. They are dropped once it returns, so a
+// large module is never held in memory whole; only its types remain.
+type visitor func(program *loaded, pkg *types.Package, files []*ast.File, info *types.Info)
 
 func goCommand(dir string, args ...string) ([]byte, error) {
 	command := exec.Command("go", args...)
@@ -82,7 +91,7 @@ func list(dir string, patterns []string) ([]*listed, error) {
 
 // load lists and type-checks the packages that patterns match in dir. Load or
 // type errors fail rather than producing a partial program.
-func load(dir string, patterns []string) (*loaded, error) {
+func load(dir string, patterns []string, visit visitor) (*loaded, error) {
 	packages, err := list(dir, patterns)
 	if err != nil {
 		return nil, err
@@ -127,7 +136,15 @@ func load(dir string, patterns []string) (*loaded, error) {
 	// `go list -deps` lists dependencies before their dependents.
 	checked := map[string]*types.Package{}
 	fromSource := map[string]bool{}
-	result := &loaded{Dir: dir, Fset: fset, Sizes: sizes}
+	result := &loaded{Dir: dir, Fset: fset, Sizes: sizes, Matched: map[string]bool{}}
+	for _, pkg := range packages {
+		if !pkg.DepOnly {
+			result.Matched[pkg.ImportPath] = true
+			if result.Module == "" && pkg.Module != nil {
+				result.Module = pkg.Module.Path
+			}
+		}
+	}
 	for _, pkg := range packages {
 		source := !pkg.DepOnly
 		for _, imported := range pkg.Imports {
@@ -137,7 +154,17 @@ func load(dir string, patterns []string) (*loaded, error) {
 			continue
 		}
 		fromSource[pkg.ImportPath] = true
-		typed, err := check(fset, pkg, sizes, func(path string) (*types.Package, error) {
+		var info *types.Info
+		if visit != nil && !pkg.DepOnly {
+			info = &types.Info{
+				Types:      map[ast.Expr]types.TypeAndValue{},
+				Defs:       map[*ast.Ident]types.Object{},
+				Uses:       map[*ast.Ident]types.Object{},
+				Selections: map[*ast.SelectorExpr]*types.Selection{},
+				Instances:  map[*ast.Ident]types.Instance{},
+			}
+		}
+		typed, files, err := check(fset, pkg, sizes, info, func(path string) (*types.Package, error) {
 			if mapped, ok := pkg.ImportMap[path]; ok {
 				path = mapped
 			}
@@ -147,7 +174,7 @@ func load(dir string, patterns []string) (*loaded, error) {
 			if local, ok := checked[path]; ok {
 				return local, nil
 			}
-			return fromExport.Import(path)
+			return importExport(fromExport, path)
 		})
 		if err != nil {
 			return nil, err
@@ -155,6 +182,9 @@ func load(dir string, patterns []string) (*loaded, error) {
 		checked[pkg.ImportPath] = typed
 		if !pkg.DepOnly {
 			result.Packages = append(result.Packages, typed)
+			if info != nil {
+				visit(result, typed, files, info)
+			}
 		}
 	}
 	return result, nil
@@ -164,7 +194,7 @@ type importerFunc func(path string) (*types.Package, error)
 
 func (f importerFunc) Import(path string) (*types.Package, error) { return f(path) }
 
-func check(fset *token.FileSet, pkg *listed, sizes types.Sizes, imports importerFunc) (*types.Package, error) {
+func check(fset *token.FileSet, pkg *listed, sizes types.Sizes, info *types.Info, imports importerFunc) (*types.Package, []*ast.File, error) {
 	var files []*ast.File
 	for _, name := range pkg.CompiledGoFiles {
 		if !filepath.IsAbs(name) {
@@ -172,7 +202,7 @@ func check(fset *token.FileSet, pkg *listed, sizes types.Sizes, imports importer
 		}
 		file, err := parser.ParseFile(fset, name, nil, parser.SkipObjectResolution)
 		if err != nil {
-			return nil, fmt.Errorf("Go package loading/type checking failed:\n%v", err)
+			return nil, nil, fmt.Errorf("Go package loading/type checking failed:\n%v", err)
 		}
 		files = append(files, file)
 	}
@@ -185,9 +215,9 @@ func check(fset *token.FileSet, pkg *listed, sizes types.Sizes, imports importer
 	if pkg.Module != nil && pkg.Module.GoVersion != "" {
 		config.GoVersion = "go" + pkg.Module.GoVersion
 	}
-	checked, _ := config.Check(pkg.ImportPath, fset, files, nil)
+	checked, _ := config.Check(pkg.ImportPath, fset, files, info)
 	if len(problems) > 0 {
-		return nil, fmt.Errorf("Go package loading/type checking failed:\n%s", strings.Join(problems, "\n"))
+		return nil, nil, fmt.Errorf("Go package loading/type checking failed:\n%s", strings.Join(problems, "\n"))
 	}
-	return checked, nil
+	return checked, files, nil
 }

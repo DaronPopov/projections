@@ -68,26 +68,40 @@ helper fails and asks for `GOMODCACHE`.
 with `go list -export -compiled -deps`, which also builds export data for their
 dependencies, then type-checks the matched packages (and any dependency that
 imports one) from source with `go/types`, importing everything else from that
-export data, so each package has one type identity. Build tags, GOOS, GOARCH and
-toolchain selection affect the effective program. Load and type errors fail
-rather than producing a partial program.
+export data, so each package has one type identity (`helper/load_export.go`
+reads that export data). Build tags, GOOS, GOARCH and toolchain selection affect
+the effective program. Load and type errors fail rather than producing a partial
+program.
 
 `helper/main.go` dispatches on the first argument, a mode, which turns the
 loaded program into one JSON document on stdout. Add a mode by adding an entry
-to `modes`. The `packages` mode reports the matched packages and their
-package-scope names; it proves loading and type checking. The `api` mode
-(`api.go`, with `api_types.go` and `api_facts.go`) writes the
-[Go public API](../go-public-api/README.md) as `api/v0`.
+to `modes`. A mode that needs syntax sets a visitor, which sees each matched
+package's files and type information as soon as the package is checked; they are
+dropped once it returns, so only the program's types stay in memory. A mode with
+options of its own sets `options`, which adds its flags before the patterns
+(`flows` takes `-flag-check=<name>`, once per name; `run_helper_with` passes
+them). The `packages` mode reports the matched packages and their package-scope
+names; it proves loading and type checking. The `api` mode (`api.go`, with
+`api_types.go` and `api_facts.go`) writes the
+[Go public API](../go-public-api/README.md) as `api/v0`. The `flows` mode
+(`flows.go` and the other `flows_*.go` files: routers, calls and sinks) writes
+the [Go request flows](../go-request-flows/README.md) as `architecture/v0`.
 
 The helper must keep using only the standard library; its `go` directive is the
-oldest Go release Projections supports. Build a portable helper with
-`cd helper && go build -o <destination> .` and pass `goHelperPath` when a
-production installation should not run `go run`.
+oldest Go release Projections supports. Pass `goHelperPath` when a production
+installation should not run `go run`, with a helper built by the project's own
+Go (the release it builds with, not an older one):
+`cd helper && go build -o <destination> .`. The helper reads the export data the
+project's Go writes for each dependency, and export data from a newer Go than
+the helper's is a format it can't read: the extraction then fails saying to
+rebuild the helper with the project's Go. Rebuild it when the project upgrades
+Go.
 
 ## Tests
 
 Unit tests cover toolchain detection, cache resolution and argument handling
-with a fake host.
+with a fake host. `cd helper && go test .` covers the helper's own logic that
+needs no module, such as the error for export data from a newer Go.
 `PROJECTIONS_NATIVE_ECOSYSTEMS=1 cargo test -p projections-cli --test native_tools native_go`
 runs the helper with the installed Go over `tests/fixtures/go` and the
 multi-package `tests/fixtures/go-packages`.

@@ -1,0 +1,851 @@
+{
+  "entities": [
+    {
+      "data": {
+        "function": "(*example.com/shop/internal/api.Handler).authenticate"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 6
+          },
+          "source": "internal/api/auth.go"
+        }
+      ],
+      "id": "func:(*example.com/shop/internal/api.Handler).authenticate",
+      "kind": "middleware",
+      "label": "Handler.authenticate"
+    },
+    {
+      "data": {
+        "function": "(*example.com/shop/internal/api.Handler).createItem"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 36
+          },
+          "source": "internal/api/handlers.go"
+        }
+      ],
+      "id": "func:(*example.com/shop/internal/api.Handler).createItem",
+      "kind": "handler",
+      "label": "Handler.createItem"
+    },
+    {
+      "data": {
+        "function": "(*example.com/shop/internal/api.Handler).createOrder"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 50
+          },
+          "source": "internal/api/handlers.go"
+        }
+      ],
+      "id": "func:(*example.com/shop/internal/api.Handler).createOrder",
+      "kind": "handler",
+      "label": "Handler.createOrder"
+    },
+    {
+      "data": {
+        "function": "(*example.com/shop/internal/api.Handler).forecast"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 45
+          },
+          "source": "internal/api/handlers.go"
+        }
+      ],
+      "id": "func:(*example.com/shop/internal/api.Handler).forecast",
+      "kind": "handler",
+      "label": "Handler.forecast"
+    },
+    {
+      "data": {
+        "function": "(*example.com/shop/internal/api.Handler).getItem"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 31
+          },
+          "source": "internal/api/handlers.go"
+        }
+      ],
+      "id": "func:(*example.com/shop/internal/api.Handler).getItem",
+      "kind": "handler",
+      "label": "Handler.getItem"
+    },
+    {
+      "data": {
+        "function": "(*example.com/shop/internal/api.Handler).listItems"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 22
+          },
+          "source": "internal/api/handlers.go"
+        }
+      ],
+      "id": "func:(*example.com/shop/internal/api.Handler).listItems",
+      "kind": "handler",
+      "label": "Handler.listItems"
+    },
+    {
+      "data": {
+        "function": "(*example.com/shop/internal/cache.Cache).Lookup"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 20
+          },
+          "source": "internal/cache/cache.go"
+        }
+      ],
+      "id": "func:(*example.com/shop/internal/cache.Cache).Lookup",
+      "kind": "function",
+      "label": "Cache.Lookup"
+    },
+    {
+      "data": {
+        "function": "(*example.com/shop/internal/store.Orders).Place"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 22
+          },
+          "source": "internal/store/orders.go"
+        }
+      ],
+      "id": "func:(*example.com/shop/internal/store.Orders).Place",
+      "kind": "function",
+      "label": "Orders.Place"
+    },
+    {
+      "data": {
+        "function": "(*example.com/shop/internal/store.sqlItems).Create"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 51
+          },
+          "source": "internal/store/items.go"
+        }
+      ],
+      "id": "func:(*example.com/shop/internal/store.sqlItems).Create",
+      "kind": "function",
+      "label": "sqlItems.Create"
+    },
+    {
+      "data": {
+        "function": "(*example.com/shop/internal/store.sqlItems).Get"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 45
+          },
+          "source": "internal/store/items.go"
+        }
+      ],
+      "id": "func:(*example.com/shop/internal/store.sqlItems).Get",
+      "kind": "function",
+      "label": "sqlItems.Get"
+    },
+    {
+      "data": {
+        "function": "(*example.com/shop/internal/store.sqlItems).List"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 28
+          },
+          "source": "internal/store/items.go"
+        }
+      ],
+      "id": "func:(*example.com/shop/internal/store.sqlItems).List",
+      "kind": "function",
+      "label": "sqlItems.List"
+    },
+    {
+      "data": {
+        "function": "(*example.com/shop/internal/weather.Client).Forecast"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 26
+          },
+          "source": "internal/weather/client.go"
+        }
+      ],
+      "id": "func:(*example.com/shop/internal/weather.Client).Forecast",
+      "kind": "function",
+      "label": "Client.Forecast"
+    },
+    {
+      "data": {
+        "function": "example.com/shop/cmd/shop.health"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 36
+          },
+          "source": "cmd/shop/main.go"
+        }
+      ],
+      "id": "func:example.com/shop/cmd/shop.health",
+      "kind": "handler",
+      "label": "health"
+    },
+    {
+      "data": {
+        "function": "example.com/shop/internal/api.respond"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 59
+          },
+          "source": "internal/api/handlers.go"
+        }
+      ],
+      "id": "func:example.com/shop/internal/api.respond",
+      "kind": "function",
+      "label": "respond"
+    },
+    {
+      "data": {
+        "importPath": "example.com/shop/cmd/shop"
+      },
+      "id": "package:example.com/shop/cmd/shop",
+      "kind": "package",
+      "label": "cmd/shop"
+    },
+    {
+      "data": {
+        "importPath": "example.com/shop/internal/api"
+      },
+      "id": "package:example.com/shop/internal/api",
+      "kind": "package",
+      "label": "internal/api"
+    },
+    {
+      "data": {
+        "importPath": "example.com/shop/internal/cache"
+      },
+      "id": "package:example.com/shop/internal/cache",
+      "kind": "package",
+      "label": "internal/cache"
+    },
+    {
+      "data": {
+        "importPath": "example.com/shop/internal/store"
+      },
+      "id": "package:example.com/shop/internal/store",
+      "kind": "package",
+      "label": "internal/store"
+    },
+    {
+      "data": {
+        "importPath": "example.com/shop/internal/weather"
+      },
+      "id": "package:example.com/shop/internal/weather",
+      "kind": "package",
+      "label": "internal/weather"
+    },
+    {
+      "data": {
+        "framework": "chi",
+        "handler": "Handler.forecast",
+        "method": "GET",
+        "middleware": [
+          "middleware.Logger"
+        ],
+        "path": "/api/forecast"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 20
+          },
+          "source": "internal/api/routes.go"
+        }
+      ],
+      "id": "route:GET /api/forecast",
+      "kind": "route",
+      "label": "GET /api/forecast"
+    },
+    {
+      "data": {
+        "framework": "chi",
+        "handler": "Handler.listItems",
+        "method": "GET",
+        "middleware": [
+          "middleware.Logger"
+        ],
+        "path": "/api/items"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 16
+          },
+          "source": "internal/api/routes.go"
+        }
+      ],
+      "id": "route:GET /api/items",
+      "kind": "route",
+      "label": "GET /api/items"
+    },
+    {
+      "data": {
+        "framework": "chi",
+        "handler": "Handler.getItem",
+        "method": "GET",
+        "middleware": [
+          "middleware.Logger"
+        ],
+        "path": "/api/items/{id}"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 17
+          },
+          "source": "internal/api/routes.go"
+        }
+      ],
+      "id": "route:GET /api/items/{id}",
+      "kind": "route",
+      "label": "GET /api/items/{id}"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "main.health",
+        "method": "GET",
+        "middleware": [],
+        "path": "/healthz"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 28
+          },
+          "source": "cmd/shop/main.go"
+        }
+      ],
+      "id": "route:GET /healthz",
+      "kind": "route",
+      "label": "GET /healthz"
+    },
+    {
+      "data": {
+        "framework": "net/http",
+        "handler": "inline",
+        "method": "GET",
+        "middleware": [],
+        "path": "/version"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 29
+          },
+          "source": "cmd/shop/main.go"
+        }
+      ],
+      "id": "route:GET /version",
+      "kind": "route",
+      "label": "GET /version"
+    },
+    {
+      "data": {
+        "framework": "chi",
+        "handler": "Handler.createItem",
+        "method": "POST",
+        "middleware": [
+          "middleware.Logger",
+          "Handler.authenticate"
+        ],
+        "path": "/api/items"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 18
+          },
+          "source": "internal/api/routes.go"
+        }
+      ],
+      "id": "route:POST /api/items",
+      "kind": "route",
+      "label": "POST /api/items"
+    },
+    {
+      "data": {
+        "framework": "chi",
+        "handler": "Handler.createOrder",
+        "method": "POST",
+        "middleware": [
+          "middleware.Logger",
+          "Handler.authenticate"
+        ],
+        "path": "/api/orders"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "location": {
+            "line": 21
+          },
+          "source": "internal/api/routes.go"
+        }
+      ],
+      "id": "route:POST /api/orders",
+      "kind": "route",
+      "label": "POST /api/orders"
+    },
+    {
+      "data": {
+        "prefix": "/api/items"
+      },
+      "id": "routes:/api/items",
+      "kind": "module",
+      "label": "/api/items"
+    },
+    {
+      "data": {
+        "clients": [
+          "go-redis"
+        ]
+      },
+      "id": "sink:cache:redis",
+      "kind": "cache",
+      "label": "Redis"
+    },
+    {
+      "data": {
+        "clients": [
+          "database/sql"
+        ]
+      },
+      "id": "sink:database:postgresql",
+      "kind": "database",
+      "label": "PostgreSQL"
+    },
+    {
+      "data": {
+        "clients": [
+          "net/http"
+        ]
+      },
+      "id": "sink:web-service:api.weather.example",
+      "kind": "web-service",
+      "label": "api.weather.example"
+    }
+  ],
+  "metadata": {
+    "detail": "functions",
+    "ecosystem": "go",
+    "frameworks": [
+      "chi",
+      "net/http"
+    ],
+    "limitations": [
+      "Routes are those registered with a constant path through net/http, chi, gorilla/mux, gin, echo or fiber; a path built at run time is shown as the expression in braces, and routes registered by reflection or from configuration aren't found.",
+      "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router (below its prefix, for fiber), wherever it was registered.",
+      "Flows follow static calls, function values the code refers to (a closure or method value is taken to run), interface calls resolved to every module type that implements the interface in the packages the serving main packages import, and calls through a struct field, a package variable, a module function's parameter or a constructor's http.Handler result to everything the module stores, passes or returns there; a call through a function-typed local reaches the module functions assigned to it, and other calls through locals, and reflection, aren't followed.",
+      "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names the host of a constant URL among its arguments, or else of those the calling function spells, or else of the one its package spells, and never a host on this machine (localhost, 127.0.0.1, ::1); a package whose name ends in test is test support and skipped.",
+      "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed."
+    ],
+    "module": "example.com/shop",
+    "reaches": {
+      "route:GET /api/forecast": [
+        "api.weather.example"
+      ],
+      "route:GET /api/items": [
+        "PostgreSQL",
+        "Redis"
+      ],
+      "route:GET /api/items/{id}": [
+        "PostgreSQL"
+      ],
+      "route:GET /healthz": [],
+      "route:GET /version": [],
+      "route:POST /api/items": [
+        "PostgreSQL",
+        "Redis"
+      ],
+      "route:POST /api/orders": [
+        "PostgreSQL",
+        "Redis"
+      ]
+    }
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "data": {},
+      "from": "func:(*example.com/shop/internal/api.Handler).authenticate",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).authenticate->func:(*example.com/shop/internal/cache.Cache).Lookup",
+      "kind": "calls",
+      "to": "func:(*example.com/shop/internal/cache.Cache).Lookup"
+    },
+    {
+      "data": {},
+      "from": "func:(*example.com/shop/internal/api.Handler).createItem",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).createItem->func:(*example.com/shop/internal/store.sqlItems).Create",
+      "kind": "calls",
+      "to": "func:(*example.com/shop/internal/store.sqlItems).Create"
+    },
+    {
+      "data": {},
+      "from": "func:(*example.com/shop/internal/api.Handler).createItem",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).createItem->func:example.com/shop/internal/api.respond",
+      "kind": "calls",
+      "to": "func:example.com/shop/internal/api.respond"
+    },
+    {
+      "data": {},
+      "from": "func:(*example.com/shop/internal/api.Handler).createOrder",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).createOrder->func:(*example.com/shop/internal/store.Orders).Place",
+      "kind": "calls",
+      "to": "func:(*example.com/shop/internal/store.Orders).Place"
+    },
+    {
+      "data": {},
+      "from": "func:(*example.com/shop/internal/api.Handler).createOrder",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).createOrder->func:example.com/shop/internal/api.respond",
+      "kind": "calls",
+      "to": "func:example.com/shop/internal/api.respond"
+    },
+    {
+      "data": {},
+      "from": "func:(*example.com/shop/internal/api.Handler).forecast",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).forecast->func:(*example.com/shop/internal/weather.Client).Forecast",
+      "kind": "calls",
+      "to": "func:(*example.com/shop/internal/weather.Client).Forecast"
+    },
+    {
+      "data": {},
+      "from": "func:(*example.com/shop/internal/api.Handler).forecast",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).forecast->func:example.com/shop/internal/api.respond",
+      "kind": "calls",
+      "to": "func:example.com/shop/internal/api.respond"
+    },
+    {
+      "data": {},
+      "from": "func:(*example.com/shop/internal/api.Handler).getItem",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).getItem->func:(*example.com/shop/internal/store.sqlItems).Get",
+      "kind": "calls",
+      "to": "func:(*example.com/shop/internal/store.sqlItems).Get"
+    },
+    {
+      "data": {},
+      "from": "func:(*example.com/shop/internal/api.Handler).getItem",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).getItem->func:example.com/shop/internal/api.respond",
+      "kind": "calls",
+      "to": "func:example.com/shop/internal/api.respond"
+    },
+    {
+      "data": {},
+      "from": "func:(*example.com/shop/internal/api.Handler).listItems",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).listItems->func:(*example.com/shop/internal/cache.Cache).Lookup",
+      "kind": "calls",
+      "to": "func:(*example.com/shop/internal/cache.Cache).Lookup"
+    },
+    {
+      "data": {},
+      "from": "func:(*example.com/shop/internal/api.Handler).listItems",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).listItems->func:(*example.com/shop/internal/store.sqlItems).List",
+      "kind": "calls",
+      "to": "func:(*example.com/shop/internal/store.sqlItems).List"
+    },
+    {
+      "data": {},
+      "from": "func:(*example.com/shop/internal/api.Handler).listItems",
+      "id": "calls:func:(*example.com/shop/internal/api.Handler).listItems->func:example.com/shop/internal/api.respond",
+      "kind": "calls",
+      "to": "func:example.com/shop/internal/api.respond"
+    },
+    {
+      "data": {
+        "sink": "web-service"
+      },
+      "from": "func:(*example.com/shop/internal/weather.Client).Forecast",
+      "id": "calls:func:(*example.com/shop/internal/weather.Client).Forecast->sink:web-service:api.weather.example",
+      "kind": "calls",
+      "to": "sink:web-service:api.weather.example"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /api/forecast",
+      "id": "calls:route:GET /api/forecast->func:(*example.com/shop/internal/api.Handler).forecast",
+      "kind": "calls",
+      "to": "func:(*example.com/shop/internal/api.Handler).forecast"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /api/items",
+      "id": "calls:route:GET /api/items->func:(*example.com/shop/internal/api.Handler).listItems",
+      "kind": "calls",
+      "to": "func:(*example.com/shop/internal/api.Handler).listItems"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /api/items/{id}",
+      "id": "calls:route:GET /api/items/{id}->func:(*example.com/shop/internal/api.Handler).getItem",
+      "kind": "calls",
+      "to": "func:(*example.com/shop/internal/api.Handler).getItem"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:GET /healthz",
+      "id": "calls:route:GET /healthz->func:example.com/shop/cmd/shop.health",
+      "kind": "calls",
+      "to": "func:example.com/shop/cmd/shop.health"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:POST /api/items",
+      "id": "calls:route:POST /api/items->func:(*example.com/shop/internal/api.Handler).authenticate",
+      "kind": "calls",
+      "to": "func:(*example.com/shop/internal/api.Handler).authenticate"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /api/items",
+      "id": "calls:route:POST /api/items->func:(*example.com/shop/internal/api.Handler).createItem",
+      "kind": "calls",
+      "to": "func:(*example.com/shop/internal/api.Handler).createItem"
+    },
+    {
+      "data": {
+        "role": "middleware"
+      },
+      "from": "route:POST /api/orders",
+      "id": "calls:route:POST /api/orders->func:(*example.com/shop/internal/api.Handler).authenticate",
+      "kind": "calls",
+      "to": "func:(*example.com/shop/internal/api.Handler).authenticate"
+    },
+    {
+      "data": {
+        "role": "handler"
+      },
+      "from": "route:POST /api/orders",
+      "id": "calls:route:POST /api/orders->func:(*example.com/shop/internal/api.Handler).createOrder",
+      "kind": "calls",
+      "to": "func:(*example.com/shop/internal/api.Handler).createOrder"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/shop/cmd/shop",
+      "id": "contains:package:example.com/shop/cmd/shop->func:example.com/shop/cmd/shop.health",
+      "kind": "contains",
+      "to": "func:example.com/shop/cmd/shop.health"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/shop/internal/api",
+      "id": "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).authenticate",
+      "kind": "contains",
+      "to": "func:(*example.com/shop/internal/api.Handler).authenticate"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/shop/internal/api",
+      "id": "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).createItem",
+      "kind": "contains",
+      "to": "func:(*example.com/shop/internal/api.Handler).createItem"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/shop/internal/api",
+      "id": "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).createOrder",
+      "kind": "contains",
+      "to": "func:(*example.com/shop/internal/api.Handler).createOrder"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/shop/internal/api",
+      "id": "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).forecast",
+      "kind": "contains",
+      "to": "func:(*example.com/shop/internal/api.Handler).forecast"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/shop/internal/api",
+      "id": "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).getItem",
+      "kind": "contains",
+      "to": "func:(*example.com/shop/internal/api.Handler).getItem"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/shop/internal/api",
+      "id": "contains:package:example.com/shop/internal/api->func:(*example.com/shop/internal/api.Handler).listItems",
+      "kind": "contains",
+      "to": "func:(*example.com/shop/internal/api.Handler).listItems"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/shop/internal/api",
+      "id": "contains:package:example.com/shop/internal/api->func:example.com/shop/internal/api.respond",
+      "kind": "contains",
+      "to": "func:example.com/shop/internal/api.respond"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/shop/internal/cache",
+      "id": "contains:package:example.com/shop/internal/cache->func:(*example.com/shop/internal/cache.Cache).Lookup",
+      "kind": "contains",
+      "to": "func:(*example.com/shop/internal/cache.Cache).Lookup"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/shop/internal/store",
+      "id": "contains:package:example.com/shop/internal/store->func:(*example.com/shop/internal/store.Orders).Place",
+      "kind": "contains",
+      "to": "func:(*example.com/shop/internal/store.Orders).Place"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/shop/internal/store",
+      "id": "contains:package:example.com/shop/internal/store->func:(*example.com/shop/internal/store.sqlItems).Create",
+      "kind": "contains",
+      "to": "func:(*example.com/shop/internal/store.sqlItems).Create"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/shop/internal/store",
+      "id": "contains:package:example.com/shop/internal/store->func:(*example.com/shop/internal/store.sqlItems).Get",
+      "kind": "contains",
+      "to": "func:(*example.com/shop/internal/store.sqlItems).Get"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/shop/internal/store",
+      "id": "contains:package:example.com/shop/internal/store->func:(*example.com/shop/internal/store.sqlItems).List",
+      "kind": "contains",
+      "to": "func:(*example.com/shop/internal/store.sqlItems).List"
+    },
+    {
+      "data": {},
+      "from": "package:example.com/shop/internal/weather",
+      "id": "contains:package:example.com/shop/internal/weather->func:(*example.com/shop/internal/weather.Client).Forecast",
+      "kind": "contains",
+      "to": "func:(*example.com/shop/internal/weather.Client).Forecast"
+    },
+    {
+      "data": {},
+      "from": "routes:/api/items",
+      "id": "contains:routes:/api/items->route:GET /api/items",
+      "kind": "contains",
+      "to": "route:GET /api/items"
+    },
+    {
+      "data": {},
+      "from": "routes:/api/items",
+      "id": "contains:routes:/api/items->route:GET /api/items/{id}",
+      "kind": "contains",
+      "to": "route:GET /api/items/{id}"
+    },
+    {
+      "data": {},
+      "from": "routes:/api/items",
+      "id": "contains:routes:/api/items->route:POST /api/items",
+      "kind": "contains",
+      "to": "route:POST /api/items"
+    },
+    {
+      "data": {
+        "sink": "cache"
+      },
+      "from": "func:(*example.com/shop/internal/cache.Cache).Lookup",
+      "id": "reads:func:(*example.com/shop/internal/cache.Cache).Lookup->sink:cache:redis",
+      "kind": "reads",
+      "to": "sink:cache:redis"
+    },
+    {
+      "data": {
+        "sink": "database"
+      },
+      "from": "func:(*example.com/shop/internal/store.sqlItems).Get",
+      "id": "reads:func:(*example.com/shop/internal/store.sqlItems).Get->sink:database:postgresql",
+      "kind": "reads",
+      "to": "sink:database:postgresql"
+    },
+    {
+      "data": {
+        "sink": "database"
+      },
+      "from": "func:(*example.com/shop/internal/store.sqlItems).List",
+      "id": "reads:func:(*example.com/shop/internal/store.sqlItems).List->sink:database:postgresql",
+      "kind": "reads",
+      "to": "sink:database:postgresql"
+    },
+    {
+      "data": {
+        "sink": "database"
+      },
+      "from": "func:(*example.com/shop/internal/store.Orders).Place",
+      "id": "writes:func:(*example.com/shop/internal/store.Orders).Place->sink:database:postgresql",
+      "kind": "writes",
+      "to": "sink:database:postgresql"
+    },
+    {
+      "data": {
+        "sink": "database"
+      },
+      "from": "func:(*example.com/shop/internal/store.sqlItems).Create",
+      "id": "writes:func:(*example.com/shop/internal/store.sqlItems).Create->sink:database:postgresql",
+      "kind": "writes",
+      "to": "sink:database:postgresql"
+    }
+  ],
+  "schema": "architecture/v0"
+}

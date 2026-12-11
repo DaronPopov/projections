@@ -2,7 +2,7 @@
 // only the Go standard library and the go command of the examined project's own
 // toolchain.
 //
-//	helper <mode> -dir <repository> [patterns...]
+//	helper <mode> -dir <repository> [mode options...] [patterns...]
 //
 // Each mode turns the loaded program into one JSON document on stdout; add a
 // mode by adding an entry to modes. Failures go to stderr and exit nonzero.
@@ -17,10 +17,26 @@ import (
 	"strings"
 )
 
-// modes maps a mode argument to the function that writes its output.
-var modes = map[string]func(*loaded) (any, error){
-	"packages": packagesMode,
-	"api":      apiMode,
+// mode turns the loaded program into its output; visit, when set, sees each
+// matched package's syntax while it is loaded (see visitor), and options, when
+// set, adds the mode's own flags.
+type mode struct {
+	run     func(*loaded) (any, error)
+	visit   visitor
+	options func(*flag.FlagSet)
+}
+
+// names is a flag given once per value.
+type names []string
+
+func (n *names) String() string         { return strings.Join(*n, ",") }
+func (n *names) Set(value string) error { *n = append(*n, value); return nil }
+
+// modes maps a mode argument to the mode that writes its output.
+var modes = map[string]func() mode{
+	"packages": func() mode { return mode{run: packagesMode} },
+	"api":      func() mode { return mode{run: apiMode} },
+	"flows":    flowsMode,
 }
 
 func fail(err error) { fmt.Fprintln(os.Stderr, err); os.Exit(1) }
@@ -34,19 +50,22 @@ func main() {
 	if len(os.Args) < 2 || modes[os.Args[1]] == nil {
 		fail(fmt.Errorf("usage: helper <%s> -dir <repository> [patterns...]", strings.Join(names, "|")))
 	}
-	mode := modes[os.Args[1]]
+	mode := modes[os.Args[1]]()
 	flags := flag.NewFlagSet(os.Args[1], flag.ExitOnError)
 	dir := flags.String("dir", ".", "repository to type-check")
+	if mode.options != nil {
+		mode.options(flags)
+	}
 	flags.Parse(os.Args[2:])
 	patterns := flags.Args()
 	if len(patterns) == 0 {
 		patterns = []string{"./..."}
 	}
-	program, err := load(*dir, patterns)
+	program, err := load(*dir, patterns, mode.visit)
 	if err != nil {
 		fail(err)
 	}
-	output, err := mode(program)
+	output, err := mode.run(program)
 	if err != nil {
 		fail(err)
 	}
