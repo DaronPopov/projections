@@ -115,13 +115,15 @@ test('the summary states the lifetimes and implementations each comparison chang
 test('a diff card presents what it folds but draws no part for: a swapped implementation', async () => {
   const card = async (name, id) => createDiDiff(await scenario(name)).units.find(unit => unit.id === service(id))
   const implementation = name => `implementation:Shop:Shop.${name}`
+  // A registration is identified by what it binds, so swapping the implementation replaces it too.
+  const registration = name => `${service('IEmailSender')}:registration:${implementation(name).replace('implementation:', '')}`
   // .NET gives each implementation an entity: the one the registration named before is drawn by the one it names now.
   assert.deepEqual((await card('captive-introduced', 'IEmailSender')).presents, {
-    registration: [],
+    registration: [registration('SmtpEmailSender')],
     implementation: [implementation('SmtpEmailSender')],
   })
   assert.deepEqual((await card('captive-fixed', 'IEmailSender')).presents, {
-    registration: [],
+    registration: [registration('SendGridEmailSender')],
     implementation: [implementation('SendGridEmailSender')],
   })
   // A listing card draws a row for each registration and its implementation, so it presents nothing besides.
