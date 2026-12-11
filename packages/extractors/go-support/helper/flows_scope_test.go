@@ -25,3 +25,17 @@ func TestNamedLoopbackHostsAreNeverOutsideServices(t *testing.T) {
 		}
 	}
 }
+
+// Hostnames are case-insensitive, and a trailing dot names the same host: each of these is this machine.
+func TestLoopbackHostsIgnoreCaseAndATrailingDot(t *testing.T) {
+	for _, host := range []string{"localhost", "LOCALHOST", "localhost.", "Api.LocalHost", "127.0.0.1", "::1"} {
+		if !loopback(host) {
+			t.Errorf("loopback(%q) = false, want true", host)
+		}
+	}
+	for _, host := range []string{"localhost.example.com", "api.example.com", "example.localhost.com"} {
+		if loopback(host) {
+			t.Errorf("loopback(%q) = true, want false", host)
+		}
+	}
+}

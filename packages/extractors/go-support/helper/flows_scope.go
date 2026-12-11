@@ -17,8 +17,10 @@ func testSupport(pkg *types.Package) bool {
 }
 
 // loopback reports whether a URL host names this machine (localhost, 127.0.0.0/8, ::1): a call there reaches a
-// sidecar or a local test server, not an outside service the module depends on by name.
+// sidecar or a local test server, not an outside service the module depends on by name. Hostnames are compared without
+// case or a trailing dot, as DNS does.
 func loopback(host string) bool {
+	host = strings.TrimSuffix(strings.ToLower(host), ".")
 	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
 		return true
 	}
