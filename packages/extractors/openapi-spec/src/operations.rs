@@ -5,7 +5,10 @@
 //! `listPets(query limit?: integer = 20) → 200: Pet[], default: Error`
 
 use crate::document::Document;
-use crate::messages::{body, located_text, parameters, responses};
+use crate::document::Shared;
+use crate::inline::{Members, has_members};
+use crate::messages::{body, parameters, responses};
+use crate::types::quoted;
 use crate::{attributes, headers, id_part, security};
 use projections_extractor_sdk::json_pointer;
 use serde_json::{Value, json};
@@ -54,8 +57,9 @@ impl Operation<'_> {
     }
 }
 
-/// Every operation of the document's paths and webhooks.
-pub fn operations(document: &Document, source: &str) -> Vec<Value> {
+/// Every operation of the document's paths and webhooks, and the members each declares in place (`inline`), with the
+/// relationships to them.
+pub fn operations(document: &Document, source: &str) -> (Vec<Value>, Vec<Value>) {
     let mut found = Vec::new();
     for (container, webhook) in [("paths", false), ("webhooks", true)] {
         for (key, item) in document.root.get(container).and_then(Value::as_object).into_iter().flatten() {
@@ -90,13 +94,68 @@ pub fn operations(document: &Document, source: &str) -> Vec<Value> {
             ));
         }
     }
-    found
-        .iter()
-        .map(|operation| {
-            let unique = operation.operation_id().is_none_or(|id| counts.get(id) == Some(&1));
-            entity(document, operation, operation.id(unique), source)
-        })
-        .collect()
+    let mut entities = Vec::new();
+    let mut relationships = Vec::new();
+    for operation in &found {
+        let unique = operation.operation_id().is_none_or(|id| counts.get(id) == Some(&1));
+        let id = operation.id(unique);
+        entities.push(entity(document, operation, id.clone(), source));
+        let pointer = json_pointer(&[operation.container, operation.key, operation.method]);
+        let mut members = Members::new(document, source, &id, pointer);
+        inline_members(document, operation, &mut members);
+        entities.extend(members.entities);
+        relationships.extend(members.relationships);
+    }
+    (entities, relationships)
+}
+
+/// The members an operation declares in place (`inline`): its own parameters and form fields, then the properties of
+/// the objects its own request body and responses declare. Shared ones are declarations of their own.
+fn inline_members(document: &Document, operation: &Operation, members: &mut Members) {
+    let parameters = parameters(document, operation);
+    for located in parameters.others.iter().filter(|located| located.shared.is_none()) {
+        members.parameter(located);
+    }
+    for located in parameters.form().filter(|located| located.shared.is_none()) {
+        members.form_field(located);
+    }
+    if let Some(body) = parameters.body().filter(|body| body.shared.is_none())
+        && let Some(schema) = body.parameter.get("schema").filter(|schema| has_members(schema))
+    {
+        members.object("body", schema, &format!("{}{}", body.pointer, json_pointer(&["schema"])));
+    }
+    if let Some(declared) = operation.operation.get("requestBody")
+        && document.shared_name(declared, Shared::RequestBody).is_none()
+        && let Some(body) = document.resolve(declared)
+    {
+        members.content(
+            "body",
+            body.get("content").and_then(Value::as_object),
+            &json_pointer(&["requestBody"]),
+        );
+    }
+    for (code, declared) in operation
+        .operation
+        .get("responses")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+    {
+        if code.starts_with("x-") || document.shared_name(declared, Shared::Response).is_some() {
+            continue;
+        }
+        let Some(response) = document.resolve(declared) else { continue };
+        let at = json_pointer(&["responses", code]);
+        match response.get("schema") {
+            // Swagger 2.0: the response's own schema.
+            Some(schema) if has_members(schema) => {
+                let pointer = json_pointer(&[operation.container, operation.key, operation.method, "responses", code, "schema"]);
+                members.object(code, schema, &pointer);
+            }
+            Some(_) => {}
+            None => members.content(code, response.get("content").and_then(Value::as_object), &at),
+        }
+    }
 }
 
 fn entity(document: &Document, operation: &Operation, id: String, source: &str) -> Value {
@@ -140,8 +199,9 @@ fn entity(document: &Document, operation: &Operation, id: String, source: &str) 
     })
 }
 
-/// `deprecated listPets(path petId: string, body: Pet, limit) → 200: Pet, 404: NotFound`: shared parameters,
-/// request bodies and responses by their names.
+/// `deprecated listPets(petId, limit) → 200: Pet, 404: NotFound`: its parameters by name, shared request bodies and
+/// responses by theirs, and an object it declares in place as `{…}`, since the operation's own parameters and those
+/// objects' properties are members of their own (`inline`).
 fn signature(document: &Document, operation: &Operation) -> String {
     let mut text = String::new();
     if operation.operation.get("deprecated") == Some(&Value::Bool(true)) {
@@ -149,7 +209,13 @@ fn signature(document: &Document, operation: &Operation) -> String {
     }
     text.push_str(operation.operation_id().unwrap_or_default());
     let parameters = parameters(document, operation);
-    let mut inputs: Vec<String> = parameters.others.iter().map(|located| located_text(document, located)).collect();
+    // Each parameter by name: a shared one by its declaration's, the operation's own by its own, its location, type
+    // and default on its member (`inline`), so a changed constraint shows on that parameter alone.
+    let mut inputs: Vec<String> = parameters
+        .others
+        .iter()
+        .map(|located| located.shared.clone().unwrap_or_else(|| quoted(&located.name)))
+        .collect();
     inputs.extend(body(document, operation, &parameters));
     text.push_str(&format!("({})", inputs.join(", ")));
     let responses = responses(document, operation);

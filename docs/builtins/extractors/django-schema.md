@@ -39,9 +39,15 @@ keeping the apps it ships. It sets `inputs.python` to `./.venv/bin/python`
 declared prepare step installs into, and, until your
 [environment file](../../runner/environments.md) declares a prepare step that
 installs the project's Python packages, says it needs one and proposes it (for
-`uv.lock`, `uv sync --frozen`). A proposal whose settings explore can't find, or
-whose environment isn't declared yet, isn't adopted: `projections adopt` says
-what it needs instead of writing a definition that can't extract.
+`uv.lock`, `uv sync --frozen`). It reads a declared step's commands in order and
+locates the environment only when every installer's destination is unambiguous:
+a virtual environment's own `pip`, `uv sync` (and its `UV_PROJECT_ENVIRONMENT`),
+an in-project Poetry or Pipenv, or an environment the step activates. When a
+step could install somewhere else (a `pip` that isn't the virtual environment's,
+a setting it can't read, another directory), it says to set `inputs.python`
+instead. A proposal whose settings explore can't find, or whose environment
+isn't declared yet, isn't adopted: `projections adopt` says what it needs
+instead of writing a definition that can't extract.
 
 ## When to use it
 

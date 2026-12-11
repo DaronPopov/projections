@@ -36,10 +36,13 @@ run where that fits the stage across at a readable size, else top to bottom.
   timeout. The job's facts follow as plain text in one list with a shared column
   of names: the called reusable workflow, runner, steps (each action used, with
   its version and step count, `actions/setup-dotnet@v5 ×2`, followed by how many
-  steps run a command), the values every run shares, the run name pattern when
-  the job's name interpolates matrix values (`Build on os`), `if:` condition,
-  environment, container, and services (each with the image it runs, its ports
-  and the names of the variables it sets, so a new image is a change).
+  steps run a command), the values every run shares (a dimension with one value
+  among them; with a grid, the values its runs share, titled "Every grid run"
+  when a run `include` adds sets one otherwise, which that run names), the run
+  name pattern when the job's name interpolates matrix values (`Build on os`),
+  `if:` condition, `continue-on-error` (`true`, or the expression a run
+  evaluates), environment, container, and services (each with the image it runs,
+  its ports and the names of the variables it sets, so a new image is a change).
 - **Matrix grid.** Varying dimensions form the grid axes. The runner's dimension
   runs down the rows, or the dimension with the most values otherwise; the next
   runs across the columns, and any additional dimensions produce one grid per

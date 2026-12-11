@@ -16,7 +16,7 @@
 #
 # This starter keeps the default comparison and moves the steps that touch the
 # entity kinds the definition lists first, in the order of the list:
-#   "comparator": {"file": ".../{{id}}.comparator.yaml", "options": {"kinds": ["service"]}}
+#   "comparator": {"file": ".github/projections/{{id}}/comparator.yaml", "options": {"kinds": ["service"]}}
 format: projections.comparator
 version: 0
 description: >-

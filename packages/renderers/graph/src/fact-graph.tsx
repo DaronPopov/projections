@@ -5,6 +5,7 @@ import type {ComparisonModel} from '@githubnext/projections-renderer-kit'
 import type {RendererControl, SubjectIconName} from '@githubnext/projections-renderer-sdk/protocol'
 import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
+import {labelsInWords} from './label-font.js'
 import {cardChanges, cardFacts, drawnKinds, factControls, factFields, parallelKinds, pointerField, withRelationships} from './facts.js'
 
 /**
@@ -75,6 +76,14 @@ export function FactGraph(
       return value === undefined || value === null || value === '' ? kindIcon(entity) : named(entity)
     }
   }, [facts.icon, kindIcon, icon])
+  // A label in words ("Refresh upcoming and missing episodes", a scheduled task's name) is set in sans, as words; one
+  // that is code (`TmdbRefreshUpcomingEpisodes`) stays monospace (`labelsInWords`). A presentation's own prose cards (a
+  // collapsed boundary's summary) stay sans.
+  const presentationProse = canvas.prose
+  const labelInWords = useMemo(() => {
+    const words = labelsInWords(graph)
+    return (entity: Entity) => presentationProse?.(entity) === true || words(entity)
+  }, [graph, presentationProse])
   // A synthetic card (a collapsed boundary's summary) carries the facts its presentation gives it in its `data`.
   return (
     <GraphCanvas
@@ -85,6 +94,7 @@ export function FactGraph(
       accent={facts.accent}
       subtitle={facts.subtitle}
       icon={cardIcon}
+      prose={labelInWords}
       detail={facts.detail ?? canvas.detail}
       relationshipColor={facts.relationshipColor}
     />

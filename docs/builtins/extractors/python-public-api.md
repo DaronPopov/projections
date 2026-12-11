@@ -120,8 +120,8 @@ parser, so reformatting the source (quotes, line breaks) changes nothing:
 - **Properties**: `name: type`, with an `access` attribute that says `read-only`
   or `read and write`.
 - **Constants and variables**: `NAME: type = value`. A module name in capitals,
-  or a `Final` annotation, makes a constant. A value longer than 80 characters
-  is written `...`.
+  or a `Final` annotation, makes a constant. The value is written whole, however
+  long, so a change anywhere in it shows; `contract.value` records a constant's.
 - **Type aliases**: `TypeAlias` annotations, `type` statements, subscripted
   generics assigned at module level (`Headers = dict[str, str]`), `TypeVar`s and
   `NewType`s.
@@ -184,7 +184,14 @@ shares.
 - Compiled extension modules (`.so`, `.pyd`) have no source to read. A stub file
   (`.pyi`) beside one is read in its place.
 - The interpreter must parse every module: a package using Python 3.12 syntax
-  needs Python 3.12 or newer to parse with.
+  needs Python 3.12 or newer to parse with. When the interpreter is older than
+  the project's `requires-python` (in `pyproject.toml`, Poetry's
+  `[tool.poetry.dependencies] python`, or `python_requires` in `setup.cfg` or
+  `setup.py`), `projections explore` and `projections doctor` report the Python
+  to install as a need, and a module that then fails to parse fails naming it.
+  Set `python` to an interpreter that new (`python3.14` on `PATH`, or its
+  absolute path). Only the lowest version it accepts counts: a newer interpreter
+  still parses older syntax.
 
 ## Related
 

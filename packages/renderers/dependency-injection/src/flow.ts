@@ -1,4 +1,5 @@
 import {wrapText} from '@githubnext/projections-renderer-kit'
+import {fitRounding} from './constants.js'
 import {
   lineRoom,
   monoAdvance,
@@ -28,8 +29,8 @@ export function flowRuns<P>(runs: readonly {part: P; text: string; advance: numb
     while (text) {
       if (x === 0) text = text.trimStart()
       if (!text) break
-      const free = Math.floor((width - x) / run.advance + 1e-9)
-      const full = Math.floor(width / run.advance + 1e-9)
+      const free = Math.floor((width - x) / run.advance + fitRounding)
+      const full = Math.floor(width / run.advance + fitRounding)
       if (text.trimEnd().length <= free) {
         lines.at(-1)!.push({part: run.part, text})
         x += text.length * run.advance
@@ -93,7 +94,7 @@ export function dependencyLines(dependencies: DiCardTextInput['dependencies']): 
       return
     }
     // A name too long for a line continues, centred, on the next; only its first piece has the sign.
-    const pieces = wrapText(dependency.name, Math.floor((lineRoom - sign) / monoAdvance + 1e-9))
+    const pieces = wrapText(dependency.name, Math.floor((lineRoom - sign) / monoAdvance + fitRounding))
     pieces.forEach((text, piece) => {
       if (piece) lines.push([])
       lines.at(-1)!.push({index, sign: piece === 0, text})

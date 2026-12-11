@@ -68,6 +68,12 @@ export const repositorySchemas: RepositorySchema[] = [
     schema: fixtures.ExtractorHelpersSchema,
   },
   {
+    name: 'attribution-notices',
+    title: 'Attribution notice cases',
+    files: 'packages/schemas/fixtures/attribution-notices.json',
+    schema: fixtures.AttributionNoticesSchema,
+  },
+  {
     name: 'token-weights',
     title: 'Token estimator weight tables',
     files: 'packages/tokens/weights/*.json',

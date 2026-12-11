@@ -1,0 +1,182 @@
+# yaml-language-server: $schema=../../../packages/schemas/schemas/rule-tests/v0.json
+format: projections.rule-tests
+version: 0
+cases:
+  - name: a workspace without a layer row is reported once, even with no dependencies
+    rules: [workspaces-depend-downward]
+    extraction:
+      protocolVersion: 0
+      schema: graph/v0
+      entities:
+        - id: workspace:./packages/example
+          kind: package
+          label: '@githubnext/projections-example'
+          data: {name: '@githubnext/projections-example', path: packages/example}
+        - id: workspace:./packages/engine/js
+          kind: package
+          label: '@githubnext/projections-engine'
+          data: {name: '@githubnext/projections-engine', path: packages/engine/js}
+        - id: workspace:./packages/schemas
+          kind: package
+          label: '@githubnext/projections-schemas'
+          data: {name: '@githubnext/projections-schemas', path: packages/schemas}
+      relationships:
+        - id: dependency:engine-schemas
+          kind: dependencies
+          from: workspace:./packages/engine/js
+          to: workspace:./packages/schemas
+    expect:
+      workspaces-depend-downward:
+        outcome: violation
+        selected: 2
+        violations:
+          - from: workspace:./packages/example
+
+  - name: a renderer may use the Engine in development, but not in production, and never the hosts
+    rules: [workspaces-depend-downward]
+    extraction:
+      protocolVersion: 0
+      schema: graph/v0
+      entities:
+        - id: workspace:./packages/renderers/graph
+          kind: package
+          label: graph
+          data: {name: '@githubnext/projections-renderer-graph', path: packages/renderers/graph}
+        - id: workspace:./packages/engine/js
+          kind: package
+          label: engine
+          data: {name: '@githubnext/projections-engine', path: packages/engine/js}
+        - id: workspace:./packages/host/core
+          kind: package
+          label: host
+          data: {name: '@githubnext/projections-host', path: packages/host/core}
+        - id: workspace-root
+          kind: package
+          label: root
+          data: {name: '@githubnext/projections-workspace', path: .}
+      relationships:
+        - {id: d1, kind: devDependencies, from: workspace:./packages/renderers/graph, to: workspace:./packages/engine/js}
+        - {id: d2, kind: dependencies, from: workspace:./packages/renderers/graph, to: workspace:./packages/engine/js}
+        - {id: d3, kind: devDependencies, from: workspace:./packages/renderers/graph, to: workspace:./packages/host/core}
+        - {id: d4, kind: devDependencies, from: workspace-root, to: workspace:./packages/host/core}
+    expect:
+      workspaces-depend-downward:
+        outcome: violation
+        selected: 3
+        violations:
+          - {from: workspace:./packages/renderers/graph, to: workspace:./packages/engine/js}
+          - {from: workspace:./packages/renderers/graph, to: workspace:./packages/host/core}
+
+  - name: a skin may depend on the primitives, but not on the headless core
+    rules: [skins-depend-only-on-primitives]
+    extraction:
+      protocolVersion: 0
+      schema: graph/v0
+      entities:
+        - id: workspace:./packages/skins/example
+          kind: package
+          label: '@githubnext/projections-skin-example'
+          data: {name: '@githubnext/projections-skin-example', path: packages/skins/example}
+        - id: workspace:./packages/host/primitives
+          kind: package
+          label: '@githubnext/projections-host-primitives'
+          data: {name: '@githubnext/projections-host-primitives', path: packages/host/primitives}
+        - id: workspace:./packages/host/core
+          kind: package
+          label: '@githubnext/projections-host'
+          data: {name: '@githubnext/projections-host', path: packages/host/core}
+      relationships:
+        - id: dependency:skin-primitives
+          kind: dependencies
+          from: workspace:./packages/skins/example
+          to: workspace:./packages/host/primitives
+        - id: dependency:skin-core
+          kind: dependencies
+          from: workspace:./packages/skins/example
+          to: workspace:./packages/host/core
+    expect:
+      skins-depend-only-on-primitives:
+        outcome: violation
+        selected: 2
+        violations:
+          - from: workspace:./packages/skins/example
+            to: workspace:./packages/host/core
+
+  - name: a skin's dependency on its component library is outside the rule
+    rules: [skins-depend-only-on-primitives, component-libraries-only-in-skins]
+    extraction:
+      protocolVersion: 0
+      schema: graph/v0
+      entities:
+        - id: workspace:./packages/skins/example
+          kind: package
+          label: '@githubnext/projections-skin-example'
+          data: {name: '@githubnext/projections-skin-example', path: packages/skins/example}
+        - id: package:@radix-ui/react-menu
+          kind: external-package
+          label: '@radix-ui/react-menu'
+          data: {name: '@radix-ui/react-menu'}
+        - id: workspace:./packages/host/core
+          kind: package
+          label: '@githubnext/projections-host'
+          data: {name: '@githubnext/projections-host', path: packages/host/core}
+        - id: package:lucide
+          kind: external-package
+          label: lucide
+          data: {name: lucide}
+      relationships:
+        - id: dependency:skin-radix
+          kind: dependencies
+          from: workspace:./packages/skins/example
+          to: package:@radix-ui/react-menu
+        - id: dependency:core-lucide
+          kind: dependencies
+          from: workspace:./packages/host/core
+          to: package:lucide
+    expect:
+      skins-depend-only-on-primitives: {outcome: pass, selected: 0}
+      component-libraries-only-in-skins: {outcome: pass, selected: 0}
+
+  - name: the headless core's component library is reported at any installed version
+    rules: [component-libraries-only-in-skins]
+    extraction:
+      protocolVersion: 0
+      schema: graph/v0
+      entities:
+        - id: workspace:./packages/host/core
+          kind: package
+          label: '@githubnext/projections-host'
+          data: {name: '@githubnext/projections-host', path: packages/host/core}
+        - id: package:lucide-react@1
+          kind: external-package
+          label: lucide-react
+          data: {name: lucide-react, version: 1.0.0}
+      relationships:
+        - id: dependency:core-lucide-react
+          kind: dependencies
+          from: workspace:./packages/host/core
+          to: package:lucide-react@1
+        - id: dependency:core-lucide-react-dev
+          kind: devDependencies
+          from: workspace:./packages/host/core
+          to: package:lucide-react@1
+    expect:
+      component-libraries-only-in-skins:
+        outcome: violation
+        selected: 1
+        violations:
+          - {from: workspace:./packages/host/core, to: package:lucide-react@1}
+
+  - name: a skin with no dependencies passes, without witnessing anything
+    rules: [skins-depend-only-on-primitives]
+    extraction:
+      protocolVersion: 0
+      schema: graph/v0
+      entities:
+        - id: workspace:./packages/skins/example
+          kind: package
+          label: '@githubnext/projections-skin-example'
+          data: {name: '@githubnext/projections-skin-example', path: packages/skins/example}
+      relationships: []
+    expect:
+      skins-depend-only-on-primitives: {outcome: pass, selected: 0}

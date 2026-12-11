@@ -254,6 +254,61 @@ test('cards in a layer share its depth, the same at every progress of a transiti
 })
 
 /**
+ * In the diff, each card keeps its own depth (see `bandsLayers`): b grows for its field lines (wider, left to right) and
+ * c, unchanged beside it, doesn't grow with it. The layer still reads as a row, its cards starting together, and every
+ * route still meets its cards' own faces, c's included.
+ */
+test('in the diff, a card keeps its own depth beside a deeper one in its layer, and its routes meet its own faces', async () => {
+  const graph = (ids, links) =>
+    extraction(
+      'graph/v0',
+      ids.map(id => entity(id)),
+      links.map(([from, to]) => relationship(`${from}->${to}`, from, to)),
+    )
+  const before = graph(
+    ['a', 'b', 'c', 'e'],
+    [
+      ['a', 'b'],
+      ['a', 'c'],
+      ['c', 'e'],
+    ],
+  )
+  const after = graph(
+    ['a', 'b', 'c', 'e'],
+    [
+      ['a', 'b'],
+      ['a', 'c'],
+      ['c', 'e'],
+      ['b', 'e'],
+    ],
+  )
+  const model = comparisonModel(before, after, await compare(before, after))
+  for (const orientation of ['vertical', 'horizontal']) {
+    const [flow, depth] = orientation === 'vertical' ? ['y', 'height'] : ['x', 'width']
+    const grown = orientation === 'vertical' ? {diffOnly: {heights: new Map([['b', 124]])}} : {diffOnly: {}, widths: new Map([['b', 280]])}
+    const {diff} = await createGraphTransition(model, [], {orientation, ...grown})
+    const nodes = new Map(diff.nodes.map(node => [node.id, node]))
+    const [b, c] = [nodes.get('b'), nodes.get('c')]
+    const start = node => node[flow] - node[depth] / 2
+    const end = node => node[flow] + node[depth] / 2
+    assert.ok(c[depth] < b[depth], `${orientation}: c (${c[depth]}) keeps its own depth beside b (${b[depth]})`)
+    assert.ok(Math.abs(start(b) - start(c)) < 0.5, `${orientation}: b and c start together (${start(b)}, ${start(c)})`)
+    for (const edge of diff.edges) {
+      const [from, to] = [nodes.get(edge.fromId), nodes.get(edge.toId)]
+      const [first, last] = [edge.points[0], edge.points.at(-1)]
+      assert.ok(
+        Math.abs(first[flow] - end(from)) < 1,
+        `${orientation}: ${edge.key} leaves ${edge.fromId}'s face (${first[flow]}, ${end(from)})`,
+      )
+      assert.ok(
+        Math.abs(last[flow] - start(to)) <= arrowHeadLength + 1,
+        `${orientation}: ${edge.key} meets ${edge.toId}'s face (${last[flow]}, ${start(to)})`,
+      )
+    }
+  }
+})
+
+/**
  * Three teams over the flags they own: design over dark-mode, payments over checkout-v2, identity over passkeys,
  * which payments co-owns. As one revision (no status footers), as the After of a comparison, and with dark-mode's card
  * taller than the rest of its layer (as diff mode sizes cards to their text).
@@ -1662,7 +1717,7 @@ test('type roles carry their class; code is an identifier; plain Text keeps the 
   assert.equal(html(createElement(Tag, null, 'Scoped')), '<span class="pk-tag"><span class="pk-label">Scoped</span></span>')
   assert.equal(
     html(createElement(Tag, {code: true}, 'net/http')),
-    '<span class="pk-tag"><span class="pk-label" data-projections-identifier="">net/http</span></span>',
+    '<span class="pk-tag" data-projections-font="code"><span class="pk-label" data-projections-identifier="">net/http</span></span>',
   )
 })
 

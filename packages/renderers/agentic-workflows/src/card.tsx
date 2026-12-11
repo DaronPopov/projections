@@ -1,4 +1,4 @@
-import {classifyChange, isChanged} from '@githubnext/projections-renderer-kit'
+import {classifyChange, isChanged, isDrawn} from '@githubnext/projections-renderer-kit'
 import {EntityCard, Icon, Prose, ValueChange, ValueList, type ValueItem} from '@githubnext/projections-renderer-kit/react'
 import type {ReactNode} from 'react'
 import {dataOf} from './sections.js'
@@ -17,7 +17,7 @@ const directionWords: Record<Direction, string> = {widened: 'Widened', narrowed:
  * the end of the section's title line, out of the flow, so they never move anything.
  */
 function Directions({directions, strength}: {directions: readonly Direction[]; strength: number}) {
-  if (!directions.length || strength <= 0.01) return null
+  if (!directions.length || !isDrawn(strength)) return null
   return (
     <span className="aw-directions">
       {directions.map(direction => (

@@ -10,6 +10,9 @@ use projections_extractor_sdk::{json_pointer, relationship};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// What an object schema with properties of its own reads as, its properties members of their own.
+pub const OBJECT: &str = "object";
+
 /// A schema's ID: `schema:Pet`, the same in Swagger 2.0 and OpenAPI 3.x.
 pub fn schema_id(name: &str) -> String {
     format!("schema:{}", id_part(name))
@@ -101,7 +104,7 @@ fn values(schema: &Value) -> Vec<&Value> {
 /// schema: `/properties/id`, `/allOf/1/properties/id`), and those it requires: its own `properties` and those of
 /// the inline members of its `allOf`, which extend it, a later one's property replacing an earlier one's of the same
 /// name. Members it references are other schemas, with their own.
-fn own_properties(schema: &Value) -> (BTreeMap<&str, (&Value, String)>, BTreeSet<&str>) {
+pub fn own_properties(schema: &Value) -> (BTreeMap<&str, (&Value, String)>, BTreeSet<&str>) {
     let mut properties = BTreeMap::new();
     let mut required = BTreeSet::new();
     let mut pending = vec![(schema, String::new())];
@@ -158,7 +161,7 @@ fn signature(document: &Document, schema: &Value, declares_properties: bool) -> 
 }
 
 /// An object schema with properties: `object(additionalProperties: false) extends Pet & (Cat | Dog)`.
-fn object_signature(document: &Document, object: &Map<String, Value>) -> String {
+pub fn object_signature(document: &Document, object: &Map<String, Value>) -> String {
     types::details(document, object);
     let mut head = types::constraints(object);
     match object.get("additionalProperties") {
@@ -168,7 +171,7 @@ fn object_signature(document: &Document, object: &Map<String, Value>) -> String 
     }
     let (mut extends, mut others) = (Vec::new(), Vec::new());
     composed(document, object, &mut extends, &mut others);
-    let mut text = format!("object{head}");
+    let mut text = format!("{OBJECT}{head}");
     if !extends.is_empty() {
         text.push_str(&format!(" extends {}", extends.join(", ")));
     }

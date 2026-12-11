@@ -34,6 +34,10 @@
                           "type": ["string", "null"]
                         },
                         "nullable": {"description": "Whether the column accepts null.", "type": "boolean"},
+                        "list": {
+                          "description": "Whether the column holds a list of `type` values, such as Prisma's `String[]`.",
+                          "type": "boolean"
+                        },
                         "primaryKey": {
                           "description": "Whether the column is (part of) its table's primary key.",
                           "type": "boolean"

@@ -100,8 +100,8 @@ confirmation on approval.
 
 ````json
 {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "set_part", "arguments": {"projection": "deps", "renderer": "dag"}}}
-{"jsonrpc": "2.0", "id": 5, "result": {"content": [{"type": "text", "text": "Setting the renderer of deps changes .github/projections/deps.json:\n```diff\n  …\n-   \"renderer\": \"graph\",\n+   \"renderer\": \"dag\",\n  …\n```\n\nNothing was written. Show the person this preview; to write it, call set_part again with the same arguments and confirm: \"5d0c4e1b2a39f8e7c6d1\".\n"}],
-  "structuredContent": {"projection": "deps", "path": ".github/projections/deps.json", "changed": true, "written": false, "confirm": "5d0c4e1b2a39f8e7c6d1", "...": "..."}, "isError": false}}
+{"jsonrpc": "2.0", "id": 5, "result": {"content": [{"type": "text", "text": "Setting the renderer of deps changes .github/projections/deps/projection.json:\n```diff\n  …\n-   \"renderer\": \"graph\",\n+   \"renderer\": \"dag\",\n  …\n```\n\nNothing was written. Show the person this preview; to write it, call set_part again with the same arguments and confirm: \"5d0c4e1b2a39f8e7c6d1\".\n"}],
+  "structuredContent": {"projection": "deps", "path": ".github/projections/deps/projection.json", "changed": true, "written": false, "confirm": "5d0c4e1b2a39f8e7c6d1", "...": "..."}, "isError": false}}
 {"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "set_part", "arguments": {"projection": "deps", "renderer": "dag", "confirm": "5d0c4e1b2a39f8e7c6d1"}}}
 ````
 
@@ -133,12 +133,12 @@ handled by the viewer, and `compare`, `check`, `describe_part`, `set_part`, and
 projection tab.
 
 **Reviewing a change to the tools.** This repository's own `agent-tools`
-projection (`.github/projections/agent-tools.json`) extracts every tool, its
-parameters, and every surface that exposes it (`projections mcp`, VS Code's
-`languageModelTools`, and the Copilot app canvas) directly from source at each
-revision. Its comparator classifies changes the way calling agents experience
-them—removing, narrowing, or making a parameter required is breaking—and flags
-drift across surfaces such as a stale VS Code manifest. Run
+projection (`.github/projections/agent-tools/projection.json`) extracts every
+tool, its parameters, and every surface that exposes it (`projections mcp`, VS
+Code's `languageModelTools`, and the Copilot app canvas) directly from source at
+each revision. Its comparator classifies changes the way calling agents
+experience them—removing, narrowing, or making a parameter required is
+breaking—and flags drift across surfaces such as a stale VS Code manifest. Run
 `projections compare main.. -p agent-tools --trust` to review changes.
 
 ## The viewer

@@ -398,6 +398,9 @@ report.
   manifest. Set `hosted-url` to that service's origin (for example,
   `https://projections.example`), and both the job summary and pull request
   comment will link straight to its view of the pull request or commit.
+  Projections doesn't provide such a service;
+  [viewing saved documents outside the CLI](https://github.com/githubnext/projections/blob/main/docs/guides/embedding.md#viewing-saved-documents-outside-the-cli)
+  covers what is supported today.
 - **Without CI:** [`projections pr <number>`](https://github.com/githubnext/projections/blob/main/docs/runner/pull-requests.md)
   compares a pull request's merge base with its head on your machine, from Git
   objects, without trusting the pull request's code. It's a local tool and
@@ -433,6 +436,14 @@ the `pull_request` runs for the merge commit's second parent, the pull request's
 head, and uses the one whose artifact's manifest names that merge commit. The
 job summary prints these commands with the commits filled in. CI's extractions
 are available for as long as GitHub keeps their artifacts (`retention-days`).
+
+When what produced the two sides differs besides the code (a changed
+[configuration file](https://github.com/githubnext/projections/blob/main/docs/contracts/definitions.md#configuration) such as an
+OpenRewrite recipe, or another release of the extractor), the comparison leads
+with it: "The extractor's configuration changed (`rewrite.yml`): these 52
+changes may come from it rather than from the code." It reads that from the two
+extractions alone, so nothing is extracted again. The job summary names the
+configuration files each extraction recorded.
 
 Comparing two extractions that separate runs produced, even on different
 machines, is sound because noisy values are declared: an extraction marks values

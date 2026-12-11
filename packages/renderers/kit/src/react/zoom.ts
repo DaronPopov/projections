@@ -8,6 +8,7 @@ import {pageWheel, useDragPan} from './drag-pan.js'
 import {useStageCover, useStageInsetTop} from './shell/frame.js'
 import {useControlActions} from './shell/mount.js'
 import type {RendererProps} from './shell/props.js'
+import {viewCentre} from '../constants.js'
 
 const topLeft: ScrollStart = {x: 0, y: 0}
 
@@ -32,7 +33,7 @@ export function useScrollAnchor(
   onMove?: () => void,
   clearCover = true,
 ): () => void {
-  const center = useRef({x: 0.5, y: 0.5})
+  const center = useRef({x: viewCentre, y: viewCentre})
   // Whether the person has scrolled: only their own input counts, never a scroll the browser makes (clamping the
   // offset when the frame resizes) or the view's own placement.
   const moved = useRef(false)
@@ -110,7 +111,7 @@ export function useScrollAnchor(
 }
 
 function middle(element: HTMLElement): {x: number; y: number} {
-  const fraction = (offset: number, client: number, extent: number) => (extent > client ? (offset + client / 2) / extent : 0.5)
+  const fraction = (offset: number, client: number, extent: number) => (extent > client ? (offset + client / 2) / extent : viewCentre)
   return {
     x: fraction(element.scrollLeft, element.clientWidth, element.scrollWidth),
     y: fraction(element.scrollTop, element.clientHeight, element.scrollHeight),

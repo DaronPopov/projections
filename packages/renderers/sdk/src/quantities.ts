@@ -1,5 +1,6 @@
 import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from './presentation.js'
+import {showsAfter} from './crossover.js'
 
 /** A measured value with its unit. */
 export interface Quantity {
@@ -43,7 +44,7 @@ export function quantityAt(change: EntityChange<Entity>, progress: number, key =
     b = entityQuantity(change.after, key, unit)
   if (!change.before) return b
   if (!change.after) return a
-  if (a.unit !== b.unit || a.value === undefined || b.value === undefined) return progress < 0.5 ? a : b
+  if (a.unit !== b.unit || a.value === undefined || b.value === undefined) return showsAfter(progress) ? b : a
   return {unit: a.unit, value: a.value * (1 - progress) + b.value * progress}
 }
 

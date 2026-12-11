@@ -151,7 +151,7 @@ impl Runner {
         notices.extend(super::install_notices(&self.take_install_failures()));
         notices.extend(self.take_ci_notices());
         artifact::set_notices(&mut document, &notices);
-        Ok(Compared { document, notices })
+        Ok(Compared::new(document))
     }
 
     /// The two revisions a range names; `<base>...<head>` starts at the merge base.
@@ -195,7 +195,7 @@ impl Runner {
         notices.extend(super::install_notices(&self.take_install_failures()));
         notices.extend(self.take_ci_notices());
         artifact::set_notices(&mut document, &notices);
-        Ok(Compared { document, notices })
+        Ok(Compared::new(document))
     }
 
     /// Why a comparison can't use the `sides.definition` revision's definition,
@@ -267,6 +267,12 @@ pub struct Compared {
 }
 
 impl Compared {
+    /// A comparison document with the notices it holds, in their order ([`artifact::set_notices`]).
+    pub(super) fn new(document: Value) -> Self {
+        let notices = artifact::notices(&document);
+        Self { document, notices }
+    }
+
     pub(super) fn batch_item(&self, id: &str) -> Value {
         let mut item = json!({"id":id,"status":changed(&self.document),"comparison":self.document,"notices":self.notices});
         if let Some(review) = review(&self.document) {

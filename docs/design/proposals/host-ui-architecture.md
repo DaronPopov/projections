@@ -189,7 +189,7 @@ of its own.
 This is a structural verification rule over one `workspace-dependencies`
 extraction of this repository, in the form the
 [verification proposal](verification-proposal.md#rule-format) describes, in a
-`.github/projections/workspace-dependencies.rules.yaml` beside a
+`.github/projections/workspace-dependencies/rules.yaml` beside a
 `workspace-dependencies` projection definition:
 
 ```yaml
@@ -232,7 +232,7 @@ and the forbidden workspace as `to`. It is the first rule we intend to enforce
 on Projections itself.
 
 Structural verification now enforces it on this repository, in
-`.github/projections/workspace-dependencies.rules.yaml`, whose layer table the
+`.github/projections/workspace-dependencies/rules.yaml`, whose layer table the
 boundary script now reads too. `npm run check:boundaries` still checks imports
 against declarations, which the rule above cannot see.
 

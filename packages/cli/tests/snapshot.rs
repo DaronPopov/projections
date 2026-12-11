@@ -72,7 +72,7 @@ fn repository() -> (tempfile::TempDir, String, String) {
     git(path, &["init", "--quiet", "--template="]);
     fs::create_dir_all(path.join(".projections")).unwrap();
     fs::write(
-        path.join(".projections/files.json"),
+        definition_file(path.join(".projections/files/projection.json")),
         serde_json::to_vec(&json!({"id": "files", "title": "Files", "extractor": "repository-map", "renderer": "file-packing"})).unwrap(),
     )
     .unwrap();
@@ -80,7 +80,7 @@ fn repository() -> (tempfile::TempDir, String, String) {
     // accepts only `api/v0`, so the extraction is one: a committed file the command prints,
     // with Node so that it runs on Windows too.
     fs::write(
-        path.join(".projections/api.json"),
+        definition_file(path.join(".projections/api/projection.json")),
         serde_json::to_vec(&json!({"id": "api", "renderer": "api",
             "extractor": {"command": ["node", "-e", "process.stdout.write(require('fs').readFileSync('api.extraction.json'))"],
                 "sources": ["api.extraction.json"]}}))
@@ -532,7 +532,7 @@ fn a_saved_document_renders_without_running_extractors_and_failures_are_reported
     assert!(fs::read(&png).unwrap().starts_with(b"\x89PNG"));
     // A renderer that doesn't exist: the page reports failure instead of an image.
     fs::write(
-        repo.path().join(".projections/files.json"),
+        definition_file(repo.path().join(".projections/files/projection.json")),
         serde_json::to_vec(&json!({"id": "files", "extractor": "repository-map", "renderer": "missing"})).unwrap(),
     )
     .unwrap();
@@ -623,7 +623,7 @@ fn a_wide_card_widens_to_its_content_unless_the_width_is_given() {
     };
     let (repo, _, _) = repository();
     fs::write(
-        repo.path().join(".projections/stages.json"),
+        definition_file(repo.path().join(".projections/stages/projection.json")),
         serde_json::to_vec(&json!({"id": "stages", "title": "Stages", "renderer": "graph-horizontal",
             "extractor": {"command": ["node", "-e", "0"]}}))
         .unwrap(),
@@ -778,7 +778,7 @@ fn a_tall_container_draws_its_cards() {
     };
     let (repo, _, _) = repository();
     fs::write(
-        repo.path().join(".projections/container.json"),
+        definition_file(repo.path().join(".projections/container/projection.json")),
         serde_json::to_vec(&json!({"id": "container", "title": "Container", "renderer": "dependency-injection",
             "extractor": {"command": ["node", "-e", "0"]}}))
         .unwrap(),
@@ -948,7 +948,7 @@ fn every_card_whole(png: &[u8], count: usize, context: &str) {
 /// The `jobs` projection, a GitHub Actions workflow's jobs, in `repo`.
 fn jobs_projection(repo: &Path) {
     fs::write(
-        repo.join(".projections/jobs.json"),
+        definition_file(repo.join(".projections/jobs/projection.json")),
         serde_json::to_vec(&json!({"id": "jobs", "title": "Jobs", "renderer": "github-actions",
             "extractor": {"command": ["node", "-e", "0"]}}))
         .unwrap(),
@@ -1098,7 +1098,7 @@ fn a_workflow_taller_than_its_frame_widens_to_its_own_width() {
 /// members before and after a package is added at its end: `before.json` and `after.json`.
 fn added_at_the_end_of_a_path(repo: &Path, output: &Path) {
     fs::write(
-        repo.join(".projections/deps.json"),
+        definition_file(repo.join(".projections/deps/projection.json")),
         serde_json::to_vec(&json!({"id": "deps", "renderer": "dependencies",
             "extractor": {"command": ["node", "-e", "process.stdout.write('{}')"]}}))
         .unwrap(),
@@ -1169,7 +1169,7 @@ fn a_diff_opened_on_a_change_widens_to_show_what_its_edge_cuts_off() {
 /// `before.json` and `after.json`.
 fn upgraded_behind_project_references(repo: &Path, output: &Path) {
     fs::write(
-        repo.join(".projections/refs.json"),
+        definition_file(repo.join(".projections/refs/projection.json")),
         serde_json::to_vec(&json!({"id": "refs", "renderer": "dependencies",
             "extractor": {"command": ["node", "-e", "process.stdout.write('{}')"]}}))
         .unwrap(),
@@ -1327,7 +1327,7 @@ fn a_back_edge_below_its_cards_is_not_content_cut_off() {
     };
     let (repo, _, _) = repository();
     fs::write(
-        repo.path().join(".projections/cycle.json"),
+        definition_file(repo.path().join(".projections/cycle/projection.json")),
         serde_json::to_vec(&json!({"id": "cycle", "renderer": "graph",
             "extractor": {"command": ["node", "-e", "process.stdout.write('{}')"]}}))
         .unwrap(),
@@ -1423,7 +1423,7 @@ fn slow_graph_comparison(scripts: &[&str]) -> (u32, u32, usize, Vec<u8>, String)
     fs::write(bundle.join("index.html"), html.replacen("<head>", &format!("<head>{injected}"), 1)).unwrap();
     fs::copy(assets().join("renderers/graph/renderer.json"), bundle.join("renderer.json")).unwrap();
     fs::write(
-        path.join(".projections/chain.json"),
+        definition_file(path.join(".projections/chain/projection.json")),
         // The chain compared with itself: All, since the Changes scope of a comparison without changes draws no chain.
         serde_json::to_vec(&json!({"id": "chain", "renderer": {"bundle": ".projections/chain/ui"},
             "extractor": {"command": ["node", "-e", "process.stdout.write('{}')"]},
@@ -1580,7 +1580,7 @@ fn focus_all_draws_what_the_changes_scope_hides() {
     let (repo, _, _) = repository();
     let output = tempfile::tempdir().unwrap();
     fs::write(
-        repo.path().join(".projections/services.json"),
+        definition_file(repo.path().join(".projections/services/projection.json")),
         serde_json::to_vec(&json!({"id": "services", "renderer": "graph",
             "extractor": {"command": ["node", "-e", "process.stdout.write('{}')"]}}))
         .unwrap(),
@@ -1683,7 +1683,7 @@ fn custom_renderers_run_from_their_revision_and_others_need_trust() {
     };
     bundle("#d00000");
     fs::write(
-        path.join(".projections/files.json"),
+        definition_file(path.join(".projections/files/projection.json")),
         serde_json::to_vec(&json!({"id": "files", "extractor": "repository-map", "renderer": {"bundle": "ui"}})).unwrap(),
     )
     .unwrap();
@@ -1785,7 +1785,7 @@ fn html_pages_hold_custom_renderers_under_the_trust_rule() {
     };
     bundle("merged");
     fs::write(
-        path.join(".projections/files.json"),
+        definition_file(path.join(".projections/files/projection.json")),
         serde_json::to_vec(&json!({"id": "files", "extractor": "repository-map", "renderer": {"bundle": "ui"}})).unwrap(),
     )
     .unwrap();
@@ -1864,7 +1864,11 @@ fn a_saved_document_draws_its_custom_renderer_without_its_revision() {
     };
     bundle(&path.join(".projections/files/ui"));
     let definition = json!({"id": "files", "extractor": "repository-map", "renderer": {"bundle": ".projections/files/ui"}});
-    fs::write(path.join(".projections/files.json"), serde_json::to_vec(&definition).unwrap()).unwrap();
+    fs::write(
+        definition_file(path.join(".projections/files/projection.json")),
+        serde_json::to_vec(&definition).unwrap(),
+    )
+    .unwrap();
     git(path, &["add", "--all"]);
     git(path, &["commit", "--quiet", "-m", "custom renderer"]);
     let output = tempfile::tempdir().unwrap();
@@ -1893,7 +1897,7 @@ fn a_saved_document_draws_its_custom_renderer_without_its_revision() {
     git(replay.path(), &["commit", "--quiet", "--allow-empty", "-m", "start"]);
     bundle(&replay.path().join(".projections/files/ui"));
     fs::write(
-        replay.path().join(".projections/files.json"),
+        definition_file(replay.path().join(".projections/files/projection.json")),
         serde_json::to_vec(&definition).unwrap(),
     )
     .unwrap();
@@ -2239,7 +2243,7 @@ fn dependency_repository() -> (tempfile::TempDir, String, String) {
     git(path, &["init", "--quiet", "--template="]);
     fs::create_dir_all(path.join(".projections")).unwrap();
     fs::write(
-        path.join(".projections/deps.json"),
+        definition_file(path.join(".projections/deps/projection.json")),
         serde_json::to_vec(&json!({"id": "deps", "renderer": "dependencies",
             // The extraction is data each revision has, not the extractor's own code, so it isn't in `sources`.
             "extractor": {"command": ["node", "-e", READ_REVISION_EXTRACTION]}}))
@@ -2370,4 +2374,10 @@ fn adopt_judges_a_schema_change_by_what_its_picture_draws() {
     );
     assert!(skipped["drawn"]["changes"].as_u64().unwrap() > 200, "{adopted}");
     assert!(stderr.contains("skipped #9 for prisma-schema: its picture draws "), "{stderr}");
+}
+
+/// A definition file's path, its projection's folder created.
+fn definition_file(path: std::path::PathBuf) -> std::path::PathBuf {
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    path
 }

@@ -1,5 +1,5 @@
 //! Runs the Node extractor helper this package builds, for the built-in
-//! TypeScript compiler extractors (`typescript-public-api` and `nestjs-di`),
+//! TypeScript compiler extractors (`typescript-public-api`, `effect-di` and `nestjs-di`),
 //! and states the rules it reads a package's manifest by for callers that
 //! don't run it ([`manifest`]).
 

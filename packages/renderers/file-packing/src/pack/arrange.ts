@@ -1,6 +1,6 @@
 // Arranging sibling circles around their centre, stably and without overlap.
 import {packSiblings} from 'd3-hierarchy'
-import {relaxLimit} from '../constants.js'
+import {distanceEpsilon, relaxLimit, warmSpread} from '../constants.js'
 
 /** A 32-bit FNV-1a hash, for a stable bearing per key. */
 function bearing(key: string): number {
@@ -28,13 +28,13 @@ export function separate(circles: readonly Circle[], gap: number): boolean {
         dy = b.y - a.y
       const minimum = a.r + b.r + gap
       const squared = dx * dx + dy * dy
-      if (squared >= (minimum - 1e-9) * (minimum - 1e-9)) continue
+      if (squared >= (minimum - distanceEpsilon) * (minimum - distanceEpsilon)) continue
       let distance = Math.sqrt(squared)
-      if (distance < 1e-9) {
+      if (distance < distanceEpsilon) {
         // Coincident centres separate along a fixed direction, so the result never depends on chance.
         dx = 1
         dy = 0
-        distance = 1e-9
+        distance = distanceEpsilon
       }
       const push = (minimum - distance) / distance
       const total = a.r * a.r + b.r * b.r || 1
@@ -91,8 +91,8 @@ export function arrange(circles: Circle[], aspect: number, gap: number, previous
       continue
     }
     const angle = (bearing(circle.key) / 0x100000000) * 2 * Math.PI
-    circle.x = Math.cos(angle) * spread * (warm ? 0.5 : stretch)
-    circle.y = (Math.sin(angle) * spread) / (warm ? 2 : stretch)
+    circle.x = Math.cos(angle) * spread * (warm ? warmSpread : stretch)
+    circle.y = (Math.sin(angle) * spread) / (warm ? 1 / warmSpread : stretch)
   }
   const iterations = warm ? 60 : aspect === 1 ? 60 : 180
   const strength = warm ? 0.4 : 1

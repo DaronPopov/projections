@@ -1,0 +1,9 @@
+{
+    "name": "acme/search",
+    "type": "library",
+    "require": {
+        "php": "^8.2",
+        "acme/support": "@dev",
+        "meilisearch/meilisearch-php": "^1.10"
+    }
+}

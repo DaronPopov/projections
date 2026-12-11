@@ -56,7 +56,9 @@ and hosted views.
   commit-pinned image URLs. A read-only token produces a warning.
 - `src/summary.mjs`: Writes the job summary from the collected documents alone
   (no token in its environment): what was projected, a table of results, why
-  each failed or wasn't produced, and how to compare the run's extractions
+  each failed or wasn't produced, the configuration files each extraction
+  recorded (such as an OpenRewrite recipe, whose changes a comparison
+  attributes), and how to compare the run's extractions
   (`projections compare --ci`) or open one (**Projections: Open Artifact…** in
   VS Code). Repository text is escaped and can't mention anyone; details that
   don't fit GitHub's limit are left out with a note. A hosted view is linked

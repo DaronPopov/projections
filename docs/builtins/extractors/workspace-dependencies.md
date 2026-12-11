@@ -39,10 +39,13 @@ It covers JavaScript and TypeScript packages only. For Rust use
   selects via npm, Yarn or Bun `workspaces` or pnpm's `pnpm-workspace.yaml`.
 - The lockfile: `package-lock.json` or `npm-shrinkwrap.json` (npm 7+),
   `pnpm-lock.yaml` (lockfile versions 5 through 9), `yarn.lock` (Yarn Classic or
-  Berry), or `bun.lock` (Bun 1.2+). Bun's older binary `bun.lockb` isn't read:
-  the graph then shows declared ranges without resolved versions, and its
-  metadata says to run `bun install --save-text-lockfile` once to write
-  `bun.lock`.
+  Berry), or `bun.lock` (Bun 1.2+, lockfile versions 0 through 3). Bun's older
+  binary `bun.lockb` isn't read: the graph then shows declared ranges without
+  resolved versions, and its metadata says to run
+  `bun install --save-text-lockfile` once to write `bun.lock`. A lockfile
+  version newer than these fails with a message naming it, and
+  `projections doctor` and `projections explore` report it before the extractor
+  runs.
 
 The package manager is chosen from `inputs.packageManager`, then
 `package.json`'s `packageManager` field, and finally whichever lockfile is

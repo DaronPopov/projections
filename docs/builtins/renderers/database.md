@@ -48,9 +48,10 @@ Built-in extractors that use it by default:
 - **Tables** appear as cards with the table name at the top, led by a muted
   table icon, and one row per column underneath. Each column shows the most
   specific type available (its native database type like `varchar(200)` when the
-  extractor provides it), followed by `?` if nullable, with the underlying
-  declared type in a tooltip. Primary keys sort first, then foreign keys, then
-  the remaining columns alphabetically.
+  extractor provides it), followed by `[]` if it holds a list (as in Prisma's
+  `String[]`) and `?` if nullable, with the underlying declared type in a
+  tooltip. Primary keys sort first, then foreign keys, then the remaining
+  columns alphabetically.
 - **Keys.** Single-column primary and foreign keys appear inline as `PK` or `FK`
   markers on their column. Composite primary keys, unique keys, indexes, and
   check constraints appear as rows beneath the columns, showing their kind
@@ -210,10 +211,11 @@ ordering controls which steps animate first.
 **In VS Code**, select **+ New Projection…** in the Projections view, choose
 **Write a custom extractor, renderer or comparator** › **Custom renderer**, and
 pick the built-in extractor it draws. VS Code scaffolds the definition
-(`.github/projections/<id>.json`) and a TypeScript, Vite, and React renderer
-package built on the renderer kit (`.github/projections/<id>/renderer`), then
-opens both the definition and the projection tab. You can also choose **Ask an
-agent to write it** and describe what you want shown.
+(`.github/projections/<id>/projection.json`) and a TypeScript, Vite, and React
+renderer package built on the renderer kit
+(`.github/projections/<id>/renderer`), then opens both the definition and the
+projection tab. You can also choose **Ask an agent to write it** and describe
+what you want shown.
 
 **With the CLI**:
 

@@ -1,5 +1,5 @@
 import {useMemo} from 'react'
-import {diffModel, formatValue, isChanged} from '@githubnext/projections-sdk/kit'
+import {diffModel, fieldLine, formatValue, isChanged} from '@githubnext/projections-sdk/kit'
 import {CardGrid, ContentView, EmptyDomain, EntityCard, Field, Fields, Group, Identifier, RelationshipItem, RelationshipList, ValueChange} from '@githubnext/projections-sdk/kit/react'
 import type {DiffRelationship} from '@githubnext/projections-sdk/kit'
 import type {RendererProps} from '@githubnext/projections-sdk/kit/react'
@@ -24,6 +24,9 @@ export const kindIcons: Record<string, SubjectIconName> = {}
  *   is After's version, or Before's for a removed one; `fields` lists what
  *   changed) and every relationship (one rewired between other entities is two
  *   parts: its old one removed, its new one added).
+ * - `fieldLine(key, before, after)` writes a changed field for `ValueChange`:
+ *   each side as extracted and, for a list, the members it gained and lost,
+ *   which it draws by name rather than as the two lists whole.
  * - `EntityCard` and `RelationshipItem` with `mark={change}` fill and edge
  *   the item in its change's hue (the kit's `changeMark`), strike a removed
  *   one's name through, and say the change in words too (the card's footer,
@@ -103,14 +106,11 @@ export function DiffView(props: RendererProps) {
                     <Fields>
                       {keys.map(key => {
                         const field = changed.get(key)
+                        const line = field && fieldLine(key, field.before, field.after)
                         return (
                           <Field key={key} name={key}>
-                            {field ? (
-                              <ValueChange
-                                variant="text"
-                                before={field.before === undefined ? undefined : formatValue(field.before)}
-                                after={field.after === undefined ? undefined : formatValue(field.after)}
-                              />
+                            {line ? (
+                              <ValueChange variant="text" before={line.before} after={line.after} members={line.members} />
                             ) : (
                               formatValue(item.entity.data?.[key])
                             )}

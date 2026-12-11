@@ -115,7 +115,8 @@ try {
       await page.waitForFunction(() => typeof globalThis.runArtifactChecks === 'function')
       const result = await page.evaluate(() => globalThis.runArtifactChecks())
       assert.deepEqual(result.extraction, before)
-      assert.deepEqual(result.compared, comparison)
+      // Loading derives the attribution again: these sides predate the record, so it is unknown.
+      assert.deepEqual(result.compared, {...comparison, attribution: {status: 'unknown', differences: [], unrecorded: ['before', 'after']}})
       assert.deepEqual(result.failures, [true, true])
       assert.deepEqual(errors, [])
       console.log(`${name}: actual Wasm Worker artifact loading, forgery/raw rejection and strict CSP pass`)

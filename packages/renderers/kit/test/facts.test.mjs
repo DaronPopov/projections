@@ -47,20 +47,24 @@ test("each value's font is the caller's to choose: words by default, code with f
       createElement(Fact, {label: 'Cache', font: 'text'}, '5 minutes'),
     ),
   )
-  assert.match(facts, /<dd><span data-projections-identifier=""><span class="pk-breakable">Embed<span class="pk-wbr">/u)
+  assert.match(
+    facts,
+    /<dd data-projections-font="code"><span data-projections-identifier=""><span class="pk-breakable">Embed<span class="pk-wbr">/u,
+  )
   assert.match(facts, /<span class="pk-fact-meta">and 2 more<\/span>/u)
-  assert.match(facts, /<dd>5 minutes<\/dd>/u)
+  assert.match(facts, /<dd data-projections-font="text">5 minutes<\/dd>/u)
   assert.match(
     html(createElement(Fact, {label: 'Path', font: 'code'}, 'api')),
-    /<dd><span data-projections-identifier=""><span class="pk-breakable">api<\/span><\/span><\/dd>/u,
+    /<dd data-projections-font="code"><span data-projections-identifier=""><span class="pk-breakable">api<\/span><\/span><\/dd>/u,
   )
   // Raw data's values are code unless a row or the list says they are words.
   assert.match(
     html(createElement(Fields, null, createElement(Field, {name: 'runsOn'}, 'ubuntu'))),
     /<dd><span data-projections-identifier=""><span class="pk-breakable">ubuntu/u,
   )
-  assert.match(html(createElement(Fields, {valueFont: 'text'}, createElement(Field, {name: 'about'}, 'A note'))), /<dd>A note<\/dd>/u)
-  assert.match(html(createElement(Fields, null, createElement(Field, {name: 'about', font: 'text'}, 'A note'))), /<dd>A note<\/dd>/u)
+  const declaredText = /<dd data-projections-font="text">A note<\/dd>/u
+  assert.match(html(createElement(Fields, {valueFont: 'text'}, createElement(Field, {name: 'about'}, 'A note'))), declaredText)
+  assert.match(html(createElement(Fields, null, createElement(Field, {name: 'about', font: 'text'}, 'A note'))), declaredText)
   // Value changes, value lists and tags take `font`, as `code` before it.
   const change = (props, ...args) => html(createElement(ValueChange, {variant: 'text', before: 'a.b', after: 'a.c', ...props}, ...args))
   assert.doesNotMatch(change({}), identifier)
@@ -71,6 +75,17 @@ test("each value's font is the caller's to choose: words by default, code with f
   assert.equal(list({font: 'code'}), list({code: true}))
   assert.match(list({font: 'code'}), identifier)
   assert.match(html(createElement(Tag, {font: 'code'}, 'scoped')), identifier)
+  // A font the renderer gives is declared (`data-projections-font`), so the code-font check takes it at its word; the
+  // kit's own defaults (words in `Facts`, code in `Fields`) are not.
+  const declared = /data-projections-font/u
+  assert.doesNotMatch(html(createElement(Facts, null, createElement(Fact, {label: 'Cache'}, '5 minutes'))), declared)
+  assert.doesNotMatch(html(createElement(Fields, null, createElement(Field, {name: 'runsOn'}, 'ubuntu'))), declared)
+  assert.doesNotMatch(list({}), declared)
+  assert.match(list({font: 'text'}), /<ul class="pk-value-list" data-projections-font="text"/u)
+  // As chips too: each chip's label is in the font declared.
+  assert.match(list({font: 'text', display: 'chips'}), /<span data-projections-font="text">throttle:60<\/span>/u)
+  assert.doesNotMatch(list({display: 'chips'}), declared)
+  assert.match(html(createElement(Tag, {font: 'code'}, 'scoped')), /data-projections-font="code"/u)
   // A relationship's label and a card's subtitle, too.
   const item = props => html(createElement(RelationshipItem, {id: 'r', selected: false, onSelect: () => undefined, ...props}, 'auth:api'))
   assert.doesNotMatch(item({}), identifier)
@@ -119,7 +134,10 @@ test('a value list is text: changed items marked inline with their sign, none bo
       ],
     }),
   )
-  assert.match(markup, /^<ul class="pk-value-list" data-layout="inline" data-separator="comma" aria-label="Steps">/u)
+  assert.match(
+    markup,
+    /^<ul class="pk-value-list" data-projections-font="code" data-layout="inline" data-separator="comma" aria-label="Steps">/u,
+  )
   assert.doesNotMatch(markup, /pk-chip|pk-change-pill/u)
   assert.match(
     markup,
@@ -279,7 +297,7 @@ test('a changed card is a change region in every mode: the diff, a transition an
   assert.match(card(added, undefined, 0.5), /class="pk-entity-card pk-frame pk-region"[^>]* data-change="added" style="--emphasis:0.5"/u)
   assert.match(
     card(added, undefined, 0),
-    /^<li class="pk-entity-card pk-frame" data-entity-id="job" data-projections-unit="" data-projections-surface="card" style="--emphasis:0">/u,
+    /^<li class="pk-entity-card pk-frame" data-entity-id="job" data-projections-unit="" data-projections-surface="card" data-projections-listed="1" style="--emphasis:0">/u,
   )
   // A pane never marks the other side's change, and an unchanged card is no region.
   const opening = markup => /^<li[^>]*>/u.exec(markup)[0]

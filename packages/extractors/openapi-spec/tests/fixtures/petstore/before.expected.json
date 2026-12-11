@@ -7,21 +7,11 @@
           {
             "name": "security",
             "value": "petstore_auth(read:pets)"
-          },
-          {
-            "name": "body.file format",
-            "quiet": true,
-            "value": "binary"
-          },
-          {
-            "name": "header X-Request-ID format",
-            "quiet": true,
-            "value": "uuid"
           }
         ],
         "method": "POST",
         "path": "/pets/{petId}/photo",
-        "signature": "(path petId: string, header X-Request-ID?: string, body?: { caption?: string(maxLength: 140), file: string } (multipart/form-data)) → 204",
+        "signature": "(petId, X-Request-ID, body?: {…} (multipart/form-data)) → 204",
         "tags": [
           "photos"
         ]
@@ -38,6 +28,92 @@
       "id": "operation:POST /pets/{petId}/photo",
       "kind": "operation",
       "label": "POST /pets/{petId}/photo"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "signature": "caption?: string(maxLength: 140)"
+      },
+      "evidence": [
+        {
+          "kind": "openapi",
+          "location": {
+            "line": 129
+          },
+          "source": "openapi.yaml"
+        }
+      ],
+      "id": "operation:POST /pets/{petId}/photo body caption",
+      "kind": "property",
+      "label": "caption"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "format",
+            "quiet": true,
+            "value": "binary"
+          }
+        ],
+        "signature": "file: string"
+      },
+      "evidence": [
+        {
+          "kind": "openapi",
+          "location": {
+            "line": 126
+          },
+          "source": "openapi.yaml"
+        }
+      ],
+      "id": "operation:POST /pets/{petId}/photo body file",
+      "kind": "property",
+      "label": "file"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "attributes": [
+          {
+            "name": "format",
+            "quiet": true,
+            "value": "uuid"
+          }
+        ],
+        "signature": "header X-Request-ID?: string"
+      },
+      "evidence": [
+        {
+          "kind": "openapi",
+          "location": {
+            "line": 113
+          },
+          "source": "openapi.yaml"
+        }
+      ],
+      "id": "operation:POST /pets/{petId}/photo header X-Request-ID",
+      "kind": "parameter",
+      "label": "X-Request-ID"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "signature": "path petId: string"
+      },
+      "evidence": [
+        {
+          "kind": "openapi",
+          "location": {
+            "line": 108
+          },
+          "source": "openapi.yaml"
+        }
+      ],
+      "id": "operation:POST /pets/{petId}/photo path petId",
+      "kind": "parameter",
+      "label": "petId"
     },
     {
       "confidence": "authoritative",
@@ -115,7 +191,7 @@
         "method": "GET",
         "operationId": "showPetById",
         "path": "/pets/{petId}",
-        "signature": "showPetById(path petId: string) → 200: Pet, 404: NotFound, default: Error",
+        "signature": "showPetById(petId) → 200: Pet, 404: NotFound, default: Error",
         "tags": [
           "pets"
         ]
@@ -136,6 +212,24 @@
     {
       "confidence": "authoritative",
       "data": {
+        "signature": "path petId: string"
+      },
+      "evidence": [
+        {
+          "kind": "openapi",
+          "location": {
+            "line": 60
+          },
+          "source": "openapi.yaml"
+        }
+      ],
+      "id": "operation:showPetById path petId",
+      "kind": "parameter",
+      "label": "petId"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
         "attributes": [
           {
             "name": "security",
@@ -145,7 +239,7 @@
         "method": "PUT",
         "operationId": "updatePet",
         "path": "/pets/{petId}",
-        "signature": "updatePet(path petId: string, body: NewPet) → 200: Pet, 404: NotFound",
+        "signature": "updatePet(petId, body: NewPet) → 200: Pet, 404: NotFound",
         "tags": [
           "pets"
         ]
@@ -162,6 +256,24 @@
       "id": "operation:updatePet",
       "kind": "operation",
       "label": "PUT /pets/{petId}"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "signature": "path petId: string"
+      },
+      "evidence": [
+        {
+          "kind": "openapi",
+          "location": {
+            "line": 60
+          },
+          "source": "openapi.yaml"
+        }
+      ],
+      "id": "operation:updatePet path petId",
+      "kind": "parameter",
+      "label": "petId"
     },
     {
       "confidence": "authoritative",
@@ -623,7 +735,7 @@
       "Only the document itself is read: a $ref to another file reads as the name it points at, and isn't followed.",
       "Documentation (summaries, descriptions, examples) and extensions (x-*) other than those inputs.extensions names are left out, so changes to them don't show.",
       "Callbacks, links, servers and parameter serialization (style, explode) aren't described.",
-      "Schemas, shared parameters, request bodies and responses read as their names where the document references them, and are written out where it declares them inline."
+      "Schemas, shared parameters, request bodies and responses read as their names where the document references them. An operation's own parameters, and the properties of an object its body or a response declares in place, are members it contains; other inline schemas are written out."
     ],
     "specification": "OpenAPI",
     "specificationVersion": "3.0.3",
@@ -633,6 +745,54 @@
   "presence": "present",
   "protocolVersion": 0,
   "relationships": [
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "operation:POST /pets/{petId}/photo",
+      "id": "contains:operation%3APOST%20%2Fpets%2F%7BpetId%7D%2Fphoto:operation%3APOST%20%2Fpets%2F%7BpetId%7D%2Fphoto%20body%20caption",
+      "kind": "contains",
+      "to": "operation:POST /pets/{petId}/photo body caption"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "operation:POST /pets/{petId}/photo",
+      "id": "contains:operation%3APOST%20%2Fpets%2F%7BpetId%7D%2Fphoto:operation%3APOST%20%2Fpets%2F%7BpetId%7D%2Fphoto%20body%20file",
+      "kind": "contains",
+      "to": "operation:POST /pets/{petId}/photo body file"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "operation:POST /pets/{petId}/photo",
+      "id": "contains:operation%3APOST%20%2Fpets%2F%7BpetId%7D%2Fphoto:operation%3APOST%20%2Fpets%2F%7BpetId%7D%2Fphoto%20header%20X-Request-ID",
+      "kind": "contains",
+      "to": "operation:POST /pets/{petId}/photo header X-Request-ID"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "operation:POST /pets/{petId}/photo",
+      "id": "contains:operation%3APOST%20%2Fpets%2F%7BpetId%7D%2Fphoto:operation%3APOST%20%2Fpets%2F%7BpetId%7D%2Fphoto%20path%20petId",
+      "kind": "contains",
+      "to": "operation:POST /pets/{petId}/photo path petId"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "operation:showPetById",
+      "id": "contains:operation%3AshowPetById:operation%3AshowPetById%20path%20petId",
+      "kind": "contains",
+      "to": "operation:showPetById path petId"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {},
+      "from": "operation:updatePet",
+      "id": "contains:operation%3AupdatePet:operation%3AupdatePet%20path%20petId",
+      "kind": "contains",
+      "to": "operation:updatePet path petId"
+    },
     {
       "confidence": "authoritative",
       "data": {},

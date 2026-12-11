@@ -1,5 +1,5 @@
 import type {CSSProperties, KeyboardEvent} from 'react'
-import {changeMark, describeChange, isChanged, type EmphasisOf} from '@githubnext/projections-renderer-kit'
+import {changeMark, describeChange, type EmphasisOf, isChanged, isDrawn} from '@githubnext/projections-renderer-kit'
 import {signed} from './timeline.js'
 import type {Series} from './series.js'
 import type {SelectControlProps} from '@githubnext/projections-renderer-kit/react'
@@ -71,7 +71,7 @@ export function rowPresentation({
   }
   /** A row's status in words while emphasized, then its note, which the row shows whatever the highlighting. */
   const described = (item: Series) => {
-    const status = item.entity && isChanged(item) && statusEmphasis(item) > 0.01 ? `, ${describeChange(item)}` : ''
+    const status = item.entity && isChanged(item) && isDrawn(statusEmphasis(item)) ? `, ${describeChange(item)}` : ''
     // As the row draws it: each value that changed, old and new, else the note in words.
     const valued = noteChanges(item)
       ?.map(change => `${change.noun} ${change.before} to ${change.after}`)

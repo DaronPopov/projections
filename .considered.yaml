@@ -53,6 +53,7 @@ exclude:
     # A comparator is one file by design (one file is one comparator and its digest; the format has no include), so
     # its size follows the rules it holds rather than how the code is organised.
     - '**/*.comparator.yaml'
+    - '**/.github/projections/*/comparator.yaml'
     # A design record is one decision, read end to end, so it stays one page however long the decision is.
     - 'docs/design/**'
     # An agent skill is a prompt, read whole by an agent; its length and line breaks follow the guidance it gives.
@@ -79,6 +80,12 @@ warnings:
   percentBelowMax: 10
   percentAboveMin: 10
 variances:
+  .github/workflows/ci.yml:
+    kind: declarative
+    reason: "The Projections workflow's jobs: GitHub Actions resolves a job's `needs` only within its own workflow, so every job ci-ok aggregates, its plan output and its ci-ok and ci-miss entries live here. Each job's steps live in a composite action under .github/actions/."
+    metrics:
+      scc.code_lines:
+        max: 513
   packages/cli/src/tools/catalog.rs:
     kind: declarative
     reason: "Agent tool descriptions: each tool's description is one literal that MCP clients and the VS Code extension's language model tools receive verbatim (packages/integrations/vscode/package.json is generated from it). rustfmt can't wrap a literal."
@@ -186,19 +193,19 @@ variances:
     reason: "The renderer check catalog: each check's explanation is one string, shown verbatim in check reports and the docs. A catalog reads best as one list; oxfmt can't wrap a string."
     metrics:
       filesystem.longest_line:
-        max: 770
+        max: 768
   packages/schemas/src/typebox/comparator-tests.ts:
     kind: declarative
     reason: "Schema descriptions: each `description` is one string, published verbatim in the JSON Schema and the generated schema reference. oxfmt can't wrap a string."
     metrics:
       filesystem.longest_line:
-        max: 490
+        max: 485
   packages/schemas/src/typebox/comparator.ts:
     kind: declarative
     reason: "Schema descriptions: each `description` is one string, published verbatim in the JSON Schema and the generated schema reference. oxfmt can't wrap a string."
     metrics:
       filesystem.longest_line:
-        max: 414
+        max: 410
   tools/scripts/reference-docs/agents.mjs:
     kind: declarative
     reason: "The agent prompt files' task steps: each step is one string, written verbatim as one list item of docs/agents/*.md. oxfmt can't wrap a string."

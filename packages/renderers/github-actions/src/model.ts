@@ -59,6 +59,8 @@ export interface JobData {
   runnerGroup?: string
   timeoutMinutes?: unknown
   condition?: string
+  /** `continue-on-error`: `true`, or an expression a run evaluates (`${{ matrix.experimental }}`). */
+  continueOnError?: string
   environment?: string
   container?: string
   services: string[]
@@ -167,6 +169,7 @@ export function jobData(entity: Entity | undefined): JobData {
     ...optional('runnerGroup', string(data.runnerGroup)),
     ...('timeoutMinutes' in data ? {timeoutMinutes: data.timeoutMinutes} : {}),
     ...optional('condition', 'if' in data ? asText(data.if) : undefined),
+    ...optional('continueOnError', 'continueOnError' in data ? asText(data.continueOnError) : undefined),
     ...optional('environment', string(data.environment)),
     ...optional('container', string(data.container)),
     services: strings(data.services),

@@ -8,6 +8,7 @@ import {compareIds} from '../model.js'
 import type {RoutingContext, Segment} from './context.js'
 import {build} from './build.js'
 import {restoreRun, type Run} from './runs.js'
+import {pixelTolerance} from '../../constants.js'
 
 /**
  * Puts each bundle of a group of overlapping runs on its own track, `trackSpacing` apart, in the order that crosses
@@ -173,7 +174,7 @@ function anchorOf(ctx: RoutingContext, all: readonly Segment[], segment: Segment
     other =>
       other !== segment &&
       !other.band &&
-      Math.hypot(other.start.x - segment.start.x, other.start.y - segment.start.y) < 0.5 &&
+      Math.hypot(other.start.x - segment.start.x, other.start.y - segment.start.y) < pixelTolerance &&
       heading(other) === heading(segment),
   )
   return corridor?.route ? ctx.crossRuns(corridor.route)[0]?.along : undefined

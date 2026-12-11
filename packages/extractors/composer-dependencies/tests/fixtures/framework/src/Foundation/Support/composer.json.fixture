@@ -1,0 +1,9 @@
+{
+    "name": "acme/support",
+    "type": "library",
+    "require": {
+        "php": "^8.2",
+        "psr/container": "^2.0",
+        "symfony/polyfill-mbstring": "^1.31"
+    }
+}

@@ -21,11 +21,17 @@ presentations of this bundle, and their scenarios live in `scenarios.json` here.
   members (`data.workspaceMember`, as `workspace-dependencies` and
   `cargo-dependencies` write them), NuGet projects and target frameworks, Python
   projects (`python-dependencies`), or the `project` entities of
-  `bundler-dependencies`, `go-dependencies` and `mix-dependencies`: what each
-  one pulls in, directly and transitively. It replaces the former list renderer
+  `bundler-dependencies`, `go-dependencies`, `mix-dependencies` and
+  `composer-dependencies` (whose `replaces` relationships link a split
+  monorepo's root to the packages it replaces): what each one pulls in, directly
+  and transitively. It replaces the former list renderer
   (`@githubnext/projections-renderer-dependencies`), which only repeated the
   flat package list GitHub's dependency review already shows. See
   [Dependency graphs](#dependency-graphs).
+- `graph`, `graph-horizontal`, `dag` and `architecture` set a card's label in
+  sans when it reads as words ("Refresh upcoming and missing episodes") and in
+  monospace otherwise (`TmdbRefreshUpcomingEpisodes`), by the rule the
+  `code-font` check holds text to (the SDK's `readsAsProse`).
 - `graph`, `graph-horizontal`, `dag` and `architecture` show facts from `data`
   when asked, through controls a definition presets in
   `presentation.rendererOptions`: **Subtitle** (`subtitle`, a `/data/<field>`
@@ -217,10 +223,19 @@ the structure that explains a change and summarizes the rest:
   and everything it depends on, drawn edge or not, and recedes the rest; the
   footer says how many ("3 packages depend on debug; it depends on 1 package").
 - **Changes scope:** the host's Changes scope lays out the changes with the path
-  that pulls each one in: a changed package with everything that depends on it,
-  and a changed dependency with what depends on the package that declares it.
-  The package a changed dependency points at is drawn as its end, without its
-  other dependents, so a one-edge change in a large monorepo stays small.
+  that pulls each one in: a changed package with its primary path (the packages
+  that first pull it in, nearest the workspace, up to a root), which ends at the
+  card or the fold that counts it, and a changed dependency with what depends on
+  the package that declares it. A changed package's other dependents stay out:
+  the fold that counts it says how many direct dependencies left out also reach
+  it ("Transitive · stringio: +15 dependents", the count alone for a long name
+  or several packages), so a bot's bump of a package that many direct
+  dependencies share draws a few cards. The package a changed dependency points
+  at is drawn as its end, without its other dependents, so a one-edge change in
+  a large monorepo stays small. A path ending at a NuGet target framework keeps
+  its project, whose card it is drawn on; a package no root reaches has no path
+  and keeps everything that depends on it. All, or opening a fold, still shows
+  everything.
 - **Cards** name the kind (`workspace`, `package`, or the extractor's own such
   as `project`) and show the package name and version as identifiers in the
   theme's monospace font; a version change crossfades with the card's step. A

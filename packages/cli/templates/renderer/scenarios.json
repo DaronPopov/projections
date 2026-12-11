@@ -12,7 +12,7 @@
         "protocolVersion": 0,
         "schema": "graph/v0",
         "entities": [
-          {"id": "service:checkout", "kind": "service", "label": "Checkout", "data": {"owner": "web"}},
+          {"id": "service:checkout", "kind": "service", "label": "Checkout", "data": {"owner": "web", "topics": ["orders", "billing"]}},
           {"id": "service:billing", "kind": "service", "label": "Legacy billing"},
           {"id": "service:orders", "kind": "service", "label": "Orders"}
         ],
@@ -25,7 +25,7 @@
         "protocolVersion": 0,
         "schema": "graph/v0",
         "entities": [
-          {"id": "service:checkout", "kind": "service", "label": "Checkout", "data": {"owner": "payments"}},
+          {"id": "service:checkout", "kind": "service", "label": "Checkout", "data": {"owner": "payments", "topics": ["orders", "payments"]}},
           {"id": "service:orders", "kind": "service", "label": "Orders"},
           {"id": "service:payments", "kind": "service", "label": "Payments"},
           {"id": "job:fraud", "kind": "job", "label": "Fraud checks"}

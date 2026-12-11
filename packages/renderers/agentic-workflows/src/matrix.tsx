@@ -12,7 +12,7 @@ import {
   useDrawnItem,
   type ValueItem,
 } from '@githubnext/projections-renderer-kit/react'
-import {changeMark, classifyChange, isChanged, plainProse} from '@githubnext/projections-renderer-kit'
+import {changeMark, classifyChange, isChanged, isDrawn, plainProse} from '@githubnext/projections-renderer-kit'
 import {changedValue, changedValueOf} from '@githubnext/projections-renderer-sdk/presentation'
 import {dataOf, sectionSpecs} from './sections.js'
 import type {AgenticModel, Column, GroupView, MatrixCategory, WorkflowItem} from './model.js'
@@ -38,7 +38,7 @@ function cell(item: WorkflowItem, category: MatrixCategory, column: Column, fram
   if (frame.side === 'diff') return both && before !== after ? (after ? 'added' : 'removed') : after || before ? 'present' : 'absent'
   const own = frame.side === 'before' ? before : after
   if (!own) return 'absent'
-  return both && before !== after && frame.strength(item.row) > 0.01 ? (frame.side === 'after' ? 'added' : 'removed') : 'present'
+  return both && before !== after && isDrawn(frame.strength(item.row)) ? (frame.side === 'after' ? 'added' : 'removed') : 'present'
 }
 
 const glyphs: Record<Cell, string> = {present: '●', added: '+', removed: '−', absent: ''}
@@ -179,8 +179,8 @@ function GroupRows({group, view, frame, span}: {group: GroupView; view: AgenticM
             key={`fold:${entry.key}`}
             as="tr"
             columns={span + (frame.comparing ? 1 : 0)}
-            count={entry.count}
-            noun={entry.count === 1 ? 'workflow' : 'workflows'}
+            count={entry.items.length}
+            noun={entry.items.length === 1 ? 'workflow' : 'workflows'}
             open={entry.open}
             onToggle={() => toggle(entry.key)}
           />

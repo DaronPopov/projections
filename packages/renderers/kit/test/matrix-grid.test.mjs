@@ -101,3 +101,27 @@ test('a grid draws each value along its axes once, a row a change when it or any
     {items: 3, changes: 1},
   )
 })
+
+test("a cell that draws an item carries its ID; one that doesn't carries none", () => {
+  const markup = grid({cell: (row, column) => ({id: `run:${row}:${column}`, change: row === 'macos' ? 'added' : undefined})})
+  assert.match(markup, /<span class="pk-matrix-cell" data-marked="" data-entity-id="run:windows:Transparent">/u)
+  assert.match(markup, /<span class="pk-matrix-cell pk-region" data-marked="" data-entity-id="run:macos:Transparent" data-change="added"/u)
+  assert.doesNotMatch(grid(), /data-entity-id/u)
+})
+
+test('with onSelect, a cell that draws an item is a unit the host selects, marked when selected', () => {
+  const selected = []
+  const markup = grid({
+    cell: (row, column) => ({id: `run:${row}:${column}`}),
+    onSelect: id => selected.push(id),
+    selectedId: 'run:windows:Background',
+  })
+  assert.match(
+    markup,
+    /<button class="pk-matrix-cell" type="button" data-projections-unit="" data-projections-select="" aria-pressed="false" data-marked="" data-entity-id="run:windows:Transparent">/u,
+  )
+  assert.match(
+    markup,
+    /<button class="pk-matrix-cell selected" type="button" data-projections-unit="" data-projections-select="" aria-pressed="true"/u,
+  )
+})

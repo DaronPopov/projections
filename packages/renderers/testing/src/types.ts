@@ -118,6 +118,11 @@ export interface StageState {
   summary?: SummaryItem[]
   /** What the renderer said it draws (its `drawn`) for the documents it was last sent, if it said. */
   drawn?: DrawnSize
+  /**
+   * What the renderer last said it draws beyond the host's Changes scope (its `scope` message), by row ID, which the host
+   * doesn't count as hidden; absent until it says.
+   */
+  scopeContext?: string[]
   /** The controls the renderer declares (in `ready`, then any `controls` message), which a host would draw. */
   controls: RendererControl[]
   height?: number
@@ -179,6 +184,11 @@ export type ProbeCall =
   | 'stageInsets'
   | 'statusRoom'
   | 'cardInsets'
+  | 'stageFrame'
+  | 'revealTarget'
+  | 'scrollToEnd'
+  | 'revealed'
+  | 'headerCounts'
   | 'accents'
   | 'dashes'
   | 'frames'
@@ -238,6 +248,11 @@ export interface EntitySample {
    * revision compare `paint` and `text` as drawn.
    */
   across?: {paint: string; text: string; scaled: {scale: string; size: [number, number]; lengths: number[]}[]}
+  /**
+   * Why it is drawn in a form both revisions share, when it or the unit around it says so (`data-projections-union-form`,
+   * the kit's `unionFormMark`): `neutral-endpoints` reports how it differs from an unchanged comparison as exempt.
+   */
+  unionForm?: string
 }
 
 /** The links a renderer routes between cards (`data-projections-route`): how many, and those that cross cards. */
@@ -600,11 +615,56 @@ export interface StageInsetsMeasurement {
   fitted?: string
 }
 
+/**
+ * A counted element (probe call `headerCounts`): one whose header shows how many items it lists
+ * (`data-projections-count`), and how many it visibly lists.
+ */
+export interface HeaderCount {
+  /** The counted element, described. */
+  element: string
+  /** Its heading's text, or its accessible label. */
+  title: string
+  /** The count it declares, which its header shows. */
+  count: number
+  /** The text of the label that shows the count (`data-projections-count-label`), when it has one. */
+  label?: string
+  /** How many items it visibly lists: its listed rows, cards and closed folds' items, or the drawn items it names. */
+  listed: number
+  /** For a list cut short, how many items it says it is cut from (`data-projections-count-total`). */
+  total?: number
+  /** For a list cut short, the row IDs it names as what it is cut from (`data-projections-count-source`). */
+  source?: string[]
+  /** For a list cut short, the IDs of the rows it visibly lists. */
+  listedIds?: string[]
+}
+
 /** A kit card's insets (probe call `cardInsets`): its content's distance from its top and bottom edges, CSS px. */
 export interface CardInsets {
   card: string
   top: number
   bottom: number
+}
+
+/**
+ * What frames the stage (probe call `stageFrame`): elements whose edge runs along both of the frame's sides, inside its
+ * stage padding, and elements other than the document that scroll vertically, each described.
+ */
+export interface StageFrameMeasurement {
+  framing: string[]
+  scrollers: string[]
+}
+
+/** The unit `stage-frame` selects (probe call `revealTarget`): its ID, and whether it is taller than the frame shows. */
+export interface RevealTarget {
+  id: string
+  tall: boolean
+}
+
+/** Where a revealed item starts in the frame (probe call `revealed`), and the top the stage pads, CSS px. */
+export interface RevealedItem {
+  /** Its first element's top, or `null` when nothing draws it. */
+  top: number | null
+  allowance: number
 }
 
 /** Whether the renderer document scrolls sideways (probe call `overflow`): its widths in CSS px and what sticks out. */
@@ -680,12 +740,15 @@ export type CheckId =
   | 'quiet-endpoints'
   | 'extraction-status'
   | 'card-insets'
+  | 'header-counts'
+  | 'scope-hidden'
   | 'content-top'
   | 'opens-fitted'
   | 'relationships'
   | 'palette'
   | 'stage-surface'
   | 'stage-insets'
+  | 'stage-frame'
   | 'type-scale'
   | 'spacing'
   | 'nested-accents'
@@ -772,9 +835,9 @@ export interface StageApi {
    * (`SharedLayouts`) with every check run in this stage, so each picture is laid out once; `shareLayouts: false` lays
    * out in every frame, as a host does.
    */
-  runChecks: (scenario: string, options?: {checks?: CheckId[]; shareLayouts?: boolean}) => Promise<CheckResult[]>
+  runChecks: (scenario: string, options?: {checks?: CheckId[]; shareLayouts?: boolean; builtInRenderer?: boolean}) => Promise<CheckResult[]>
   /** Starts `runChecks` on a scenario without waiting for it, replacing any earlier run's progress (`checkProgress`). */
-  startChecks: (scenario: string, options?: {checks?: CheckId[]; shareLayouts?: boolean}) => void
+  startChecks: (scenario: string, options?: {checks?: CheckId[]; shareLayouts?: boolean; builtInRenderer?: boolean}) => void
   /** How the run `startChecks` started is going. */
   checkProgress: () => CheckProgress
   /** How many layouts the stage's check runs kept, and how many times a frame took one instead of laying out. */

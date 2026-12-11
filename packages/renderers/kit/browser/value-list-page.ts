@@ -1,6 +1,6 @@
 // The value list page's script (value-lists.spec.ts bundles it): an inline `ValueList` of JSON field names in the code
 // font, in a card narrow enough that a long camelCase name wraps, its items selectable or not, and changed or not; and,
-// if asked, a subtitle in the code font too long for the card, and the list as a fact's value.
+// if asked, a subtitle in the code font too long for the card, the list as a fact's value, and its separators as code.
 import {createElement as h} from 'react'
 import {flushSync} from 'react-dom'
 import {createRoot} from 'react-dom/client'
@@ -13,7 +13,7 @@ import {wordBreaks} from '../../testing/src/measure/text-breaks.js'
 import '../react.css'
 
 declare global {
-  var showValueLists: (emphasis: number, subtitles?: boolean, facts?: boolean) => void
+  var showValueLists: (emphasis: number, subtitles?: boolean, facts?: boolean, literal?: boolean) => void
   var textBreaks: () => ReturnType<typeof wordBreaks>
   var showProse: (width: number) => void
   var showCode: (width: number) => void
@@ -33,7 +33,7 @@ const items = (prefix: string, changed: boolean, selectable: boolean): ValueItem
 const container = document.getElementById('root')
 if (!container) throw new Error('The page has no #root')
 const root = createRoot(container)
-globalThis.showValueLists = (emphasis, subtitles = false, facts = false) => {
+globalThis.showValueLists = (emphasis, subtitles = false, facts = false, literal = false) => {
   const card = (id: string, changed: boolean, selectable: boolean) => {
     const list = h(ValueList, {
       label: 'JSON fields',
@@ -41,6 +41,8 @@ globalThis.showValueLists = (emphasis, subtitles = false, facts = false) => {
       items: items(id, changed, selectable),
       emphasis,
       ...(selectable ? {onSelect: () => undefined, selectedId: null} : {}),
+      // A list whose commas are the language's own literal syntax.
+      ...(literal ? {separatorFont: 'code' as const} : {}),
     })
     return h(EntityCard, {
       key: id,

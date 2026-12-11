@@ -1,7 +1,7 @@
 // Runs the checks against one subject.
 import type {ComparisonMode} from '@githubnext/projections-renderer-sdk/protocol'
-import type {CheckResult, StageState, StageSubject} from '../types.js'
-import {adviceChecks, checkTitles, allChecks, type CheckDriver, type CheckOptions} from './catalog.js'
+import type {CheckId, CheckResult, StageState, StageSubject} from '../types.js'
+import {adviceChecks, checkTitles, allChecks, ownCraftChecks, type CheckDriver, type CheckOptions} from './catalog.js'
 import {stageOverflowWidths} from '../constants.js'
 import {Skip, Passed, progressModes, unanswered, type Settings, type Checks} from './support.js'
 import {styleChecks} from './style.js'
@@ -22,6 +22,15 @@ import {sharingPresentations} from './presentations.js'
 export function declaredModes(state: Pick<StageState, 'capabilities'>): readonly ComparisonMode[] {
   const modes = state.capabilities?.comparisonModes
   return modes !== undefined && modes.length > 0 ? modes : progressModes
+}
+
+/**
+ * The checks a run runs, in order: those `checks` names, else every one but, for a built-in renderer, the checks of its
+ * own craft (`ownCraftChecks`), which its harness holds it to.
+ */
+export function selectedChecks(options: Pick<CheckOptions, 'checks' | 'builtInRenderer'>): readonly CheckId[] {
+  if (options.checks) return options.checks
+  return options.builtInRenderer === true ? allChecks.filter(id => !ownCraftChecks.includes(id)) : allChecks
 }
 
 const run: Checks = {
@@ -76,7 +85,7 @@ export async function runChecks(stage: CheckDriver, subject: StageSubject, optio
     modes,
     rendererOptions: options.rendererOptions ?? {},
   }
-  for (const id of options.checks ?? allChecks) {
+  for (const id of selectedChecks(options)) {
     options.onStart?.(id)
     const started = Date.now()
     let result: CheckResult

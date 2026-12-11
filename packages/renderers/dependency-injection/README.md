@@ -26,8 +26,18 @@ but one decision, so they fold into one card:
   singleton, dashed for scoped, dotted for transient, faint dots for an
   implementation no registration resolves. The host's legend shows each mark
   with what it means (`Singleton: one per app`).
-- Several registrations of one service stack (`×n`); keyed services show their
-  key.
+- A service registered more than once (`listsRegistrations`) lists its
+  registrations in order, one row each: its lifetime mark, its implementation
+  and its lifetime pill, at the name's right when it fits there (as a
+  one-registration card's is), so a row with nothing more to say takes one line,
+  else under the name. The last, which a single injection resolves, says
+  `For single injection`; a collection injection gets every row, and the
+  consumers the extraction records injecting them as a collection
+  (`DiUnit.collectedBy`, from `dependsOn` links with `collection`) are named
+  under the heading (`collectionNote`). The rules between rows are inset to the
+  text and in the quieter `--border`, so the rows read as one group under the
+  service. Its name selects the implementation, its pill the registration. Keyed
+  services show their key.
 - The lifetime label is the container's own scope name when it says more than
   the lifetime (`Prototype`, `Request`, `Session`), from the registration's
   `data.scope`. A registration whose container changed its lifetime
@@ -47,9 +57,10 @@ but one decision, so they fold into one card:
 
 Composition is derived from endpoint kinds (`service`, `registration`,
 `implementation`), not relationship kinds. The last registration of a service
-(by `data.ordinal`) is the one the container resolves. Every card part, and
-every arrow, is a keyboard-focusable button that selects its entity or
-relationship row.
+(by `data.ordinal`) is the one a single injection resolves: the headline of a
+one-registration card, and the resolved row of a card that lists them. Every
+card part, and every arrow, is a keyboard-focusable button that selects its
+entity or relationship row.
 
 ## Timeline
 
@@ -83,6 +94,24 @@ limit leaves out only unchanged cards unless the changes alone are more, and a
 container of thousands of registrations costs what 400 cards cost. A notice says
 how many of how many are drawn.
 
+Above `diFoldThreshold` (150) units, a composition is grouped by module
+(`foldModules`, deck decision 2026-12-08-large-di-legibility): a unit's module
+is its registration's or service's `module` (NestJS), else the assembly or
+package of its implementation's type ID (`moduleOfType`: dotnet-di's
+`Assembly:Namespace.Type`, spring-di's `com.example.Type`). Each module is drawn
+open, in a frame (`layoutDiGroups`, `ModuleFrames`), with its units near the
+changes (the Changes scope's rule: each changed unit and the units it links to)
+and one card folding the rest; a module with none near a change folds into one
+card in its own frame (`FoldCard`, one line like the kit's compact card). A fold
+the person opens is drawn whole (`useOpenModules`). The modules are blocks in
+tiers (`blockTiers`), so every arrow between them points down, and arrows keep
+out of the frames of modules they don't join (`routeLinks`' enclosures). Links
+between two folds aren't drawn, nor is an unchanged link that would point up
+into a fold, which stands for units on both sides of a cycle (`foldLinksDown`).
+A grouping that would still draw more than `diGroupLimit` (150) cards is drawn
+as before, capped: its arrows between modules would cost far more to route than
+the layered composition's.
+
 ## Diff mode
 
 Besides side by side, animated and swipe, the renderer declares the host's
@@ -91,9 +120,9 @@ transition uses. The host's summary bar, along the bottom of every view, counts
 the composition
 (`10 services +2 −1 · 11 registrations +2 −1 ~1 · 11 implementations +2 −1 · 10 dependencies +3 −2 · 1 runtime resolution +1`),
 then what changed about units in both revisions, by the field it is read from
-(`1 lifetime changed`; `implementation`, the service's `type`, the registration
-count) and units renamed, each filtering to its cards. A registration is counted
-once, as an entity: the relationships that fold a service's parts into its card
+(`1 lifetime changed`; `implementation`, the service's `type`) and units
+renamed, each filtering to its cards. A registration is counted once, as an
+entity: the relationships that fold a service's parts into its card
 (`registration`, `implements`, `provides`, `imports`) are structure. The view
 draws no summary line.
 
@@ -109,8 +138,44 @@ implementation), so a part that changed tints its own slice with its own change
   neutral border and band; change colours never nest) and its status words carry
   the change's hue: its old value struck through then the new one: a lifetime at
   the kind line's right (`Scoped → Singleton`), an implementation as the old
-  name above the new. Other changes (the service type, the registration count)
-  are listed under the name. Its band says what changed (`Lifetime changed`).
+  name above the new. Other changes (the service type) are listed under the
+  name. Its band says what changed (`Lifetime changed`).
+- A card that lists registrations matches them across revisions by the
+  comparison's identity, merged in order (`matchRegistrations`: the longest
+  common subsequence). Extractors identify a registration by what it binds, not
+  its place (`dotnet-di` since identity version 2), so one inserted in the
+  middle is the only one added, and the card, the comparison, its table and its
+  text agree. Each row takes its own change: an added or removed registration's
+  pill takes its change's fill, a removed implementation's name is struck, a
+  changed lifetime shows old → new in its pill, and each changed row states its
+  change in the kit's status line at its right (`Added`, `Lifetime changed`,
+  `Implementation changed` when a comparator pairs it with another binding). The
+  row itself is never filled, so change colours never nest. The card holds those
+  changes, so it stays neutral, and its band says what changed in them
+  (`Registration added`). A registration appended to `IConfigureOptions<T>`
+  therefore reads as one added row, not a swap, a lifetime change and a count
+  change. A service type, key or note, or a matched implementation's name, that
+  differs between the revisions shows Before's struck through above After's, and
+  a row whose registration is unchanged states its implementation's own change
+  (`Renamed`). Each row is announced by its place in its own revision. The
+  transition packs the rows of both revisions in their merged order, each taking
+  a share of its room at each moment, with the kit's step windows
+  (`stepWindows`): a departing row fades out, then its room closes; an arriving
+  row's room opens, then it fades in; a row out of order (a reorder) fades out
+  at its place in Before, the two places' rooms swap while it is hidden, and it
+  fades in at its place in After, all over its link's step (`reorderShares`), so
+  it never passes through the rows between. So a visible row never overlaps
+  another whatever order a comparator gives the steps, each endpoint packs its
+  own revision's rows, and an inserted registration's room opens in the step
+  that shifts the rows after it (their links' `ordinal`), so it makes room
+  before it arrives. The card is as tall as the packing ever reaches, so it
+  never resizes; a row not yet arrived is hidden from focus and hit testing,
+  each revision's text shows in its half of the step, a removal is struck only
+  while it is emphasized, and the resolved note moves to the new last row with
+  the row it moves to (its arrival, or its link's step). The rule above a row
+  fades as the rows above it close, so the top row has none. The card's form is
+  shared by both revisions, so it is marked `unionFormMark`, which
+  `neutral-endpoints` lists as exempt with its reason.
 - A card in both revisions that gained or lost links stays neutral, its status
   in the modified hue, lists them under its name by the cards they point at
   (`− IPricing + IPriceCalculator`) and says so in its band

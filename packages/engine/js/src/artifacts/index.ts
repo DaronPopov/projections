@@ -281,5 +281,14 @@ export async function loadArtifact(
     throw new ArtifactError('ARTIFACT_FORMAT', '/format', 'Unsupported artifact format')
   }
   assertSchema(value, validateComparisonDocument)
-  return verifyComparison(value, engine, rules)
+  return attributed(await verifyComparison(value, engine, rules), engine)
+}
+
+/**
+ * A verified comparison with its `attribution` derived again from its two extractions (`engine.attribute`), never taken
+ * as saved: whether what produced them differs besides the code is the engine's to say, and a document saved before
+ * attribution existed gets one too.
+ */
+async function attributed(document: ComparisonDocument, engine: ProjectionEngine): Promise<ComparisonDocument> {
+  return {...document, attribution: await engine.attribute(document.before, document.after)}
 }

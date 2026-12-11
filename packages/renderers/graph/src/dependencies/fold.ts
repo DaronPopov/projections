@@ -4,7 +4,7 @@ import type {ComparisonModel, ModelStep} from '@githubnext/projections-renderer-
 import {sideOf} from './kinds.js'
 
 /** NuGet's relationship from a project to each target framework it builds for. */
-const targetsKind = 'targets'
+export const targetsKind = 'targets'
 
 /** Data key of a folded framework card's framework, which the card shows at the right of its kind line. */
 export const foldedFrameworkKey = 'targetFramework'

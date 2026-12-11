@@ -35,6 +35,10 @@ export const conventionalName = (type: string | undefined): string | undefined =
 export function indexComposition(state: Pick<DependencyInjectionExtraction, 'entities' | 'relationships'>) {
   const nodes = new Map(state.entities.map(node => [node.id, node]))
   const registrations = new Map<string, string[]>()
+  // A registration's place among its service's, from the link to it (where an extractor writes it, as dotnet-di does).
+  const places = new Map<string, number>()
+  // The relationship that lists each registration under its service, whose step moves it to its place.
+  const links = new Map<string, string>()
   const implementations = new Map<string, string>()
   const aliases = new Map<string, {id: string; to: string}>()
   const dependencies: DiLink[] = []
@@ -44,6 +48,10 @@ export function indexComposition(state: Pick<DependencyInjectionExtraction, 'ent
     if (!from || !to) continue
     if (from.kind === 'service' && to.kind === 'registration') {
       registrations.set(from.id, [...(registrations.get(from.id) ?? []), to.id])
+      const data: unknown = edge.data
+      const ordinal = typeof data === 'object' && data !== null && 'ordinal' in data ? data.ordinal : undefined
+      if (typeof ordinal === 'number') places.set(to.id, ordinal)
+      links.set(to.id, edge.id)
     } else if (from.kind === 'registration' && to.kind === 'implementation') {
       implementations.set(from.id, to.id)
     } else if (from.kind === 'registration' && to.kind === 'service') {
@@ -64,7 +72,7 @@ export function indexComposition(state: Pick<DependencyInjectionExtraction, 'ent
     }
   }
 
-  return {nodes, registrations, implementations, aliases, dependencies}
+  return {nodes, registrations, places, links, implementations, aliases, dependencies}
 }
 
 /** Two cards that would read the same are told apart by their container names. */

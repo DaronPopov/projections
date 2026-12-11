@@ -1,8 +1,8 @@
 // A job card: its kind above its name, a line that sums it up (its runs, its policy, its timeout), its facts in one
 // list whose names share a column (what it calls, runs on, its steps, what every run shares, how each run is named,
-// its condition, environment, container and services), then its matrix's runs.
+// its condition, whether it continues on error, environment, container and services), then its matrix's runs.
 import type {ReactNode} from 'react'
-import {classifyChange, isChanged} from '@githubnext/projections-renderer-kit'
+import {classifyChange, isChanged, isDrawn} from '@githubnext/projections-renderer-kit'
 import {EntityCard, Facts as FactList} from '@githubnext/projections-renderer-kit/react'
 import type {Entity} from '@githubnext/projections-schemas'
 import {identifier, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
@@ -149,6 +149,7 @@ function Facts({
         <Template text={text} />
       ))}
       {single('If', job => job.condition, spelled)}
+      {single('Continue on error', job => job.continueOnError, spelled)}
       {single('Environment', job => job.environment, spelled)}
       {single('Container', job => job.container, spelled)}
       {list('Services', serviceItems)}
@@ -204,7 +205,7 @@ export function JobCard({row, frame}: {row: EntityChange<Entity>; frame: Frame})
       {...(frame.comparing && (frame.side !== 'diff' || isChanged(row)) ? {change: row, emphasis: strength} : {})}
       {...(mark ? {mark} : {})}
       // A modified job says what changed inside it; while it shows, the card stays neutral so change colors never nest.
-      holdsChanges={changed && row.status === 'modified' && (frame.side === 'diff' || strength > 0.01)}
+      holdsChanges={changed && row.status === 'modified' && (frame.side === 'diff' || isDrawn(strength))}
       joinsChanges={frame.joined?.has(row.id)}
     >
       <Facts before={before} after={after} view={view} frame={frame} strength={marked} />

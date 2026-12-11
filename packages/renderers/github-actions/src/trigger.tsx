@@ -1,5 +1,5 @@
 // The start card: the events that start the workflow, each with its filters.
-import {classifyChange, isChanged} from '@githubnext/projections-renderer-kit'
+import {classifyChange, isChanged, isDrawn} from '@githubnext/projections-renderer-kit'
 import {EntityCard} from '@githubnext/projections-renderer-kit/react'
 import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
@@ -141,7 +141,7 @@ export function TriggerCard({row, frame}: {row: EntityChange<Entity>; frame: Fra
       {...(frame.comparing && (frame.side !== 'diff' || isChanged(row)) ? {change: row, emphasis: strength} : {})}
       {...(mark ? {mark} : {})}
       // Modified triggers say what changed inside; the card stays neutral so change colors never nest.
-      holdsChanges={frame.comparing && row.status === 'modified' && (frame.side === 'diff' || strength > 0.01)}
+      holdsChanges={frame.comparing && row.status === 'modified' && (frame.side === 'diff' || isDrawn(strength))}
       joinsChanges={frame.joined?.has(row.id)}
     >
       <dl className="gha-events">

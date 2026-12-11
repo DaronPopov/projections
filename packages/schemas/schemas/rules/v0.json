@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.projections.githubnext.com/rules/v0.json",
   "title": "Projections structural rules",
-  "description": "Structural rules for one projection, in `<id>.rules.yaml` beside its definition: named selectors and tables, and rules that judge one extraction, each with its recorded exceptions. The projection step enforces them, and `projections enforce` runs them locally. See docs/contracts/structural-rules.md.",
+  "description": "Structural rules for one projection, in `rules.yaml` in the projection folder, beside its definition (`.github/projections/<id>/rules.yaml`; the deprecated flat layout reads `<id>.rules.yaml`): named selectors and tables, and rules that judge one extraction, each with its recorded exceptions. The projection step enforces them, and `projections enforce` runs them locally. See docs/contracts/structural-rules.md.",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "version", "rules"],

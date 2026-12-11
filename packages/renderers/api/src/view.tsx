@@ -1,8 +1,20 @@
-import {useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode} from 'react'
+import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode} from 'react'
 import type {Entity} from '@githubnext/projections-schemas'
 import {identifier, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import type {RendererControl, RendererProjection} from '@githubnext/projections-renderer-sdk/protocol'
-import {changeMark, foldList, isChanged, listCap, statusParts, type ChangesScope, type Folded} from '@githubnext/projections-renderer-kit'
+import {
+  changeMark,
+  type ChangesScope,
+  type Folded,
+  foldList,
+  isAnnounced,
+  isChanged,
+  isDrawn,
+  keptBeyondScope,
+  listCap,
+  listedMark,
+  statusParts,
+} from '@githubnext/projections-renderer-kit'
 import {
   BreakableText,
   ChangeFooter,
@@ -14,16 +26,21 @@ import {
   Prose,
   type RendererProps,
   useDrawnItem,
+  useScopeKept,
   useSelectControl,
 } from '@githubnext/projections-renderer-kit/react'
 import {comparisonNames, comparisonRows, compactRows, declarationLimit, declarationNoun, limitEntries, revisionRows} from './model.js'
 import {apiSection, declarationSections, rowSection, sectionOrder, type SectionId} from './sections.js'
+import {sectionCount} from './section-count.js'
 import {breakingFirst, compatibilityOf, reasonText, type Compatibility} from './compatibility.js'
 import type {Side} from './signature.js'
 import {CompatibilityFooter, CompatibilityNotices} from './compatibility-view.js'
 import {Attributes} from './attributes-view.js'
 import {DataChanges, DiffSignature, RevisionSignature} from './signature-view.js'
 import type {accepts} from './accepts.js'
+import {showsAfter} from '@githubnext/projections-renderer-sdk/crossover'
+import {useNameCuts} from './name-fit.js'
+import {DeclarationName} from './name-view.js'
 
 /** Offered when the comparison is classified: list only its breaking changes. */
 export const apiControls = [
@@ -105,7 +122,12 @@ function Declaration({
   // Its qualified name in place of its label, when it names the declaration in both revisions alike.
   const qualified = compact && !relabelled && ids.every(id => id === ids[0]) ? ids[0] : undefined
   return (
-    <section className={`api-declaration${selected ? ' selected' : ''}`} data-entity-id={row.id} {...(diff ? changeMark(row) : {})}>
+    <section
+      className={`api-declaration${selected ? ' selected' : ''}`}
+      data-entity-id={row.id}
+      {...listedMark()}
+      {...(diff ? changeMark(row) : {})}
+    >
       <div className="api-declaration-name">
         <span className="api-declaration-head">
           {relabelled && (
@@ -117,16 +139,7 @@ function Declaration({
               <span aria-hidden="true"> →</span>
             </span>
           )}
-          <button
-            type="button"
-            className="entity-link pk-truncate"
-            {...identifier}
-            title={qualified ?? entity.label}
-            {...selectControl(selected)}
-            onClick={() => onSelect(row.id)}
-          >
-            {qualified ?? entity.label}
-          </button>
+          <DeclarationName label={entity.label} qualified={qualified} select={selectControl(selected)} onClick={() => onSelect(row.id)} />
         </span>
         {!qualified && <Identity ids={ids} labels={shown.map(item => item.label)} />}
       </div>
@@ -136,8 +149,8 @@ function Declaration({
           <p
             className="api-compatibility-reason"
             data-compatibility={classified.level}
-            style={{visibility: emphasis > 0.01 ? 'visible' : 'hidden', opacity: Math.min(1, emphasis)}}
-            aria-hidden={emphasis < 0.05}
+            style={{visibility: isDrawn(emphasis) ? 'visible' : 'hidden', opacity: Math.min(1, emphasis)}}
+            aria-hidden={!isAnnounced(emphasis)}
           >
             <Prose>{reasonText(classified)}</Prose>
           </p>
@@ -212,7 +225,7 @@ export function ApiView(props: RendererProps<typeof accepts>) {
     declareControls,
     scope,
   } = props
-  const side: Side = comparing && progress < 0.5 ? 'before' : 'after'
+  const side: Side = comparing && !showsAfter(progress) ? 'before' : 'after'
   const compatibility = useMemo(() => (init.mode === 'comparison' ? compatibilityOf(init.comparison.metadata) : undefined), [init])
   useEffect(() => declareControls(compatibility ? apiControls : []), [compatibility, declareControls])
   const breakingOnly = Boolean(compatibility && controls.breakingOnly === true)
@@ -245,6 +258,9 @@ export function ApiView(props: RendererProps<typeof accepts>) {
   const {expand, collapse} = folded
   // The limit counts what is drawn: declarations outside a fold, and an opened fold's run.
   const {entries, drawn} = useMemo(() => limitEntries(folded.entries, declarationLimit, row => cap.kept.has(row.id)), [folded.entries, cap])
+  // A lone declaration kept between two the scope shows is drawn, so the host doesn't count it hidden.
+  const kept = useMemo(() => (scope ? keptBeyondScope(entries, row => row.id, scope.shown) : []), [entries, scope])
+  useScopeKept(scope, kept)
   // In scope but past the limit, or opened beyond it: what the notice counts as not drawn.
   const total = shownScope ? folded.entries.filter(entry => entry.type === 'item').length + (scopeTotal - rows.length) : all.length
   const names = useMemo(() => comparisonNames(model), [model])
@@ -260,26 +276,33 @@ export function ApiView(props: RendererProps<typeof accepts>) {
   const parts = Math.max(1, ...rows.map(row => statusParts(row).length))
   const style = comparing ? ({'--pk-status-width': parts > 1 ? '21ch' : '11ch'} as CSSProperties) : undefined
   const compact = entries.filter(entry => entry.type === 'item').length > compactRows
+  const root = useRef<HTMLDivElement>(null)
+  // A compact name wraps where its row has room, and is cut only where wrapping would make a one-line row taller:
+  // measured again whenever what the list draws changes.
+  const drawnRows = useMemo(() => ({entries, side}), [entries, side])
+  useNameCuts(root, compact, drawnRows)
   const sectionOfEntry = (entry: Folded<EntityChange<Entity>>): SectionId => {
     const first = entry.type === 'item' ? entry.item : entry.items[0]
     return first ? sectionOf(first) : 'declarations'
   }
-  // The drawn entries, section by section, each section with what it lists: every row of it, folded or not.
+  // The drawn entries, section by section. Each header counts the rows its section lists (kit `listedCount`): a pane's
+  // revision's declarations, or in the diff both revisions', a removed declaration too, each folded one counted; and past
+  // the limit, of how many the section holds.
   const groups = sectionOrder.flatMap(id => {
     const inSection = entries.filter(entry => sectionOfEntry(entry) === id)
     if (!inSection.length) return []
-    const listed = all.filter(row => sectionOf(row) === id)
     // Its title says what the section holds in what is shown (a pane's revision, or both in the diff), whatever
     // **Breaking only** leaves of it.
     const entities = model.entities
       .filter(row => (diff || row[side]) && sectionOf(row) === id)
       .flatMap(row => (diff ? (row.after ?? row.before) : row[side]) ?? [])
-    // As the summary bar counts them: the declarations of the revision shown (After in the diff).
-    const count = listed.filter(row => row[side]).length
-    // The definition's noun for what it lists, when it has one: the section's title already says the rest.
-    const named = noun(listed, count)
-    const meta = `${count.toLocaleString(props.locale)}${/^declarations?$/u.test(named) ? '' : ` ${named}`}`
-    return [{section: apiSection(id, entities), entries: inSection, meta}]
+    const count = sectionCount(
+      inSection,
+      all.filter(row => sectionOf(row) === id),
+      props.locale,
+      noun,
+    )
+    return [{section: apiSection(id, entities), entries: inSection, count}]
   })
   const notices = (compatibility?.notices.length ?? 0) > 0 || total > drawn
   const row = (entry: Folded<EntityChange<Entity>>) => {
@@ -325,7 +348,13 @@ export function ApiView(props: RendererProps<typeof accepts>) {
     )
   }
   return (
-    <div className="api-view pk-stage" data-highlighting={highlighting > 0 ? 'on' : 'off'} style={style} data-projections-content="">
+    <div
+      ref={root}
+      className="api-view pk-stage"
+      data-highlighting={highlighting > 0 ? 'on' : 'off'}
+      style={style}
+      data-projections-content=""
+    >
       {notices && (
         <div className="api-panel pk-frame">
           {compatibility && <CompatibilityNotices compatibility={compatibility} />}
@@ -344,8 +373,8 @@ export function ApiView(props: RendererProps<typeof accepts>) {
       ) : (
         // A section per kind of declaration, led by its subject. Without a classification, a comparison's status is a
         // column beside the signature, not a line under it.
-        groups.map(({section, entries: sectionEntries, meta}) => (
-          <Group key={section.id} title={section.title} icon={section.icon} meta={meta} className="api-section">
+        groups.map(({section, entries: sectionEntries, count}) => (
+          <Group key={section.id} title={section.title} icon={section.icon} count={count} className="api-section">
             <div
               className="api-declarations"
               {...(comparing && !compatibility ? {'data-status-column': ''} : {})}

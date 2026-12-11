@@ -73,7 +73,8 @@ registerHooks({resolve(specifier, context, nextResolve) {
   assert.ok(JSON.parse(typed.stdout).entities.some(entity => entity.label === 'nativeExport'))
   const untyped = collect('typescript-public-api', {}, bare)
   assert.equal(untyped.status, 1)
-  assert.equal(untyped.stdout, '')
+  // Its reason is its failure report's summary, so the runner names it.
+  assert.match(JSON.parse(untyped.stdout).failure.summary, /No \x60typescript\x60 package is installed there/u)
   assert.match(untyped.stderr, /No \x60typescript\x60 package is installed there/u)
 
   const native = collect('code-statistics')

@@ -183,7 +183,9 @@ pub fn comparison_of(document: &Value, notices: &[String], sides: Option<(&str, 
         text(&comparator["id"]),
         text(&before["provenance"]["definitionDigest"])
     );
-    for notice in notices {
+    // What produced the extractions, when it differs besides the code, qualifies every change: it leads, whether or not
+    // the caller's notices hold it.
+    for notice in crate::artifact::ordered_notices(document, notices, usize::MAX) {
         let _ = writeln!(out, "Note: {notice}");
     }
     // A change that adds or removes what the projection describes changes every item: said once, not counted.

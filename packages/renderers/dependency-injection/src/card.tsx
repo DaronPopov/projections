@@ -1,23 +1,24 @@
 import {useMemo, type CSSProperties, type KeyboardEvent} from 'react'
 import {identifier} from '@githubnext/projections-renderer-sdk/presentation'
 import {
-  corridorLanes,
-  routeBoxEdge,
+  type BoxEdge,
   cardBorderOutset,
-  routeRadius,
-  routeTracks,
   changeMark,
   classifyChange,
+  corridorLanes,
   describeChange,
   edgeMarkerId,
   edgePaint,
   graphEdgeWeight,
-  raisedEdges,
-  routeMark,
-  surfaceMark,
-  type BoxEdge,
+  isDrawn,
   type Point,
+  raisedEdges,
   type RendererLegend,
+  routeBoxEdge,
+  routeMark,
+  routeRadius,
+  routeTracks,
+  surfaceMark,
 } from '@githubnext/projections-renderer-kit'
 import {
   EdgeArrowMarker,
@@ -126,9 +127,8 @@ export function unitDescription(unit: DiUnit): string {
       ? `${unit.contract} resolved by ${unit.implementation}`
       : `${unit.implementation}, registered as its own type`
   const keyed = unit.key ? `, keyed ${unit.key}` : ''
-  const extra = unit.registrations > 1 ? `, ${unit.registrations} registrations` : ''
   const note = unit.note ? `, ${unit.note}` : ''
-  return `${contract}${keyed}${extra}${note}, ${lifetimeLabelOf(unit, unit.lifetime)}`
+  return `${contract}${keyed}${note}, ${lifetimeLabelOf(unit, unit.lifetime)}`
 }
 
 export function activate(event: KeyboardEvent, action: () => void) {
@@ -151,17 +151,28 @@ export interface CardBox {
  */
 export type LinkRoute = BoxEdge & {crossing?: string[]}
 
+/** A box drawn round some cards (a module's frame): arrows keep out of it unless they start or end at one of them. */
+export interface Enclosure {
+  /** Named in a route's `crossing` when it can't keep out. */
+  id: string
+  box: CardBox
+  members: ReadonlySet<string>
+}
+
 /**
- * Routes every link around every card but its own two. A card with one
- * outgoing (or incoming) link below it keeps that link at its centred port.
- * When no route clears the cards, the link takes the route that overlaps them
- * least, with the cards it crosses in `crossing`.
+ * Routes every link around every card but its own two, and around every enclosure (a module's frame) but those of its
+ * own two cards. A card with one outgoing (or incoming) link below it keeps that link at its centred port. When no
+ * route clears them, the link takes the route that overlaps them least, with the cards and enclosures it crosses in
+ * `crossing`.
  */
 export function routeLinks(
   cards: ReadonlyMap<string, CardBox>,
   links: readonly DiLinkFrame[],
   /** How far each head's tip stays outside its target card (see the kit's `cardBorderOutset`). */
   outset = cardBorderOutset(),
+  enclosures: readonly Enclosure[] = [],
+  /** On a card under its frame's label, where arrows into it may arrive from (see `frameHeadings`). */
+  arrivalsFrom: ReadonlyMap<string, number> = new Map(),
 ): Map<string, LinkRoute> {
   // A card's arrows down to cards below leave from the middle of its bottom, as one trunk, or, drawn differently, from
   // ports of their own (`departurePorts`), and arrive spread evenly over a band centred on the top of the card they
@@ -172,7 +183,7 @@ export function routeLinks(
   const departure = departurePorts(down, widthOf)
   const laidOut = (departs: ReadonlyMap<string, number>) => {
     const startOf = (link: DiLinkFrame): Point => ({x: departs.get(link.key) ?? link.from.x, y: link.from.y})
-    const arrival = arrivalPorts(down, widthOf, link => departs.get(link.key) ?? link.from.x)
+    const arrival = arrivalPorts(down, widthOf, link => departs.get(link.key) ?? link.from.x, arrivalsFrom)
     const portsOf = (link: DiLinkFrame) =>
       downward(link)
         ? {start: startOf(link), end: {x: arrival.get(link.key) ?? link.to.x, y: link.to.y - outset}}
@@ -182,7 +193,11 @@ export function routeLinks(
         to = cards.get(link.toId)!
       const ports = portsOf(link)
       if (ports.end) ports.end = {x: ports.end.x, y: link.to.y}
-      const others = [...cards].filter(([id]) => id !== link.fromId && id !== link.toId)
+      const foreign = enclosures.filter(({members}) => !members.has(link.fromId) && !members.has(link.toId))
+      const others = [
+        ...[...cards].filter(([id]) => id !== link.fromId && id !== link.toId),
+        ...foreign.map(({id, box}) => [id, box] as const),
+      ]
       const routed = routeBoxEdge(
         from,
         to,
@@ -252,13 +267,13 @@ export function linkOrigins(
 
 /** A link's line, in its paint, with its arrowhead (the marker its `LinkView` defines, `arrowId`). */
 function LinkLine({link, d, arrowId, emphasis, diff}: {link: DiLinkFrame; d: string; arrowId: string; emphasis: number; diff: boolean}) {
-  const dashed = (diff || emphasis > 0.01) && link.status === 'removed'
+  const dashed = (diff || isDrawn(emphasis)) && link.status === 'removed'
   return (
     <g style={edgePaint(link, emphasis, graphEdgeWeight)}>
       <path
         d={d}
         data-projections-edge="line"
-        className={`graph-edge ${link.collection ? 'collection' : ''} ${link.optional ? 'optional' : ''} ${link.resolution ? 'resolution' : ''} ${link.alias ? 'alias' : ''} ${emphasis > 0.01 ? `graph-edge-emphasis ${classifyChange(link)}` : ''}`}
+        className={`graph-edge ${link.collection ? 'collection' : ''} ${link.optional ? 'optional' : ''} ${link.resolution ? 'resolution' : ''} ${link.alias ? 'alias' : ''} ${isDrawn(emphasis) ? `graph-edge-emphasis ${classifyChange(link)}` : ''}`}
         style={{stroke: 'inherit', strokeWidth: 'inherit'}}
         markerEnd={`url(#${arrowId})`}
         strokeDasharray={dashed ? '5 3' : undefined}

@@ -35,14 +35,14 @@ test.beforeAll(async () => {
   write('package.json', {name: 'root', private: true, workspaces: ['packages/*']})
   write('packages/a/package.json', {name: 'a', version: '1.0.0'})
   write('packages/b/package.json', {name: 'b', version: '1.0.0'})
-  write('.github/projections/packages.json', {
+  write('.github/projections/packages/projection.json', {
     id: 'packages',
     title: 'Package map',
     extractor: 'workspace-dependencies',
     renderer: 'dependencies',
   })
   // Its extractor is missing: its failure's diagnostics name files, which the page must not show.
-  write('.github/projections/broken.json', {
+  write('.github/projections/broken/projection.json', {
     id: 'broken',
     title: 'Broken map',
     extractor: {command: ['node', 'tools/missing-extractor.mjs']},

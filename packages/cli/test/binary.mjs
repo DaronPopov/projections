@@ -132,15 +132,16 @@ try {
   await writeFile(path.join(repo, 'src/core.txt'), 'core\n')
   await writeFile(path.join(repo, 'README.md'), '# Fixture\n')
   run(['init', 'files', '--extractor', 'repository-map'])
-  const files = JSON.parse(await readFile(path.join(repo, '.github/projections/files.json'), 'utf8'))
+  const files = JSON.parse(await readFile(path.join(repo, '.github/projections/files/projection.json'), 'utf8'))
   await mkdir(path.join(repo, 'tools'))
   await copyFile(
     path.join(source, 'examples/comparators/priority-order/priority-order.comparator.yaml'),
     path.join(repo, 'tools/priority-order.comparator.yaml'),
   )
   const priority = {priority: ['file:src/later.txt']}
+  await mkdir(path.join(repo, '.github/projections/files-rules'), {recursive: true})
   await writeFile(
-    path.join(repo, '.github/projections/files-rules.json'),
+    path.join(repo, '.github/projections/files-rules/projection.json'),
     JSON.stringify({...files, id: 'files-rules', comparator: {file: 'tools/priority-order.comparator.yaml', options: priority}}),
   )
   const before = commit('Before')
@@ -218,8 +219,9 @@ try {
     const fixture = path.join(source, 'packages/extractors/go-public-api/tests/fixtures/compatibility/before')
     await cp(fixture, repo, {recursive: true})
     for (const name of ['gocache', 'gomodcache']) await mkdir(path.join(root, name))
+    await mkdir(path.join(repo, '.github/projections/go'), {recursive: true})
     await writeFile(
-      path.join(repo, '.github/projections/go.json'),
+      path.join(repo, '.github/projections/go/projection.json'),
       JSON.stringify({
         id: 'go',
         renderer: 'api',
@@ -276,8 +278,9 @@ try {
     await mkdir(path.join(repo, 'missing'), {recursive: true})
     await writeFile(path.join(repo, 'missing/__init__.py'), '')
     await writeFile(path.join(repo, 'missing/settings.py'), 'INSTALLED_APPS = []\n')
+    await mkdir(path.join(repo, '.github/projections/django'), {recursive: true})
     await writeFile(
-      path.join(repo, '.github/projections/django.json'),
+      path.join(repo, '.github/projections/django/projection.json'),
       JSON.stringify({id: 'django', renderer: 'graph', extractor: 'django-schema', inputs: {settings: 'missing.settings', python}}),
     )
     commit('Django')
@@ -295,8 +298,9 @@ try {
     await writeFile(path.join(repo, '.gitignore'), 'node_modules/\n')
     await cp(typescript, path.join(repo, 'node_modules/typescript'), {recursive: true})
     await writeFile(path.join(repo, 'index.ts'), 'export function binaryExport(value: string): string { return value }\n')
+    await mkdir(path.join(repo, '.github/projections/api'), {recursive: true})
     await writeFile(
-      path.join(repo, '.github/projections/api.json'),
+      path.join(repo, '.github/projections/api/projection.json'),
       JSON.stringify({id: 'api', renderer: 'api', extractor: 'typescript-public-api', inputs: {entrypoints: ['index.ts']}}),
     )
     commit('TypeScript')
@@ -323,8 +327,9 @@ try {
       path.join(repo, 'dotnet/nuget.config'),
       '<configuration><packageSources><clear /></packageSources><auditSources><clear /></auditSources></configuration>\n',
     )
+    await mkdir(path.join(repo, '.github/projections/dotnet'), {recursive: true})
     await writeFile(
-      path.join(repo, '.github/projections/dotnet.json'),
+      path.join(repo, '.github/projections/dotnet/projection.json'),
       JSON.stringify({
         id: 'dotnet',
         renderer: 'api',

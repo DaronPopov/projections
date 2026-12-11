@@ -16,7 +16,7 @@ with its code, README, fixtures and any ecosystem helper together:
 | `sdk-go/` | The public [Go extractor SDK](sdk-go/README.md), a Go module for custom extractors written in Go |
 | `catalog/` | The registry of the built-in extractors, in published order ([catalog](catalog/README.md)) |
 | `dotnet-support/` | The shared .NET helper and build orchestration for `dotnet-public-api`, `dotnet-di` and `efcore-schema` ([.NET support](dotnet-support/README.md)) |
-| `typescript-support/` | Builds the self-contained Node helper for `typescript-public-api` and `nestjs-di`, and the Rust code that runs it ([TypeScript support](typescript-support/README.md)) |
+| `typescript-support/` | Builds the self-contained Node helper for `typescript-public-api`, `effect-di` and `nestjs-di`, and the Rust code that runs it ([TypeScript support](typescript-support/README.md)) |
 | `go-support/` | The shared Go helper and toolchain runner for Go extractors ([Go support](go-support/README.md)) |
 | `ruby-support/` | The reader for declarative Ruby and ActiveSupport's inflections that `rails-schema` and `rails-routes` share ([Ruby support](ruby-support/README.md)) |
 | `elixir-support/` | The reader for Elixir source that `phoenix-routes` and `ecto-schema` share ([Elixir support](elixir-support/README.md)) |
@@ -63,6 +63,7 @@ with an explicit error, never a fallback.
 | Extractors | Requires |
 | --- | --- |
 | `typescript-public-api` | Node.js 20+ and the repository's own installed `typescript` 5.x/6.x (or `@typescript/typescript6` beside TypeScript 7) ([TypeScript support](typescript-support/README.md)) |
+| `effect-di` | Node.js 20+, the repository's own installed `typescript` 5.x/6.x and Effect 3 declarations ([Effect](effect-di/README.md)) |
 | `nestjs-di` | Node.js 20+, the repository's own installed `typescript` 5.x/6.x and `@nestjs/core` 9.3+ ([NestJS](nestjs-di/README.md)) |
 | `swift-public-api` | The package's Swift toolchain 5.9+, which builds it, when not importing symbol graphs ([Swift public API](swift-public-api/README.md)) |
 | `go-public-api` | Go 1.24+ ([Go public API](go-public-api/README.md), [Go support](go-support/README.md)) |
@@ -75,6 +76,7 @@ with an explicit error, never a fallback.
 | `python-public-api` | Python 3.9 or newer, only its standard library: it parses the sources with `ast` and never imports them ([Python public API](python-public-api/README.md)) |
 | `python-dependencies` | Nothing: it reads `pyproject.toml` and the lockfile or requirements files, with no Python and no installs ([Python dependencies](python-dependencies/README.md)) |
 | `bundler-dependencies`, `go-dependencies`, `mix-dependencies` | Nothing: they read `Gemfile.lock`, `go.mod`, or `mix.lock` and `mix.exs`, with no Ruby, Go or Elixir and no network ([Bundler](bundler-dependencies/README.md), [Go](go-dependencies/README.md), [Mix](mix-dependencies/README.md)) |
+| `composer-dependencies` | Nothing: it reads every `composer.json` and the `composer.lock` beside it, with no PHP, Composer or network ([Composer](composer-dependencies/README.md)) |
 | `phoenix-routes`, `ecto-schema` | Nothing: they read the router, schema modules and migrations, with no Elixir, Mix or database ([Phoenix routes](phoenix-routes/README.md), [Ecto schema](ecto-schema/README.md)) |
 | `go-orm-schema` | Nothing: it reads the xorm and GORM models' struct tags from Go source, with no Go toolchain, build or database ([Go ORM schema](go-orm-schema/README.md)) |
 | `xcode-modules` | Nothing: it reads project files and sources without Xcode ([Xcode modules](xcode-modules/README.md)) |

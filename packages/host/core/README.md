@@ -16,6 +16,11 @@ renderer bundles in sandboxed frames. It comes in three layers:
 Hosts choose which features to expose. A host can offer side by side only and no
 play button, or draw every control with its own design system.
 
+This package is a private workspace, not published to npm: it builds only inside
+a checkout of this repository, and its API may change between releases (see
+[packages](../../../docs/contracts/packages.md) and
+[embedding](../../../docs/guides/embedding.md#embedding-projections-in-your-own-app)).
+
 ## Entry points
 
 <!-- prettier-ignore -->

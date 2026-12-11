@@ -1583,12 +1583,14 @@ dependencies = [
  "projections-extractor-cargo-dependencies",
  "projections-extractor-code-statistics",
  "projections-extractor-command-output",
+ "projections-extractor-composer-dependencies",
  "projections-extractor-django-migrations",
  "projections-extractor-django-schema",
  "projections-extractor-dotnet-di",
  "projections-extractor-dotnet-public-api",
  "projections-extractor-ecto-schema",
  "projections-extractor-efcore-schema",
+ "projections-extractor-effect-di",
  "projections-extractor-github-actions-jobs",
  "projections-extractor-github-agentic-workflows",
  "projections-extractor-go-dependencies",
@@ -1643,6 +1645,16 @@ dependencies = [
  "projections-extractor-sdk",
  "regex",
  "serde_json",
+]
+
+[[package]]
+name = "projections-extractor-composer-dependencies"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "projections-extractor-sdk",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -1715,6 +1727,16 @@ dependencies = [
  "anyhow",
  "projections-extractor-dotnet-support",
  "projections-extractor-sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "projections-extractor-effect-di"
+version = "0.4.0"
+dependencies = [
+ "anyhow",
+ "projections-extractor-sdk",
+ "projections-extractor-typescript-support",
  "serde_json",
 ]
 

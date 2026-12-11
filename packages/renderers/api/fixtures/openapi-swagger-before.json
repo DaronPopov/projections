@@ -1157,7 +1157,7 @@
       "Only the document itself is read: a $ref to another file reads as the name it points at, and isn't followed.",
       "Documentation (summaries, descriptions, examples) and extensions (x-*) other than those inputs.extensions names are left out, so changes to them don't show.",
       "Callbacks, links, servers and parameter serialization (style, explode) aren't described.",
-      "Schemas, shared parameters, request bodies and responses read as their names where the document references them, and are written out where it declares them inline."
+      "Schemas, shared parameters, request bodies and responses read as their names where the document references them. An operation's own parameters, and the properties of an object its body or a response declares in place, are members it contains; other inline schemas are written out."
     ],
     "specification": "Swagger",
     "specificationVersion": "2.0",

@@ -157,18 +157,27 @@ schema = "https://schemas.projections.githubnext.com/renderer/v0.json"
 file = "**/snapshots/*.json"
 schema = "https://schemas.projections.githubnext.com/comparison/v0.json"
 
-# Projection definitions.
+# Projection definitions: each projection's folder's projection.json, and the deprecated flat layout's.
+[[schemas.associations]]
+file = ".github/projections/*/projection.json"
+schema = "https://schemas.projections.githubnext.com/definition/v0.json"
+
 [[schemas.associations]]
 file = ".github/projections/*.json"
 schema = "https://schemas.projections.githubnext.com/definition/v0.json"
 
 [[schemas.associations]]
-file = "examples/polyglot/.github/projections/*.json"
+file = "examples/polyglot/.github/projections/*/projection.json"
 schema = "https://schemas.projections.githubnext.com/definition/v0.json"
 
 [[schemas.associations]]
-file = "examples/polyglot/.projections/*.json"
+file = "examples/polyglot/.projections/*/projection.json"
 schema = "https://schemas.projections.githubnext.com/definition/v0.json"
+
+# Saved extractions, as `projections show --output` writes them: the saved comparison example's inputs.
+[[schemas.associations]]
+file = "examples/saved-comparison/*.json"
+schema = "https://schemas.projections.githubnext.com/extraction-document/v0.json"
 
 # Renderer scenarios.
 [[schemas.associations]]
@@ -184,6 +193,14 @@ schema = "https://schemas.projections.githubnext.com/comparator/v0.json"
 file = "*.comparator.test.yaml"
 schema = "https://schemas.projections.githubnext.com/comparator-tests/v0.json"
 
+[[schemas.associations]]
+file = ".github/projections/*/comparator.yaml"
+schema = "https://schemas.projections.githubnext.com/comparator/v0.json"
+
+[[schemas.associations]]
+file = ".github/projections/*/comparator.test.yaml"
+schema = "https://schemas.projections.githubnext.com/comparator-tests/v0.json"
+
 # Structural rules files and their tests.
 [[schemas.associations]]
 file = "*.rules.yaml"
@@ -191,6 +208,14 @@ schema = "https://schemas.projections.githubnext.com/rules/v0.json"
 
 [[schemas.associations]]
 file = "*.rules.test.yaml"
+schema = "https://schemas.projections.githubnext.com/rule-tests/v0.json"
+
+[[schemas.associations]]
+file = ".github/projections/*/rules.yaml"
+schema = "https://schemas.projections.githubnext.com/rules/v0.json"
+
+[[schemas.associations]]
+file = ".github/projections/*/rules.test.yaml"
 schema = "https://schemas.projections.githubnext.com/rule-tests/v0.json"
 
 # Swagger 2.0 documents in YAML, as openapi-spec's tests read them: SchemaStore's catalog matches only `swagger.json`.
@@ -297,6 +322,10 @@ schema = "./packages/schemas/internal/conformance.json"
 [[schemas.associations]]
 file = "packages/schemas/fixtures/extractor-helpers.json"
 schema = "./packages/schemas/internal/extractor-helpers.json"
+
+[[schemas.associations]]
+file = "packages/schemas/fixtures/attribution-notices.json"
+schema = "./packages/schemas/internal/attribution-notices.json"
 
 [[schemas.associations]]
 file = "packages/schemas/fixtures/token-estimates.json"

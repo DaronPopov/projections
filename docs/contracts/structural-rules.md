@@ -12,8 +12,8 @@ This page specifies the three documents involved:
 
 | Document     | File                                            | Format                     | Schema                                                                        |
 | ------------ | ----------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
-| Rules file   | `.github/projections/<id>.rules.yaml`           | `projections.rules`        | [`rules/v0.json`](../../packages/schemas/schemas/rules/v0.json)               |
-| Rule tests   | `.github/projections/<id>.rules.test.yaml`      | `projections.rule-tests`   | [`rule-tests/v0.json`](../../packages/schemas/schemas/rule-tests/v0.json)     |
+| Rules file   | `.github/projections/<id>/rules.yaml`           | `projections.rules`        | [`rules/v0.json`](../../packages/schemas/schemas/rules/v0.json)               |
+| Rule tests   | `.github/projections/<id>/rules.test.yaml`      | `projections.rule-tests`   | [`rule-tests/v0.json`](../../packages/schemas/schemas/rule-tests/v0.json)     |
 | Verification | `<id>.verification.json`, beside the extraction | `projections.verification` | [`verification/v0.json`](../../packages/schemas/schemas/verification/v0.json) |
 
 [Structural verification](../guides/structural-verification.md) is the guide:
@@ -23,12 +23,14 @@ its reasoning are in the
 
 ## Rules files
 
-A rules file sits beside the projection definition it belongs to, named for it:
-`self-topology.rules.yaml` for `self-topology.json`. It is read from the same
-commit as the extraction it judges, so a pull request that loosens a rule or
-adds an exception changes a file reviewers see. It is written in the same YAML
-subset as comparator files: no anchors, aliases or tags, so named selectors and
-tables are the only shared definitions.
+A rules file, `rules.yaml` (or `rules.yml`), sits in the
+[projection's folder](definitions.md#a-projections-folder) beside the
+`projection.json` it belongs to. (The deprecated flat layout names it for the
+projection instead: `<id>.rules.yaml` beside `<id>.json`.) It is read from the
+same commit as the extraction it judges, so a pull request that loosens a rule
+or adds an exception changes a file reviewers see. It is written in the same
+YAML subset as comparator files: no anchors, aliases or tags, so named selectors
+and tables are the only shared definitions.
 
 ```yaml
 format: projections.rules
@@ -274,9 +276,9 @@ Stale and loose are conclusions from an absence, so they are drawn only when:
 An exception names its violation by IDs, and an ID means the same item only for
 one way of writing IDs. Each built-in extractor has an **identity version**,
 recorded as the extraction's `provenance.extractor.version`, that changes
-whenever a release changes how it writes IDs (`nestjs-di` is at 3,
-`cargo-dependencies` and `spring-di` at 2, the others at 1). The rules file
-records the version its exceptions were recorded against:
+whenever a release changes how it writes IDs (`nestjs-di` is at 4,
+`cargo-dependencies`, `dotnet-di` and `spring-di` at 2, the others at 1). The
+rules file records the version its exceptions were recorded against:
 
 ```yaml
 recorded-with: {extractor: cargo-dependencies, version: '2'}
@@ -339,8 +341,9 @@ missing fact; the violations of every other body are always witnessed.
 
 ## Rule tests
 
-A rule tests file, `<id>.rules.test.yaml`, holds cases. Each gives one
-extraction, inline and stating its schema, and what each rule must find in it:
+A rule tests file, `rules.test.yaml` beside `rules.yaml`, holds cases. Each
+gives one extraction, inline and stating its schema, and what each rule must
+find in it:
 
 ```yaml
 format: projections.rule-tests
@@ -418,7 +421,7 @@ enforces rules on:
   "projection": "self-topology",
   "revision": "4f1c…",
   "extraction": {"digest": "sha256:…", "inputs": {}, "canonicalInputs": true, "completenessDeclared": false},
-  "rules": {"path": ".github/projections/self-topology.rules.yaml", "digest": "sha256:…"},
+  "rules": {"path": ".github/projections/self-topology/rules.yaml", "digest": "sha256:…"},
   "exceptions": {"current": true, "recordedWith": null, "extractor": null},
   "selectors": {"engine": {"collection": "entities", "description": "…", "matched": 5, "unmatchedGlobs": []}},
   "enforcement": "pass",

@@ -3,6 +3,7 @@ import type {Point} from '../edge-arrows.js'
 import {routeRadius, sTurn} from './s-bend.js'
 import {frame} from './vector.js'
 import {trackSpacing} from '../constants.js'
+import {samePoint} from '../tolerance.js'
 export {trackSpacing} from '../constants.js'
 
 /** One S for `routeTracks`: the arguments it will be drawn with (see `sBend`). */
@@ -60,7 +61,7 @@ export function routeTracks(runs: readonly TrackRun[], spacing = trackSpacing): 
       const a = runs[i]!,
         b = runs[j]!
       // Routes leaving one port the same way are one trunk: always together, on one track.
-      if (p.sign === q.sign && Math.hypot(a.start.x - b.start.x, a.start.y - b.start.y) < 0.5) {
+      if (p.sign === q.sign && samePoint(a.start, b.start)) {
         parent[root(i)] = root(j)
         continue
       }

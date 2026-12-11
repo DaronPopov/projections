@@ -1,8 +1,9 @@
 /*
  * What **Projections: New Projection…** offers and runs: its quick picks' items, the built-ins that fit together, the
  * ID and title checks, and the `projections init` arguments it writes the projection with. The CLI writes every file;
- * nothing here imports VS Code (or anything at run time).
+ * nothing here imports VS Code (or anything at run time but `definition-layout.ts`).
  */
+import {folderDefinitionPath} from './definition-layout.ts'
 
 /** A built-in extractor, as `projections extractor list --json` lists it. */
 export interface BuiltinExtractor {
@@ -227,8 +228,8 @@ export function definitionDirectory(exists: {github: boolean; dot: boolean}): De
   return !exists.github && exists.dot ? '.projections' : '.github/projections'
 }
 
-/** The definition file a plan writes, relative to the repository. */
-export const definitionPath = (plan: Pick<Plan, 'id' | 'definitionDirectory'>) => `${plan.definitionDirectory}/${plan.id}.json`
+/** The definition file a plan writes, relative to the repository: its projection folder's `projection.json`. */
+export const definitionPath = (plan: Pick<Plan, 'id' | 'definitionDirectory'>) => folderDefinitionPath(plan.definitionDirectory, plan.id)
 
 /** `projections init`'s arguments for a plan: the flags a person would pass. */
 export function initArguments(plan: Plan): string[] {

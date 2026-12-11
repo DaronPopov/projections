@@ -5,6 +5,7 @@ import {
   describeChange,
   edgePaint,
   isChanged,
+  isDrawn,
   isMassFold,
   raisedEdges,
   routeMark,
@@ -13,11 +14,12 @@ import {
 import {useSelectControl, type RendererProps} from '@githubnext/projections-renderer-kit/react'
 import type {FrameLink, SchemaFrame} from './frame.js'
 import {linkHead, linkPath, linkRoute} from './link-geometry.js'
+import {obstacleOpacity} from './constants.js'
 
 /** The tables each link's route passes through, by link key (the kit's `crossedCards`): shown tables but its own two. */
 export function linkCrossings(frame: Pick<SchemaFrame, 'tables' | 'links'>): Map<string, string[]> {
   const tables: RouteObstacle[] = frame.tables
-    .filter(table => table.opacity > 0.5)
+    .filter(table => table.opacity > obstacleOpacity)
     .map(({change, box}) => ({id: change.id, x: box.x + box.width / 2, y: box.y + box.height / 2, width: box.width, height: box.height}))
   return new Map(
     frame.links.map(link => [link.key, link.points.length ? crossedCards(linkRoute(link), tables, [link.dependent, link.principal]) : []]),
@@ -84,7 +86,7 @@ export function RaisedLink({link, props}: {link: FrameLink; props: RendererProps
  * enum type is dotted, so it never reads as a foreign key.
  */
 function linkDash(link: FrameLink, emphasis: number): string | undefined {
-  if (emphasis > 0.01 && link.status === 'removed') return '5 4'
+  if (isDrawn(emphasis) && link.status === 'removed') return '5 4'
   return link.type === 'enum' ? '1.5 3' : undefined
 }
 
@@ -124,7 +126,7 @@ export function Link({
   const own = props.selectedId === link.relationship
   const {selected, emphasis, paint} = linkPaint(link, props)
   const dash = linkDash(link, emphasis)
-  const label = emphasis > 0.01 && isChanged(link) ? `${name} (${describeChange(link)})` : name
+  const label = isDrawn(emphasis) && isChanged(link) ? `${name} (${describeChange(link)})` : name
   const d = linkPath(link)
   const select = () => props.onSelect(link.relationship)
   // A relationship drawn as several column links is one tab stop, on its first link.

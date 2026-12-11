@@ -6,7 +6,7 @@
  * panel; `checkScenario` from `@githubnext/projections-sdk/testing`
  * runs them in the same page from a test.
  */
-export {adviceChecks, checkTitles, checkDescriptions, allChecks} from './checks/catalog.js'
+export {adviceChecks, checkTitles, checkDescriptions, allChecks, ownCraftChecks} from './checks/catalog.js'
 export type {CheckDriver, CheckOptions} from './checks/catalog.js'
-export {declaredModes, runChecks} from './checks/runner.js'
+export {declaredModes, runChecks, selectedChecks} from './checks/runner.js'
 export {ProbeUnanswered} from './checks/support.js'

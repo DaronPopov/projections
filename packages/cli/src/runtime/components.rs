@@ -40,11 +40,19 @@ impl Runner {
         self.read_file(program, path, MAX_RULES_BYTES)
     }
 
-    /// The comparator files (`*.comparator.yaml`, `*.comparator.yml`) at `reference`, sorted,
-    /// so the Inspector can try any of them as a projection's comparator.
+    /// The comparator files (`*.comparator.yaml`, `*.comparator.yml`, and a
+    /// projection folder's `comparator.yaml`) at `reference`, sorted, so the
+    /// Inspector can try any of them as a projection's comparator.
     pub fn rules_files(&self, reference: &str) -> Result<Vec<String>> {
         let repository = self.repository_root()?;
-        let patterns = [":(glob)**/*.comparator.yaml", ":(glob)**/*.comparator.yml"];
+        let patterns = [
+            ":(glob)**/*.comparator.yaml",
+            ":(glob)**/*.comparator.yml",
+            ":(glob)**/.github/projections/*/comparator.yaml",
+            ":(glob)**/.github/projections/*/comparator.yml",
+            ":(glob)**/.projections/*/comparator.yaml",
+            ":(glob)**/.projections/*/comparator.yml",
+        ];
         let listed = if reference == "working-tree" {
             let mut arguments = vec!["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--"];
             arguments.extend(patterns);
@@ -61,7 +69,7 @@ impl Runner {
         };
         let mut files: Vec<String> = std::str::from_utf8(&listed)?
             .split('\0')
-            .filter(|name| projections_comparator_runtime::is_comparator_file(name))
+            .filter(|name| crate::layout::is_listed_comparator(name))
             .filter(|name| safe_path(name).is_ok())
             .map(str::to_owned)
             .collect();
@@ -77,7 +85,7 @@ impl Runner {
         safe_path(path)?;
         ensure!(
             projections_comparator_runtime::is_comparator_file(path),
-            "{path} is not a comparator file (.comparator.yaml or .comparator.yml)"
+            "{path} is not a comparator file (comparator.yaml, .comparator.yaml or .comparator.yml)"
         );
         let program = self.capture_paths(reference, Some(&[path.to_owned()]))?;
         let bytes = self.comparator_file(path, &program)?;

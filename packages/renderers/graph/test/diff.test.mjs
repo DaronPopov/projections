@@ -267,6 +267,24 @@ test('the dependency graph names its kinds for the summary bar: workspaces, pack
   assert.equal(items[0].count, after.entities.filter(entity => entity.kind === 'package').length)
 })
 
+test("the Composer monorepo's summary bar counts projects, packages and dependencies, and its root's PHP is a line", async () => {
+  const before = fixture('composer-storefront-2024'),
+    after = fixture('composer-storefront-2025')
+  const model = await compare(before, after)
+  const nouns = dependencyNouns(model)
+  assert.deepEqual(nouns.project, {singular: 'project', plural: 'projects'})
+  assert.deepEqual(nouns.replaces, {singular: 'replaced project', plural: 'replaced projects'})
+  // The search package arrives as a project; PHPUnit and its sebastian/version cross a major version, Guzzle a minor.
+  assert.equal(model.entities.find(row => row.id === 'project:packages%2Fsearch').status, 'added')
+  const facts = words(dependencyFacts(model))
+  assert.ok(facts.includes('2 major upgrades') && facts.some(fact => fact.endsWith('minor upgrades')), facts.join(', '))
+  const root = model.entities.find(row => row.id === 'project:.')
+  assert.deepEqual(
+    rootChanges(root).map(line => line.key),
+    ['php', 'platform'],
+  )
+})
+
 test("a DAG's summary bar counts its precedes relationships as dependencies, not as a verb", () => {
   const job = id => ({id, kind: 'job', label: id})
   const precedes = (from, to) => ({id: `${from}->${to}`, kind: 'precedes', from, to})

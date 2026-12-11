@@ -1,6 +1,7 @@
 // One frame of a staged graph transition: its cards where the layouts put them now, faded in or out.
 import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
+import {showsAfter} from '@githubnext/projections-renderer-sdk/crossover'
 import type {Point} from '../edge-arrows.js'
 import type {GraphLayout} from '../layout.js'
 import type {GraphFrame, TransitionBlock, TransitionNode} from '../graph-transition.js'
@@ -80,7 +81,7 @@ export function frameBlocks(from: GraphLayout, to: GraphLayout, mix: number, nod
       end = b ?? a
     if (!start || !end) continue
     const presence = a && b ? 1 : a ? 1 - mix : mix
-    const members = (mix < 0.5 ? start : end).members
+    const members = (showsAfter(mix) ? end : start).members
     const opacity = presence * Math.max(0, ...members.map(id => opacities.get(id) ?? 0))
     if (opacity <= VISIBLE) continue
     blocks.push({

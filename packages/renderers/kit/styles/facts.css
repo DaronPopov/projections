@@ -84,17 +84,20 @@
 }
 /*
  * List punctuation in the prose font: a list's separator (`ValueSeparator`) joins its items as the list presents them,
- * not as their source writes them, so it is drawn in the UI font at the size of the prose around the code, even where it
- * sits inside a code item's last word (`separatorInside`), whose monospace a pixel smaller it would otherwise take. A separator that
- * is part of the value as source code (a language's own literal syntax) would be code, but a `ValueList` can't yet say
- * so: its items are separate values. It sits on the baseline of the word it ends (text.css) with a line only as tall as
- * its font, so the prose font's ascent and descent never make a line of a code list taller than the code's.
+ * not as their source writes them, so it is drawn in the UI font at the size of the prose around the code, even where
+ * it sits inside a code item's last word (`separatorInside`), whose monospace a pixel smaller it would otherwise take.
+ * A separator that is part of the value as source code (a language's own literal syntax: `ValueList`'s
+ * `separatorFont="code"`) is code instead, marked as an identifier, so the kit's code font is its own. It sits on the
+ * baseline of the word it ends (text.css) with a line only as tall as its font, so the prose font's ascent and descent
+ * never make a line of a code list taller than the code's.
  */
-.pk .pk-value-separator {
+.pk .pk-value-separator:not([data-projections-identifier]) {
   font-family: var(--projections-font-family);
+}
+.pk .pk-value-separator {
   line-height: 1;
 }
-.pk :where([data-projections-identifier]:not(svg *)) .pk-value-separator {
+.pk :where([data-projections-identifier]:not(svg *)) .pk-value-separator:not([data-projections-identifier]) {
   font-size: calc(1em + 1px);
 }
 .pk .pk-value-list[data-separator='none'] > .pk-value-item:not(:last-child) {

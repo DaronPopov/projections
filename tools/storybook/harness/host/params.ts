@@ -40,6 +40,19 @@ const defaults = ((): Definition['presentation'] => {
   }
 })()
 
+/** The recipe's placeholder digests: one at the base, another at every later revision. */
+const recipeAtBase = '1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809'
+const recipeSince = 'f908e7d6c5b4a392817f6e5d4c3b2a19f908e7d6c5b4a392817f6e5d4c3b2a19'
+
+/**
+ * What produced a revision's extraction besides its definition: nothing configures it, unless `?recipe` gives it an
+ * OpenRewrite recipe that every revision after the base changes, so comparing with the base leads with it.
+ */
+function configurationOf(commit: string): NonNullable<ExtractionDocument['provenance']['configuration']> {
+  if (!params.has('recipe')) return {declared: [], files: []}
+  return {declared: ['rewrite.yml'], files: [{path: 'rewrite.yml', sha256: commit === 'a1' ? recipeAtBase : recipeSince}]}
+}
+
 /** `?longIds` lengthens every ID and label without spaces, to check that narrow screens wrap them. */
 function withLongIds(extraction: Extraction): Extraction {
   const long = (id: string) => `${id}.platform-services.internal.example.com/workloads/production/us-east-1/${id}-deployment-controller-v2`
@@ -90,6 +103,7 @@ export function documents(
       extractor: {id: 'synthetic', version: '0'},
       definition: revisionDefinition,
       definitionDigest: `sha256:${digest.repeat(64)}`,
+      configuration: configurationOf(commit),
       reproducibility: 'hermetic',
       limitations: ['Synthetic demonstration; no repository extractor was executed.'],
     },

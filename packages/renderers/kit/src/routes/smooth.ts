@@ -4,6 +4,7 @@ import type {Point} from '../edge-arrows.js'
 import {joinSplines, lineSpline, type Spline} from '../splines.js'
 import {routeRadius, sBend, tidyRoute, type RouteOptions} from './s-bend.js'
 import {add, frame} from './vector.js'
+import {pixelTolerance} from '../constants.js'
 
 /** A polyline without repeated points and with collinear runs merged. */
 export function cleanPolyline(polyline: readonly Point[]): Point[] {
@@ -57,11 +58,11 @@ export function smoothRoute(polyline: readonly Point[], axis: Point, options: Ro
     const half = Math.min(before, after, routeRadius)
     const from = f.point(f.along(corner) - half, f.across(corner)),
       to = f.point(f.along(next) + half, f.across(next))
-    if (Math.hypot(from.x - cursor.x, from.y - cursor.y) > 0.5) route = joinSplines(route, lineSpline(cursor, from))
+    if (Math.hypot(from.x - cursor.x, from.y - cursor.y) > pixelTolerance) route = joinSplines(route, lineSpline(cursor, from))
     route = joinSplines(route, sBend(from, to, axis, {lead: false, band: [0, 2 * half]}) ?? lineSpline(from, to))
     cursor = to
   }
   const finish = add(end, axis, -reach)
-  if (Math.hypot(finish.x - cursor.x, finish.y - cursor.y) > 0.5) route = joinSplines(route, lineSpline(cursor, finish))
+  if (Math.hypot(finish.x - cursor.x, finish.y - cursor.y) > pixelTolerance) route = joinSplines(route, lineSpline(cursor, finish))
   return tidyRoute(reach ? joinSplines(route, lineSpline(finish, end)) : route)
 }

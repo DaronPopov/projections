@@ -1,0 +1,22 @@
+{
+    "name": "acme/framework",
+    "type": "library",
+    "description": "A framework whose components are split out as packages of their own",
+    "require": {
+        "php": "^8.2",
+        "ext-mbstring": "*",
+        "psr/container": "^2.0",
+        "symfony/console": "^7.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.0"
+    },
+    "replace": {
+        "acme/http": "self.version",
+        "acme/queue": "self.version",
+        "acme/support": "self.version"
+    },
+    "provide": {
+        "psr/container-implementation": "1.1|2.0"
+    }
+}

@@ -70,6 +70,44 @@ fn git_objects_list_and_read_the_tree_with_nothing_on_disk() {
     assert_eq!(cx.read_source("a.txt").unwrap(), "alpha");
 }
 
+/// Whether the clone at `root` lacks `object`, asked without fetching it.
+fn lacks(root: &Path, object: &str) -> bool {
+    git(root, &["rev-list", "--objects", "--missing=print", "--all"])
+        .lines()
+        .any(|line| line == format!("?{object}"))
+}
+
+#[test]
+fn git_objects_in_a_partial_clone_fetch_nothing_outside_the_scope() {
+    let (origin, first) = repository();
+    fs::write(origin.path().join("a.txt"), "beta").unwrap();
+    fs::write(origin.path().join("src/b.json"), r#"{"b": 2}"#).unwrap();
+    git(origin.path(), &["commit", "-qam", "two"]);
+    git(origin.path(), &["config", "uploadpack.allowFilter", "true"]);
+    git(origin.path(), &["config", "uploadpack.allowAnySHA1InWant", "true"]);
+    let parent = tempfile::tempdir().unwrap();
+    git(
+        parent.path(),
+        &[
+            "clone",
+            "-q",
+            "--no-local",
+            "--filter=blob:none",
+            origin.path().to_str().unwrap(),
+            "clone",
+        ],
+    );
+    let root = parent.path().join("clone");
+    let outside = git(&root, &["rev-parse", &format!("{first}:a.txt")]);
+    assert!(lacks(&root, &outside));
+    // Listing the tree and sizing a file in the scope reads nothing else, so nothing else is fetched.
+    let cx = objects(&root, &first, Some(json!(["src"])));
+    assert_eq!(cx.files().unwrap(), ["src/b.json"]);
+    assert_eq!(cx.entry("src/b.json").unwrap().size, 8);
+    assert_eq!(cx.read_json("src/b.json").unwrap()["b"], 1);
+    assert!(lacks(&root, &outside));
+}
+
 #[test]
 #[should_panic(expected = "reads the revision from Git objects")]
 fn git_objects_have_no_root() {

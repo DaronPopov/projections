@@ -1,0 +1,415 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "ddd87610ba3385190d02206e37e492bbee84d14b",
+    "packages": [
+        {
+            "name": "acme/billing",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/billing",
+                "reference": "3205da3594439f08158a94b5281d1019b8f6e25a"
+            },
+            "require": {
+                "php": "^8.2",
+                "acme/support": "@dev",
+                "moneyphp/money": "^4.3"
+            },
+            "type": "library",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "acme/catalog",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/catalog",
+                "reference": "77aaa8b3ae98dca3bf020af0ef554afa2270a43d"
+            },
+            "require": {
+                "php": "^8.2",
+                "acme/support": "@dev",
+                "psr/log-implementation": "^1.0 || ^2.0 || ^3.0"
+            },
+            "type": "library",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "acme/support",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/support",
+                "reference": "4662b1615741c2db2141d281c8ff50524fdb6db0"
+            },
+            "require": {
+                "php": "^8.2",
+                "psr/log": "^3.0"
+            },
+            "type": "library",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "guzzlehttp/guzzle",
+            "version": "7.8.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/guzzle/guzzle.git",
+                "reference": "06de7dd0b896d76bbb6a9af0cb7784bf8aea7fba"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/06de7dd0b896d76bbb6a9af0cb7784bf8aea7fba",
+                "reference": "06de7dd0b896d76bbb6a9af0cb7784bf8aea7fba",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^7.2.5 || ^8.0",
+                "ext-json": "*",
+                "guzzlehttp/promises": "^1.5.3 || ^2.0.1",
+                "guzzlehttp/psr7": "^1.9.1 || ^2.5.1",
+                "psr/http-client": "^1.0",
+                "symfony/deprecation-contracts": "^2.2 || ^3.0"
+            },
+            "provide": {
+                "psr/http-client-implementation": "1.0"
+            },
+            "type": "library"
+        },
+        {
+            "name": "guzzlehttp/promises",
+            "version": "2.0.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/guzzle/promises.git",
+                "reference": "d91f37acc4c92d8949cd1ff671d5ebba2f7d61fd"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/guzzle/promises/zipball/d91f37acc4c92d8949cd1ff671d5ebba2f7d61fd",
+                "reference": "d91f37acc4c92d8949cd1ff671d5ebba2f7d61fd",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^7.2.5 || ^8.0"
+            },
+            "type": "library"
+        },
+        {
+            "name": "guzzlehttp/psr7",
+            "version": "2.6.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/guzzle/psr7.git",
+                "reference": "9909fa18b12262ce8356f4f1552de0ae90d475c3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/guzzle/psr7/zipball/9909fa18b12262ce8356f4f1552de0ae90d475c3",
+                "reference": "9909fa18b12262ce8356f4f1552de0ae90d475c3",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^7.2.5 || ^8.0",
+                "psr/http-factory": "^1.0",
+                "psr/http-message": "^1.1 || ^2.0",
+                "ralouphie/getallheaders": "^3.0"
+            },
+            "provide": {
+                "psr/http-factory-implementation": "1.0",
+                "psr/http-message-implementation": "1.0"
+            },
+            "type": "library"
+        },
+        {
+            "name": "moneyphp/money",
+            "version": "v4.5.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/moneyphp/money.git",
+                "reference": "3e56b1d17c75b58ec91ba5b1ebaf15cf74445d9e"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/moneyphp/money/zipball/3e56b1d17c75b58ec91ba5b1ebaf15cf74445d9e",
+                "reference": "3e56b1d17c75b58ec91ba5b1ebaf15cf74445d9e",
+                "shasum": ""
+            },
+            "require": {
+                "php": "~8.1.0 || ~8.2.0 || ~8.3.0",
+                "ext-bcmath": "*",
+                "ext-filter": "*",
+                "ext-json": "*"
+            },
+            "type": "library"
+        },
+        {
+            "name": "monolog/monolog",
+            "version": "3.5.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Seldaek/monolog.git",
+                "reference": "e949ddf4398bb3296343f9f4992783a757cf2afe"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Seldaek/monolog/zipball/e949ddf4398bb3296343f9f4992783a757cf2afe",
+                "reference": "e949ddf4398bb3296343f9f4992783a757cf2afe",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.1",
+                "psr/log": "^2.0 || ^3.0"
+            },
+            "provide": {
+                "psr/log-implementation": "3.0.0"
+            },
+            "type": "library"
+        },
+        {
+            "name": "psr/http-client",
+            "version": "1.0.3",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-fig/http-client.git",
+                "reference": "ee7568a7e4f75afc62b64b4a510229dcd415bb52"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/php-fig/http-client/zipball/ee7568a7e4f75afc62b64b4a510229dcd415bb52",
+                "reference": "ee7568a7e4f75afc62b64b4a510229dcd415bb52",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^7.0 || ^8.0",
+                "psr/http-message": "^1.0 || ^2.0"
+            },
+            "type": "library"
+        },
+        {
+            "name": "psr/http-factory",
+            "version": "1.0.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-fig/http-factory.git",
+                "reference": "875c92f38af24d3b57066e04ece53d5b05f0a449"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/php-fig/http-factory/zipball/875c92f38af24d3b57066e04ece53d5b05f0a449",
+                "reference": "875c92f38af24d3b57066e04ece53d5b05f0a449",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=7.1",
+                "psr/http-message": "^1.0 || ^2.0"
+            },
+            "type": "library"
+        },
+        {
+            "name": "psr/http-message",
+            "version": "2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-fig/http-message.git",
+                "reference": "50619c93457737ee05007c405f17b0069a6b0edc"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/php-fig/http-message/zipball/50619c93457737ee05007c405f17b0069a6b0edc",
+                "reference": "50619c93457737ee05007c405f17b0069a6b0edc",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^7.2 || ^8.0"
+            },
+            "type": "library"
+        },
+        {
+            "name": "psr/log",
+            "version": "3.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-fig/log.git",
+                "reference": "81d7ba178c3ef12511d13ff00eb25d7d32a99a64"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/php-fig/log/zipball/81d7ba178c3ef12511d13ff00eb25d7d32a99a64",
+                "reference": "81d7ba178c3ef12511d13ff00eb25d7d32a99a64",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.0.0"
+            },
+            "type": "library"
+        },
+        {
+            "name": "ralouphie/getallheaders",
+            "version": "3.0.3",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/ralouphie/getallheaders.git",
+                "reference": "d64ce99c3472c9291006fee3bd4a1c380ce9619d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/ralouphie/getallheaders/zipball/d64ce99c3472c9291006fee3bd4a1c380ce9619d",
+                "reference": "d64ce99c3472c9291006fee3bd4a1c380ce9619d",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=5.6"
+            },
+            "type": "library"
+        },
+        {
+            "name": "symfony/deprecation-contracts",
+            "version": "v3.4.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/deprecation-contracts.git",
+                "reference": "f1b4cd293fe189ea742fd3e236f4fa0cb12511bc"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/deprecation-contracts/zipball/f1b4cd293fe189ea742fd3e236f4fa0cb12511bc",
+                "reference": "f1b4cd293fe189ea742fd3e236f4fa0cb12511bc",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.1"
+            },
+            "type": "library"
+        }
+    ],
+    "packages-dev": [
+        {
+            "name": "hamcrest/hamcrest-php",
+            "version": "v2.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/hamcrest/hamcrest-php.git",
+                "reference": "57d413c2bf70fd1f535e70e7a9f61f474204df29"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/hamcrest/hamcrest-php/zipball/57d413c2bf70fd1f535e70e7a9f61f474204df29",
+                "reference": "57d413c2bf70fd1f535e70e7a9f61f474204df29",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^5.3|^7.0|^8.0"
+            },
+            "type": "library"
+        },
+        {
+            "name": "mockery/mockery",
+            "version": "1.6.7",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/mockery/mockery.git",
+                "reference": "b7230923fec6a8c67cdfe8717db931301b666837"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/mockery/mockery/zipball/b7230923fec6a8c67cdfe8717db931301b666837",
+                "reference": "b7230923fec6a8c67cdfe8717db931301b666837",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=7.3",
+                "hamcrest/hamcrest-php": "^2.0.1",
+                "lib-pcre": ">=7.0"
+            },
+            "type": "library"
+        },
+        {
+            "name": "myclabs/deep-copy",
+            "version": "1.11.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/myclabs/DeepCopy.git",
+                "reference": "e7b1114cde38504b3c66abcb5b47eb1447bde4e0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/myclabs/DeepCopy/zipball/e7b1114cde38504b3c66abcb5b47eb1447bde4e0",
+                "reference": "e7b1114cde38504b3c66abcb5b47eb1447bde4e0",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^7.1 || ^8.0"
+            },
+            "type": "library"
+        },
+        {
+            "name": "phpunit/phpunit",
+            "version": "10.5.5",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/sebastianbergmann/phpunit.git",
+                "reference": "f90749a6bc5be596bce51390d66dde071ab0839b"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/f90749a6bc5be596bce51390d66dde071ab0839b",
+                "reference": "f90749a6bc5be596bce51390d66dde071ab0839b",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.1",
+                "ext-dom": "*",
+                "myclabs/deep-copy": "^1.10.1",
+                "sebastian/version": "^4.0.1"
+            },
+            "type": "library"
+        },
+        {
+            "name": "sebastian/version",
+            "version": "4.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/sebastianbergmann/version.git",
+                "reference": "08ff8cb7fa09e919f1692e559add8659229e3641"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/sebastianbergmann/version/zipball/08ff8cb7fa09e919f1692e559add8659229e3641",
+                "reference": "08ff8cb7fa09e919f1692e559add8659229e3641",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.1"
+            },
+            "type": "library"
+        }
+    ],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {
+        "acme/billing": 20,
+        "acme/catalog": 20
+    },
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {
+        "php": "^8.2",
+        "ext-intl": "*",
+        "ext-pdo": "*"
+    },
+    "platform-dev": {
+        "ext-xdebug": "*"
+    },
+    "plugin-api-version": "2.6.0"
+}

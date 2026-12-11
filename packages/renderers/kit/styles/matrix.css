@@ -64,6 +64,17 @@
   display: flex;
   align-items: center;
 }
+/* A cell that is a unit the host selects (`MatrixGrid` `onSelect`) is a button drawn as the cell. */
+.pk button.pk-matrix-cell {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  /* A native button centres its text; the cell's span takes its alignment from the grid. */
+  text-align: inherit;
+  cursor: pointer;
+}
 .pk .pk-matrix-cell[data-marked] {
   background-image: radial-gradient(circle, var(--subtle) 2.5px, transparent 3px);
   background-position: center;

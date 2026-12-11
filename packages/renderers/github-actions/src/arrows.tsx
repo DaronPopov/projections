@@ -4,11 +4,12 @@ import {
   changedEnds,
   classifyChange,
   crossedCards,
-  isChanged,
-  routeMark,
-  splinePath,
   type GraphLayout,
+  isChanged,
+  isDrawn,
+  routeMark,
   type RouteObstacle,
+  splinePath,
 } from '@githubnext/projections-renderer-kit'
 import type {Relationship} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
@@ -84,7 +85,7 @@ export function Arrows({
         const emphasis = strength(row)
         const style: Style = {'--emphasis': emphasis}
         // The diff always marks a change (a removed need stays dashed), its hue fading with highlighting off.
-        const change = (side === 'diff' || emphasis > 0.01 ? linkChange(link) : undefined) ?? 'unchanged'
+        const change = (side === 'diff' || isDrawn(emphasis) ? linkChange(link) : undefined) ?? 'unchanged'
         return (
           <g
             key={link.key}

@@ -1,5 +1,5 @@
 import type {ScheduledStep} from '@githubnext/projections-renderer-sdk/presentation'
-import {isChanged, type ComparisonModel} from '@githubnext/projections-renderer-kit'
+import {compareIds, isChanged, type ComparisonModel} from '@githubnext/projections-renderer-kit'
 import {collapse, summaryCards} from './collapse.js'
 import {dependencyGraph} from './graph.js'
 import {foldTargetFrameworks, withoutFolded} from './fold.js'
@@ -7,6 +7,7 @@ import {displayed, summaryOwner} from './kinds.js'
 import {shownEdges} from './paths.js'
 import {withDeclaredRanges} from './ranges.js'
 import {withSummaries} from './steps.js'
+import {hiddenReach} from './scope.js'
 
 /** Which transitive packages are expanded: every one, or the children of these visible rows. */
 export type Expansion = 'all' | ReadonlySet<string>
@@ -18,6 +19,14 @@ export type Expansion = 'all' | ReadonlySet<string>
  * shows, so every change stays visible while shared packages no longer pull edges across the graph.
  */
 export type Paths = 'all' | 'primary'
+
+/** A summary card's changed packages that direct dependencies a view leaves out also reach (`DependencyView.reach`). */
+export interface FoldReach {
+  /** The changed packages' labels, in ID order. */
+  labels: readonly string[]
+  /** The direct dependencies left out that reach any of them. */
+  dependents: ReadonlySet<string>
+}
 
 export interface DependencyView {
   model: ComparisonModel
@@ -41,6 +50,12 @@ export interface DependencyView {
   held: ReadonlyMap<string, number>
   /** Each shown package's dependents whose edges `primary` paths leave out. */
   otherDependents: ReadonlyMap<string, readonly string[]>
+  /**
+   * Each summary card's changed packages that direct dependencies the view leaves out also reach (`hiddenReach`), and
+   * those direct dependencies: under the Changes scope, a shared package's other dependents, which only its primary
+   * path is drawn for (`dependencyContext`). Empty when the view shows every direct dependency.
+   */
+  reach: ReadonlyMap<string, FoldReach>
   /** Each shown package's dependents and dependencies among shown packages, every edge included. */
   neighbors: ReadonlyMap<string, {dependents: readonly string[]; dependencies: readonly string[]}>
 }
@@ -94,6 +109,8 @@ export function dependencyView(
     const row = graph.rows.get(id)
     if (marked.has(card) && row && isChanged(row)) held.set(card, (held.get(card) ?? 0) + 1)
   }
+  // A view of everything shows every direct dependency: only a scope of `whole` leaves some out.
+  const reach = whole === input ? new Map() : foldedReach(whole, graph, presented, summaryOf, visible)
   const collapsed = {
     visible,
     presented,
@@ -128,6 +145,37 @@ export function dependencyView(
     collapsed: hidden.size,
     held,
     otherDependents,
+    reach,
     neighbors,
   }
+}
+
+/**
+ * Each summary card's changed packages, by its ID, that direct dependencies the view leaves out also reach, and those
+ * (see `DependencyView.reach`).
+ */
+function foldedReach(
+  whole: ComparisonModel,
+  graph: ReturnType<typeof dependencyGraph>,
+  presented: ReadonlyMap<string, string>,
+  summaryOf: ReadonlyMap<string, string>,
+  visible: ReadonlySet<string>,
+): Map<string, FoldReach> {
+  const reach = new Map<string, {labels: string[]; dependents: Set<string>}>()
+  const changed = [...presented.keys()].filter(id => {
+    const row = graph.rows.get(id)
+    return row !== undefined && isChanged(row)
+  })
+  if (!changed.length) return reach
+  for (const [id, dependents] of hiddenReach(whole, changed.toSorted(compareIds), visible)) {
+    const summary = summaryOf.get(presented.get(id) ?? '')
+    const row = graph.rows.get(id)
+    const label = (row?.after ?? row?.before)?.label
+    if (summary === undefined || label === undefined) continue
+    const entry = reach.get(summary) ?? {labels: [], dependents: new Set()}
+    entry.labels.push(label)
+    for (const dependent of dependents) entry.dependents.add(dependent)
+    reach.set(summary, entry)
+  }
+  return reach
 }

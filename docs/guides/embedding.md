@@ -1,6 +1,58 @@
 # Embedding Projections
 
+## Viewing saved documents outside the CLI
+
+Saved extractions and comparisons are plain JSON: the Action's `projections`
+artifact holds one extraction for each projection
+([its contract](../contracts/saved-documents.md#ci-artifacts)), and
+`projections show --output` and `projections compare --output` write them too.
+These are the supported ways to present them today:
+
+- **A self-contained page.** `--html <FILE>` on `projections compare` and
+  `projections show` writes one HTML file that presents the document with its
+  real renderer, interactively, with no server or network. Publish it anywhere
+  that serves static files. It holds the viewer, the engine and the renderers as
+  well as the document, so it weighs megabytes however small the document is.
+- **Two saved extractions, compared.**
+  `projections compare --before-extraction before.json --after-extraction after.json`
+  compares them without a repository or running any extractor; add
+  `--output comparison.json` to save the comparison and `--html`, `--png` or
+  `--frames` to present it. The
+  [saved comparison example](../../examples/saved-comparison/README.md) runs it
+  on two saved extractions.
+- **A saved comparison, again.** `projections show --from comparison.json`
+  presents a saved extraction or comparison as text, or with `--html`, `--png`
+  or `--frames`, without running anything.
+- **On your machine.** `projections view --document comparison.json --open`
+  opens the viewer on a saved document. It serves loopback only, for the person
+  at that machine, so it isn't a way to host a viewer for others. In VS Code,
+  **Projections: Open Artifact…** opens one too.
+- **In pull requests.** The [GitHub Action](../setup/ci.md) reports each run in
+  the job summary and, with `comment: true`, a pull request comment, with PNG
+  `snapshots` if you ask for them. Its `hosted-url` input links both to your own
+  hosted view at `<hosted-url>/<owner>/<repo>/pull/<number>` (or
+  `/commit/<sha>`); Projections links to such a service but doesn't provide one.
+
+There isn't yet a supported, lightweight viewer to host once and point at many
+saved documents: the host packages below aren't published, and the page `--html`
+writes is not a template. How it holds the document is internal and may change
+between releases, so write each page with the CLI rather than editing one.
+
 ## Embedding Projections in your own app
+
+> [!IMPORTANT]
+> **Not published yet.** The host packages this section describes
+> (`@githubnext/projections-host` and `@githubnext/projections-host-vscode`) are
+> private workspaces of this repository, not npm packages: `npm install` can't
+> find them, and they depend on other unpublished workspaces (see
+> [packages](../contracts/packages.md)). To use them today, build your app
+> inside a checkout of this repository: with the toolchains
+> [Development](../../CONTRIBUTING.md#development) lists, run `npm ci`, then
+> `npm run tools -- build @githubnext/projections-host`, as the Storybook
+> stories and the Inspector do. Their API may change between releases without
+> notice. Until they are published, the
+> [CLI's pages](#viewing-saved-documents-outside-the-cli) are the supported way
+> to present saved documents.
 
 If you want to display extractions and comparisons inside a web app, use the
 Projections host. You can pick whichever layer fits how much UI you want to

@@ -1,0 +1,194 @@
+# yaml-language-server: $schema=../../../packages/schemas/schemas/rules/v0.json
+# The npm workspaces' layering and the host UI's design-system boundary, judged on each revision's
+# workspace-dependencies extraction (docs/guides/structural-verification.md). tools/scripts/check-boundaries.mjs
+# keeps checking imports against declarations, which no rule over manifests can see.
+format: projections.rules
+version: 0
+recorded-with: {extractor: workspace-dependencies, version: '1'}
+
+selectors:
+  entities:
+    workspaces:
+      description: Every workspace but the repository root.
+      kind: package
+      not: {path: '.'}
+    skins:
+      description: Host UI skins.
+      in: workspaces
+      name: '@githubnext/projections-skin-*'
+    primitives:
+      description: The host UI primitive contract every skin implements.
+      in: workspaces
+      name: '@githubnext/projections-host-primitives'
+    non-skins:
+      description: Every workspace that is not a skin.
+      in: workspaces
+      not: skins
+    component-libraries:
+      description: Component and icon libraries for host UI, at any installed version.
+      kind: external-package
+      name:
+        - '@radix-ui/*'
+        - '@vscode-elements/*'
+        - '@vscode/codicons'
+        - lucide-react
+        - cmdk
+        - class-variance-authority
+  relationships:
+    production:
+      description: Dependencies a workspace needs at run time.
+      kind: [dependencies, peerDependencies, optionalDependencies]
+    development:
+      description: Dependencies for tests, builds and bundling only.
+      kind: devDependencies
+
+tables:
+  layers:
+    description: >-
+      The npm workspaces' layering, bottom to top: the contracts, the Engine, the renderer SDK, the kit, the built-in
+      renderers, the hosts, the Inspector, then the VS Code extension and the CLI that ship it. `production` lists the
+      workspaces a workspace may depend on; `development` lists those it may also use in development only (tests,
+      builds and bundling). Specific rows come before the globs that cover them, such as `packages/renderers/sdk`
+      before `packages/renderers/*`, so the first matching row applies. A new workspace or edge is added here.
+    key: data.path
+    precedence: first
+    columns: [production, development]
+    rows:
+      - {key: packages/schemas}
+      # State machines: no dependencies, below everything that runs a lifecycle.
+      - {key: packages/machine}
+      - {key: packages/engine/js, production: [packages/schemas]}
+      # Its tests evaluate first-party rules files and check what they produce with the Engine.
+      - {key: packages/comparators/runtime/js, development: [packages/engine/js]}
+      - {key: packages/renderers/sdk, production: [packages/schemas]}
+      - key: packages/renderers/kit
+        production: [packages/schemas, packages/renderers/sdk]
+        development: [packages/engine/js]
+      # Renderer test tooling: the checks third-party renderers run (published through packages/sdk), and the
+      # first-party renderers' browser suites.
+      - {key: packages/renderers/testing, production: [packages/schemas, packages/renderers/sdk]}
+      - key: packages/renderers/harness
+        development:
+          - packages/schemas
+          - packages/engine/js
+          - packages/comparators/runtime/js
+          - packages/renderers/sdk
+          - packages/renderers/testing
+      # Built-in renderers; their tests compute real comparisons with the Engine and first-party comparator rules.
+      - key: 'packages/renderers/*'
+        production: [packages/schemas, packages/renderers/sdk, packages/renderers/kit]
+        development: [packages/engine/js, packages/comparators/runtime/js]
+      # @githubnext/projections-sdk bundles the renderer-facing packages into one published package.
+      - key: packages/sdk
+        development: [packages/schemas, packages/renderers/sdk, packages/renderers/kit, packages/renderers/testing]
+      - {key: 'examples/renderers/*', production: [packages/sdk]}
+      - key: packages/host/core
+        production: [packages/schemas, packages/machine, packages/renderers/sdk]
+        development: [packages/engine/js]
+      - key: packages/host/vscode-ui
+        production: [packages/schemas, packages/machine, packages/renderers/sdk, packages/host/core]
+      # The Inspector runs comparisons in the browser and hosts the renderer fixtures workbench; it bundles the
+      # built-in renderers.
+      - key: packages/host/inspector
+        production:
+          - packages/schemas
+          - packages/machine
+          - packages/engine/js
+          - packages/comparators/runtime/js
+          - packages/renderers/sdk
+          - packages/renderers/testing
+          - packages/host/core
+        # The built-in renderers.
+        development:
+          - packages/renderers/api
+          - packages/renderers/code-statistics
+          - packages/renderers/database
+          - packages/renderers/dependency-injection
+          - packages/renderers/file-packing
+          - packages/renderers/gallery
+          - packages/renderers/graph
+          - packages/renderers/runtime-policy
+          - packages/renderers/agentic-workflows
+          - packages/renderers/github-actions
+          - packages/renderers/text-diff
+      # The VS Code extension decodes the runner's responses with the shared schemas, as the Inspector does.
+      - key: packages/integrations/vscode
+        production: [packages/schemas, packages/machine, packages/host/vscode-ui, packages/host/inspector]
+      # The CLI embeds the Inspector, the renderer checks, the TypeScript helper and the SDK's extractor helpers (for
+      # Node extractors) at build time.
+      - key: packages/cli
+        development:
+          - packages/engine/js
+          - packages/host/inspector
+          - packages/renderers/testing
+          - packages/extractors/typescript-support
+          - packages/sdk
+      - {key: packages/extractors/typescript-support, development: [packages/schemas, packages/engine/js]}
+      # Samples to copy; they use the published package's extractor helpers, as a copy would.
+      - {key: examples/extractors, development: [packages/engine/js, packages/sdk]}
+      - {key: packages/integrations/github-action, development: [packages/cli, packages/schemas]}
+      # One Storybook over every UI: a development tool above everything it shows, the kit's icons included.
+      - key: tools/storybook
+        development:
+          - packages/schemas
+          - packages/engine/js
+          - packages/comparators/runtime/js
+          - packages/renderers/sdk
+          - packages/renderers/kit
+          - packages/host/core
+          - packages/host/vscode-ui
+          - packages/host/inspector
+          - examples/renderers/minimal
+          - packages/renderers/api
+          - packages/renderers/code-statistics
+          - packages/renderers/database
+          - packages/renderers/dependency-injection
+          - packages/renderers/file-packing
+          - packages/renderers/gallery
+          - packages/renderers/graph
+          - packages/renderers/runtime-policy
+          - packages/renderers/agentic-workflows
+          - packages/renderers/github-actions
+          - packages/renderers/text-diff
+      - {key: tools/cli}
+
+rules:
+  - id: workspaces-depend-downward
+    description: >-
+      Workspaces depend strictly downward: each has a row in the layer table, and depends only on the workspaces its
+      row lists.
+    enforcement: required
+    only:
+      scope:
+        from: workspaces
+        to: workspaces
+      allow:
+        - via: production
+          to: {table: layers, columns: [production], missing: violation}
+        - via: development
+          to: {table: layers, columns: [production, development], missing: violation}
+
+  - id: skins-depend-only-on-primitives
+    description: >-
+      Every production dependency a skin has on a first-party workspace is on the primitive contract. A skin may have
+      none, and its dependencies on external packages, such as its component library, are outside the rule.
+    enforcement: required
+    only:
+      scope:
+        from: skins
+        to: workspaces
+        via: production
+      allow:
+        - to: primitives
+
+  - id: component-libraries-only-in-skins
+    description: >-
+      Only a skin depends in production on a component or icon library for host UI; the headless core, the views and
+      the Inspector depend on no design system.
+    enforcement: advisory
+    never:
+      select:
+        from: non-skins
+        to: component-libraries
+        via: production
+      reach: direct

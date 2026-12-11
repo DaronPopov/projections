@@ -231,3 +231,23 @@ test('removed prose with inline code keeps the prose font and size, as added pro
   })
   expect(fonts.removed).toBe(fonts.added)
 })
+
+test("a list whose separators are its language's syntax draws them as code, in the items' font and size", async ({page: target}) => {
+  await target.setContent(await valueListPage())
+  await target.addScriptTag({path: probeScript})
+  for (const facts of [false, true]) {
+    await target.evaluate(shown => globalThis.showValueLists(1, false, shown, true), facts)
+    await target.evaluate(() => document.fonts.ready)
+    const fonts = await target.locator('.pk-value-separator').evaluateAll(marks =>
+      marks.map(mark => {
+        const item = mark.parentElement?.closest('[data-projections-identifier]')
+        const [own, code] = [getComputedStyle(mark), getComputedStyle(item ?? mark)]
+        return {family: own.fontFamily === code.fontFamily, size: own.fontSize === code.fontSize, inCode: item !== null}
+      }),
+    )
+    expect(fonts.length, `facts ${facts}`).toBeGreaterThan(10)
+    for (const font of fonts) expect(font, `facts ${facts}`).toEqual({family: true, size: true, inCode: true})
+    expect(await probe(target, 'identifiers'), `facts ${facts}`).toEqual(expect.objectContaining({proportional: []}))
+    expect(await target.evaluate(() => globalThis.textBreaks()), `facts ${facts}`).toEqual([])
+  }
+})

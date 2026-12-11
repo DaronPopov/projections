@@ -10,11 +10,12 @@ import {rowShows, type ChangeLine} from './change-lines.js'
 import {typeChange} from './types.js'
 import {listChangeLines, listChangeText, type ListFragment} from './list-change.js'
 import type {DatabaseTransition} from './transition.js'
+import {pixelTolerance} from './constants.js'
 
 /** How a card draws its text in lines (the layout's `lines`). */
 export type Wrap = DatabaseTransition['lines']
 /** Whether a slot of `height` holds one line: then its text is drawn whole on it. */
-export const oneLine = (height: number) => height <= 2 * textMetrics.rowPad + textMetrics.line + 0.5
+export const oneLine = (height: number) => height <= 2 * textMetrics.rowPad + textMetrics.line + pixelTolerance
 
 /**
  * A column row's status as its icon alone, tinted and faded with emphasis, in

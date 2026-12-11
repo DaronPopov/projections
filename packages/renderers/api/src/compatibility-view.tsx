@@ -1,6 +1,6 @@
 import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
-import {plainProse, statusParts} from '@githubnext/projections-renderer-kit'
+import {isAnnounced, isDrawn, plainProse, statusParts} from '@githubnext/projections-renderer-kit'
 import {ChangeFooter, Icon, Prose} from '@githubnext/projections-renderer-kit/react'
 import {compatibilityLabels, reasonText, type Classified, type Compatibility} from './compatibility.js'
 
@@ -34,8 +34,8 @@ export function CompatibilityFooter({
   classified: Classified | undefined
   diff: boolean
 }) {
-  const hidden = emphasis < 0.05
-  const stated = emphasis > 0.01 && statusParts(row).length > 0
+  const hidden = !isAnnounced(emphasis)
+  const stated = isDrawn(emphasis) && statusParts(row).length > 0
   // While it states a status, the status takes a cell of one width, so compatibility lines up in a column.
   return (
     <ChangeFooter

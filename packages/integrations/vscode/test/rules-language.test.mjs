@@ -44,6 +44,12 @@ test('comparator files and their tests are recognised by name', () => {
   assert.equal(rulesKind('/a/rules.yaml'), undefined)
   assert.equal(rulesKind('/a/compare.rules.yaml'), undefined)
   assert.equal(rulesKind('/a/compare.rules.test.yaml'), undefined)
+  // A bare comparator.yaml only in a projection's folder.
+  assert.equal(rulesKind('/a/.github/projections/deps/comparator.yaml'), 'rules')
+  assert.equal(rulesKind('/a/.projections/deps/comparator.yml'), 'rules')
+  assert.equal(rulesKind('/a/.github/projections/deps/comparator.test.yaml'), 'tests')
+  assert.equal(rulesKind('/a/tools/comparator.yaml'), undefined)
+  assert.equal(rulesKind('/a/.github/projections/deps/rules.yaml'), undefined)
 })
 
 test('columns convert between code points and UTF-16', () => {

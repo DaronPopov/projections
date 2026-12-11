@@ -1953,6 +1953,18 @@ fn a_projection_reads_its_relevance_hints_else_its_scope_else_its_default_hints_
         touching(&builtin("mix-dependencies", json!({})), &elixir),
         ["mix.exs", "mix.lock", "apps/web/mix.exs"]
     );
+    // PHP: every Composer manifest and lockfile, a monorepo's packages' too, not the application's code.
+    let php = [
+        "composer.json",
+        "composer.lock",
+        "packages/billing/composer.json",
+        "src/Kernel.php",
+        "phpunit.xml",
+    ];
+    assert_eq!(
+        touching(&builtin("composer-dependencies", json!({})), &php),
+        ["composer.json", "composer.lock", "packages/billing/composer.json"]
+    );
     assert_eq!(
         touching(&builtin("ecto-schema", json!({})), &elixir),
         ["lib/shop/order.ex", "priv/repo/migrations/1_orders.exs"]

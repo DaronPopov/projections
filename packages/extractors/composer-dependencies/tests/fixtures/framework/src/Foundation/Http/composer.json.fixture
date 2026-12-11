@@ -1,0 +1,10 @@
+{
+    "name": "acme/http",
+    "type": "library",
+    "require": {
+        "php": "^8.2",
+        "ext-filter": "*",
+        "acme/support": "^2.0",
+        "symfony/http-foundation": "^7.0"
+    }
+}

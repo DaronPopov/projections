@@ -7,6 +7,7 @@ import type {accepts} from './accepts.js'
 import type {Frame} from './frame.js'
 import {WorkflowCard} from './card.js'
 import {Matrix} from './matrix.js'
+import {comparisonSide} from '@githubnext/projections-renderer-sdk/crossover'
 
 function WorkflowGroup({group, frame}: {group: GroupView; frame: Frame}) {
   const row = group.row
@@ -18,7 +19,7 @@ function WorkflowGroup({group, frame}: {group: GroupView; frame: Frame}) {
       title={group.title}
       titleFont={row ? 'code' : 'text'}
       icon="agent"
-      meta={`${group.workflows.length} ${group.workflows.length === 1 ? 'workflow' : 'workflows'}`}
+      count={{entries, noun: count => (count === 1 ? 'workflow' : 'workflows')}}
       className="aw-group"
       {...(row ? {id: row.id, selected: frame.props.selectedId === row.id, onSelect: frame.props.onSelect} : {})}
       {...(row && frame.comparing ? {change: row, emphasis: frame.strength(row)} : {})}
@@ -30,8 +31,8 @@ function WorkflowGroup({group, frame}: {group: GroupView; frame: Frame}) {
             <Fold
               key={`fold:${entry.key}`}
               className="aw-fold"
-              count={entry.count}
-              noun={entry.count === 1 ? 'workflow' : 'workflows'}
+              count={entry.items.length}
+              noun={entry.items.length === 1 ? 'workflow' : 'workflows'}
               open={entry.open}
               onToggle={() => toggle(entry.key)}
             />
@@ -54,7 +55,7 @@ function WorkflowGroup({group, frame}: {group: GroupView; frame: Frame}) {
  */
 export function AgenticWorkflowsView(props: RendererProps<typeof accepts>) {
   const {comparing, diff, model} = props
-  const side: Side = !comparing ? 'after' : diff ? 'diff' : props.progress < 0.5 ? 'before' : 'after'
+  const side: Side = comparisonSide({comparing, diff, progress: props.progress})
   const metadata = props.init.mode === 'comparison' ? props.init.comparison.metadata : undefined
   const view = useMemo(() => buildModel(model, side, metadata), [model, side, metadata])
   if (!view.groups.some(group => group.workflows.length)) {

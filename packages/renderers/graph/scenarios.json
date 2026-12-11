@@ -1986,6 +1986,14 @@
       "after": "fixtures/bundler-rails-7.1.4.json"
     },
     {
+      "id": "composer-monorepo-update",
+      "title": "Composer: a monorepo's packages and a year of updates",
+      "description": "A Composer monorepo, read by composer-dependencies: the application installs its packages/* from a path repository, locked together in its composer.lock. Guzzle, Monolog and their PSR packages move up, each one modified package; PHPUnit crosses a major version and Mockery leaves the dev dependencies; a search package arrives, required by the catalog, with the Meilisearch client and what it needs; and the application now asks for PHP 8.3 and ext-mbstring.",
+      "renderer": "dependencies",
+      "before": "fixtures/composer-storefront-2024.json",
+      "after": "fixtures/composer-storefront-2025.json"
+    },
+    {
       "id": "bundler-ruby-update",
       "title": "Bundler: the Ruby version moves",
       "description": "A Gemfile.lock whose only change is its RUBY VERSION, read by bundler-dependencies: the project's card says how its Ruby moved, as the gems' cards say how theirs did.",

@@ -1,5 +1,5 @@
 import {codeSpan, escapeProse, type Entity} from '@githubnext/projections-schemas'
-import type {IconName} from '@githubnext/projections-renderer-kit'
+import {compareIds, type IconName} from '@githubnext/projections-renderer-kit'
 import {otherChanges} from './also-changed.js'
 
 /**
@@ -118,7 +118,7 @@ function permissions(data: Data): Value[] {
     return [{key: 'permissions:none', text: 'none (`permissions: {}`)'}]
   }
   return Object.entries(record(declared))
-    .toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .toSorted(([a], [b]) => compareIds(a, b))
     .map(([scope, level]) => ({key: `permission:${scope}`, text: codeSpan(`${scope}: ${text(level)}`)}))
 }
 

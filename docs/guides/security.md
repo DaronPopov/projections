@@ -74,13 +74,13 @@ Learn more: [trust](how-it-works.md#trust),
 ## Layer 3: Comparators are data, interpreted in a sandbox
 
 A comparator relates two extractions. Rather than running arbitrary code, a
-custom comparator is a **comparator file** (`<name>.comparator.yaml`) made of
-YAML declarations and CEL expressions. The rules interpreter validates it on
-load and evaluates it under a deterministic cost budget. Because CEL has no
-filesystem access, network, clock, randomness, or unbounded loops, a comparator
-file can only compute a comparison from the two extractions it receives. It
-never needs trust, and because it is deterministic, anyone can rerun it to
-verify a saved comparison.
+custom comparator is a **comparator file** (`comparator.yaml` or
+`<name>.comparator.yaml`) made of YAML declarations and CEL expressions. The
+rules interpreter validates it on load and evaluates it under a deterministic
+cost budget. Because CEL has no filesystem access, network, clock, randomness,
+or unbounded loops, a comparator file can only compute a comparison from the two
+extractions it receives. It never needs trust, and because it is deterministic,
+anyone can rerun it to verify a saved comparison.
 
 As defence in depth against bugs in the interpreter or its underlying CEL
 implementation, the interpreter itself (`rules.wasm`, a WebAssembly module with

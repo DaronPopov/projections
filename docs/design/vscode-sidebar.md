@@ -55,7 +55,7 @@ Two practical constraints shape every option:
 | **Webview views** (`type: "webview"` in a side bar container) | Rich but small UI: a mini summary, a thumbnail strip | Not native; each one is a webview with its own memory, focus and theming work |
 | **Welcome content** (`viewsWelcome`) | Empty states with command links ("Explore this repository") | Shown only when a view is empty |
 | **Walkthroughs** (`contributes.walkthroughs`) | A guided setup checklist on the Welcome page, steps completed by commands or context keys | Runs from the Welcome page, not the side bar |
-| **Editor webview panels / custom editors** | The Inspector, the sweep grid, the gallery; a custom editor for `.github/projections/*.json` | Heavy; one per tab |
+| **Editor webview panels / custom editors** | The Inspector, the sweep grid, the gallery; a custom editor for `.github/projections/*/projection.json` | Heavy; one per tab |
 | **Quick picks** | The projection switcher, pair pickers, gallery search, adopt choices | Transient |
 | **Panel views, Problems, Output** | Diagnostics (extractor and definition errors as `Diagnostic`s on the definition file), raw output, the run log | Bottom panel space is shared with the terminal |
 | **Status bar items** | The current projection and pair, extraction state, trust | Very small |
@@ -163,9 +163,10 @@ tab bar.
   table or text" in `…`), leaving the webview to show just the projection and
   notices.
 - **Dirty state is authoring.** Changing an extractor, comparator, or renderer
-  marks the tab dirty; Save previews and writes `.github/projections/<id>.json`,
-  and Revert drops overrides. Definition files also support
-  `Open With… → Projection` and `Reopen as text`, just like Markdown preview.
+  marks the tab dirty; Save previews and writes
+  `.github/projections/<id>/projection.json`, and Revert drops overrides.
+  Definition files also support `Open With… → Projection` and `Reopen as text`,
+  just like Markdown preview.
 - **The pair is the data axis.** One folder-level Before → After pair drives all
   open tabs, while individual tabs can pin their own pair ("Packages · v1 →
   v2").
@@ -468,8 +469,8 @@ one following the active tab:**
   to CI… in `…`.
 - **Definition** (_What is this projection made of?_): Renamed from
   Configuration and the sole section following the active tab (with pin):
-  definition file, Extractor, Comparator (with `.comparator.test.yaml` under
-  it), Renderer (with scenarios under it), and Environment — sharing
+  definition file, Extractor, Comparator (with its comparator tests under it),
+  Renderer (with scenarios under it), and Environment — sharing
   `definitionModel` with Go to Source….
 - **Suggested** (_What else could I add?_): Renamed from Set up; shows only
   unadopted candidates with inline Adopt, hiding itself once empty (after first
@@ -730,11 +731,11 @@ Before and after even toolbar insets (2×, Dark Modern then Light Modern):
 An unscheduled editor-title concept for later:
 
 1. Making the projection view an optional custom editor (`priority: option`) for
-   `.github/projections/*.json` with **Show Projection**, **Open Projection to
-   the Side**, and **Show Definition** toggles.
+   `.github/projections/*/projection.json` with **Show Projection**, **Open
+   Projection to the Side**, and **Show Definition** toggles.
 2. Moving Refresh, a `toggled` comparison-mode submenu, and Swap to native
    `editor/title` actions.
-3. Adding **Open Projection to the Side** on `*.comparator.yaml` and renderer
+3. Adding **Open Projection to the Side** on comparator files and renderer
    source files.
 
 **Already shipped: Go to Source….** A native `editor/title` button (`$(code)`)

@@ -1,0 +1,8 @@
+{
+    "name": "acme/support",
+    "type": "library",
+    "require": {
+        "php": "^8.2",
+        "psr/log": "^3.0"
+    }
+}

@@ -1,5 +1,5 @@
 import {memo, useEffect, type CSSProperties, type KeyboardEvent} from 'react'
-import {classifyChange, statusParts, otherToken} from '@githubnext/projections-renderer-kit'
+import {classifyChange, isDrawn, otherToken, statusParts} from '@githubnext/projections-renderer-kit'
 import {changedValueOf, identifier, statusOf} from '@githubnext/projections-renderer-sdk/presentation'
 import type {Circle} from './transition.js'
 import {useHeldPane, useSelectControl} from '@githubnext/projections-renderer-kit/react'
@@ -79,7 +79,7 @@ function StatusLine({
   y: number
 }) {
   const pane = useHeldPane()
-  const parts = emphasis > 0.01 ? statusParts(row) : []
+  const parts = isDrawn(emphasis) ? statusParts(row) : []
   if (!parts.length) return null
   return (
     <text
@@ -120,7 +120,7 @@ function StatusLine({
 
 /** A change's glyph alone (`+`, `−`, `~`, `→`), for a circle too small for its status line. */
 function StatusGlyph({row, emphasis, y}: {row: Circle['row']; emphasis: number; y: number}) {
-  const parts = emphasis > 0.01 ? statusParts(row) : []
+  const parts = isDrawn(emphasis) ? statusParts(row) : []
   if (!parts.length) return null
   return (
     <text
@@ -288,7 +288,7 @@ export const Circles = memo(
                   }
                 />
                 {!folder && flags.length > 0 && <FlagDots flags={flags} r={r - inset} />}
-                {emphasis > 0.01 && changed && (
+                {isDrawn(emphasis) && changed && (
                   <circle
                     className={`fp-emphasis ${classifyChange(row)}${holdsChanges ? ' pk-holds-changes' : ''}`}
                     data-change-hue={classifyChange(row)}

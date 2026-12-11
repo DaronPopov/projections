@@ -92,7 +92,8 @@ export function dependencyFacts(input: ComparisonModel): SummaryFactItem[] {
 /**
  * The dependency graph's words for the host's summary bar: workspace members are workspaces (a kind whose every item,
  * in either revision, is one), installed packages are packages, every dependency kind is a dependency of its sort
- * (`dev dependency`), and NuGet's `resolved` target memberships aren't counted. Workspaces come first, then packages,
+ * (`dev dependency`), a Composer project's `replaces` are replaced projects, and NuGet's `resolved` target memberships
+ * aren't counted. Workspaces come first, then packages,
  * then dependencies.
  */
 export function dependencyNouns(model: ComparisonModel): Record<string, {singular: string; plural: string} | false> {
@@ -122,6 +123,8 @@ export function dependencyNouns(model: ComparisonModel): Record<string, {singula
   for (const [kind, singular] of Object.entries(dependencyKinds)) nouns[kind] = noun(singular, `${singular.slice(0, -1)}ies`)
   // A Swift product's targets.
   nouns.includes = noun('product target', 'product targets')
+  // A Composer project standing in for another, which it `replace`s: a split monorepo's root.
+  nouns.replaces = noun('replaced project', 'replaced projects')
   for (const kind of membershipKinds) nouns[kind] = false
   return nouns
 }

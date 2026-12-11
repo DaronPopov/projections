@@ -3,6 +3,7 @@ import {DiffValue, StatNote} from './diff.js'
 import {Bar, Delta} from './marks.js'
 import type {RowPresentation} from './presentation.js'
 import type {Series} from './series.js'
+import {isInteractive} from './presence.js'
 
 /** One row's label, bar and value. */
 function BarRow({item, scale, p}: {item: Series; scale: number; p: RowPresentation}) {
@@ -59,7 +60,7 @@ export function BarsChart({shown, scale, p}: {shown: readonly Series[]; scale: n
             className={`stat-slot ${item.size < 1 ? 'collapsing' : ''}`}
             data-statistics-id={item.id}
             style={{gridTemplateRows: `${item.size}fr`, opacity: item.presence}}
-            aria-hidden={item.presence < 0.02}
+            aria-hidden={!isInteractive(item.presence)}
           >
             <div className="stat-slot-inner">
               <div
@@ -72,7 +73,7 @@ export function BarsChart({shown, scale, p}: {shown: readonly Series[]; scale: n
                     type="button"
                     className="stat-hit"
                     aria-label={`Inspect ${description}`}
-                    tabIndex={item.presence < 0.02 ? -1 : 0}
+                    tabIndex={isInteractive(item.presence) ? 0 : -1}
                     onClick={() => onSelect(item.id)}
                     {...selectControl(selectedId === item.id)}
                   >

@@ -18,6 +18,7 @@ import {compareVersions, shownVersionOf, versionStatus} from '../node_modules/.c
 import {dependencyFacts} from '../node_modules/.cache/test/dependencies/facts.js'
 import {dependencyView} from '../node_modules/.cache/test/dependencies/model.js'
 import {dependencyContext} from '../node_modules/.cache/test/dependencies/scope.js'
+import {reachNote} from '../node_modules/.cache/test/dependencies/view.js'
 
 const engine = createNativeEngine()
 const fixture = name => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'))
@@ -674,6 +675,21 @@ async function dependencyTransition(from, to) {
   return {schedule: view.schedule, transition: await createGraphTransition(view.model, view.schedule, {orientation: 'horizontal'})}
 }
 
+test('routes out of one card drawn differently keep their own ports when one is untangled around the cards', async () => {
+  // The Composer monorepo's diff, its cards as tall as the diff draws them: billing's modified dependency on
+  // moneyphp/money runs straight on, its unchanged one on support turns back, and untangling the routes into support
+  // once sent that one along ELK's course, from the middle of billing's face, hiding the modified route's first leg.
+  const model = await compare(fixture('composer-storefront-2024'), fixture('composer-storefront-2025'))
+  const view = dependencyView(model, scheduleSteps(model), new Set(), 'primary', model)
+  const tall = {'project:.': 136, 'package:monolog%2Fmonolog': 100, 'package:guzzlehttp%2Fguzzle': 88, 'package:phpunit%2Fphpunit': 100}
+  const heights = new Map(view.model.entities.map(row => [row.id, tall[row.id] ?? 60]))
+  const transition = await createGraphTransition(view.model, view.schedule, {orientation: 'horizontal', footer: true, diffOnly: {heights}})
+  const leaving = transition.diff.edges.filter(edge => edge.fromId === 'project:packages%2Fbilling')
+  const start = edge => `${edge.points[0].x},${edge.points[0].y}`
+  assert.equal(leaving.length, 2)
+  assert.notEqual(start(leaving[0]), start(leaving[1]), leaving.map(start).join(' and '))
+})
+
 test('while scrubbing a dependency graph, no visible relationship passes through a visible card', async () => {
   const frames = Array.from({length: 201}, (_, index) => index / 200)
   for (const [from, to] of [
@@ -809,16 +825,17 @@ test("the Changes scope of an added dependency draws the path to the package tha
   // Following every dependent of both ends drew the integration and every fixture besides.
   const both = laidOut((all, changes) => followContext(all, changes, {incoming: () => true}))
   assert.equal(both.length, entities.length)
-  // A changed package still keeps everything that depends on it, up to the workspace.
+  // A changed package keeps only the path that pulls it in first, from the workspace member that declares it, not the
+  // fixtures that use that member.
   const bumped = comparisonModel(graph(relationships), graph(relationships), {
     protocolVersion: 0,
     changes: [],
     steps: [],
   })
-  assert.deepEqual(
-    [...dependencyContext(bumped, new Set(['package:linkedom']))].filter(id => !id.includes('>')).toSorted(),
-    ['workspace:mdx', 'workspace:root', ...fixtures].toSorted(),
-  )
+  assert.deepEqual([...dependencyContext(bumped, new Set(['package:linkedom']))].toSorted(), [
+    'workspace:mdx',
+    'workspace:mdx>package:linkedom',
+  ])
 })
 
 test('the Changes scope of a large Cargo workspace lays out one changed crate with only the crates that use it', () => {
@@ -877,6 +894,87 @@ test('the Changes scope of a large Cargo workspace lays out one changed crate wi
       steps: [{changes: [bumped.id]}],
     },
   )
-  // Only uv-crate-1 uses it, and only uv uses that.
-  assert.deepEqual(laidOut(version, dependencyContext), [bumped.id, members[1].id, root.id].toSorted())
+  // Only uv-crate-1, a workspace member, uses it: its path ends there.
+  assert.deepEqual(laidOut(version, dependencyContext), [bumped.id, members[1].id].toSorted())
+})
+
+test('the Changes scope of a shared package bump draws the path to the fold that counts it, and counts the other direct dependencies', () => {
+  // A Gemfile whose 16 direct gems all use stringio, as in a Dependabot bump of a shared transitive gem.
+  const gem = (name, version) => ({id: `gem:${name}`, kind: 'external-package', label: name, data: {version}})
+  const project = {id: 'project:Gemfile', kind: 'project', label: 'Gemfile'}
+  const direct = Array.from({length: 16}, (_, index) => gem(`gem-${String(index).padStart(2, '0')}`, '1.0.0'))
+  const uses = (from, to) => ({id: `${from.id}>${to.id}`, kind: 'depends-on', from: from.id, to: to.id})
+  const relationships = [...direct.flatMap(item => [uses(project, item), uses(item, gem('stringio', ''))])]
+  const graph = stringio => ({protocolVersion: 0, schema: 'graph/v0', entities: [project, ...direct, stringio], relationships})
+  const model = comparisonModel(graph(gem('stringio', '3.1.1')), graph(gem('stringio', '3.1.2')), {
+    protocolVersion: 0,
+    changes: [
+      {
+        id: 'gem:stringio',
+        collection: 'entities',
+        before: ['gem:stringio'],
+        after: ['gem:stringio'],
+        status: 'modified',
+        correspondence: 'exact',
+      },
+    ],
+    steps: [{changes: ['gem:stringio']}],
+  })
+  const scope = changesScope(model, {query: '', changesOnly: true, ids: null})
+  const shown = new Set([...scope.shown, ...dependencyContext(model, scope.changes)])
+  const scoped = scopedModel(model, shown).model
+  // One direct gem, the first that pulls stringio in, instead of all sixteen.
+  assert.deepEqual(scoped.entities.map(row => row.id).toSorted(), ['gem:gem-00', 'gem:stringio', 'project:Gemfile'])
+  // Its fold holds the change and says the other fifteen reach it too; a view of everything draws them, so says nothing.
+  const view = dependencyView(scoped, scheduleSteps(scoped), new Set(), 'primary', model)
+  assert.deepEqual(view.held.get('gem:gem-00'), 1)
+  const reach = view.reach.get('transitive:gem:gem-00')
+  assert.deepEqual([reach.labels, reach.dependents.size], [['stringio'], 15])
+  assert.equal(dependencyView(model, scheduleSteps(model), new Set(), 'primary').reach.size, 0)
+})
+
+test("a changed package's path keeps its NuGet framework's project, and one no root reaches keeps its dependents", () => {
+  const entity = (id, kind, label = id) => ({id, kind, label, data: {version: '1.0.0'}})
+  const relate = (kind, from, to) => ({id: `${kind}:${from}>${to}`, kind, from, to})
+  const graph = version => ({
+    protocolVersion: 0,
+    schema: 'graph/v0',
+    entities: [
+      {id: 'project:App', kind: 'project', label: 'App'},
+      {id: 'target:net9.0', kind: 'target-framework', label: 'net9.0'},
+      entity('pkg:Json', 'package'),
+      {...entity('pkg:Native', 'package'), data: {version}},
+      // Project references the lock file lists but no root declares: no root reaches them.
+      entity('ref:Host', 'project-reference'),
+      entity('ref:Core', 'project-reference'),
+      {...entity('ref:Native', 'package'), data: {version}},
+    ],
+    relationships: [
+      relate('targets', 'project:App', 'target:net9.0'),
+      relate('direct-dependency', 'target:net9.0', 'pkg:Json'),
+      relate('depends-on', 'pkg:Json', 'pkg:Native'),
+      relate('depends-on', 'ref:Host', 'ref:Core'),
+      relate('depends-on', 'ref:Core', 'ref:Native'),
+    ],
+  })
+  const model = comparisonModel(graph('1.0.0'), graph('1.0.1'), {protocolVersion: 0, changes: [], steps: []})
+  // The framework is drawn on its project's card, so the path keeps the project and what joins them.
+  assert.deepEqual([...dependencyContext(model, new Set(['pkg:Native']))].toSorted(), [
+    'depends-on:pkg:Json>pkg:Native',
+    'direct-dependency:target:net9.0>pkg:Json',
+    'pkg:Json',
+    'project:App',
+    'target:net9.0',
+    'targets:project:App>target:net9.0',
+  ])
+  // No root reaches it, so it never folds: it keeps everything that depends on it.
+  const unreached = [...dependencyContext(model, new Set(['ref:Native']))].filter(id => !id.includes('>')).toSorted()
+  assert.deepEqual(unreached, ['ref:Core', 'ref:Host'])
+})
+
+test("a fold's note names its changed package when the name fits, and counts alone when it doesn't", () => {
+  const dependents = new Set(['a', 'b'])
+  assert.equal(reachNote({labels: ['stringio'], dependents}, 'en'), 'stringio: +2 dependents')
+  assert.equal(reachNote({labels: ['@opentelemetry/instrumentation-http'], dependents}, 'en'), '+2 dependents')
+  assert.equal(reachNote({labels: ['stringio', 'msgpack'], dependents}, 'en'), '+2 dependents')
 })

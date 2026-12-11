@@ -34,6 +34,7 @@ timeout that applies.
 | [`bundler-dependencies`](#bundler-dependencies) | `graph/v0` | `dependencies` | No (`none`) |
 | [`go-dependencies`](#go-dependencies) | `graph/v0` | `dependencies` | No (`none`) |
 | [`mix-dependencies`](#mix-dependencies) | `graph/v0` | `dependencies` | No (`none`) |
+| [`composer-dependencies`](#composer-dependencies) | `graph/v0` | `dependencies` | No (`none`) |
 | [`terraform-infrastructure`](#terraform-infrastructure) | `architecture/v0` | `infrastructure` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`terraform-modules`](#terraform-modules) | `architecture/v0` | `infrastructure` | No (`none`) |
 | [`azure-what-if`](#azure-what-if) | `architecture/v0` | `infrastructure` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
@@ -43,6 +44,7 @@ timeout that applies.
 | [`tetragon-policies`](#tetragon-policies) | `architecture/v0` | `runtime-policy` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`dotnet-public-api`](#dotnet-public-api) | `api/v0` | `api` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`dotnet-di`](#dotnet-di) | `architecture/v0` | `dependency-injection` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
+| [`effect-di`](#effect-di) | `architecture/v0` | `dependency-injection` | No (`none`) |
 | [`nestjs-di`](#nestjs-di) | `architecture/v0` | `dependency-injection` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`spring-di`](#spring-di) | `architecture/v0` | `dependency-injection` | When it runs ecosystem tools or repository code (`when-executing-tools`) |
 | [`openrewrite-data-tables`](#openrewrite-data-tables) | `graph/v0` | `architecture` | No (`none`) |
@@ -571,6 +573,41 @@ A definition to start from:
 }
 ```
 
+## `composer-dependencies`
+
+**Composer dependencies.** The packages each composer.json requires and its composer.lock locks, with a monorepo's own packages linked through path repositories and replace. See [its page](../builtins/extractors/composer-dependencies.md).
+
+- Schema: `graph/v0`
+- Default renderer: `dependencies`
+- Needs `--trust`: No (`none`)
+- Default timeout: 30 seconds (`execution.timeoutMs` 30000)
+
+| Input | Meaning |
+|---|---|
+| `exclude` | Globs, relative to root, of composer.json files that aren't projects, besides those under vendor, node_modules and test fixture directories. |
+| `root` | Repository-relative directory whose composer.json files (its own and those below it) are the projects; default ".". |
+
+A definition to start from:
+
+```json
+{
+  "extractor": "composer-dependencies",
+  "id": "composer-dependencies",
+  "presentation": {
+    "versionAttributes": [
+      "version",
+      "resolved",
+      "reference",
+      "php",
+      "platform",
+      "platformDev"
+    ]
+  },
+  "renderer": "dependencies",
+  "title": "Composer dependencies"
+}
+```
+
 ## `terraform-infrastructure`
 
 **Terraform infrastructure.** Terraform resources, modules and references, with each resource's planned action. See [its page](../builtins/extractors/terraform-infrastructure.md).
@@ -874,6 +911,30 @@ A definition to start from:
   },
   "renderer": "dependency-injection",
   "title": ".NET dependency injection"
+}
+```
+
+## `effect-di`
+
+**Effect dependency injection.** Effect services, Layer registrations and their typed dependencies. See [its page](../builtins/extractors/effect-di.md).
+
+- Schema: `architecture/v0`
+- Default renderer: `dependency-injection`
+- Needs `--trust`: No (`none`)
+- Default timeout: 3 minutes (`execution.timeoutMs` 180000)
+
+| Input | Meaning |
+|---|---|
+| `tsconfig` | TypeScript configuration path; defaults to the project's tsconfig.json. |
+
+A definition to start from:
+
+```json
+{
+  "extractor": "effect-di",
+  "id": "effect-di",
+  "renderer": "dependency-injection",
+  "title": "Effect dependency injection"
 }
 ```
 

@@ -7,6 +7,7 @@ import {smoothRoute} from '../routes/smooth.js'
 import {trackSpacing} from '../routes/tracks.js'
 import {lineSpline, sampleSpline, splinePath, type Spline} from '../splines.js'
 import {anyInside, clearance} from './boxes.js'
+import {pixelTolerance} from '../constants.js'
 
 /**
  * Where a downward arrow's S turns: in the gap right below its source (up to
@@ -18,7 +19,7 @@ function firstBand(start: Point, end: Point, cards: readonly ArrowBox[], outset:
   const span = end.y - arrowHeadReach - start.y
   // Measured to where a head into the next row would stop, so every arrow from one card turns in the same place.
   const high = next - outset - arrowHeadReach - start.y
-  return Number.isFinite(high) && high < span - 0.5 && high > routeTail + 2 * routeRadius
+  return Number.isFinite(high) && high < span - pixelTolerance && high > routeTail + 2 * routeRadius
     ? [Math.min(routeTail, span / 4), high]
     : undefined
 }

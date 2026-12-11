@@ -62,7 +62,7 @@ const cards =
     await mkdir(bundle, {recursive: true})
     await files(bundle)
     await writeFile(
-      join(repo, '.github/projections/cards.json'),
+      join(repo, '.github/projections/cards/projection.json'),
       JSON.stringify({
         id: 'cards',
         title: 'Package cards',

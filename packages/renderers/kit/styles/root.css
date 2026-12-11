@@ -4,6 +4,14 @@ body {
   margin: 0;
   padding: 0;
 }
+/*
+ * The document is the stage's only scroller. An item the host selects is scrolled into view (the SDK's `reveal`): one
+ * taller than the frame from its start, which lands at this padding, where content starts below what the host overlays
+ * (`--pk-stage-padding-top`, which `.pk` defines below the root this has to be set on).
+ */
+html {
+  scroll-padding-top: max(var(--projections-stage-inset, var(--projections-space-3)), var(--projections-stage-inset-top, 0px));
+}
 /* The document is the stage, the host frame's own field (`color-surface-canvas`), so a renderer's edges never show a lighter page. */
 body {
   background: var(--projections-color-surface-canvas);

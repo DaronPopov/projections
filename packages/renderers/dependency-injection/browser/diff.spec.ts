@@ -7,7 +7,7 @@ import {harnessInspector} from '@githubnext/projections-renderer-harness/playwri
  * declares the mode, so none is skipped) and pass for every pair, and the
  * `orders` diff states its changes in words on the cards it changes.
  */
-const pairs = ['orders', 'scoring', 'nestjs-orders', 'spring-orders']
+const pairs = ['orders', 'scoring', 'nestjs-orders', 'spring-orders', 'forwarded-headers']
 
 for (const pair of pairs) {
   test(`dependency-injection/${pair}: diff checks pass`, async ({page}, info) => {

@@ -7,6 +7,7 @@ import {smoothRoute} from '../../routes/smooth.js'
 import {roundedSpline} from '../geometry.js'
 import {routeClearance, type RoutingContext, type Segment} from './context.js'
 import {corridorRoute} from './corridor.js'
+import {layoutEpsilon, pixelTolerance} from '../../constants.js'
 
 /**
  * Where a card's only route out leaves it: across from the port it enters, when that lies on the card's out face
@@ -17,7 +18,7 @@ function slide(ctx: RoutingContext, segment: Segment) {
   const middle = across(box(segment.from)),
     wanted = across(segment.end!)
   const reach = breadth(segment.from) / 2 - portInset
-  return at(along(outPort(segment.from)), Math.abs(wanted - middle) <= reach + 1e-6 ? wanted : middle)
+  return at(along(outPort(segment.from)), Math.abs(wanted - middle) <= reach + layoutEpsilon ? wanted : middle)
 }
 
 // Along-axis gaps between the cards that lie across a route's span, widest first: where one S can turn.
@@ -69,7 +70,7 @@ export function build(ctx: RoutingContext, segment: Segment): void {
   const tail = Math.min(routeTail, span / 4)
   const first = firstGap(segment.from) - along(start) - arrowHeadReach
   const candidates: (readonly [number, number])[] = [
-    ...(!segment.late && first < span - 0.5 && first > 2 * routeRadius + tail ? [[0, first] as const] : []),
+    ...(!segment.late && first < span - pixelTolerance && first > 2 * routeRadius + tail ? [[0, first] as const] : []),
     [0, span],
     ...gaps(ctx, segment, start, end),
   ]

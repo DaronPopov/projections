@@ -13,8 +13,11 @@ export interface DiCap {
   changesLeftOut: number
 }
 
-/** How near a unit is to the comparison's changes, in the order the cap keeps them: changed, linked to a change, other. */
-const nearnessOrder = ['changed', 'linked', 'other'] as const
+/**
+ * How near a unit is to the comparison's changes, in the order the cap keeps them: changed, in a module the person
+ * opened (`foldModules`), linked to a change, other.
+ */
+const nearnessOrder = ['changed', 'opened', 'linked', 'other'] as const
 type Nearness = (typeof nearnessOrder)[number]
 
 /**
@@ -31,6 +34,8 @@ export function diCap(
   changed: ReadonlySet<string>,
   links: readonly {from: string; to: string}[],
   limit: number = diUnitLimit,
+  /** Units in modules the person opened: kept after the changes, before everything else. */
+  opened: ReadonlySet<string> = new Set(),
 ): DiCap {
   if (ids.length <= limit) return {ids: [...ids], total: ids.length, changesLeftOut: 0}
   const present = new Set(ids)
@@ -43,6 +48,7 @@ export function diCap(
   }
   const nearness = (id: string): Nearness => {
     if (changed.has(id)) return 'changed'
+    if (opened.has(id)) return 'opened'
     for (const neighbour of neighbours.get(id) ?? []) if (changed.has(neighbour)) return 'linked'
     return 'other'
   }

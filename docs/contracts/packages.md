@@ -68,7 +68,9 @@ Here is what each entry point in `@githubnext/projections-sdk` exports:
   between releases. The CLI itself ships as a native executable through
   installers and GitHub Releases—never npm—and no Rust crate is published
   (`publish = false`). JSON Schemas are published separately on their own host,
-  as described in the contracts overview.
+  as described in the contracts overview. To present saved extractions and
+  comparisons without the host, use the CLI's self-contained pages (see
+  [viewing saved documents outside the CLI](../guides/embedding.md#viewing-saved-documents-outside-the-cli)).
 
 CI verifies the package in the exact form it will be shipped by running
 `npm run check:pack --workspace packages/sdk`. That check inspects the tarball's

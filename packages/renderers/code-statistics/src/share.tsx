@@ -4,6 +4,9 @@ import {donutSlice} from './timeline.js'
 import {Delta} from './marks.js'
 import {ring, sliceSemantics, unchanged, type Arc, type RowPresentation} from './presentation.js'
 import type {Series} from './series.js'
+import {isDrawn} from '@githubnext/projections-renderer-kit'
+import {isInteractive} from './presence.js'
+import {leastShareArc} from './constants.js'
 
 /**
  * The end of a slice carries the change so far, hatched over the slice itself: the part gained (light hatch) or the
@@ -23,10 +26,10 @@ function SliceChange({
   value: number
 }) {
   const delta = item.after - item.before
-  if (!(emphasis > 0.01 && delta !== 0)) return null
+  if (!(isDrawn(emphasis) && delta !== 0)) return null
   const fraction = delta > 0 ? Math.max(0, value - item.before) / (value || 1) : Math.max(0, item.before - value) / (item.before || 1)
   const portion = (arc.end - arc.start) * Math.min(1, fraction)
-  if (!(portion > 0.001)) return null
+  if (!(portion > leastShareArc)) return null
   return (
     <path
       className={`stat-arc-change ${delta > 0 ? 'gain' : 'loss'}`}
@@ -97,7 +100,7 @@ export function ShareChart({shown, total, patternId, p}: {shown: readonly Series
               className={`stat-slot ${item.size < 1 ? 'collapsing' : ''}`}
               data-statistics-id={item.id}
               style={{gridTemplateRows: `${item.size}fr`, opacity: item.presence}}
-              aria-hidden={item.presence < 0.02}
+              aria-hidden={!isInteractive(item.presence)}
             >
               <div className="stat-slot-inner">
                 <div className="stat-values-row" data-entity-id={item.entity ? item.id : undefined}>
@@ -105,7 +108,7 @@ export function ShareChart({shown, total, patternId, p}: {shown: readonly Series
                     <button
                       type="button"
                       className="entity-link"
-                      tabIndex={item.presence < 0.02 ? -1 : 0}
+                      tabIndex={isInteractive(item.presence) ? 0 : -1}
                       onClick={() => onSelect(item.id)}
                       {...selectControl(p.selectedId === item.id)}
                     >

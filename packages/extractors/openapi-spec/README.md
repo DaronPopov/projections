@@ -69,22 +69,43 @@ Swagger 2.0 and OpenAPI 3.x read alike: `definitions` are schemas as
   operation without an `operationId`, or whose `operationId` another operation
   shares (with a diagnostic), is identified by method and path,
   `operation:GET /pets/{petId}`. Its label is its method and path. Its signature
-  is its `operationId`, its parameters and request body, then its responses:
+  is its `operationId`, its parameters by name and its request body, then its
+  responses:
 
   ```text
-  listPets(query limit?: integer(minimum: 1, maximum: 100) = 20) → 200: Pet[], default: Error
+  listPets(limit, status) → 200: Pet[], default: Error
   ```
 
   Parameters are listed by location (path, in the order the path names them,
-  then query, header and cookie, each by name), each with its location, `?` when
-  it is optional, its type and its default; the path item's parameters apply,
-  and the operation's own override them. The body is `body` (`body?` when it is
-  optional). Media types are written after a type unless they are only
+  then query, header and cookie, each by name); the path item's parameters
+  apply, and the operation's own override them. The body is `body` (`body?` when
+  it is optional). Media types are written after a type unless they are only
   `application/json`: `body: NewPet (application/json, application/xml)`.
   Responses are listed by status code, ranges (`5XX`) then `default` after
-  numbers, each with its content's type. `deprecated` precedes a deprecated
-  operation or parameter. Data: `signature`, `method`, `path`, `operationId`,
-  `tags` and `attributes` (see below), each left out when it would be empty.
+  numbers, each with its content's type. An object a body or response declares
+  in place, with properties of its own, reads `{…}` and what else it says, as a
+  named object schema does (`{…}(additionalProperties: false) | null`): its
+  properties are members (below). `deprecated` precedes a deprecated operation.
+  Data: `signature`, `method`, `path`, `operationId`, `tags` and `attributes`
+  (see below), each left out when it would be empty.
+
+  An operation contains what it declares in place, each a member of its own, so
+  a change to one is one row rather than a highlight in a long signature, and a
+  comparator can classify it:
+
+  - `parameter`: each of its own parameters (a shared one is a declaration of
+    its own), identified by the operation's ID, its location and its name,
+    `operation:listPets query status`. Its signature has its location, `?` when
+    it is optional (a path parameter never is), its type and its default:
+    `query status?: Status`. `deprecated` precedes a deprecated one.
+  - `property`: each property of an object its request body or a response
+    declares in place, identified by the operation's ID, where it is declared
+    (`body`, or the response's status code) and its name,
+    `operation:register 200 queue_id`; the media type follows the place when
+    several media types declare different members there (a description or an
+    example doesn't make them different). A Swagger 2.0 form field is a property
+    of the body. Its signature is a member, as a schema's property's is:
+    `caption?: string(maxLength: 140)`.
 
 - `webhook`: an OpenAPI 3.1 webhook, as an operation, identified by its name and
   method, `webhook:newPet POST`, with `webhook` in place of `path`.
@@ -130,12 +151,12 @@ leaving out `Content-Type` (a shared response lists its own,
 `header Retry-After`, so a header added to it shows once); the `x-` extensions
 `inputs.extensions` keeps, each its value as text (a string as itself unless it
 would read as JSON, `"true"`, which is quoted; anything else as JSON); then its
-types' `format` and `pattern`, marked `quiet` (named for where they are: a
-parameter by its location and name, `header X-Request-ID format`, a body member,
-`body.file format`, a media type when there are several,
-`body.text/plain pattern`, a composition member, `oneOf[1] pattern`, or
-`not pattern`), which the api renderer draws muted so a changed pattern doesn't
-outweigh its row. A declaration without attributes has no `data.attributes`.
+types' `format` and `pattern`, marked `quiet` (named for where they are: a media
+type when there are several, `body.text/plain pattern`, a composition member,
+`oneOf[1] pattern`, or `not pattern`; an operation's own parameter and a
+property it declares in place have their own, on their member), which the api
+renderer draws muted so a changed pattern doesn't outweigh its row. A
+declaration without attributes has no `data.attributes`.
 
 Types are written as type expressions: a reference is the schema's name;
 validation keywords follow the type, `string(maxLength: 36)` (`format` and

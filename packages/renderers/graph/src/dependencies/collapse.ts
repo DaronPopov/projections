@@ -5,6 +5,7 @@ import type {DependencyGraph} from './graph.js'
 import {transitiveEdgePrefix, transitivePrefix} from './kinds.js'
 import type {Expansion} from './model.js'
 import {churn} from './churn.js'
+import {presenceStatus} from '@githubnext/projections-renderer-kit/policy'
 
 /**
  * Which rows show, and which hidden rows each shown one owns: every root and direct dependency, every changed row and
@@ -152,7 +153,7 @@ export function summaryCards(
         const row = rows.get(member)
         return row !== undefined && isChanged(row)
       })
-    const status = before && after ? (changes ? 'modified' : 'unchanged') : after ? 'added' : 'removed'
+    const status = presenceStatus(before !== undefined, after !== undefined, changes)
     summaries.push({id, ...(before ? {before} : {}), ...(after ? {after} : {}), status, correspondence: 'exact'})
     const edgeId = `${transitiveEdgePrefix}${by}`
     const edge = (side: 'before' | 'after', present: Entity | undefined): Relationship | undefined =>

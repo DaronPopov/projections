@@ -47,17 +47,21 @@ impl Runner {
 
 /// Whether a string in `extraction`, key or value, names `root`: as written or
 /// percent-decoded (a `file:` or `jar:file:` URL's spelling) and, for a
-/// Windows path, with either separator in any case.
+/// Windows path, with either separator in any case and in its verbatim
+/// (`\\?\C:\…`, `\\?\UNC\server\…`) form. A sibling whose name only begins
+/// with the root's last name (`/tmp/repo2` beside `/tmp/repo`) isn't the root.
 fn names_directory(extraction: &Value, root: &str, windows: bool) -> bool {
     let fold = |text: &str| {
         if windows {
-            text.replace('\\', "/").to_lowercase()
+            text.replace('\\', "/").to_lowercase().replace("//?/unc/", "//").replace("//?/", "")
         } else {
             text.to_owned()
         }
     };
     let root = fold(root);
-    let names = |text: &str| fold(text).contains(&root) || (text.contains('%') && fold(&percent_decoded(text)).contains(&root));
+    let names = |text: &str| {
+        contains_directory(&fold(text), &root) || (text.contains('%') && contains_directory(&fold(&percent_decoded(text)), &root))
+    };
     let mut pending = vec![extraction];
     while let Some(value) = pending.pop() {
         match value {
@@ -71,6 +75,34 @@ fn names_directory(extraction: &Value, root: &str, windows: bool) -> bool {
             }
             _ => {}
         }
+    }
+    false
+}
+
+/// Whether `text` contains `root` anywhere it isn't the start of a longer
+/// name. An occurrence counts unless the next character could continue the
+/// root's last name (a letter, digit, `-`, `_` or `~`, or a `.` before one),
+/// so a separator, a URL delimiter, a quote, punctuation that ends a sentence
+/// or the end of the text all count. When in doubt it counts: refusing a
+/// sibling's path is safer than letting the root through.
+fn contains_directory(text: &str, root: &str) -> bool {
+    if root.ends_with('/') {
+        return text.contains(root);
+    }
+    let continues_name = |character: char| character.is_alphanumeric() || matches!(character, '-' | '_' | '~');
+    let mut from = 0;
+    while let Some(offset) = text[from..].find(root) {
+        let start = from + offset;
+        let mut after = text[start + root.len()..].chars();
+        let ends = match after.next() {
+            Some('.') => !after.next().is_some_and(continues_name),
+            Some(next) => !continues_name(next),
+            None => true,
+        };
+        if ends {
+            return true;
+        }
+        from = start + text[start..].chars().next().map_or(1, char::len_utf8);
     }
     false
 }

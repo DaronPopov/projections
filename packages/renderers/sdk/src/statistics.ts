@@ -2,6 +2,7 @@
 import type {Entity} from '@githubnext/projections-schemas'
 import type {PresentationFrame, Presented} from './presentation.js'
 import type {Quantity} from './quantities.js'
+import {showsAfter} from './crossover.js'
 
 /** Which code-statistics count to show: lines of code, comment lines, blank lines, all lines or files. */
 export type CodeStatisticsMeasure = 'code' | 'comment' | 'blank' | 'lines' | 'files'
@@ -120,7 +121,7 @@ function countAt(node: Presented<Entity>, key: CodeStatisticsMeasure, scope: Cod
   const {before, after} = node.change
   const a = statisticsCount(before, key, scope),
     b = statisticsCount(after, key, scope)
-  const value = !before ? b : !after ? a : a === undefined || b === undefined ? (node.local < 0.5 ? a : b) : a + (b - a) * node.local
+  const value = !before ? b : !after ? a : a === undefined || b === undefined ? (showsAfter(node.local) ? b : a) : a + (b - a) * node.local
   return value === undefined ? undefined : value * (!before || !after ? node.opacity : 1)
 }
 

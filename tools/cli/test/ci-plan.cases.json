@@ -17,6 +17,7 @@
           "package": false,
           "release-config": false,
           "coverage": false,
+          "renderer-coverage": false,
           "mutants-diff": false,
           "actions-lock": false
         },
@@ -60,6 +61,7 @@
           "windows-node": false,
           "verus": false,
           "mutants-diff": false,
+          "renderer-coverage": true,
           "package": true
         },
         "browser": [

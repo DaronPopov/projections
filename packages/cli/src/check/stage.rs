@@ -59,6 +59,9 @@ pub(super) async fn renderer_checks(
 ) -> Result<Checked> {
     let timeout = given.unwrap_or(CHECKS_TIMEOUT);
     let budget = Budget::new(given);
+    // Without a bundle of its own the projection's renderer is a built-in: the checks of a renderer's own craft
+    // (`code-font`) are its harness's to run, not a note the definition can act on.
+    let built_in = bundle.is_none();
     let client = assets::inspector_assets()?;
     let host = Arc::new(
         Host::new(InspectorOptions {
@@ -84,7 +87,10 @@ pub(super) async fn renderer_checks(
     let (served, handle) = (host.clone(), tokio::runtime::Handle::current());
     let executable = executable.to_path_buf();
     let keys = keys.to_vec();
-    let options = if checks.is_empty() { json!({}) } else { json!({"checks": checks}) };
+    let mut options = if checks.is_empty() { json!({}) } else { json!({"checks": checks}) };
+    if built_in {
+        options["builtInRenderer"] = json!(true);
+    }
     let browsers = browsers.clone();
     let results = tokio::task::spawn_blocking(move || -> Result<Checked> {
         let mut browser = browsers.take(browser::LaunchOptions {

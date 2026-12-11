@@ -61,7 +61,7 @@ module.exports = async function sidebar({folder, api}) {
   }
   assert.deepEqual(
     rows.invalid.map(row => [row.id, row.path, row.description]),
-    [['legacy', '.github/projections/legacy.json', 'failed']],
+    [['legacy', '.github/projections/legacy/projection.json', 'failed']],
   )
   assert.match(rows.invalid[0].messages[0], /^Module comparators were removed; name a comparator file instead/u)
   assert.ok(
@@ -74,7 +74,7 @@ module.exports = async function sidebar({folder, api}) {
     suggested.some(row => row.label && row.contextValue === 'candidate' && row.description === 'prisma-schema'),
     JSON.stringify(suggested),
   )
-  const legacy = vscode.Uri.joinPath(folder, '.github', 'projections', 'legacy.json')
+  const legacy = vscode.Uri.joinPath(folder, '.github', 'projections', 'legacy', 'projection.json')
   const [problem] = await until('the definition problem', async () => {
     const found = vscode.languages.getDiagnostics(legacy).filter(diagnostic => diagnostic.source === 'projections')
     return found.length ? found : undefined

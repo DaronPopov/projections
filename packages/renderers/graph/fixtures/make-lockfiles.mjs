@@ -12,6 +12,10 @@
 // - `mix-phoenix-1.7.18.json` to `mix-phoenix-1.7.18-jason-1.4.json`: the same application's mix.exs raising only its
 //   requirement on Jason (`~> 1.2` to `~> 1.4`), with the locked version it already had: a change to the requirement
 //   alone.
+// - `composer-storefront-2024.json` to `composer-storefront-2025.json`: a Composer monorepo whose root installs its
+//   `packages/*` from a path repository, locked together: Guzzle, Monolog and their PSR packages move up, PHPUnit
+//   crosses a major version, Mockery leaves, a search package arrives with the Meilisearch client, and the
+//   application asks for PHP 8.3 and ext-mbstring.
 //
 //   node packages/renderers/graph/fixtures/make-lockfiles.mjs [path/to/projections]
 //
@@ -38,6 +42,7 @@ const projects = [
     edits: [[], [['mix.exs', '{:jason, "~> 1.2"}', '{:jason, "~> 1.4"}']]],
     names: ['mix-phoenix-1.7.18', 'mix-phoenix-1.7.18-jason-1.4'],
   },
+  {extractor: 'composer-dependencies', fixtures: 'storefront', names: ['composer-storefront-2024', 'composer-storefront-2025']},
 ]
 let cli = process.argv[2] && path.resolve(process.argv[2])
 if (!cli) {
@@ -58,7 +63,9 @@ for (const {extractor, fixtures, names, revisions = ['v1', 'v2'], edits = []} of
         if (!text.includes(from)) throw new Error(`${fixtures}/${revision}/${file} has no ${from}`)
         writeFileSync(path.join(repository, file), text.replace(from, to))
       }
-      for (const file of readdirSync(repository)) {
+      // A monorepo's packages keep theirs in their own directories, so every directory is renamed in.
+      for (const file of readdirSync(repository, {recursive: true})) {
+        if (file.split(path.sep)[0] === '.git') continue
         if (file.endsWith('.fixture')) renameSync(path.join(repository, file), path.join(repository, file.slice(0, -'.fixture'.length)))
         // The go command's own reading of go.mod, which the extractor's tests compare with: not part of the module.
         if (file === 'go.mod.json') rmSync(path.join(repository, file))

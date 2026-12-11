@@ -36,7 +36,7 @@ pub(super) fn prepare(definition: &mut Value, root: &Path, files: &[String]) -> 
     let steps = super::super::typescript::prepare::steps(&project);
     let installing: Vec<&Step> = steps.iter().filter(|step| installs(&step.run)).collect();
     // Any of them may install the project's environment (another may only install tooling): the first locatable one.
-    if let Some(venv) = installing.iter().find_map(|step| venv(step)) {
+    if let Some(venv) = installing.iter().find_map(|step| venv(step, root)) {
         definition["inputs"]["python"] = json!(interpreter(&venv));
         return Vec::new();
     }

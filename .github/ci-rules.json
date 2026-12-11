@@ -105,6 +105,10 @@
       "description": "The Inspector, whose stage the renderer harness draws every renderer in",
       "include": ["packages/host/inspector"]
     },
+    "renderers": {
+      "description": "The renderer SDK, kit, testing package and built-in renderers",
+      "include": ["packages/renderers/**"]
+    },
     "harness-renderers": {
       "description": "The built-in renderers the renderer harness tests",
       "include": [
@@ -300,6 +304,12 @@
             }
           }
         ]
+      }
+    },
+    "renderer-coverage": {
+      "description": "Line, branch and function coverage of the renderer workspaces' Node tests (`tools test --coverage`), report only: a change to a renderer workspace",
+      "when": {
+        "touches": "renderers"
       }
     },
     "mutants-diff": {

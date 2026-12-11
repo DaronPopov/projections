@@ -1,9 +1,29 @@
 import type {ChangeStatus, DependencyInjectionExtraction} from '@githubnext/projections-schemas'
-import {smoothstep, stepProgress, unscheduledWindow, type ComparisonModel, type ScheduledStep} from '@githubnext/projections-renderer-kit'
-import {diMetrics} from './geometry.js'
+import {
+  smoothstep,
+  stepProgress,
+  stepWindows,
+  unscheduledWindow,
+  type ComparisonModel,
+  type ScheduledStep,
+  type StepWindows,
+} from '@githubnext/projections-renderer-kit'
+import {endSnap} from './constants.js'
+import {diCardHeight, diMetrics} from './geometry.js'
 import {lifetimePattern, markSpan, morphPattern, type LifetimePattern} from './lifetime-mark.js'
 import type {DiUnit, Lifetime} from './model.js'
-import {diUnion} from './union.js'
+import {diUnion, type DiUnion} from './union.js'
+import type {RegistrationsText} from './registration-text.js'
+import {listingOffsets, rowFrames, transitionListing, type DiRowFrame} from './listing-transition.js'
+import {foldCard, foldCount} from './fold-card.js'
+import {crossfaded} from '@githubnext/projections-renderer-sdk/crossover'
+
+/** A crossfade's progress, settled exactly at 0 or 1 when rounding leaves it within `endSnap` of that end. */
+export function snapToEnds(progress: number): number {
+  if (progress < endSnap) return 0
+  if (progress > 1 - endSnap) return 1
+  return progress
+}
 
 export interface DiUnitFrame {
   id: string
@@ -20,6 +40,15 @@ export interface DiUnitFrame {
   lifetime: Lifetime
   /** The lifetime mark's blocks, morphing from Before's lifetime to After's over the unit's step (`lifetimePattern`). */
   pattern: LifetimePattern
+  /**
+   * The card's height: the transition's (`DiTransition.height`), taller for a card that lists registrations, or a fold's
+   * one line (`foldCard`).
+   */
+  height: number
+  /** The card's width: every card's (`diMetrics.width`), or a fold's (`foldCard`). */
+  width: number
+  /** A card that lists its registrations (`listsRegistrations`): its layout and each row as it is now. */
+  listing?: {layout: RegistrationsText; rows: DiRowFrame[]} | undefined
 }
 
 export interface DiLinkFrame {
@@ -54,6 +83,9 @@ export interface DiTransition {
   total: number
   /** How many changed units are left out (`diCap`). */
   changesLeftOut: number
+  /** Each folded module's card, by its ID, and each open module's units drawn (`foldModules`). */
+  folds: DiUnion['folds']
+  groups: DiUnion['groups']
   /** Whether either revision resolves a service at run time rather than by constructor injection. */
   runtimeResolution: boolean
   /** Whether either revision has an alias registration. */
@@ -62,7 +94,7 @@ export interface DiTransition {
   stepRow: (id: string) => string
   /** The row whose comparison step a drawn link (by its key) follows, for step-scoped emphasis (see `linkRow`). */
   linkStepRow: (key: string) => string
-  /** Every card's height (see `diCardHeight`). */
+  /** A one-registration card's height (see `diCardHeight`); a card that lists registrations is taller (`DiUnitFrame.height`). */
   height: number
 }
 
@@ -84,8 +116,11 @@ export function createDiTransition(
   schedule: readonly ScheduledStep[] = [],
   /** Every card's height: a comparison's reserves the status footer (see `diCardHeight`). */
   height: number = diMetrics.height,
+  /** The folded modules the person opened, by their cards' IDs (`foldModules`). */
+  open: ReadonlySet<string> = new Set(),
 ): DiTransition {
-  const {before: beforeUnits, after: afterUnits, ids, total, changesLeftOut, positions, statuses, links: union} = diUnion(model, height)
+  const composed = diUnion(model, height, undefined, open)
+  const {before: beforeUnits, after: afterUnits, ids, total, changesLeftOut, positions, statuses, links: union, entityRows} = composed
   const stepOf = new Map<string, ScheduledStep>()
   for (const step of schedule) for (const id of [...step.entities, ...step.relationships]) stepOf.set(id, step)
   // The part whose step brings, takes or changes each unit (its emphasis follows the same step).
@@ -112,15 +147,40 @@ export function createDiTransition(
     }),
   )
   const drawn = union.map(item => ({...item, window: stepOf.get(linkRow.get(item.key)!) ?? unscheduledWindow}))
+  // Each step's windows (the kit's `stepWindows`), by the rows it changes: a listing's rows make room, fade and move in them.
+  const windowsOf = new Map<string, StepWindows>()
+  for (const step of schedule) {
+    const windows = stepWindows(step, entityRows)
+    for (const row of [...step.entities, ...step.relationships]) windowsOf.set(row, windows)
+  }
+  // Cards that list registrations: their places and layout, as tall as they ever pack, so a card never resizes.
+  const footer = height - diCardHeight(false)
+  const listings = new Map(
+    ids.flatMap(id => {
+      const listing = transitionListing(
+        beforeUnits.get(id),
+        afterUnits.get(id),
+        footer,
+        {windowsOf: row => (row === undefined ? undefined : windowsOf.get(row)), fallback: unitWindow.get(id) ?? unscheduledWindow},
+        row => entityRows.get(row),
+      )
+      return listing ? [[id, listing] as const] : []
+    }),
+  )
+  const layers = Math.max(0, ...[...positions.values()].map(position => position.depth + 1))
+  const offsets = listingOffsets(listings, id => positions.get(id)?.depth, layers, height)
   const frame = (progress: number): DiFrame => {
     const units = ids
       .map((id): DiUnitFrame => {
         const a = beforeUnits.get(id)
         const b = afterUnits.get(id)
         const local = smoothstep(stepProgress(unitWindow.get(id)!, progress))
-        const unit = (local < 0.5 ? (a ?? b) : (b ?? a))!
+        const unit = crossfaded({before: a, after: b}, local)!
         const position = positions.get(id)!
         const {status, renamed} = statuses.get(id)!
+        const listing = listings.get(id)
+        const fold = composed.folds.get(id)
+        const size = fold && foldCard(foldCount(fold.registrations))
         return {
           id,
           before: a,
@@ -129,10 +189,21 @@ export function createDiTransition(
           status,
           renamed,
           x: position.x,
-          y: position.y,
+          y: position.y + (offsets[position.depth] ?? 0),
+          height: size?.height ?? listing?.layout.height ?? height,
+          width: size?.width ?? diMetrics.width,
+          listing: listing
+            ? {
+                layout: listing.layout,
+                rows: rowFrames(listing, !!a && !!b, progress, row => stepOf.get(row), {
+                  window: unitWindow.get(id) ?? unscheduledWindow,
+                  row: unitPart.get(id) ?? id,
+                }),
+              }
+            : undefined,
           opacity: a ? (b ? 1 : 1 - local) : local,
           // Only a unit in both revisions that a step changes crossfades; it is settled exactly outside its window.
-          local: a && b && stepOf.has(unitPart.get(id)!) ? (local < 1e-9 ? 0 : local > 1 - 1e-9 ? 1 : local) : 1,
+          local: a && b && stepOf.has(unitPart.get(id)!) ? snapToEnds(local) : 1,
           lifetime: unit.lifetime,
           pattern: markPattern(a?.lifetime ?? unit.lifetime, b?.lifetime ?? unit.lifetime, local),
         }
@@ -150,7 +221,7 @@ export function createDiTransition(
           key,
           fromId: link.from,
           toId: link.to,
-          from: {x: from.x, y: from.y + height / 2},
+          from: {x: from.x, y: from.y - height / 2 + from.height},
           to: {x: to.x, y: to.y - height / 2},
           status,
           // A relationship never outlives, or precedes, either of its cards, and one leaving with its card fades once, with it.
@@ -173,9 +244,11 @@ export function createDiTransition(
     linkStepRow: (key: string) => linkRow.get(key) ?? key,
     height,
     endpoints: {units: [...start.units, ...end.units], links: [...endpointLinks.values()]},
-    drawn: ids.length,
+    drawn: composed.represented,
     total,
     changesLeftOut,
+    folds: composed.folds,
+    groups: composed.groups,
     runtimeResolution: [...endpointLinks.values()].some(link => link.resolution),
     aliases: [...endpointLinks.values()].some(link => link.alias),
   })

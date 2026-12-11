@@ -59,15 +59,24 @@ declarations come next, with a code icon, titled **Components** when they are
 all an OpenAPI document's schemas, parameters and responses and **Declarations**
 otherwise. **Security schemes** (a key) come last. A nested declaration stays in
 its outermost container's section, so a schema's properties stay with the
-schema. The header also shows how many declarations the section has. A view with
-only one kind of declaration, such as a library's public API, has one section.
+schema. The header also shows how many declarations the section lists: in the
+diff that includes removed ones, so it matches the rows. Past the 500 the view
+draws, it reads how many it draws of how many there are (`500 of 600`). A view
+with only one kind of declaration, such as a library's public API, has one
+section.
 
 Within a section, each declaration gets one row, sorted by ID. The left side
 shows the declaration's label in bold, with its qualified name underneath when
 it's nested (for example `Response.headers`, built from its enclosing
-declarations—or its readable ID if two declarations would otherwise share a
-name). Its signature (`data.signature`) sits to the right, or stacks underneath
-in narrow frames; entities without a signature show their kind instead.
+declarations). Declarations that would share a name get the part that tells them
+apart, and only that: overloads get their parameter types without namespaces
+(`WithHostPort(IResourceBuilder<RedisCommanderResource>, Int32?)`, with full
+type names only if the short ones still match), and the same export in several
+packages gets its package first
+(`@sveltejs/adapter-bun · AdapterOptions.envPrefix`, from `data.package` on it
+or its container). If neither tells them apart, each is named by its readable
+ID. Its signature (`data.signature`) sits to the right, or stacks underneath in
+narrow frames; entities without a signature show their kind instead.
 
 After the signature come the declaration's attributes (`data.attributes`), such
 as an HTTP operation's security or a vendor extension, each a muted name and its
@@ -79,9 +88,14 @@ with an ellipsis only when the column runs out of room, with the full label in a
 tooltip. Signatures wrap between their parameters, so each moves to the next
 line whole. Containment relationships aren't drawn. A list of more than 30 rows
 is compact: rows sit closer, and a nested declaration is named by its qualified
-name on one line instead of its label with the qualified name underneath. The
-list caps at 500 declarations with a notice, but always draws every change with
-the declarations containing it, so truncation only drops unchanged rows.
+name alone instead of its label with the qualified name underneath. Where a row
+is taller than a line anyway (its signature wraps, or sits under the name in a
+narrow frame), the name wraps too, after `.` and `, ` and before an argument
+list, so the part that tells overloads apart is never hidden. Only a row that
+would otherwise be one line keeps its name to one line, cut with an ellipsis and
+whole in the tooltip. The list caps at 500 declarations with a notice, but
+always draws every change with the declarations containing it, so truncation
+only drops unchanged rows.
 
 ## Options
 
@@ -110,12 +124,12 @@ scrubbing between two lists would just pop rows in and out.
   member (its properties, parameters and union members), so a change to one
   property marks only that property. Relabelled declarations strike through the
   old label before the new one, and changed qualified names show `old → new`.
-  When two declarations share a name in either revision, both revisions show the
-  declaration's ID so it doesn't look like a rename. Under its signature, a
-  modified declaration lists other changed `data` fields with the old value
-  struck through before the new one. Fields like `description` always appear;
-  `contract` facts (such as `contract.attributes`) appear when the signature
-  itself didn't change.
+  When two declarations share a name in either revision, both revisions name it
+  with the same added part (its parameters, package or ID), so it doesn't look
+  like a rename. Under its signature, a modified declaration lists other changed
+  `data` fields with the old value struck through before the new one. Fields
+  like `description` always appear; `contract` facts (such as
+  `contract.attributes`) appear when the signature itself didn't change.
 - **Side by side** lists each revision's declarations in its own pane and order.
   When change highlighting is on, each pane marks its own side with the status
   and a `−` (Before) or `+` (After) line for modified signatures, highlighting
@@ -246,10 +260,11 @@ than signatures.
 **In VS Code**, select **+ New Projection…** in the Projections view, choose
 **Write a custom extractor, renderer or comparator** › **Custom renderer**, and
 pick one of the built-in public API extractors. VS Code creates the definition
-(`.github/projections/<id>.json`) and a TypeScript, Vite, and React renderer
-package built on the renderer kit (`.github/projections/<id>/renderer`), then
-opens both the definition and the projection tab. You can also choose **Ask an
-agent to write it** and describe what you want shown.
+(`.github/projections/<id>/projection.json`) and a TypeScript, Vite, and React
+renderer package built on the renderer kit
+(`.github/projections/<id>/renderer`), then opens both the definition and the
+projection tab. You can also choose **Ask an agent to write it** and describe
+what you want shown.
 
 **With the CLI**:
 

@@ -1,5 +1,7 @@
 // The engine API over a transport: each operation is one request, and comparisons run the default comparator.
 import type {
+  AttributionSide,
+  ComparisonAttribution,
   DefaultComparatorOptions,
   CanonicalExtraction,
   Comparison,
@@ -27,6 +29,13 @@ function pairingSide(document: PairingSide): unknown {
     projection: present({id: side?.projection?.id}),
     provenance: present({definition: side?.provenance?.definition, definitionDigest: side?.provenance?.definitionDigest}),
   }
+}
+
+/** Only what attribution reads: each side's extractor and configuration record; a missing field stays missing. */
+function attributionSide(document: AttributionSide): unknown {
+  const provenance = (document as Partial<AttributionSide> | undefined)?.provenance
+  const side = {extractor: provenance?.extractor, configuration: provenance?.configuration}
+  return {provenance: Object.fromEntries(Object.entries(side).filter(([, field]) => field !== undefined))}
 }
 
 /** Only what presence reads: an extraction's presence, missing inputs and at most one item of each collection. */
@@ -90,6 +99,13 @@ export function engine(
     },
     presence: (before, after) =>
       result<PresenceChange>({version: 0, operation: 'presence', before: presenceSide(before), after: presenceSide(after)}),
+    attribute: (before, after) =>
+      result<ComparisonAttribution>({
+        version: 0,
+        operation: 'attribute',
+        before: attributionSide(before),
+        after: attributionSide(after),
+      }),
     pair: (before, after) =>
       result<DefinitionPairing>({version: 0, operation: 'pair', before: pairingSide(before), after: pairingSide(after)}),
     async compare(before, after, options: DefaultComparatorOptions = {}) {

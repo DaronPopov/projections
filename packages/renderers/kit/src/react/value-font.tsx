@@ -8,6 +8,12 @@ import type {TextFont} from './type.js'
 /** The font of the values in the `Facts` (or `Fields`) around a row: its `valueFont`. */
 export const ValueFontContext = createContext<TextFont>('text')
 
+/**
+ * The font the renderer declared for the values of the `Facts` (or `Fields`) around a row, its `valueFont` when given:
+ * a row's value is then marked with it (`declaredFont`), so the `code-font` check takes it at its word.
+ */
+export const DeclaredValueFontContext = createContext<TextFont | undefined>(undefined)
+
 /** The font of the labels in the `Facts` around a row: its `labelFont`. */
 export const LabelFontContext = createContext<TextFont>('text')
 
@@ -26,3 +32,9 @@ export const labelIn = (font: TextFont, label: ReactNode): ReactNode =>
 export function codeValue(content: ReactNode): ReactNode {
   return <span {...identifierAttributes}>{typeof content === 'string' ? <BreakableText text={content} /> : content}</span>
 }
+
+/**
+ * The font a component's caller declared: its `font`, or `code` from the older `code` prop; none when it gave neither,
+ * so the component's default isn't taken for a declaration (see `declaredFont`).
+ */
+export const declaredFontOf = (font: TextFont | undefined, code: boolean): TextFont | undefined => font ?? (code ? 'code' : undefined)

@@ -1,5 +1,5 @@
 import Type from 'typebox'
-import {kindColors} from '../constants.js'
+import {kindColors, maxConfigurationGlobs, maxPathLength} from '../constants.js'
 import {Data} from './extraction.js'
 import {Closed, define, Dictionary, MaxTimeoutMs} from './support.js'
 
@@ -93,16 +93,16 @@ export const DefaultComparatorSchema = Closed(
   {description: 'The default comparator, with its options. An object without `file` is always the default comparator.'},
 )
 /**
- * A comparator file's path, a `RepositoryPath` (relative to the project) ending in `.comparator.yaml` or `.comparator.yml`; the
- * definition schema's `$defs/comparatorFile`.
+ * A comparator file's path, a `RepositoryPath` (relative to the project) named `comparator.yaml` or ending in
+ * `.comparator.yaml` (or `.yml`); the definition schema's `$defs/comparatorFile`.
  */
 export const ComparatorFilePath = define(
   document,
   'comparatorFile',
   Type.Unsafe<string>({
     description:
-      "A comparator file (`<name>.comparator.yaml` or `.comparator.yml`), relative to the definition's project: the custom comparator, run sandboxed over the default comparator.",
-    allOf: [RepositoryPath, {type: 'string', pattern: '\\.comparator\\.ya?ml$'}],
+      "A comparator file (`comparator.yaml` in the projection's folder, `.github/projections/<id>/comparator.yaml`, or any `<name>.comparator.yaml`; or `.yml`), relative to the definition's project: the custom comparator, run sandboxed over the default comparator.",
+    allOf: [RepositoryPath, {type: 'string', pattern: '(?:^|[/.])comparator\\.ya?ml$'}],
   }),
 )
 /** The JSON Schema of a `CustomComparator`, `{file, sources?, options?}`. */
@@ -249,6 +249,31 @@ export const TokenSettingsSchema = define(
 )
 
 /**
+ * A definition's `configuration`: globs, relative to the definition's project, naming the repository files that shape
+ * what the extractor produces without being what it describes; the definition schema's `$defs/configuration`.
+ */
+export const ConfigurationGlobs = define(
+  document,
+  'configuration',
+  Type.Array(
+    Type.String({
+      minLength: 1,
+      maxLength: maxPathLength,
+      pattern: '^(?:\\.\\./)*(?!/)(?!.*\\\\)(?!.*//)(?!.*/$)(?!(?:.*/)?\\.\\.?(?:/|$))[^\\u0000]+$',
+    }),
+    {
+      minItems: 1,
+      maxItems: maxConfigurationGlobs,
+      uniqueItems: true,
+      description:
+        "Globs, relative to the definition's project, naming the repository files that configure what the extractor produces rather than being what it describes, such as an OpenRewrite recipe (`rewrite.yml`) or a `tsconfig.json`: `*` within a path segment, `**` across them. " +
+        "Each extraction records the SHA-256 of every file they match at its revision (`provenance.configuration`), so a comparison whose two sides' configuration differs says so: its changes may come from the configuration rather than the code. " +
+        "Added to a built-in extractor's own (`projections extractor list --json` shows each one's `configuration`). Never limits what the extractor reads, and extractions, comparisons and the definition digest ignore it.",
+    },
+  ),
+)
+
+/**
  * The JSON Schema of a `Definition`, the root of the published `definition/v0.json`: `id`, `extractor` and `renderer`
  * required, the rest optional, unknown fields rejected.
  */
@@ -270,7 +295,7 @@ export const DefinitionSchema = define(
       comparator: Type.Optional(
         Type.Union([ComparatorFilePath, CustomComparatorSchema, DefaultComparatorSchema], {
           description:
-            'How changes are matched, explained and ordered. A string or an object with `file` names a custom comparator file (`<name>.comparator.yaml`); an object without `file` is the default comparator, with its options. Omitted, the default comparator with no options.',
+            'How changes are matched, explained and ordered. A string or an object with `file` names a custom comparator file (`comparator.yaml` or `<name>.comparator.yaml`); an object without `file` is the default comparator, with its options. Omitted, the default comparator with no options.',
         }),
       ),
       renderer: RendererReference,
@@ -360,6 +385,7 @@ export const DefinitionSchema = define(
           },
         ),
       ),
+      configuration: Type.Optional(ConfigurationGlobs),
       tokens: Type.Optional(TokenSettingsSchema),
       presentation: Type.Optional(PresentationSettingsSchema),
     },

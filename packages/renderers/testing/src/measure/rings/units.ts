@@ -77,7 +77,9 @@ export function otherEdges(units: Element[]): Map<Element, string> {
   for (const unit of units) {
     const skip = new Set<Element>([unit, ...markedEdges(unit)])
     for (const element of [...unit.querySelectorAll('*')].slice(0, 400)) {
-      if (skip.has(element)) continue
+      // Marker shapes have no independent bounds, so markedEdges omits them.
+      // The SDK still styles an arrowhead marked as part of the unit's ring.
+      if (skip.has(element) || element.matches('marker [data-projections-edge]')) continue
       let signature = ''
       for (const pseudo of [null, '::before', '::after'] as const) {
         const style = getComputedStyle(element, pseudo)

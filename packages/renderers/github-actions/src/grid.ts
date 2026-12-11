@@ -1,9 +1,11 @@
 // A matrix job's runs as a grid: its dimensions as rows, columns and, beyond two, small multiples, with each run's
 // evaluated name, and in a comparison the rows, columns and runs that appear or disappear.
 import {entries, orderFor, type Entry, type JobData, type Mark, type MatrixData, type Run, type Side} from './model.js'
-import {allValues, constants, index, policy, runnerKey, signature, telling, unknownOf, valueText} from './runs.js'
+import {allValues, constants, index, policy, runChanged, runnerKey, telling, unknownOf, valueText} from './runs.js'
 import {axes, type Pair} from './axes.js'
+import {apartFrom, sharedBy, sharedOnlyByGrid, unlike, type Shared} from './shared.js'
 import {grids, notExpanded} from './panels.js'
+import {presenceStatus} from '@githubnext/projections-renderer-kit/policy'
 
 /** One run: what tells it apart beyond its place in the grid (nothing when its row and column say it all), its name and runner. */
 export interface GridCell {
@@ -48,6 +50,8 @@ export type MatrixView =
       extra: GridCell[]
       /** Values every run has the same: what the grid needn't repeat. */
       constants: Entry[]
+      /** Whose values `constants` are: every run's, or the grid's, when a run listed beside it has one otherwise. */
+      constantsOf: 'runs' | 'grid'
       /** `fail-fast` off, `max-parallel`. */
       policy: Entry[]
       count: {before?: number; after?: number}
@@ -55,22 +59,25 @@ export type MatrixView =
   | {kind: 'unknown'; expression: string; policy: Entry[]; before?: string; after?: string}
   | {kind: 'exceeds'; limit: number; dimensions: Entry[]; policy: Entry[]}
 
-/** Builds a run's cell from its two revisions, or `null` where the side shows none. */
+/** Builds a run's cell from its two revisions, or `null` where the side shows none (with `shared`, a run off the grid). */
 function cells(pair: Pair, keys: readonly string[], order: readonly string[], placed: ReadonlySet<string>) {
   const {old, now, oldRuns, nowRuns, side, runner} = pair
   const oldTelling = telling(old, oldRuns, order),
     nowTelling = telling(now, nowRuns, order)
   const varied = (runs: readonly Run[]) => new Set(runs.map(item => item.runsOn?.join(', '))).size > 1
   const runnerShown = runner !== undefined && placed.has(runner)
-  return (key: string, was: Run | undefined, is: Run | undefined, onGrid = true): GridCell | null => {
+  return (key: string, was: Run | undefined, is: Run | undefined, shared?: Shared): GridCell | null => {
+    const onGrid = shared === undefined
     const run = side === 'before' ? was : (is ?? (side === 'diff' ? was : undefined))
     if (!run) return null
-    const mark: Mark = !was ? 'added' : !is ? 'removed' : signature(was, keys) === signature(is, keys) ? 'unchanged' : 'modified'
+    const mark: Mark = presenceStatus(was !== undefined, is !== undefined, runChanged(was, is, keys))
     const mine = run === is ? nowTelling : oldTelling
-    // In the grid, the row, column and grid say the axes' values: a cell says only what else tells its run apart.
-    const label = mine
-      .filter(name => !onGrid || !keys.includes(name))
-      .map(name => valueText(run.values[name]))
+    // In the grid, the row, column and grid say the axes' values: a cell says only what else tells its run apart. A run
+    // off the grid also names a value it has unlike every grid run's (`experimental true` where they share `false`).
+    const label = [
+      ...mine.filter(name => !onGrid || !keys.includes(name)).map(name => valueText(run.values[name])),
+      ...(shared ? unlike(run, run === is ? shared.now : shared.old) : []),
+    ]
       .filter(text => text !== '' && text !== '—')
       .join(' · ')
     const runsOn = !runnerShown && varied(run === is ? nowRuns : oldRuns) ? run.runsOn : undefined
@@ -120,11 +127,13 @@ export function matrixView(before: JobData, after: JobData, side: Side): MatrixV
   const listed = (runs: readonly Run[]) => index(gridded ? runs.filter(run => run.added) : runs, allValues)
   const oldExtra = listed(pair.oldRuns),
     nowExtra = listed(pair.nowRuns)
+  const fixed = (runs: readonly Run[]) => constants(sharedBy(runs, gridded)).filter(item => !plan.keys.includes(item.key))
+  // Only a grid's runs share apart from the runs listed beside it; listed alone, the runs share what every run has.
+  const apart = {old: apartFrom(pair.oldRuns, gridded, fixed), now: apartFrom(pair.nowRuns, gridded, fixed)}
   const extra = orderFor([...oldExtra.keys()], [...nowExtra.keys()], side).flatMap(key => {
-    const cell = cellOf(key, oldExtra.get(key), nowExtra.get(key), false)
+    const cell = cellOf(key, oldExtra.get(key), nowExtra.get(key), apart)
     return cell ? [cell] : []
   })
-  const fixed = (runs: readonly Run[]) => constants(runs).filter(item => !plan.keys.includes(item.key))
   // A value every run now shares that some run had before isn't new: only one no run had is.
   const shared = (mine: readonly {key: string; text: string}[], theirs: readonly {key: string; text: string}[], runs: readonly Run[]) => [
     ...mine,
@@ -144,6 +153,7 @@ export function matrixView(before: JobData, after: JobData, side: Side): MatrixV
       side === 'diff'
         ? entries(shared(oldFixed, nowFixed, pair.oldRuns), shared(nowFixed, oldFixed, pair.nowRuns), side)
         : entries(oldFixed, nowFixed, side),
+    constantsOf: sharedOnlyByGrid(side, {old: [...oldExtra.values()], now: [...nowExtra.values()]}, apart) ? 'grid' : 'runs',
     policy: policies,
     count:
       side === 'diff' && comparable

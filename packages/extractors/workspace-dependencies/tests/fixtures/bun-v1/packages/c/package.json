@@ -1,0 +1,9 @@
+{
+  "name": "@repro/c",
+  "version": "1.0.0",
+  "dependencies": {
+    "@repro/b": "workspace:^",
+    "kind-of": "^3.2.2",
+    "use-sync-external-store": "1.2.0"
+  }
+}

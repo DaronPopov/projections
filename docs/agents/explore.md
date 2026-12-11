@@ -174,19 +174,20 @@ Once you've decided which projections are worth keeping, adopt them by ID:
 projections adopt prisma-schema workspace-dependencies
 ```
 
-Adopting writes each projection's definition into `.github/projections/` and
-bookmarks the pull requests where it showed the most change, so your team can
-revisit them later with `projections bookmark run`. It skips any change too
-large to read, one whose picture draws more than 200 changes, bookmarks the next
-one instead, and says which it skipped and why. It judges what the picture
-draws, after the renderer folds and scopes it, so a lockfile update that moves
-hundreds of packages is still bookmarked when the dependency graph folds them
-into a few cards; for a renderer bundle built before renderers had to say what
-they draw, it judges the items the change changed. It never overwrites existing
-files, and you can commit the definitions whenever you're ready. If your
-`.gitignore` ignores `.projections-bookmarks.json` (a rule such as `.*`), adopt
-and `projections doctor` say which rule does: add `!.projections-bookmarks.json`
-to it, or commit the file with `git add -f`, so the bookmarks are found.
+Adopting writes each projection's definition into
+`.github/projections/<id>/projection.json` and bookmarks the pull requests where
+it showed the most change, so your team can revisit them later with
+`projections bookmark run`. It skips any change too large to read, one whose
+picture draws more than 200 changes, bookmarks the next one instead, and says
+which it skipped and why. It judges what the picture draws, after the renderer
+folds and scopes it, so a lockfile update that moves hundreds of packages is
+still bookmarked when the dependency graph folds them into a few cards; for a
+renderer bundle built before renderers had to say what they draw, it judges the
+items the change changed. It never overwrites existing files, and you can commit
+the definitions whenever you're ready. If your `.gitignore` ignores
+`.projections-bookmarks.json` (a rule such as `.*`), adopt and
+`projections doctor` say which rule does: add `!.projections-bookmarks.json` to
+it, or commit the file with `git add -f`, so the bookmarks are found.
 
 To find those pull requests, `adopt` reuses what the latest
 `projections explore --sweep` found, as long as it swept the same changes with

@@ -1,6 +1,7 @@
 // The separator between a `ValueList`'s inline items.
 import type {ReactNode} from 'react'
-import {contextAttribute} from '@githubnext/projections-renderer-sdk/presentation'
+import {contextAttribute, identifier as identifierAttributes} from '@githubnext/projections-renderer-sdk/presentation'
+import type {TextFont} from './type.js'
 
 /** How a `ValueList` lays out its items: on a line that wraps (`inline`), one per line (`stack`), or as prose lines (`lines`). */
 export type ValueListLayout = 'inline' | 'stack' | 'lines'
@@ -30,12 +31,29 @@ export function drawsSeparator(layout: ValueListLayout, separator: ValueListSepa
  * item, after its value, and kept on the value's last line (`pk-value-item`'s `white-space`), so it never sits alone on
  * a line. It is punctuation between items, not part of the item it follows, which may be last in another revision, so
  * it is marked as context (`contextAttribute`) and checks that compare an item across revisions leave it out. It is
- * list punctuation, drawn in the prose font even after a code item (facts.css).
+ * list punctuation, drawn in the prose font even after a code item (facts.css), unless it is part of the value as
+ * source code says it (`font="code"`, a language's own literal syntax), drawn as code.
  */
-export function ValueSeparator({layout, separator, last}: {layout: ValueListLayout; separator: ValueListSeparator; last: boolean}) {
+export function ValueSeparator({
+  layout,
+  separator,
+  last,
+  font = 'text',
+}: {
+  layout: ValueListLayout
+  separator: ValueListSeparator
+  last: boolean
+  /** `text` (the default): list punctuation in the prose font; `code`: part of the value as source code says it. */
+  font?: TextFont
+}) {
   if (!drawsSeparator(layout, separator, last)) return null
   return (
-    <span className="pk-value-separator" aria-hidden="true" {...{[contextAttribute]: ''}}>
+    <span
+      className="pk-value-separator"
+      aria-hidden="true"
+      {...{[contextAttribute]: ''}}
+      {...(font === 'code' ? identifierAttributes : {})}
+    >
       {separator === 'comma' ? ',' : '\u00a0·'}
     </span>
   )

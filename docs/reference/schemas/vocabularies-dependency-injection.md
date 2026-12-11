@@ -22,7 +22,7 @@ The engine checks every typed field, and reports a violation at its path. Other 
 | `registration` | `data.lifetime` | string |  | `singleton`, `scoped` or `transient`, read case-insensitively. |
 | `registration` | `data.scope` | string |  | The container's own name for the lifetime, such as `prototype` or `request`. |
 | `registration` | `data.declaredLifetime` | string |  | The lifetime the registration asked for, when the container changed it. |
-| `registration` | `data.ordinal` | number |  | Registration order; the container resolves the last registration of a service. |
+| `registration` | `data.ordinal` | number |  | Registration order, for an extractor that writes it on the registration rather than on the service's `registration` relationship. |
 | `registration` | `data.implementation` | string |  | The implementation type the registration names. |
 | `registration` | `data.module` | string |  | The module that provides it (NestJS). |
 | `implementation` | `data.type` | string |  | The implementation type. |
@@ -31,6 +31,7 @@ The engine checks every typed field, and reports a violation at its path. Other 
 
 | Kind | Field | Type | Required | Description |
 |---|---|---|---|---|
+| `registration` | `data.ordinal` | number |  | The registration's place among its service's registrations, from 0; the container resolves the last. On the link rather than the registration, so inserting one changes only the links after it. |
 | `dependsOn` | `data.parameter` | string |  | The parameter, property or field that receives the service. |
 | `dependsOn` | `data.optional` | boolean |  | Whether the dependency may be missing. |
 | `dependsOn` | `data.collection` | boolean |  | Whether every registration of the service is injected, as a collection. |

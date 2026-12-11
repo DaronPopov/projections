@@ -13,8 +13,9 @@ extraction in a saved document with `format: "projections.extraction"` and
   "extraction": {},
   "provenance": {
     "revision": {"kind": "commit", "ref": "<sha>", "commit": "<sha>", "dirty": false},
-    "extractor": {"id": "...", "version": "..."},
+    "extractor": {"id": "...", "version": "...", "release": "0.4.0"},
     "definition": {}, "definitionDigest": "sha256:<hex>",
+    "configuration": {"declared": ["rewrite.yml"], "files": [{"path": "rewrite.yml", "sha256": "<hex>"}]},
     "reproducibility": "local", "limitations": [], "toolchain": {},
     "execution": {"source": "local-git-objects", "fidelity": "exact", "tree": "<sha>"},
     "generated": {"values": 128, "reused": 126, "sources": ["local"]}
@@ -29,8 +30,36 @@ definition and its digest, reproducibility class, and any limitations. A
 built-in extractor's `extractor.version` is its identity version, which changes
 whenever a release changes how it writes IDs (see
 [structural rules](structural-rules.md#identity-versions)); a command extractor
-is `unversioned`. When the runner executes an extractor, it also records
-`execution` to describe how that run happened:
+is `unversioned`.
+
+An extraction the runner ran also records what produced it besides its
+definition, so a [comparison](comparisons.md#attribution) can say when that
+differs between its sides:
+
+- `extractor.release`, for a built-in extractor, is the Projections release that
+  ran it (its package version, so a development build records the release it was
+  cut from). A command extractor has none: its code is under its definition's
+  `sources`, which the definition digest covers.
+- `configuration` holds the [configuration](definitions.md#configuration) globs
+  that applied (`declared`, repository-relative and sorted: the definition's own
+  and its built-in extractor's) and every file they matched at the revision
+  (`files`, in byte order), each with the SHA-256 of its bytes, CRLF line
+  endings read as LF so a checkout's line-ending conversion never reads as a
+  change. A glob that matches nothing records nothing. Only regular files the
+  revision tracks are recorded: not symbolic links (whose bytes would be their
+  target's name, and which Windows checkouts leave out), not files a sparse
+  checkout left out, and not build outputs, whose digests `execution` records. A
+  cached extraction is recorded again when it's reused, and a CI extraction's
+  record is taken again for the definition it's compared with.
+
+Extractions saved before Projections recorded these have neither, and an
+extraction supplied as extractor output (`--from`, `--before-extraction` with
+`-p`) has neither either: what produced it is unknown, never taken for a
+difference. Like every field added to a saved extraction within v0, these make
+its documents unreadable to CLIs and viewers released before them, which reject
+fields they don't know: read new CI artifacts with a CLI at least as new as the
+Action that produced them. When the runner executes an extractor, it also
+records `execution` to describe how that run happened:
 
 - `source` records where the extraction came from (`local-in-place`,
   `local-git-objects`, `local-workspace`, `local-materialized`, or `ci` when

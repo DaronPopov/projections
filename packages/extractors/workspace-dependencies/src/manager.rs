@@ -39,6 +39,12 @@ impl Manager {
         }
     }
 
+    /// Whether a `workspace:<name>@<range>` dependency installs the workspace package `<name>` under the dependency's
+    /// own key, as pnpm and Bun read it. Yarn refuses it (`Workspace not found`), and npm has no `workspace:` protocol.
+    pub(crate) fn workspace_aliases(self) -> bool {
+        matches!(self, Self::Pnpm | Self::Bun)
+    }
+
     /// The lockfile this manager reads among those present.
     pub(crate) fn lockfile<'a>(self, lockfiles: &[&'a str]) -> Option<&'a str> {
         match self {

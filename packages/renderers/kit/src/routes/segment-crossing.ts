@@ -1,5 +1,6 @@
 // Where two sampled routes' segments cross, or touch.
 import type {Point} from '../edge-arrows.js'
+import {layoutEpsilon, roundingEpsilon} from '../constants.js'
 
 const cross = (o: Point, p: Point, q: Point) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x)
 const dot = (o: Point, p: Point, q: Point) => (p.x - o.x) * (q.x - o.x) + (p.y - o.y) * (q.y - o.y)
@@ -32,7 +33,7 @@ export function segmentMeeting(a: readonly Point[], i: number, b: readonly Point
   if (!a1 || !a2 || !b1 || !b2) return undefined
   const la = (a2.x - a1.x) ** 2 + (a2.y - a1.y) ** 2,
     lb = (b2.x - b1.x) ** 2 + (b2.y - b1.y) ** 2
-  const tiny = 1e-6 * Math.max(1, Math.sqrt(la * lb))
+  const tiny = layoutEpsilon * Math.max(1, Math.sqrt(la * lb))
   const d1 = cross(b1, b2, a1),
     d2 = cross(b1, b2, a2)
   // Most pairs whose bounds meet don't: one lies wholly to one side of the other's line.
@@ -49,7 +50,7 @@ export function segmentMeeting(a: readonly Point[], i: number, b: readonly Point
       t2 = dot(a1, a2, b2) / la
     const lo = Math.max(0, Math.min(t1, t2)),
       hi = Math.max(lo, Math.min(1, Math.max(t1, t2)))
-    if (Math.min(1, Math.max(t1, t2)) < lo - 1e-9) return undefined
+    if (Math.min(1, Math.max(t1, t2)) < lo - roundingEpsilon) return undefined
     // Along one line, `b`'s position is in step with `a`'s.
     const onOther = (t: number) => j + (t2 === t1 ? 0 : clamp((t - t1) / (t2 - t1)))
     record(contacts, i + lo, i + hi, onOther(lo), onOther(hi))
@@ -79,7 +80,7 @@ export function segmentMeeting(a: readonly Point[], i: number, b: readonly Point
  */
 function record(contacts: Contact[], from: number, to: number, fromOnOther: number, toOnOther: number): void {
   const last = contacts.at(-1)
-  if (last && from >= last.from && from <= last.to + 1e-6) {
+  if (last && from >= last.from && from <= last.to + layoutEpsilon) {
     if (to > last.to) {
       last.to = to
       last.toOnOther = toOnOther
@@ -92,7 +93,7 @@ function record(contacts: Contact[], from: number, to: number, fromOnOther: numb
 /** Whether `p` lies on the segment from `q` to `r` (`length` its squared length), given it lies on its line. */
 function within(p: Point, q: Point, r: Point, length: number): boolean {
   const t = length ? dot(q, r, p) / length : 0
-  return t >= -1e-9 && t <= 1 + 1e-9
+  return t >= -roundingEpsilon && t <= 1 + roundingEpsilon
 }
 
 /** The point at `position` along `list` (a sample's index plus a fraction of the next segment). */
@@ -108,7 +109,7 @@ function pointAt(list: readonly Point[], position: number): Point {
 function neighbour(list: readonly Point[], position: number, step: -1 | 1, at: Point): Point | undefined {
   for (let index = step < 0 ? Math.ceil(position) - 1 : Math.floor(position) + 1; ; index += step) {
     const sample = list[index]
-    if (!sample || Math.hypot(sample.x - at.x, sample.y - at.y) >= 1e-6) return sample
+    if (!sample || Math.hypot(sample.x - at.x, sample.y - at.y) >= layoutEpsilon) return sample
   }
 }
 
@@ -135,7 +136,7 @@ function side({back, on}: {back: Point; on: Point}, at: Point, p: Point): number
     vy = on.y - at.y
   const behind = angle(vx, vy, back.x - at.x, back.y - at.y),
     toward = angle(vx, vy, p.x - at.x, p.y - at.y)
-  const e = 1e-6
+  const e = layoutEpsilon
   if (toward < e || toward > turn - e || Math.abs(toward - behind) < e) return 0
   return toward < behind ? 1 : -1
 }
@@ -191,7 +192,7 @@ function mergedContacts(contacts: Contact[]): Contact[] {
   const result: Contact[] = []
   for (const contact of contacts) {
     const current = result.at(-1)
-    if (!current || contact.from > current.to + 1e-6) result.push(contact)
+    if (!current || contact.from > current.to + layoutEpsilon) result.push(contact)
     else if (contact.to > current.to) {
       current.to = contact.to
       current.toOnOther = contact.toOnOther

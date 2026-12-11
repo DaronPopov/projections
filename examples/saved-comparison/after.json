@@ -1,0 +1,137 @@
+{
+  "digest": "a903ffcac27d9b8822a6464909c55ef3bc306aaa54565b4b4639c8576abeb536",
+  "extraction": {
+    "entities": [
+      {
+        "confidence": "authoritative",
+        "data": {
+          "language": "Python"
+        },
+        "evidence": [
+          {
+            "kind": "declared-service-catalog",
+            "source": "services.json"
+          }
+        ],
+        "id": "service:api",
+        "kind": "service",
+        "label": "api"
+      },
+      {
+        "confidence": "authoritative",
+        "data": {
+          "language": "Go"
+        },
+        "evidence": [
+          {
+            "kind": "declared-service-catalog",
+            "source": "services.json"
+          }
+        ],
+        "id": "service:queue",
+        "kind": "service",
+        "label": "queue"
+      },
+      {
+        "confidence": "authoritative",
+        "data": {
+          "language": "TypeScript"
+        },
+        "evidence": [
+          {
+            "kind": "declared-service-catalog",
+            "source": "services.json"
+          }
+        ],
+        "id": "service:web",
+        "kind": "service",
+        "label": "web"
+      }
+    ],
+    "metadata": {
+      "authority": "Declared service catalog, not runtime topology discovery."
+    },
+    "protocolVersion": 0,
+    "relationships": [
+      {
+        "confidence": "authoritative",
+        "data": {},
+        "evidence": [
+          {
+            "kind": "declared-service-catalog",
+            "source": "services.json"
+          }
+        ],
+        "from": "service:api",
+        "id": "dependency:[\"api\",\"queue\"]",
+        "kind": "depends-on",
+        "to": "service:queue"
+      },
+      {
+        "confidence": "authoritative",
+        "data": {},
+        "evidence": [
+          {
+            "kind": "declared-service-catalog",
+            "source": "services.json"
+          }
+        ],
+        "from": "service:web",
+        "id": "dependency:[\"web\",\"api\"]",
+        "kind": "depends-on",
+        "to": "service:api"
+      }
+    ],
+    "schema": "architecture/v0"
+  },
+  "format": "projections.extraction",
+  "projection": {
+    "id": "services-node",
+    "renderer": "architecture",
+    "title": "Services extracted by Node"
+  },
+  "provenance": {
+    "definition": {
+      "execution": {
+        "network": false,
+        "timeoutMs": 5000
+      },
+      "extractor": {
+        "command": ["node", "collect.mjs"],
+        "sources": ["collect.mjs"]
+      },
+      "id": "services-node",
+      "renderer": "architecture",
+      "title": "Services extracted by Node"
+    },
+    "definitionDigest": "sha256:c830c9ec3912886208ebab85f4793a66e4eb8a794b9d80202a5595404286b8e5",
+    "execution": {
+      "at": "2026-12-10T08:23:15Z",
+      "determinism": "environmental",
+      "environment": "sha256:506239df5a88b95035623708cc994150f3779f7c37c88442d385d14f89a8fdcf",
+      "fidelity": "exact",
+      "source": "local-in-place",
+      "tree": "7f673408dc369cbd5ec1f585d1b21a81aae7b15f"
+    },
+    "extractor": {
+      "id": "executable",
+      "version": "unversioned"
+    },
+    "limitations": [
+      "Local execution is not a sandbox; network and reproducibility declarations are descriptive, not enforcement.",
+      "External toolchains are not installed or pinned automatically.",
+      "Extracted in place in a clean checkout of this commit; tools may also read ignored files such as installed dependencies."
+    ],
+    "reproducibility": "local",
+    "revision": {
+      "commit": "3b03fbd99bca8fa86a8bda82c0130fbd01a383de",
+      "dirty": false,
+      "kind": "commit",
+      "ref": "3b03fbd99bca8fa86a8bda82c0130fbd01a383de"
+    },
+    "toolchain": {
+      "projections": "0.4.0"
+    }
+  },
+  "version": 0
+}

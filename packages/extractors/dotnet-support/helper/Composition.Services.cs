@@ -65,6 +65,7 @@ internal static partial class Composition
     {
         var graph = new Graph("architecture/v0");
         var ordinals = new Dictionary<string, int>();
+        var occurrences = new Dictionary<(string Service, string Binds), int>();
         var constructed = new Dictionary<string, Type>();
         var registered = new HashSet<string>();
         var skipped = new SortedSet<string>(StringComparer.Ordinal);
@@ -89,23 +90,47 @@ internal static partial class Composition
                 graph.Add(service, "service", serviceType.ToString(), new() { ["type"] = TypeId(serviceType), ["key"] = key });
             registered.Add(service);
             ordinals[service] = ordinal + 1;
-            var registration = service + $":registration:{ordinal}";
             var implementationType = (Type?)Read(keyed ? "KeyedImplementationType" : "ImplementationType");
             var instance = Read(keyed ? "KeyedImplementationInstance" : "ImplementationInstance");
             var factory = (Delegate?)Read(keyed ? "KeyedImplementationFactory" : "ImplementationFactory");
-            var data = new Dictionary<string, object?> { ["lifetime"] = lifetime, ["ordinal"] = ordinal, ["keyed"] = keyed };
-            if (implementationType is not null) { data["registrationKind"] = "type"; data["implementation"] = TypeId(implementationType); }
-            else if (instance is not null) { data["registrationKind"] = "instance"; data["implementation"] = TypeId(instance.GetType()); }
+            var data = new Dictionary<string, object?> { ["lifetime"] = lifetime, ["keyed"] = keyed };
+            string binds;
+            string shown;
+            if (implementationType is not null)
+            {
+                data["registrationKind"] = "type"; data["implementation"] = binds = TypeId(implementationType);
+                shown = implementationType.Name;
+            }
+            else if (instance is not null)
+            {
+                data["registrationKind"] = "instance"; data["implementation"] = binds = TypeId(instance.GetType());
+                shown = instance.GetType().Name;
+            }
             else if (factory is not null)
             {
                 data["registrationKind"] = "factory";
                 var declaringType = factory.Method.DeclaringType;
-                data["factory"] = $"{(declaringType is null ? "<dynamic>" : TypeId(declaringType))}::{factory.Method.Name}({string.Join(",", factory.Method.GetParameters().Select(p => TypeId(p.ParameterType)))})";
+                // A closed generic factory names its type arguments, so Create<Foo> and Create<Bar> differ.
+                var typeArguments = factory.Method.IsGenericMethod ? $"<{string.Join(",", factory.Method.GetGenericArguments().Select(TypeId))}>" : "";
+                data["factory"] = binds = $"{(declaringType is null ? "<dynamic>" : TypeId(declaringType))}::{factory.Method.Name}{typeArguments}({string.Join(",", factory.Method.GetParameters().Select(p => TypeId(p.ParameterType)))})";
                 data["factoryTargetType"] = factory.Target is null ? null : TypeId(factory.Target.GetType());
+                binds = "factory:" + binds;
+                shown = factory.Method.Name;
             }
             else throw new InvalidOperationException($"Unsupported service descriptor for {serviceType}");
-            graph.Add(registration, "registration", $"{serviceType.Name} [{ordinal}]", data);
-            graph.Link("registration", service, registration);
+            /*
+             * A registration is identified by what it binds its service to, not by its place: inserting
+             * one in the middle of a service's registrations would otherwise shift every later one's ID,
+             * and a comparison would read each of them as swapped. The same binding registered again is
+             * told apart by its occurrence (#2, #3, ...). Its place is the service's link to it
+             * (`ordinal`), so moving it changes the link, not the registration.
+             */
+            occurrences.TryGetValue((service, binds), out var seen);
+            occurrences[(service, binds)] = seen + 1;
+            var suffix = seen == 0 ? "" : $"#{seen + 1}";
+            var registration = $"{service}:registration:{binds}{suffix}";
+            graph.Add(registration, "registration", $"{serviceType.Name}: {shown}{suffix}", data);
+            graph.Link("registration", service, registration, new() { ["ordinal"] = ordinal });
             var implementation = implementationType ?? instance?.GetType();
             if (implementation is not null)
             {

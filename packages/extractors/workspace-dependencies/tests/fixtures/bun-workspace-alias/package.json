@@ -1,0 +1,6 @@
+{
+  "name": "root",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "dependencies": { "app": "workspace:@scope/app@*" }
+}

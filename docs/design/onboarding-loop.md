@@ -48,11 +48,11 @@ candidates, test them against real history, and keep the ones that carry signal.
    mark it for adoption.
 
 3. **Adopt.** Once you know which candidates are worth keeping, adopting writes
-   `.github/projections/<id>.json` (or `.projections/` if the repository already
-   uses that folder) from the extractor's template after showing a preview. It
-   also saves each projection's three most-changed swept items into
-   `.projections-bookmarks.json` (`<id>-pr-<number>`, titled by the pull
-   request) so your team can jump straight to good examples. It reuses the
+   `.github/projections/<id>/projection.json` (or `.projections/` if the
+   repository already uses that folder) from the extractor's template after
+   showing a preview. It also saves each projection's three most-changed swept
+   items into `.projections-bookmarks.json` (`<id>-pr-<number>`, titled by the
+   pull request) so your team can jump straight to good examples. It reuses the
    latest sweep's results while they still match (the same changes, definition
    digests and CLI version), so adopting right after sweeping sweeps nothing
    again.

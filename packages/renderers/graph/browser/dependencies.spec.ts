@@ -60,8 +60,11 @@ test('an expanded package collapses again from the card in its summary’s place
   await expect(card).toHaveAttribute('aria-expanded', 'true')
   await expect(card).toBeFocused()
   expect(await card.locator('.node-label').evaluate(element => getComputedStyle(element).fontFamily)).not.toMatch(/mono/iu)
-  // A package the collapse hides is no longer selected.
+  // A package the collapse hides is no longer selected. The host's selection reaches the renderer in a message of its
+  // own: the collapse that follows must see it drawn, or it collapses with nothing selected and the selection then
+  // arrives naming the hidden package.
   await renderer.select('package:body-parser')
+  await expect(frame.locator('[data-entity-id="package:body-parser"]')).toHaveAttribute('aria-pressed', 'true')
   await card.focus()
   await page.keyboard.press(' ')
   await expect(frame.locator('[data-entity-id="package:body-parser"]')).toHaveCount(0)

@@ -29,6 +29,22 @@ function request(extractor: string, root: string, inputs: Record<string, unknown
   }
 }
 
+/** The summary of the failure report a failed helper wrote on stdout. */
+const reported = (stdout: string): string => {
+  const report: unknown = JSON.parse(stdout)
+  assert.ok(
+    typeof report === 'object' &&
+      report !== null &&
+      'failure' in report &&
+      typeof report.failure === 'object' &&
+      report.failure !== null &&
+      'summary' in report.failure &&
+      typeof report.failure.summary === 'string',
+    'a failure report',
+  )
+  return report.failure.summary
+}
+
 const source = {
   'package.json': JSON.stringify({name: '@example/app', types: './index.ts'}),
   'index.ts': 'export function greet(name: string): string { return name; }\n',
@@ -38,7 +54,8 @@ test("the helper requires the repository's own typescript and never falls back t
   const root = await checkout(t, source)
   const result = await runHelper('typescript-public-api', request('typescript-public-api', root), root)
   assert.equal(result.status, 1)
-  assert.equal(result.stdout, '')
+  // Its reason is its failure report's summary, so the runner names it.
+  assert.match(reported(result.stdout), /typescript-public-api uses the TypeScript 5\.x or 6\.x compiler API/u)
   assert.match(result.stderr, /typescript-public-api uses the TypeScript 5\.x or 6\.x compiler API from the repository's own installation/u)
   assert.match(result.stderr, /Run your package manager's install .* \x60npm install --save-dev typescript@6\x60/u)
 })
@@ -236,7 +253,7 @@ test('the helper requires Node.js 20 or newer and says so', async t => {
     args: ['--import', pathToFileURL(preload).href],
   })
   assert.equal(result.status, 1)
-  assert.equal(result.stdout, '')
+  assert.match(reported(result.stdout), /requires Node\.js 20 or newer; \x60node\x60 on PATH is v18\.20\.8/u)
   assert.match(result.stderr, /requires Node\.js 20 or newer; \x60node\x60 on PATH is v18\.20\.8/u)
 })
 

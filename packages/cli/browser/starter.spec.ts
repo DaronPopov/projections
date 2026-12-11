@@ -33,6 +33,18 @@ test("the starter renderer keeps a data field named label apart from the card's 
   await expect(card('action:store').locator('.pk-field').filter({hasText: 'label'})).toContainText('Keep')
 })
 
+test('the starter renderer shows the members a list field gained and lost, not the two lists whole', async ({page, inspector}) => {
+  const stage = await openStage(page, inspector, {scenario: 'renderer/split', comparisonMode: 'diff'})
+  const topics = stage.frame
+    .locator('[data-entity-id="service:checkout"] .pk-field')
+    .filter({hasText: 'topics'})
+    .locator('.pk-value-change')
+  await expect(topics).toHaveAttribute('data-members', '')
+  await expect(topics.locator('del')).toHaveText(['removed −billing'])
+  await expect(topics.locator('ins')).toHaveText(['added +payments'])
+  await expect(topics).not.toContainText('orders')
+})
+
 test('the starter renderer lays out only what the Changes scope shows', async ({page, inspector}) => {
   // The split's changes, without the unchanged Orders service and the call to it.
   const changes = [

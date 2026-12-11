@@ -1,0 +1,12 @@
+{
+    "name": "acme/queue",
+    "type": "library",
+    "require": {
+        "php": "^8.2",
+        "acme/http": "^2.0",
+        "acme/support": "^2.0"
+    },
+    "require-dev": {
+        "acme/testing": "^2.0"
+    }
+}

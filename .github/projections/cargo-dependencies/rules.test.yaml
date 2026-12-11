@@ -1,0 +1,88 @@
+# yaml-language-server: $schema=../../../packages/schemas/schemas/rule-tests/v0.json
+format: projections.rule-tests
+version: 0
+cases:
+  - name: an extractor uses the SDK, and the Engine only in its tests
+    extraction:
+      protocolVersion: 0
+      schema: graph/v0
+      entities:
+        - {id: 'cargo:projections-extractor-x:local', kind: package, label: x, data: {name: projections-extractor-x, source: local}}
+        - {id: 'cargo:projections-extractor-sdk:local', kind: package, label: sdk, data: {name: projections-extractor-sdk, source: local}}
+        - {id: 'cargo:projections-engine:local', kind: package, label: engine, data: {name: projections-engine, source: local}}
+        - {
+            id: 'cargo:projections-engine-verified:local',
+            kind: package,
+            label: verified,
+            data: {name: projections-engine-verified, source: local},
+          }
+        - {id: 'cargo:serde:registry', kind: package, label: serde, data: {name: serde, source: registry}}
+      relationships:
+        - {
+            id: x-sdk,
+            kind: depends-on,
+            from: 'cargo:projections-extractor-x:local',
+            to: 'cargo:projections-extractor-sdk:local',
+            data: {kinds: [{kind: normal}]},
+          }
+        - {
+            id: x-engine,
+            kind: depends-on,
+            from: 'cargo:projections-extractor-x:local',
+            to: 'cargo:projections-engine:local',
+            data: {kinds: [{kind: dev}]},
+          }
+        - {
+            id: x-serde,
+            kind: depends-on,
+            from: 'cargo:projections-extractor-x:local',
+            to: 'cargo:serde:registry',
+            data: {kinds: [{kind: normal}]},
+          }
+        - {
+            id: sdk-engine,
+            kind: depends-on,
+            from: 'cargo:projections-extractor-sdk:local',
+            to: 'cargo:projections-engine:local',
+            data: {kinds: [{kind: normal}]},
+          }
+        - {
+            id: engine-verified,
+            kind: depends-on,
+            from: 'cargo:projections-engine:local',
+            to: 'cargo:projections-engine-verified:local',
+            data: {kinds: [{kind: normal}]},
+          }
+    expect:
+      crates-use-public-sdks: {outcome: pass, selected: 4}
+
+  - name: an extractor building on the Engine, and a crate without a row, are reported
+    extraction:
+      protocolVersion: 0
+      schema: graph/v0
+      entities:
+        - {id: 'cargo:projections-extractor-x:local', kind: package, label: x, data: {name: projections-extractor-x, source: local}}
+        - {id: 'cargo:projections-engine:local', kind: package, label: engine, data: {name: projections-engine, source: local}}
+        - {id: 'cargo:projections-new:local', kind: package, label: new, data: {name: projections-new, source: local}}
+      relationships:
+        - {
+            id: x-engine,
+            kind: depends-on,
+            from: 'cargo:projections-extractor-x:local',
+            to: 'cargo:projections-engine:local',
+            data: {kinds: [{kind: normal}, {kind: dev}]},
+          }
+        - {
+            id: new-engine,
+            kind: depends-on,
+            from: 'cargo:projections-new:local',
+            to: 'cargo:projections-engine:local',
+            data: {kinds: [{kind: normal}]},
+          }
+    expect:
+      crates-use-public-sdks:
+        outcome: violation
+        selected: 2
+        violations:
+          - {from: 'cargo:projections-new:local'}
+          - {from: 'cargo:projections-extractor-x:local', to: 'cargo:projections-engine:local'}

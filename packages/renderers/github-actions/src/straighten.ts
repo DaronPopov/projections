@@ -1,9 +1,9 @@
 // Arrows a card can run straight along: the layered layout balances whole layers, which can leave a card's only arrow
 // jogging for no reason.
-import {lineSpline, sampleSpline, type GraphLayout, type LayoutEdge, type Point} from '@githubnext/projections-renderer-kit'
+import {compareIds, lineSpline, sampleSpline, type GraphLayout, type LayoutEdge, type Point} from '@githubnext/projections-renderer-kit'
 import type {Size} from './stage.js'
 import type {Orientation} from './direction.js'
-import {slideClearance, routeClearance, shaftClearance, endReach} from './constants.js'
+import {slideClearance, routeClearance, shaftClearance, endReach, pixelTolerance} from './constants.js'
 
 interface Box {
   left: number
@@ -110,7 +110,7 @@ function straightenAcross(layout: GraphLayout, edges: readonly LayoutEdge[], siz
   // From the left of the drawing across, so a card slid into line is where the cards after it line up with; edges
   // starting in one column by ID, so the result doesn't depend on the order the relationships came in.
   const left = (edge: LayoutEdge) => layout.points.get(edge.from)?.x ?? 0
-  const order = (a: LayoutEdge, b: LayoutEdge) => left(a) - left(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  const order = (a: LayoutEdge, b: LayoutEdge) => left(a) - left(b) || compareIds(a.id, b.id)
   for (const edge of edges.toSorted(order)) {
     if (layout.shared.has(edge.id)) continue
     const route = routes.get(edge.id)
@@ -121,7 +121,7 @@ function straightenAcross(layout: GraphLayout, edges: readonly LayoutEdge[], siz
     const lone = degree.get(edge.from) === 1 ? edge.from : degree.get(edge.to) === 1 ? edge.to : undefined
     if (lone === undefined) continue
     const shift = lone === edge.from ? end.y - start.y : start.y - end.y
-    if (Math.abs(shift) < 0.5) continue
+    if (Math.abs(shift) < pixelTolerance) continue
     const point = points.get(lone),
       size = sizes.get(lone)
     if (!point || !size) continue

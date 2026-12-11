@@ -48,6 +48,15 @@
       "after": "fixtures/python-after.json"
     },
     {
+      "id": "typescript-payments-compatibility",
+      "title": "Payments gateway (TypeScript)",
+      "group": "Compatibility",
+      "description": "A payments package's real checker extraction, classified by assignability: a constant and a function are removed, two functions are added, and two gain an optional parameter. Six classified declarations in one section, as the hosted site's carousel shows them.",
+      "before": "fixtures/payments-before.json",
+      "after": "fixtures/payments-after.json",
+      "comparator": "../../comparators/api-compatibility/api-compatibility.comparator.yaml"
+    },
+    {
       "id": "http-client-major-release",
       "title": "HTTP client 2.0",
       "description": "A major release removes token handling and an enum, widens several signatures, renames fetchJson to getJson, and adds streaming and retry types.",
@@ -292,6 +301,13 @@
       "description": "List operations that take three dozen filters each, so their signatures wrap onto several lines before their response, beside short retrieve operations: each changes its count of lookups, and half gain a filter. Every row is as tall as its signature.",
       "before": "fixtures/long-operations-before.json",
       "after": "fixtures/long-operations-after.json"
+    },
+    {
+      "id": "dotnet-overloads",
+      "title": "Redis hosting overloads (.NET)",
+      "description": "An Aspire-style .NET library whose extension methods and constructors are overloaded, one entity per overload, with more than 30 declarations so the list is compact: AddRedis's two overloads, WithHostPort's three (one added) and RedisResource's two constructors share their names, and each is told apart by its parameter types.",
+      "before": "fixtures/aspire-redis-before.json",
+      "after": "fixtures/aspire-redis-after.json"
     },
     {
       "id": "http-client-surface",

@@ -34,18 +34,12 @@
 /* A card is a kit graph card (see the kit's `CardChangeMarks` for its change marks and status band, and `node-kind`,
    `node-label` and `node-detail` for its text). */
 .di-card-surface,
-.di-card-stack,
 .di-card-clip {
   rx: var(--projections-radius);
 }
 .di-card-surface {
   fill: var(--raised);
   stroke: var(--divider);
-  stroke-width: var(--stroke);
-}
-.di-card-stack {
-  fill: var(--recessed);
-  stroke: var(--border);
   stroke-width: var(--stroke);
 }
 /* The lifetime mark (src/card.tsx `LifetimeMark`): rounded blocks in the text color, as many as the lifetime makes
@@ -181,4 +175,83 @@
 .di-dependency[data-change='removed'] > .di-dependency-name {
   fill: var(--muted);
   text-decoration: line-through;
+}
+/*
+ * A card that lists its registrations (src/registrations-card.tsx): a row per registration, ruled off from the one
+ * before. A row is never filled (change colors never nest): an added or removed registration's pill takes its change's
+ * soft fill, a removed implementation's name is struck, a changed lifetime shows old → new in its pill, and each changed
+ * row states its change in the kit's status line at its right. The row's name selects its implementation, tinted as
+ * a card part is; the pill its registration. The resolved row's note is muted.
+ */
+/* Inset to the text and in the quieter row rule, so the rows read as one group under the service's heading. */
+.di-row-rule {
+  stroke: var(--border);
+  stroke-width: var(--stroke);
+  pointer-events: none;
+}
+.di-row-tint {
+  fill: transparent;
+  pointer-events: none;
+}
+.di-row-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.di-row-registration[data-change] > .di-lifetime-pill-surface {
+  fill: color-mix(in srgb, var(--pk-region-fill) calc(var(--emphasis, 1) * 100%), color-mix(in srgb, var(--text) 6%, transparent));
+}
+.di-row[data-struck] .di-implementation {
+  fill: var(--muted);
+  text-decoration: line-through;
+}
+:where(:root:not([data-selectable='false'])) .di-row-implementation:is(:hover, [data-projections-hovered]) > .di-row-tint {
+  fill: var(--hover);
+}
+.di-row-implementation:focus-visible > .di-row-tint {
+  fill: var(--pk-part-tint);
+}
+:where(:root:not([data-selectable='false'])) .di-row-registration:is(:hover, [data-projections-hovered]) .di-tint-registration {
+  fill: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.di-row-registration:focus-visible .di-tint-registration {
+  fill: var(--pk-part-tint);
+}
+.di-resolved {
+  fill: var(--muted);
+}
+:where(:root:not([data-selectable='false'])) .di-listing:has(.di-zone-contract:is(:hover, [data-projections-hovered])) .di-tint-contract {
+  fill: var(--hover);
+}
+.di-listing:has(.di-zone-contract:focus-visible) .di-tint-contract {
+  fill: var(--pk-part-tint);
+}
+/* A large container's modules (src/module-cards.tsx): an open module's frame is a dotted outline, as the kit's compound
+   boundaries are, and a folded module's card stands on a stack, the registrations it holds. */
+.di-module-frame {
+  fill: none;
+  stroke: var(--divider);
+  stroke-width: var(--stroke);
+  stroke-dasharray: 1.5 3;
+  stroke-linecap: round;
+  rx: var(--projections-radius-lg);
+}
+.di-module-label[role='button'] {
+  cursor: pointer;
+}
+/* A fold's card, one quiet line (src/module-cards.tsx): the kit's compact card. TODO(#660): drop these for the kit's
+   graph.css rules once #660 lands. */
+.di-fold.pk-compact .di-card-surface {
+  fill: var(--stage);
+}
+.di-fold .node-compact-label {
+  fill: var(--muted);
+  font-size: var(--projections-font-size-xs);
+}
+.di-fold .node-expander {
+  color: var(--muted);
+  pointer-events: none;
+}
+.di-fold:is(:hover, :focus-visible) :is(.node-compact-label, .node-expander) {
+  fill: var(--text);
+  color: var(--text);
 }

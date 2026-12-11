@@ -1,6 +1,6 @@
 import {arrowHead, arrowHeadLength, arrowHeadReach} from './arrowhead.js'
 import type {Point} from './edge-arrows.js'
-import {cutTolerance} from './constants.js'
+import {curveMiddle, cutTolerance, layoutEpsilon, pixelTolerance} from './constants.js'
 
 /**
  * A relationship's route: a chain of cubic Bézier segments, `[start, c1, c2,
@@ -67,12 +67,12 @@ function subdivide(points: Spline): Spline {
     }
   }
   const [p0, c1, c2, p1] = points.slice(longest, longest + 4) as [Point, Point, Point, Point]
-  const a = lerp(p0, c1, 0.5),
-    b = lerp(c1, c2, 0.5),
-    c = lerp(c2, p1, 0.5)
-  const d = lerp(a, b, 0.5),
-    e = lerp(b, c, 0.5),
-    middle = lerp(d, e, 0.5)
+  const a = lerp(p0, c1, curveMiddle),
+    b = lerp(c1, c2, curveMiddle),
+    c = lerp(c2, p1, curveMiddle)
+  const d = lerp(a, b, curveMiddle),
+    e = lerp(b, c, curveMiddle),
+    middle = lerp(d, e, curveMiddle)
   return [...points.slice(0, longest + 1), a, d, middle, e, c, ...points.slice(longest + 3)]
 }
 
@@ -254,8 +254,8 @@ export function arrowEnding(
     const run = (tip.x - p.x) * direction.x + (tip.y - p.y) * direction.y
     const offAxis = (point: Point) => Math.abs((point.x - tip.x) * direction.y - (point.y - tip.y) * direction.x)
     if (
-      run + outset >= arrowHeadReach - 0.5 &&
-      run > arrowHeadLength + 0.5 &&
+      run + outset >= arrowHeadReach - pixelTolerance &&
+      run > arrowHeadLength + pixelTolerance &&
       offAxis(p) < 0.25 &&
       offAxis(c1) < 0.25 &&
       offAxis(c2) < 0.25
@@ -278,7 +278,7 @@ export function arrowEnding(
   // Leave `start` along the route's own tangent there, so the curve continues the course it was on.
   const unit = (origin: Point, toward: Point) => {
     const length = Math.hypot(toward.x - origin.x, toward.y - origin.y)
-    return length > 1e-6 ? {x: (toward.x - origin.x) / length, y: (toward.y - origin.y) / length} : undefined
+    return length > layoutEpsilon ? {x: (toward.x - origin.x) / length, y: (toward.y - origin.y) / length} : undefined
   }
   const tangent =
     (from > 0 ? (unit(points[from - 1]!, start) ?? unit(points[from - 3]!, start)) : unit(start, points[1]!)) ?? unit(start, lead)!

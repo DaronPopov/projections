@@ -506,6 +506,35 @@ What a Changes scope shows: the changes it is about and the unchanged items that
 | `context` | `context: ReadonlySet<string>` | The unchanged rows shown to read them: their relationships' endpoints and the items that contain them. |
 | `shown` | `shown: ReadonlySet<string>` | Both: every row the scope shows. |
 
+### `codeIn`
+
+```ts
+codeIn(text: string): CodeMatch | undefined
+```
+
+The first piece of `text` that looks like code, or nothing when it reads as words.
+
+### `CodeMatch`
+
+```ts
+interface CodeMatch
+```
+
+A piece of code found in text: the token and what kind of code it looks like.
+
+| Member | Signature | Description |
+|---|---|---|
+| `shape` | `shape: CodeShape` | What kind of code it looks like, as the check's message names it. |
+| `text` | `text: string` | The token that looks like code, without the punctuation a sentence puts around it. |
+
+### `CodeShape`
+
+```ts
+type CodeShape = "expression" | "flag" | "handler" | "identifier" | "path" | "version"
+```
+
+The kinds of code `codeIn` recognizes, each named in the check's message.
+
 ### `CodeStatisticsMeasure`
 
 ```ts
@@ -602,6 +631,24 @@ plays and shapes settle between steps while progress keeps moving. Pairs
 built by hand, without steps, change together in one step. Relationships
 never outlive their endpoints. Never infers identity or computes semantic
 changes. Report `stepEnds(frame.schedule, direction)` to the host.
+
+### `declaredFont`
+
+```ts
+declaredFont(font: "code" | "text" | undefined): Record<string, string>
+```
+
+The attribute a declared font marks its element with (`declaredFontAttribute`), or none when it isn't declared.
+
+### `declaredFontAttribute`
+
+```ts
+declaredFontAttribute: "data-projections-font"
+```
+
+Marks an element whose font its renderer declared (`font="text"` or `font="code"` on a kit component), with that
+font: the renderer says what the text is, words or code, so the `code-font` check doesn't second-guess it there (a
+message set in words that quotes `v0.32.0` is still words).
 
 ### `defaultCodeStatisticsOptions`
 
@@ -1249,6 +1296,18 @@ changes need no reading part: an arrival fades in already emphasized and
 stays so through the hold after its step until the host's endpoint fade, and
 a change that stays is emphasized as it changes. This is the one place
 reading time is decided; renderers never add their own.
+
+### `readsAsProse`
+
+```ts
+readsAsProse(text: string): boolean
+```
+
+Whether `text` reads as prose: a sentence of at least four plain words (letters only, capitalized at most at the
+start, so no camelCase, acronyms, numbers or symbols) with a word such as "the" or "of" among them, starting with a
+capital or ending in a full stop; or at least six plain words. No code is among them, and no bracket, brace or `=`,
+so a command (`bundle exec rails server`), a type (`timestamp with time zone`), a query (`SELECT id FROM users`) or
+an expression (`name in (api, web)`) is not prose.
 
 ### `regenerated`
 

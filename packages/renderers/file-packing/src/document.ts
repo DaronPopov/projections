@@ -1,14 +1,15 @@
 import type {Entity} from '@githubnext/projections-schemas'
 import {
-  categoryPalette,
-  describeChange,
-  isChanged,
-  kindColorToken,
-  plainCategory,
   type Category,
+  categoryPalette,
   type ComparisonModel,
+  describeChange,
   type EmphasisOf,
+  isChanged,
+  isDrawn,
+  kindColorToken,
   type Palette,
+  plainCategory,
 } from '@githubnext/projections-renderer-kit'
 import type {RendererProjection} from '@githubnext/projections-renderer-sdk/protocol'
 import {labelInk, type Ink} from './ink.js'
@@ -20,6 +21,7 @@ import {
   formatDelta,
   formatSize,
   hasLineCounts,
+  isNoSizeChange,
   pathOf,
   weightOf,
   type CategoryMode,
@@ -31,6 +33,8 @@ import type {Packing} from './pack/packing.js'
 import type {Drawn, DrawnFlag} from './circles.js'
 import {changeText, type ChangeWordings} from './changes.js'
 import {type ChangesOf, type Decoration, nameOf} from './labels.js'
+import {crossfaded} from '@githubnext/projections-renderer-sdk/crossover'
+import {flagCategoryWeight, leastCategoryWeight} from './constants.js'
 
 /** What the renderer reads from the whole document once: paths, the root, whether it is a repository, and its depth. */
 export function packingDocument(model: ComparisonModel) {
@@ -104,8 +108,8 @@ export function packingPalette(
     const row = rows.get(id)
     for (const entity of [row?.before, row?.after]) {
       if (!entity) continue
-      categories.push({category: categoryOf(entity, doc.mode), weight: weightOf(entity, measure) / 2 + 1e-9})
-      if (doc.flags) for (const flag of flagsOf(entity)) categories.push({category: plainCategory(flag), weight: 1e-12})
+      categories.push({category: categoryOf(entity, doc.mode), weight: weightOf(entity, measure) / 2 + leastCategoryWeight})
+      if (doc.flags) for (const flag of flagsOf(entity)) categories.push({category: plainCategory(flag), weight: flagCategoryWeight})
     }
   }
   if (doc.mode === 'files') return categoryPalette(categories, colorMode)
@@ -161,10 +165,9 @@ export function sizeWords(
   if (before === undefined || after === undefined) return {now, change: undefined}
   return {
     now: formatSize(after, measure, locale),
-    change:
-      Math.abs(after - before) < 0.5
-        ? undefined
-        : `${formatDelta(after - before, measure, locale)} (was ${formatSize(before, measure, locale)})`,
+    change: isNoSizeChange(after - before)
+      ? undefined
+      : `${formatDelta(after - before, measure, locale)} (was ${formatSize(before, measure, locale)})`,
   }
 }
 
@@ -198,7 +201,7 @@ export function drawCircle(
   {doc, decorations, emphasisOf, palette, onSelect, describeSize, changesOf, diff, tokens}: DrawContext,
 ): Drawn {
   const {id, row, r} = circle
-  const entity: Entity = (circle.local >= 0.5 ? (row.after ?? row.before) : (row.before ?? row.after))!
+  const entity: Entity = crossfaded(row, circle.local)!
   const path = doc.paths.get(id)
   const name = nameOf(entity, path)
   const emphasis = emphasisOf(row)
@@ -208,12 +211,12 @@ export function drawCircle(
   const collapsedFolder = circle.filled && entity.kind === 'directory'
   const select = () => onSelect(id)
   const sizes = describeSize(circle)
-  const emphasized = emphasis > 0.01 && changed
+  const emphasized = isDrawn(emphasis) && changed
   const statusText = emphasized ? `, ${describeChange(row)}` : ''
   const words = changeWords(sizes, changesOf(row), doc.mode)
   const changeSuffix = emphasized && words ? `, ${words}` : ''
   const {text, labelY, status, wording = 'full', statusY, arc = 'top'} = decorations.get(id) ?? {labelY: 0, statusY: 0}
-  const removedGhost = diff && !row.after && emphasis > 0.01
+  const removedGhost = diff && !row.after && isDrawn(emphasis)
   const flags: DrawnFlag[] = folder
     ? []
     : flagsOf(entity).map(key => ({key, label: palette.entry(key)?.category.label ?? key, paint: palette.paintOf(key)}))
@@ -267,7 +270,7 @@ export function withHolders(drawn: readonly Drawn[]): readonly Drawn[] {
   const byId = new Map(drawn.map(item => [item.id, item]))
   const holders = new Set<string>()
   for (const item of drawn) {
-    if (!(item.changed && item.emphasis > 0.01)) continue
+    if (!(item.changed && isDrawn(item.emphasis))) continue
     for (let parent = item.circle.parent; parent !== undefined && !holders.has(parent); parent = byId.get(parent)?.circle.parent) {
       holders.add(parent)
     }

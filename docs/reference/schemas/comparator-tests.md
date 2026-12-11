@@ -2,7 +2,7 @@
 
 # Comparator tests
 
-Tests for a custom comparator, in the file beside its comparator file (`X.comparator.test.yaml` for `X.comparator.yaml`), never part of the comparator or its digest. Each case gives two extractions and states what the comparator must make of them: partial expectations (step order, steps, changes, counts, metadata, or the error the comparator must fail with) and an optional snapshot of the whole comparison. `projections check` runs them. See docs/contracts.md, "Comparator tests". The schema is published at its ID, `https://schemas.projections.githubnext.com/comparator-tests/v0.json`; it is generated from TypeBox
+Tests for a custom comparator, beside its comparator file (`comparator.test.yaml`, or `X.comparator.test.yaml` for `X.comparator.yaml`), not part of it or its digest. Each case gives two extractions and states what the comparator must make of them: partial expectations (step order, steps, changes, counts, metadata, or the error the comparator must fail with) and an optional snapshot of the comparison. `projections check` runs them. See docs/contracts.md, "Comparator tests". The schema is published at its ID, `https://schemas.projections.githubnext.com/comparator-tests/v0.json`; it is generated from TypeBox
 definitions into [`packages/schemas/schemas/comparator-tests/v0.json`](../../../packages/schemas/schemas/comparator-tests/v0.json).
 
 ## Document

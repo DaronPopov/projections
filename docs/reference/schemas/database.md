@@ -19,6 +19,7 @@ The engine checks every typed field, and reports a violation at its path. Other 
 | `column` | `data.type` | [`text`](extraction.md#text) | Yes | The column's type as the framework or source declares it, such as Prisma's `String` or Django's `CharField`. |
 | `column` | `data.databaseType` | string or null |  | The column's native database type with its arguments, such as `varchar(200)`; null or absent when unknown. |
 | `column` | `data.nullable` | boolean |  | Whether the column accepts null. |
+| `column` | `data.list` | boolean |  | Whether the column holds a list of `type` values, such as Prisma's `String[]`. |
 | `column` | `data.primaryKey` | boolean |  | Whether the column is (part of) its table's primary key. |
 | `constraint` | `data.type` | string |  | The kind of constraint, such as `primary-key`, `unique` or `foreign-key`. |
 | `constraint` | `data.table` | string |  | The constrained table's label, when no relationship connects them. |

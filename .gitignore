@@ -8,6 +8,8 @@ pkg/
 !.env.example
 playwright-report/
 test-results/
+# Reports of `npm run tools -- test --coverage`
+/coverage/
 .venv/
 __pycache__/
 .vscode-test/

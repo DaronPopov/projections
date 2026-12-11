@@ -6,7 +6,8 @@ import {memberMark} from './changed-value.js'
 import {useHeldPane} from './shell/frame.js'
 import {emphasisStyle, markTags, ValueMark} from './value-mark.js'
 import type {TextFont} from './type.js'
-import {codeValue, LabelFontContext, labelIn, ValueFontContext} from './value-font.js'
+import {codeValue, DeclaredValueFontContext, LabelFontContext, labelIn, ValueFontContext} from './value-font.js'
+import {declaredFont} from '@githubnext/projections-renderer-sdk/presentation'
 
 export {ValueList, type ValueItem} from './value-list.js'
 
@@ -21,7 +22,7 @@ const hasContent = (value: ReactNode) => value !== undefined && value !== null &
 export function Facts({
   children,
   labelFont = 'text',
-  valueFont = 'text',
+  valueFont,
   label,
   className,
 }: {
@@ -40,7 +41,9 @@ export function Facts({
   return (
     <dl className={className ? `pk-facts ${className}` : 'pk-facts'} data-label-font={labelFont} aria-label={label}>
       <LabelFontContext value={labelFont}>
-        <ValueFontContext value={valueFont}>{children}</ValueFontContext>
+        <ValueFontContext value={valueFont ?? 'text'}>
+          <DeclaredValueFontContext value={valueFont}>{children}</DeclaredValueFontContext>
+        </ValueFontContext>
       </LabelFontContext>
     </dl>
   )
@@ -71,6 +74,8 @@ export function Fact({
   emphasis?: number
 }) {
   const listFont = use(ValueFontContext)
+  const listDeclared = use(DeclaredValueFontContext)
+  const declared = font ?? listDeclared
   const value = (font ?? listFont) === 'code' && hasContent(children) ? codeValue(children) : children
   const name = labelIn(use(LabelFontContext), label)
   const pane = useHeldPane()
@@ -90,7 +95,7 @@ export function Fact({
           name
         )}
       </dt>
-      <dd>
+      <dd {...declaredFont(declared)}>
         {changed ? (
           <Label className="pk-value-mark" data-change={shown}>
             {value}

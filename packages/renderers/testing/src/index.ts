@@ -1,5 +1,15 @@
 // Browser-safe entry: types, the built-in checks and the in-document measurements.
-export {adviceChecks, allChecks, checkDescriptions, checkTitles, declaredModes, ProbeUnanswered, runChecks} from './checks.js'
+export {
+  adviceChecks,
+  allChecks,
+  checkDescriptions,
+  checkTitles,
+  declaredModes,
+  ownCraftChecks,
+  ProbeUnanswered,
+  runChecks,
+  selectedChecks,
+} from './checks.js'
 export type {CheckDriver, CheckOptions} from './checks.js'
 export {
   affordanceFailures,
@@ -10,6 +20,7 @@ export {
   entityTexts,
   identifierFonts,
   entitySamples,
+  headerCounts,
   hoveredEntities,
   horizontalOverflow,
   legends,

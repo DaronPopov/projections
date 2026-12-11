@@ -2,6 +2,7 @@
 // changed cells as value changes and, in a comparison, its change in words.
 import type {ReactNode} from 'react'
 import {identifier as identifierAttributes} from '@githubnext/projections-renderer-sdk/presentation'
+import {shownSide} from '@githubnext/projections-renderer-sdk/crossover'
 import {changeMark} from '../diff/model.js'
 import {isChanged} from '../emphasis.js'
 import {useDrawnItem} from './drawn-report.js'
@@ -54,14 +55,7 @@ export function Row<T>({
   const changed = isChanged(row)
   // The diff marks every change, its hue following emphasis; the progress modes mark one only while it is emphasized.
   const marked = changed && (diff || emphasis > 0)
-  const side =
-    row.before !== undefined && row.after !== undefined
-      ? progress < 0.5
-        ? 'before'
-        : 'after'
-      : row.after !== undefined
-        ? 'after'
-        : 'before'
+  const side = shownSide(row, progress)
   const item = diff ? sortedVersion(row) : (row[side] ?? sortedVersion(row))
   // An entering or leaving row keeps its slot, fading in or out with its step.
   const presence = rowPresence(row, progress, diff)

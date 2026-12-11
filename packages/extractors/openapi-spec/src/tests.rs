@@ -337,7 +337,7 @@ fn an_integer_past_64_bits_stays_a_number() {
 }
 
 #[test]
-fn constraints_are_named_for_the_parameter_location_and_media_type_they_constrain() {
+fn constraints_are_named_for_the_media_type_they_constrain_and_a_parameter_has_its_own() {
     let root = json!({
         "openapi": "3.0.3",
         "info": {"title": "Places", "version": "1"},
@@ -355,25 +355,99 @@ fn constraints_are_named_for_the_parameter_location_and_media_type_they_constrai
         }}},
     });
     let (extraction, _) = crate::extract(&root, "openapi.json", &[]).unwrap();
-    let operation = extraction["entities"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|entity| entity["id"] == "operation:create")
-        .unwrap();
-    let names: Vec<(&str, &str)> = operation["data"]["attributes"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|attribute| (attribute["name"].as_str().unwrap(), attribute["value"].as_str().unwrap()))
-        .collect();
+    let attributes = |id: &str| -> Vec<(String, String)> {
+        let entity = extraction["entities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entity| entity["id"] == id)
+            .unwrap();
+        entity["data"]["attributes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|attribute| {
+                (
+                    attribute["name"].as_str().unwrap().to_owned(),
+                    attribute["value"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect()
+    };
+    let named = |pairs: &[(&str, &str)]| -> Vec<(String, String)> {
+        pairs
+            .iter()
+            .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
+            .collect()
+    };
+    // The body's, by media type, on the operation; each of its own parameters' on that parameter, a member of its own.
     assert_eq!(
-        names,
-        [
-            ("body.application/json pattern", "^c"),
-            ("body.text/plain pattern", "^d"),
-            ("header id pattern", "^b"),
-            ("query id pattern", "^a"),
-        ]
+        attributes("operation:create"),
+        named(&[("body.application/json pattern", "^c"), ("body.text/plain pattern", "^d")])
+    );
+    assert_eq!(attributes("operation:create header id"), named(&[("pattern", "^b")]));
+    assert_eq!(attributes("operation:create query id"), named(&[("pattern", "^a")]));
+}
+
+/// An operation's members: each at the line that declares it, one set of properties for media types that carry the
+/// same object whatever their descriptions, and the object's own semantics kept in the operation's signature.
+#[test]
+fn inline_members_are_where_they_are_declared_and_the_object_keeps_what_it_says() {
+    let source = r#"openapi: "3.0.3"
+info: {title: Items, version: "1"}
+paths:
+  /items/{itemId}:
+    parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      operationId: getItem
+      parameters:
+        - name: verbose
+          in: query
+          schema: {type: boolean}
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                nullable: true
+                additionalProperties: false
+                properties:
+                  id: {type: string}
+            application/xml:
+              schema:
+                type: object
+                nullable: true
+                additionalProperties: false
+                description: The item, as XML
+                properties:
+                  id: {type: string, example: abc}
+"#;
+    let (extraction, _) = crate::extract_source("openapi.yaml", source, &[]).unwrap();
+    let entity = |id: &str| {
+        extraction["entities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entity| entity["id"] == id)
+            .unwrap_or_else(|| panic!("no {id}"))
+            .clone()
+    };
+    let line = |id: &str| entity(id)["evidence"][0]["location"]["line"].as_u64().unwrap();
+    // The path item's parameter at its own name, not the operation's; the operation's own at its name.
+    assert_eq!(line("operation:getItem path itemId"), 6);
+    assert_eq!(line("operation:getItem query verbose"), 13);
+    // JSON and XML carry the same members (a description and an example aside): one set, not one per media type.
+    assert_eq!(entity("operation:getItem 200 id")["data"]["signature"], json!("id?: string"));
+    assert_eq!(line("operation:getItem 200 id"), 26);
+    // The object's own semantics stay on the operation: what else it allows, and that it may be null.
+    assert_eq!(
+        entity("operation:getItem")["data"]["signature"],
+        json!("getItem(itemId, verbose) → 200: {…}(additionalProperties: false) | null (application/json, application/xml)")
     );
 }

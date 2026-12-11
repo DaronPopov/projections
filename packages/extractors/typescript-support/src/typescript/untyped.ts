@@ -17,17 +17,25 @@ export function untypedModules(program: ts.Program): UntypedModule | undefined {
   const options = program.getCompilerOptions()
   if (options.noImplicitAny ?? options.strict ?? false) return undefined
   return specifier => {
-    const source = specifier.getSourceFile()
-    const mode = ts.getModeForUsageLocation(source, specifier, options)
-    const found = resolving(program)
-      ? program.getResolvedModule(source, specifier.text, mode)
-      : cached(source)
-        ? source.resolvedModules.get(specifier.text, mode)
-        : undefined
-    const {extension, resolvedFileName} = found?.resolvedModule ?? {}
+    const {extension, resolvedFileName} = resolvedModule(program, specifier) ?? {}
     // With `allowJs` the compiler may read the JavaScript itself, exports and JSDoc types: that module is typed.
     return extension !== undefined && SCRIPTS.has(extension) && (resolvedFileName === undefined || !program.getSourceFile(resolvedFileName))
   }
+}
+
+/**
+ * What a module specifier in `program` resolved to, as the compiler keeps it: on the program from TypeScript 5.3, on
+ * the source file before. Undefined when it didn't resolve.
+ */
+export function resolvedModule(program: ts.Program, specifier: ts.StringLiteralLike): Resolution['resolvedModule'] {
+  const source = specifier.getSourceFile()
+  const mode = ts.getModeForUsageLocation(source, specifier, program.getCompilerOptions())
+  const found = resolving(program)
+    ? program.getResolvedModule(source, specifier.text, mode)
+    : cached(source)
+      ? source.resolvedModules.get(specifier.text, mode)
+      : undefined
+  return found?.resolvedModule
 }
 
 /** A specifier's resolution as the compiler keeps it. */

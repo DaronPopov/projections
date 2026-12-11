@@ -6,9 +6,10 @@
 //! repository runs, so it needs no `--trust`.
 
 mod constants;
-mod interpreter;
+pub mod interpreter;
 pub mod layout;
 mod modules;
+pub mod requires;
 
 use anyhow::{Context as _, Result, bail, ensure};
 use constants::*;
@@ -140,7 +141,11 @@ pub fn collect(cx: &Context) -> Result<Value> {
         let diagnostic = error["path"]
             .as_str()
             .map(|path| Diagnostic::new(message).at(path, error["line"].as_u64()));
-        return Err(fail(format!("{ID} can't read the package's source."), diagnostic));
+        let headline = match too_old(cx, manifest.as_ref(), &root, files, error) {
+            Some(unmet) => format!("{ID} can't read the package's source: {unmet}."),
+            None => format!("{ID} can't read the package's source."),
+        };
+        return Err(fail(headline, diagnostic));
     }
     for warning in model["warnings"].as_array().into_iter().flatten() {
         let mut diagnostic = Diagnostic::new(warning["message"].as_str().unwrap_or_default());
@@ -175,6 +180,19 @@ pub fn collect(cx: &Context) -> Result<Value> {
 
 fn empty() -> Value {
     extraction(SCHEMA, vec![], vec![], Some(json!({"ecosystem": ECOSYSTEM})))
+}
+
+/// Why the helper's parse `error` is the interpreter being older than the project requires ([`requires::unmet`]):
+/// the helper reports the interpreter and its version with a module it can't parse.
+fn too_old(cx: &Context, manifest: Option<&Value>, root: &str, files: &[String], error: &Value) -> Option<String> {
+    let (interpreter, version) = (error["python"]["executable"].as_str()?, error["python"]["version"].as_str()?);
+    let read = |file: &str| {
+        files
+            .binary_search_by(|listed| listed.as_str().cmp(file))
+            .ok()
+            .and_then(|_| cx.read_source(file).ok())
+    };
+    requires::unmet(&requires::declared(manifest, root, read)?, interpreter, version)
 }
 
 /// Runs the helper on `request` from the helper's own directory, never the repository's: isolated and without `site`

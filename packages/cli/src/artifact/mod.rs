@@ -1,6 +1,7 @@
 //! Projection artifacts: definitions, extraction documents and comparison
 //! documents, validated strictly, and read from disk without following links.
 
+mod attribution;
 mod comparison;
 mod definition;
 mod execution;
@@ -14,6 +15,7 @@ mod tokens;
 mod upstream;
 mod values;
 
+pub use attribution::{AttributionNotices, attribution_notices, document_attribution_notices, ordered_notices};
 pub use comparison::{
     DEFAULT_COMPARATOR, MAX_NOTICES, compare_extractions, compare_extractions_from, compare_extractions_with, custom_comparator,
     default_comparator, default_comparator_options, default_comparison, load_comparator, notices, pairing_mismatch, presence_summary,
@@ -29,6 +31,6 @@ pub use missing::{
     subject_absent,
 };
 pub(crate) use presentation::presentation_defaults;
-pub use relevance::relevance_hints;
+pub use relevance::{project_glob_fields, relevance_hints};
 pub use values::{FieldError, error_pointer, locate, parse};
 pub(crate) use values::{fields, identifier, object, plain_path, text};

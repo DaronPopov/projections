@@ -17,11 +17,14 @@ holds, by the kind of each declaration's outermost container (`contains`):
 `unresolved`; then every other declaration (`symbol`), titled **Components**
 when they are all OpenAPI `schema`, `property`, `value`, `parameter` and
 `response` entities and **Declarations** otherwise; then **Security schemes**
-(`credential`) for `security-scheme`. Each header counts its declarations in the
-revision shown (After in the diff), with the definition's noun for them when it
-has one. A section exists only when it has declarations. The Changes scope folds
-within a section, never across two, and the 500-row limit and the compact
-density apply to the whole list.
+(`credential`) for `security-scheme`. Each header counts the declarations it
+lists, folded or not: a pane's revision's, or in the diff both revisions' (a
+removed declaration too), with the definition's noun for them when it has one.
+It counts the rows it is drawn from (the kit's `Group` `count`); past the
+500-row limit it reads how many it draws of how many the section holds
+(`500 of 600`). A section exists only when it has declarations. The Changes
+scope folds within a section, never across two, and the 500-row limit and the
+compact density apply to the whole list.
 
 ## Extraction shape
 
@@ -33,7 +36,17 @@ in ID order within their section; at most 500 rows are shown, with a notice, but
 every change is always drawn, with the declarations containing it. A
 declaration's qualified name is shown under its label only when it differs from
 the label; in a list of more than 30 rows, rows are compact and a nested
-declaration is named by its qualified name alone, on one line.
+declaration is named by its qualified name alone. It wraps (`BreakableText`)
+where its row is taller than a line anyway, its signature wrapping or stacked
+under it; only a row that would otherwise be one line keeps it to one line, cut
+with an ellipsis and marked as a density cut (`name-fit.ts`: the list measures
+all its rows at once and marks the cuts in place, so a long list isn't redrawn).
+Declarations that would share a qualified name are told apart by what differs,
+tried in order and added only where it helps: their package (`data.package`,
+their own or their nearest container's, written first: `@scope/pkg · Name`),
+their parameter types from `data.contract.signatures` without namespaces
+(`Add(String, Int32?)`), the same types in full, and last their readable IDs
+(`names.ts`).
 
 `data.attributes`, a list of `{name, value, quiet?}`, follows the signature:
 each attribute a muted name and its value, a quiet one (such as a type's

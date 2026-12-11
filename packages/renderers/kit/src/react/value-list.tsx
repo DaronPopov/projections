@@ -15,6 +15,8 @@ import {emphasisStyle, ValueMark} from './value-mark.js'
 import {chipSign, drawsPrevious, growingItem, SignRoom, steppedChange, stepSign} from './step-sign.js'
 import type {TextFont} from './type.js'
 import {CodeValue} from './code-value.js'
+import {declaredFontOf} from './value-font.js'
+import {declaredFont} from '@githubnext/projections-renderer-sdk/presentation'
 
 /** One item of a `ValueList`. */
 export interface ValueItem {
@@ -58,13 +60,15 @@ export interface ValueItem {
  * its side has it (a modified item's old value in Before, its new one in After), marks only its side's changes
  * (`paneShows`) in their hue, and draws no signs and nothing struck through. No item is boxed: for a few
  * items a reader picks out or selects, such as tools or services, `display="chips"` draws them as chips instead
- * (`ChangePills`), keeping each item's change, sign, previous value and font. `font="code"` sets every item as code.
+ * (`ChangePills`), keeping each item's change, sign, previous value and font. `font="code"` sets every item as code;
+ * its separators stay prose punctuation unless they are the language's own literal syntax (`separatorFont="code"`).
  */
 export function ValueList({
   items,
   label,
   layout = 'inline',
   separator = 'comma',
+  separatorFont = 'text',
   font,
   code: codeProp = false,
   sign = true,
@@ -84,6 +88,12 @@ export function ValueList({
   layout?: ValueListLayout
   /** Between inline items: `comma` (the default), `dot` (a middle dot, for short tokens) or `none`. */
   separator?: ValueListSeparator
+  /**
+   * The separator's font: `text` (the default), list punctuation in the prose font, as the list presents its items;
+   * `code` where the separator is part of the value as source code writes it (the commas of a language's own list
+   * literal, `["read", "write"]`), in the monospace font with the items.
+   */
+  separatorFont?: TextFont
   /** `text` (the default) for items in words; `code` for items that are code (identifiers, versions, paths), in monospace. */
   font?: TextFont
   /** The older spelling of `font="code"`, kept for renderers written before `font`. */
@@ -102,6 +112,7 @@ export function ValueList({
   className?: string
 }) {
   const code = (font ?? (codeProp ? 'code' : 'text')) === 'code'
+  const declared = declaredFont(declaredFontOf(font, codeProp))
   // Where nothing can be selected, the items are text, not buttons (a chip sees to its own).
   const selectable = useSelectable()
   const pane = useHeldPane()
@@ -133,7 +144,7 @@ export function ValueList({
           return (
             <Chip
               key={item.key}
-              label={chipLabel(item)}
+              label={<span {...declared}>{chipLabel(item)}</span>}
               font={code ? 'code' : 'text'}
               change={change}
               sign={chipSign(item, sign)}
@@ -235,6 +246,7 @@ export function ValueList({
   return (
     <ul
       className={className ? `pk-value-list ${className}` : 'pk-value-list'}
+      {...declared}
       data-layout={layout}
       data-separator={layout === 'inline' ? separator : undefined}
       aria-label={label}
@@ -245,7 +257,7 @@ export function ValueList({
         const growth = stepSign(item, pane, sign)
         const change = steppedChange(paneChange(item.change ?? 'unchanged', pane), growth)
         const id = item.entityId
-        const separated = <ValueSeparator layout={layout} separator={separator} last={index === items.length - 1} />
+        const separated = <ValueSeparator layout={layout} separator={separator} last={index === items.length - 1} font={separatorFont} />
         const both = drawsPrevious(item, change, pane, growth)
         // The text it ends with: a modified item's new value, else its own.
         const inline = separatorInside(both ? item.label : own(item))

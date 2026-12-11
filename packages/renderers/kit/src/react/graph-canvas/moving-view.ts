@@ -5,6 +5,7 @@ import type {Point} from '../../edge-arrows.js'
 import {morphFrames, shiftFrame, viewChangeMs} from '../../graph-canvas/view-change.js'
 import type {Bounds} from './framing.js'
 import type {GraphAnchor} from './props.js'
+import {firstFrameMix} from '../../constants.js'
 
 /** The scope key while the host hasn't said what it shows. */
 export const provisional = 'provisional'
@@ -89,7 +90,7 @@ export function useViewChange(
     let request = 0
     const tick = (time: number) => {
       started ??= time
-      const mix = Math.max(1e-6, Math.min(1, (time - started) / viewChangeMs))
+      const mix = Math.max(firstFrameMix, Math.min(1, (time - started) / viewChangeMs))
       setMorph(current => (current?.from === moved ? {...current, mix} : current))
       if (mix < 1) request = view.requestAnimationFrame(tick)
     }

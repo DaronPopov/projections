@@ -1,4 +1,7 @@
 import {useId, useMemo, useRef, useState, type CSSProperties} from 'react'
+import {FoldCards, ModuleFrames} from './module-cards.js'
+import {frameRouting, moduleFrames} from './module-frames.js'
+import {openedModules, useOpenModules} from './open-modules.js'
 import {
   cardBorderOutset,
   cardFooterHeight,
@@ -32,7 +35,7 @@ import {
 } from '@githubnext/projections-renderer-kit/react'
 import type {accepts} from './accepts.js'
 import {unitParts} from './model.js'
-import {capitalize, createDiDiff, type DiDependencyChange, type DiDiff, type DiDiffUnit} from './diff-model.js'
+import {capitalize, createDiDiff, diffCardBoxes, type DiDependencyChange, type DiDiff, type DiDiffUnit} from './diff-model.js'
 import {diMetrics, monoAdvance, sansAdvance} from './geometry.js'
 import {lifetimePattern, markSpan} from './lifetime-mark.js'
 import {facetNouns, type DiFacetChange} from './facets.js'
@@ -56,6 +59,8 @@ import {DependencyLine, DiLine, partsShown} from './diff-lines.js'
 import {LifetimePill, useTextAdvances} from './lifetime-pill.js'
 import {diffDrawn} from './drawn.js'
 import {keyed} from '@githubnext/projections-renderer-sdk/presentation'
+import {listingWords, type RegistrationRow} from './registrations.js'
+import {ListingDiffCard} from './listing-card.js'
 
 const linkNouns: Record<DiDependencyChange['kind'], [string, string]> = {
   dependency: ['dependency', 'dependencies'],
@@ -88,13 +93,15 @@ const dependencySpeech = (dependency: DiDependencyChange) => `${dependency.kind}
  * The status words in a card's footer: what changed about it, or the comparison's own word when that is more than
  * its footer band holds (the card shows each change in place). A card that only gained or lost links says which.
  */
-export function unitStatusParts(unit: Pick<DiDiffUnit, 'status' | 'renamed' | 'facets' | 'dependencies'>): StatusPart[] {
+export function unitStatusParts(
+  unit: Pick<DiDiffUnit, 'status' | 'renamed' | 'facets' | 'dependencies'> & {rows?: readonly RegistrationRow[] | undefined},
+): StatusPart[] {
   const generic = statusParts(unit)
   const modified = (label: string): StatusPart => ({status: 'modified', glyph: '~', icon: statusIcons.modified, label})
   if (unit.status === 'unchanged' && !unit.renamed) {
     return unit.dependencies.length ? [modified(dependencyWords(unit.dependencies))] : generic
   }
-  const words = facetWords(unit.facets, unit.dependencies.length > 0)
+  const words = listingWords(unit.rows, unit.dependencies, () => facetWords(unit.facets, unit.dependencies.length > 0))
   if (!words || unit.status !== 'modified') return generic
   const parts = unit.renamed ? [...generic.filter(part => part.status === 'renamed'), modified(words)] : [modified(words)]
   return svgStatusWidth(parts, unit) <= diMetrics.width - 2 * cardTextMetrics.footerInset ? parts : generic
@@ -204,7 +211,7 @@ function Part({
  * strong edge, its status in a band across its bottom. The fill is drawn in slices, one per part: a part that changed
  * tints its own (so it says which entity changed), and the card tints the rest.
  */
-function DiffCard({
+function OneRegistrationDiffCard({
   unit: card,
   diff,
   emphasis,
@@ -284,9 +291,6 @@ function DiffCard({
           <rect className="di-card-clip" x={-halfWidth} y={top} width={diMetrics.width} height={height} rx={cardCornerRadius} />
         </clipPath>
       </defs>
-      {unit.registrations > 1 && (
-        <rect className="di-card-stack" x={-halfWidth + 6} y={top + 6} width={diMetrics.width} height={height} rx={cardCornerRadius} />
-      )}
       <rect
         className="di-card-surface"
         data-projections-edge=""
@@ -311,7 +315,7 @@ function DiffCard({
           part="registration"
           d={slicePaths.registration}
           clipId={clipId}
-          label={`Inspect registration of ${unit.contract ?? unit.implementation}, ${lifetimeDescription(unit)}, ${speech(facetsBy('lifetime', 'registrations'))}`}
+          label={`Inspect registration of ${unit.contract ?? unit.implementation}, ${lifetimeDescription(unit)}, ${speech(facetsBy('lifetime'))}`}
           change={partMark(unit.registrationId)}
           emphasis={partEmphasis(unit.registrationId)}
           selected={selectedPart(unit.registrationId)}
@@ -394,6 +398,28 @@ function DiffCard({
   )
 }
 
+/** A diff card: one that lists its registrations (`ListingDiffCard`), or a one-registration card. */
+function DiffCard(props: Parameters<typeof OneRegistrationDiffCard>[0]) {
+  const {unit: card, diff, emphasis, selectedId, onSelect, clipId, inset, fillInset} = props
+  return card.listing ? (
+    <ListingDiffCard
+      card={card}
+      listing={card.listing}
+      diff={diff}
+      emphasis={emphasis}
+      selectedId={selectedId}
+      onSelect={onSelect}
+      clipId={clipId}
+      inset={inset}
+      fillInset={fillInset}
+      status={unitStatusParts({...card, rows: card.listing.rows.map(({row}) => row)})}
+      speech={[describeChange(card), ...card.facets.map(facetSpeech), ...card.dependencies.map(dependencySpeech)].join(', ')}
+    />
+  ) : (
+    <OneRegistrationDiffCard {...props} />
+  )
+}
+
 /**
  * Diff mode: both revisions at once in the composition's own form, laid out
  * once (`createDiDiff`); the host's summary bar counts what changed. Added cards are
@@ -404,22 +430,24 @@ function DiffCard({
  * link shows both.
  */
 export function DiffView({model, emphasis, selectedId, hoveredId, onSelect, reportLegend, onAction}: RendererProps<typeof accepts>) {
-  const diff = useMemo(() => createDiDiff(model), [model])
+  const scroller = useRef<HTMLDivElement>(null)
+  // Opening or folding a module keeps the view on it: its scale holds and its control stays in place.
+  const modules = useOpenModules(model, scroller)
+  const {open, openFold, foldAgain} = modules
+  const diff = useMemo(() => createDiDiff(model, open), [model, open])
   const legend = useMemo(() => diLegend(diff.runtimeResolution, diff.aliases), [diff.runtimeResolution, diff.aliases])
   useLegend(reportLegend, legend)
   const markerId = useId().replaceAll(':', '')
-  const boxes = useMemo(
-    () =>
-      new Map(
-        diff.units.map(unit => [unit.id, {x: unit.x - halfWidth, y: unit.y - halfHeight, width: diMetrics.width, height: unit.height}]),
-      ),
-    [diff],
-  )
-  const scroller = useRef<HTMLDivElement>(null)
+  const boxes = useMemo(() => diffCardBoxes(diff), [diff])
   // Arrowheads stop on the outer edge of their target card's border; change edges are inset to the same edge.
   const borders = useBorderWidths(scroller)
   const outset = cardBorderOutset(borders)
-  const routes = useMemo(() => routeLinks(boxes, diff.links, outset), [boxes, diff, outset])
+  const frames = useMemo(() => moduleFrames(diff.groups, boxes, openedModules(diff.groups, open)), [diff, boxes, open])
+  // Arrows keep out of the frames of modules they neither leave nor reach.
+  const routes = useMemo(
+    () => routeLinks(boxes, diff.links, outset, ...frameRouting(frames, diff.groups, boxes)),
+    [boxes, diff, outset, frames],
+  )
   // At most `diUnitLimit` units, chosen before the layout (`diCap`).
   const units = diff.units
   const shown = new Set(units.map(unit => unit.id))
@@ -430,7 +458,7 @@ export function DiffView({model, emphasis, selectedId, hoveredId, onSelect, repo
   ringed.push(...units.filter(unit => ringed.some(id => id !== null && unitParts(unit.unit).includes(id))).map(unit => unit.id))
   const selectedUnits = new Set(units.filter(unit => selectedId !== null && unitParts(unit.unit).includes(selectedId)).map(unit => unit.id))
   const bounds = useMemo(() => {
-    const all = [...boxes.values()]
+    const all = [...boxes.values(), ...frames]
     if (!all.length) return {x: 0, y: 0, width: 960, height: 420}
     const x = Math.min(...all.map(box => box.x)) - 28
     const y = Math.min(...all.map(box => box.y)) - 28
@@ -440,7 +468,7 @@ export function DiffView({model, emphasis, selectedId, hoveredId, onSelect, repo
       width: Math.max(...all.map(box => box.x + box.width)) + 28 - x,
       height: Math.max(...all.map(box => box.y + box.height)) + 28 - y,
     }
-  }, [boxes])
+  }, [boxes, frames])
   // Opens fitted, everything in view, unless that would draw its text below the kit's opening floor: then it opens at
   // the floor on its top row's leftmost card (from the layout alone, never the frame's momentary size) and scrolls.
   const floor = useOpeningFloor(scroller, diff)
@@ -450,13 +478,15 @@ export function DiffView({model, emphasis, selectedId, hoveredId, onSelect, repo
   const fit = useFitScale(scroller, bounds, {padding, floor, drawnScale})
   // The padding as drawn (more under a cover once it scrolls): the opening view is placed in it.
   const drawnPadding = useScrolledPadding(padding, drawnScale, fit.scale, {content: bounds.height, view: fit.height})
-  const start = useMemo(() => contentStart([...boxes.values()], bounds, drawnPadding), [boxes, bounds, drawnPadding])
-  const {zoom, scale} = useStageZoom(scroller, onAction, fit.scale, {floor, start})
+  // It opens on the top row's leftmost module frame, heading and all, or card.
+  const start = useMemo(() => contentStart([...boxes.values(), ...frames], bounds, drawnPadding), [boxes, frames, bounds, drawnPadding])
+  const {zoom, scale} = useStageZoom(scroller, onAction, fit.scale, {floor, start, ...(modules.hold ? {hold: modules.hold} : {})})
+  modules.usePlace(scale)
   if (drawnScale !== scale) setDrawnScale(scale)
 
   return (
     <div className="di-view" data-diff="">
-      <CapNotice drawn={diff.units.length} total={diff.total} changesLeftOut={diff.changesLeftOut} />
+      <CapNotice drawn={diff.represented} total={diff.total} changesLeftOut={diff.changesLeftOut} />
       <div
         className="di-scroll pk-dot-grid"
         ref={scroller}
@@ -475,19 +505,23 @@ export function DiffView({model, emphasis, selectedId, hoveredId, onSelect, repo
           data-scale={scale}
           style={{width: bounds.width * scale, height: bounds.height * scale, visibility: scale ? undefined : 'hidden'}}
         >
-          {units.map((unit, index) => (
-            <DiffCard
-              key={unit.id}
-              unit={unit}
-              diff={diff}
-              emphasis={emphasis}
-              selectedId={selectedId}
-              onSelect={onSelect}
-              clipId={`${markerId}-card-${index}`}
-              inset={emphasisInset(borders)}
-              fillInset={emphasisInset(borders) + borders.strong / 2}
-            />
-          ))}
+          <ModuleFrames frames={frames} onFold={foldAgain} />
+          <FoldCards units={units} folds={diff.folds} open={open} top={unit => unit.y - halfHeight} onOpen={openFold} />
+          {units
+            .filter(unit => !diff.folds.has(unit.id))
+            .map((unit, index) => (
+              <DiffCard
+                key={unit.id}
+                unit={unit}
+                diff={diff}
+                emphasis={emphasis}
+                selectedId={selectedId}
+                onSelect={onSelect}
+                clipId={`${markerId}-card-${index}`}
+                inset={emphasisInset(borders)}
+                fillInset={emphasisInset(borders) + borders.strong / 2}
+              />
+            ))}
           {links.map(link => (
             <LinkView
               key={link.key}

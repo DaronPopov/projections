@@ -1,4 +1,4 @@
-import {scaleAttributes} from '@githubnext/projections-renderer-kit'
+import {isAnnounced, isDrawn, scaleAttributes} from '@githubnext/projections-renderer-kit'
 import {signed} from './timeline.js'
 
 export function Delta({delta, emphasis, noun, format}: {delta: number; emphasis: number; noun: string; format: (value: number) => string}) {
@@ -8,7 +8,7 @@ export function Delta({delta, emphasis, noun, format}: {delta: number; emphasis:
       className={`stat-delta-label ${delta > 0 ? 'added' : 'removed'}`}
       data-change={delta > 0 ? 'added' : 'removed'}
       style={{opacity: emphasis}}
-      aria-hidden={emphasis < 0.05}
+      aria-hidden={!isAnnounced(emphasis)}
     >
       {signed(delta, format)}
       <span className="sr-only"> {noun}</span>
@@ -45,7 +45,7 @@ export function Bar({
 }) {
   const percent = (amount: number) => `${(Math.max(0, amount) / scale) * 100}%`
   const delta = after - before
-  const shown = emphasis > 0.01 && delta !== 0
+  const shown = isDrawn(emphasis) && delta !== 0
   // The part gained so far runs from the before count to the bar's end; the part lost so far, from the bar's end to the before count.
   const gained = shown && delta > 0 ? Math.max(0, value - before) : 0
   const lost = shown && delta < 0 ? Math.max(0, before - value) : 0

@@ -12,6 +12,7 @@
 mod attributes;
 mod document;
 mod headers;
+mod inline;
 mod json;
 mod media;
 mod messages;
@@ -80,7 +81,7 @@ const LIMITATIONS: [&str; 4] = [
     "Only the document itself is read: a $ref to another file reads as the name it points at, and isn't followed.",
     "Documentation (summaries, descriptions, examples) and extensions (x-*) other than those inputs.extensions names are left out, so changes to them don't show.",
     "Callbacks, links, servers and parameter serialization (style, explode) aren't described.",
-    "Schemas, shared parameters, request bodies and responses read as their names where the document references them, and are written out where it declares them inline.",
+    "Schemas, shared parameters, request bodies and responses read as their names where the document references them. An operation's own parameters, and the properties of an object its body or a response declares in place, are members it contains; other inline schemas are written out.",
 ];
 
 /// The document's text as JSON: `.json` files are JSON, `.yaml` and `.yml`
@@ -122,10 +123,11 @@ pub fn extract_source(path: &str, source: &str, extensions: &[String]) -> Result
 
 fn extract_located(root: &Value, path: &str, extensions: &[String], lines: KeyLines) -> Result<(Value, Vec<String>)> {
     let document = Document::new(root, path)?.with_extensions(extensions.to_vec()).with_lines(lines);
-    let mut entities = operations::operations(&document, path);
+    let (mut entities, mut relationships) = operations::operations(&document, path);
     entities.extend(shared::shared(&document, path));
-    let (schemas, relationships) = schemas::schemas(&document, path);
+    let (schemas, contained) = schemas::schemas(&document, path);
     entities.extend(schemas);
+    relationships.extend(contained);
     entities.extend(security::schemes(&document, path));
     let info = |key: &str| root.pointer(&format!("/info/{key}")).cloned().unwrap_or(Value::Null);
     let specification = match document.specification {

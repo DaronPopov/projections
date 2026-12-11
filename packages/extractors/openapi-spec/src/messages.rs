@@ -2,9 +2,11 @@
 //! its responses, each written as its signature writes them.
 
 use crate::document::{Document, Shared, Specification};
-use crate::media::{listed, media, referenced, with_media};
+use crate::inline::{PARAMETERS, SUMMARY};
+use crate::media::{inline_type, listed, media, operation_media, referenced, with_media};
 use crate::operations::Operation;
-use crate::types::{default, member, quoted, type_of};
+use crate::types::{default, quoted, type_of};
+use projections_extractor_sdk::json_pointer;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -18,6 +20,8 @@ pub struct Located<'a> {
     pub name: String,
     pub parameter: &'a Value,
     pub shared: Option<String>,
+    /// Where it is declared: its JSON pointer in the document, in its path item's or its operation's `parameters`.
+    pub pointer: String,
 }
 
 /// An operation's parameters, the path item's and its own (which override
@@ -32,8 +36,14 @@ pub struct Parameters<'a> {
 
 pub fn parameters<'a>(document: &Document<'a>, operation: &Operation<'a>) -> Parameters<'a> {
     let mut merged: BTreeMap<(String, String), Located<'a>> = BTreeMap::new();
-    for list in [operation.item.get("parameters"), operation.operation.get("parameters")] {
-        for parameter in list.and_then(Value::as_array).into_iter().flatten() {
+    let item = json_pointer(&[operation.container, operation.key]);
+    let own = json_pointer(&[operation.container, operation.key, operation.method]);
+    for (list, parent) in [
+        (operation.item.get("parameters"), &item),
+        (operation.operation.get("parameters"), &own),
+    ] {
+        for (index, parameter) in list.and_then(Value::as_array).into_iter().flatten().enumerate() {
+            let pointer = format!("{parent}{}", json_pointer(&["parameters", &index.to_string()]));
             let shared = document.shared_name(parameter, Shared::Parameter);
             // A shared parameter that can't be read (another file's) is still named, apart from the others.
             let located = match (document.resolve(parameter), shared) {
@@ -42,12 +52,14 @@ pub fn parameters<'a>(document: &Document<'a>, operation: &Operation<'a>) -> Par
                     name: text(resolved, "name"),
                     parameter: resolved,
                     shared,
+                    pointer,
                 },
                 (None, Some(shared)) => Located {
                     location: String::new(),
                     name: shared.clone(),
                     parameter,
                     shared: Some(shared),
+                    pointer,
                 },
                 (None, None) => continue,
             };
@@ -83,19 +95,20 @@ pub fn parameters<'a>(document: &Document<'a>, operation: &Operation<'a>) -> Par
     result
 }
 
-pub fn text(value: &Value, key: &str) -> String {
-    value.get(key).and_then(Value::as_str).unwrap_or_default().to_owned()
+impl<'a> Parameters<'a> {
+    /// A Swagger 2.0 operation's `formData` fields, its request body's.
+    pub fn form(&self) -> impl Iterator<Item = &Located<'a>> {
+        self.form.iter()
+    }
+
+    /// A Swagger 2.0 operation's `in: body` parameter, its request body.
+    pub fn body(&self) -> Option<&Located<'a>> {
+        self.body.as_ref()
+    }
 }
 
-/// A parameter in an operation's signature: a shared one by its name (`limit`), others in full (see `parameter_text`).
-pub fn located_text(document: &Document, located: &Located) -> String {
-    match &located.shared {
-        Some(name) => name.clone(),
-        // Named for its location too, as names are unique only within one: `header id pattern`.
-        None => document.within(&format!("{} {}", located.location, located.name), || {
-            parameter_text(document, &located.location, &located.name, located.parameter)
-        }),
-    }
+pub fn text(value: &Value, key: &str) -> String {
+    value.get(key).and_then(Value::as_str).unwrap_or_default().to_owned()
 }
 
 /// `query limit?: integer(minimum: 1) = 20`. A path parameter is always required.
@@ -156,7 +169,9 @@ pub fn body(document: &Document, operation: &Operation, parameters: &Parameters)
             let body = document.resolve(declared)?;
             let required = body.get("required") == Some(&Value::Bool(true));
             let content = body.get("content").and_then(Value::as_object);
-            Some(document.within("body", || format!("body{}: {}", optional(required), media(document, content))))
+            Some(document.within("body", || {
+                format!("body{}: {}", optional(required), operation_media(document, content))
+            }))
         }
         Specification::Swagger2 => {
             let consumes = listed(document, operation.operation, "consumes");
@@ -165,7 +180,10 @@ pub fn body(document: &Document, operation: &Operation, parameters: &Parameters)
                     return Some(referenced(document, operation.operation, "consumes", name));
                 }
                 let required = body.parameter.get("required") == Some(&Value::Bool(true));
-                let schema = document.within("body", || swagger_body(document, body.parameter));
+                let schema = match body.parameter.get("schema") {
+                    Some(schema) => document.within("body", || inline_type(document, schema)),
+                    None => "any".to_owned(),
+                };
                 return Some(format!("body{}: {}", optional(required), with_media(schema, &consumes)));
             }
             if parameters.form.is_empty() {
@@ -175,24 +193,11 @@ pub fn body(document: &Document, operation: &Operation, parameters: &Parameters)
                 .form
                 .iter()
                 .any(|field| field.parameter.get("required") == Some(&Value::Bool(true)));
-            let fields: Vec<String> = parameters
-                .form
-                .iter()
-                .map(|field| match &field.shared {
-                    Some(name) => name.clone(),
-                    None => document.within("body", || {
-                        document.within(&field.name, || {
-                            member(
-                                document,
-                                &field.name,
-                                field.parameter,
-                                field.parameter.get("required") == Some(&Value::Bool(true)),
-                                1,
-                            )
-                        })
-                    }),
-                })
-                .collect();
+            // Its own fields are members of their own (`inline`); shared ones read as their names.
+            let mut fields: Vec<String> = parameters.form.iter().filter_map(|field| field.shared.clone()).collect();
+            if parameters.form.iter().any(|field| field.shared.is_none()) {
+                fields.push(PARAMETERS.to_owned());
+            }
             let file = parameters
                 .form
                 .iter()
@@ -203,7 +208,11 @@ pub fn body(document: &Document, operation: &Operation, parameters: &Parameters)
             } else {
                 "application/x-www-form-urlencoded"
             };
-            Some(format!("body{}: {{ {} }} ({media})", optional(required), fields.join(", ")))
+            let fields = match fields.as_slice() {
+                [only] if only == PARAMETERS => SUMMARY.to_owned(),
+                _ => format!("{{ {} }}", fields.join(", ")),
+            };
+            Some(format!("body{}: {fields} ({media})", optional(required)))
         }
     }
 }
@@ -241,7 +250,7 @@ pub fn responses(document: &Document, operation: &Operation) -> Vec<String> {
                 return code.clone();
             };
             document
-                .within(code, || described(document, response, &produces))
+                .within(code, || described_inline(document, response, &produces))
                 .map_or_else(|| code.clone(), |described| format!("{code}: {described}"))
         })
         .collect()
@@ -258,5 +267,20 @@ fn described(document: &Document, response: &Value, produces: &[String]) -> Opti
         Specification::Swagger2 => response
             .get("schema")
             .map(|schema| with_media(type_of(document, schema, 1), produces)),
+    }
+}
+
+/// What an operation's own response carries, as `described` writes it, but an object it declares in place reads `{…}`:
+/// its properties are members of their own (`inline`).
+fn described_inline(document: &Document, response: &Value, produces: &[String]) -> Option<String> {
+    match document.specification {
+        Specification::OpenApi3 => response
+            .get("content")
+            .and_then(Value::as_object)
+            .filter(|content| !content.is_empty())
+            .map(|content| operation_media(document, Some(content))),
+        Specification::Swagger2 => response
+            .get("schema")
+            .map(|schema| with_media(inline_type(document, schema), produces)),
     }
 }

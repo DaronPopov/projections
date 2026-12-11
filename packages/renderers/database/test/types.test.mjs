@@ -36,6 +36,17 @@ test('columns show their native database type when the extractor knows it', () =
   assert.equal(typeChange({id: 'c', status: 'added', after: column({type: 'Int'})}), undefined)
 })
 
+test('list columns read as the schema writes them, and becoming or stopping being a list is a type change', () => {
+  assert.equal(columnType(column({type: 'String', list: true})), 'String[]')
+  assert.equal(columnType(column({type: 'String', databaseType: 'varchar(253)', list: true})), 'varchar(253)[]')
+  assert.equal(columnType(column({type: 'Int', list: true, nullable: true})), 'Int[]?')
+  assert.equal(declaredType(column({type: 'String', databaseType: 'varchar(253)', list: true})), 'String[]')
+  assert.equal(
+    typeChange({id: 'c', status: 'modified', before: column({type: 'String', list: false}), after: column({type: 'String', list: true})}),
+    'type String to String[]',
+  )
+})
+
 test('real Prisma and Django retypes read as type changes', async () => {
   const engine = createNativeEngine()
   for (const [name, id, from, to] of [

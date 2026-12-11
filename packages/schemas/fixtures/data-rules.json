@@ -264,6 +264,7 @@
         {"name":"type","type":"text","required":true},
         {"name":"databaseType","type":"nullable-string","required":false},
         {"name":"nullable","type":"boolean","required":false},
+        {"name":"list","type":"boolean","required":false},
         {"name":"primaryKey","type":"boolean","required":false}
       ]
     },
@@ -330,6 +331,13 @@
       "collection": "entities",
       "kinds": ["implementation"],
       "fields": [{"name":"type","type":"string","required":false}]
+    },
+    {
+      "schema": "architecture/v0",
+      "vocabulary": "dependency-injection/v0",
+      "collection": "relationships",
+      "kinds": ["registration"],
+      "fields": [{"name":"ordinal","type":"number","required":false}]
     },
     {
       "schema": "architecture/v0",

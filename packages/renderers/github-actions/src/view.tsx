@@ -26,6 +26,8 @@ import {useCardSizes, useStagePadding, useStageWidth, type Style} from './stage.
 import {direction} from './direction.js'
 import {useGraph} from './graph.js'
 import {useChooser, useLayouts} from './layouts.js'
+import {comparisonSide} from '@githubnext/projections-renderer-sdk/crossover'
+import {centredAcross} from './constants.js'
 
 /** What the projection describes, for a revision without it (`AbsentDomain`). */
 export const subjectNoun = 'workflow'
@@ -40,7 +42,7 @@ export const subjectNoun = 'workflow'
  */
 export function WorkflowView(props: RendererProps<typeof accepts>) {
   const {model, comparing, diff} = props
-  const side: Side = !comparing ? 'after' : diff ? 'diff' : props.progress < 0.5 ? 'before' : 'after'
+  const side: Side = comparisonSide({comparing, diff, progress: props.progress})
   const graph = useGraph(model, side, comparing)
   // A side of a comparison chooses the way it runs by its diff: both revisions' jobs and needs, as the diff draws them.
   const diffGraph = useGraph(model, comparing && side !== 'diff' ? 'diff' : side, comparing)
@@ -73,7 +75,7 @@ export function WorkflowView(props: RendererProps<typeof accepts>) {
   // changes, where the view holds them all, else on the most of them, changed jobs first (`focusStart`); else of them all.
   const focus = props.focusRequest
   const start = useMemo((): ScrollStart => {
-    if (!ready) return {x: 0.5, y: 0}
+    if (!ready) return {x: centredAcross, y: 0}
     const boxes = [...ready.layout.points].flatMap(([id, point]) => {
       const size = ready.sizes.get(id)
       return size ? [{id, x: point.x - size.width / 2, y: point.y - size.height / 2, ...size}] : []

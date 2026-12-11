@@ -1,0 +1,32 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum WebhookEvent {
+  DOCUMENT_CREATED
+  DOCUMENT_SIGNED
+}
+
+model Team {
+  id       Int       @id @default(autoincrement())
+  name     String
+  domains  String[]  @db.VarChar(253)
+  webhooks Webhook[]
+}
+
+model Webhook {
+  id        Int            @id @default(autoincrement())
+  teamId    Int
+  url       String
+  events    WebhookEvent[]
+  secret    String?
+  headers   String[]
+  retries   Int
+  createdAt DateTime       @default(now())
+  team      Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+}

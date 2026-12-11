@@ -49,9 +49,10 @@ export function MatrixFacts({view, frame, strength}: {view: MatrixView | undefin
     text: `${entry.key}\u0000${entry.text}`,
     ...(entry.was !== undefined ? {was: `${entry.key}\u0000${entry.was}`} : {}),
   }))
+  const title = view.constantsOf === 'grid' ? 'Every grid run' : 'Every run'
   return (
-    <Row title="Every run">
-      <Values items={items} frame={frame} strength={strength} render={pair} separator="·" label="Every run" />
+    <Row title={title}>
+      <Values items={items} frame={frame} strength={strength} render={pair} separator="·" label={title} />
     </Row>
   )
 }

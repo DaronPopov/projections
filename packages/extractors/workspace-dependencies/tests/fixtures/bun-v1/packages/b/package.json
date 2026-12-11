@@ -1,0 +1,13 @@
+{
+  "name": "@repro/b",
+  "version": "1.0.0",
+  "dependencies": {
+    "@repro/a": "workspace:*",
+    "old-number": "npm:is-number@^6.0.0",
+    "a-alias": "workspace:@repro/a@^1.0.0",
+    "git-isobject": "github:jonschlinkert/isobject#3.0.1"
+  },
+  "peerDependencies": {
+    "is-number": "*"
+  }
+}

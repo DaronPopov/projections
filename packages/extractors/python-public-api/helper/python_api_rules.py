@@ -10,9 +10,6 @@ MINIMUM_PYTHON = (3, 9)
 # Every entity ID starts with this, then the dotted path a user imports.
 ID_PREFIX = "python:"
 
-# The longest value written into a module variable's signature; a longer one is written `...`, as stubs write it.
-MAX_VALUE_TEXT = 80
-
 # How many imports one name may pass through before resolution gives up, so an import cycle ends.
 MAX_RESOLUTION_DEPTH = 64
 

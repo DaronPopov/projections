@@ -125,6 +125,12 @@ export interface SourceItem {
 
 const baseName = (path: string) => path.split('/').at(-1) ?? path
 
+/** A definition file's label: a projection folder's `<id>/projection.json`, every one of which has that name, or its name. */
+function definitionLabel(path: string): string {
+  const [name, folder] = path.split('/').toReversed()
+  return name === 'projection.json' && folder !== undefined ? `${folder}/${name}` : baseName(path)
+}
+
 /**
  * The definition as one tree, in order: its file; Extractor; Comparator (its tests file under it, or Configure… the
  * built-in); Renderer (a custom renderer's source entry and its `scenarios.json` files under it); Environment. The
@@ -134,7 +140,7 @@ const baseName = (path: string) => path.split('/').at(-1) ?? path
 export function definitionModel(input: DefinitionInput): DefinitionNode[] {
   const nodes: DefinitionNode[] = []
   if (input.definition) {
-    nodes.push({kind: 'definition', group: 'Definition', label: baseName(input.definition), file: input.definition, children: []})
+    nodes.push({kind: 'definition', group: 'Definition', label: definitionLabel(input.definition), file: input.definition, children: []})
   }
   for (const part of input.parts) {
     const group = (part.part[0]!.toUpperCase() + part.part.slice(1)) as DefinitionNode['group']

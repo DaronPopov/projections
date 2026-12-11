@@ -58,7 +58,7 @@ pub fn rules_path(name: &str) -> PathBuf {
 }
 
 /// The guide's rules example: the YAML block that starts with its path.
-const GUIDE_RULES: &str = "```yaml\n# .github/projections/dependencies/priority.comparator.yaml\n";
+const GUIDE_RULES: &str = "```yaml\n# .github/projections/dependencies/comparator.yaml\n";
 
 pub fn rules_text(name: &str) -> String {
     let text = std::fs::read_to_string(rules_path(name)).unwrap();
