@@ -816,6 +816,11 @@
       "count": 1
     }
   },
+  "packages/host/core/src/index.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
   "packages/host/core/src/loading.tsx": {
     "constants/no-bare-numbers": {
       "count": 4
@@ -880,6 +885,9 @@
     }
   },
   "packages/host/core/src/projection/filtering.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    },
     "no-nested-ternary": {
       "count": 1
     }
@@ -1585,6 +1593,11 @@
     },
     "no-nested-ternary": {
       "count": 2
+    }
+  },
+  "packages/host/inspector/src/plural.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
     }
   },
   "packages/host/inspector/src/shell/layout.tsx": {
@@ -2947,6 +2960,9 @@
     "@typescript-eslint/no-non-null-assertion": {
       "count": 2
     },
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    },
     "no-nested-ternary": {
       "count": 6
     }
@@ -2967,6 +2983,16 @@
     },
     "constants/no-bare-numbers": {
       "count": 7
+    }
+  },
+  "packages/renderers/code-statistics/src/summary.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "packages/renderers/code-statistics/src/table.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
     }
   },
   "packages/renderers/code-statistics/src/timeline.ts": {
@@ -3050,6 +3076,9 @@
   "packages/renderers/database/src/facts.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 12
+    },
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
     }
   },
   "packages/renderers/database/src/fading.ts": {
@@ -3283,6 +3312,9 @@
   "packages/renderers/dependency-injection/src/diff-model.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 5
+    },
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
     },
     "no-nested-ternary": {
       "count": 1
@@ -3634,6 +3666,9 @@
   "packages/renderers/graph/src/architecture/view.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 1
+    },
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
     }
   },
   "packages/renderers/graph/src/dependencies/collapse.ts": {
@@ -3673,6 +3708,9 @@
     }
   },
   "packages/renderers/graph/src/dependencies/view.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    },
     "constants/no-bare-numbers": {
       "count": 1
     }
@@ -3727,6 +3765,11 @@
       "count": 2
     },
     "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "packages/renderers/graph/src/label-font.ts": {
+    "@typescript-eslint/no-restricted-imports": {
       "count": 1
     }
   },
@@ -3863,6 +3906,9 @@
   },
   "packages/renderers/kit/src/card-text.ts": {
     "@typescript-eslint/no-non-null-assertion": {
+      "count": 1
+    },
+    "@typescript-eslint/no-restricted-imports": {
       "count": 1
     },
     "constants/no-bare-numbers": {
@@ -4307,6 +4353,11 @@
       "count": 2
     }
   },
+  "packages/renderers/kit/src/mass-fold/groups.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
   "packages/renderers/kit/src/mass-fold/links.ts": {
     "no-nested-ternary": {
       "count": 1
@@ -4399,6 +4450,11 @@
   },
   "packages/renderers/kit/src/react/graph-canvas/anchored-scroll.ts": {
     "constants/no-bare-numbers": {
+      "count": 1
+    }
+  },
+  "packages/renderers/kit/src/react/graph-canvas/block-tray.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
       "count": 1
     }
   },
@@ -4619,6 +4675,9 @@
   "packages/renderers/kit/src/scope-parts.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 8
+    },
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
     }
   },
   "packages/renderers/kit/src/scope.ts": {
@@ -4659,6 +4718,9 @@
   "packages/renderers/kit/src/summary.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 5
+    },
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
     },
     "constants/no-bare-numbers": {
       "count": 1

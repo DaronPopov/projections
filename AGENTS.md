@@ -21,9 +21,9 @@ here too:
 - An undeclared value gets a fixed, documented default, never a guess: shown as
   written, uninflected, in one documented font (raw data keys and labels in the
   code font).
-- No fonts guessed from text, and no word lists or language rules: nothing
-  picks a font, casing, wording, grouping or colour from what text looks like
-  (its casing, separators, word count or suffixes), and nothing pluralises,
+- No fonts guessed from text, and no word lists or language rules: nothing picks
+  a font, casing, wording, grouping or colour from what text looks like (its
+  casing, separators, word count or suffixes), and nothing pluralises,
   singularises or capitalises by English rules or by a list of words. A custom
   renderer may do so for itself; the SDK, the kit and the built-ins don't.
 - Where a line may break is layout, not meaning: it comes from the kit's one
@@ -31,11 +31,10 @@ here too:
   width is geometry, and parsing source code in an extractor is its job.
 
 If a picture needs to know what text is, add the declaration (and its default)
-rather than a classifier.
-[The audit](docs/design/text-heuristics-audit.md) lists the heuristics still in
-the repository, the owner's decisions and the pull requests that remove them;
-don't add to it. ESLint stops renderer, kit and host code importing the SDK's
-text classifiers and word rules
+rather than a classifier. [The audit](docs/design/text-heuristics-audit.md)
+lists the heuristics still in the repository, the owner's decisions and the pull
+requests that remove them; don't add to it. ESLint stops renderer, kit and host
+code importing the SDK's text classifiers and word rules
 ([linting](docs/maintainers/linting.md#rules-of-our-own)).
 
 ## Working here

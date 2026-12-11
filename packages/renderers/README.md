@@ -225,8 +225,8 @@ renderers.
     2026-11-10, and the 8 px opening floor was added the same day (see the kit
     guide's
     [filling the frame](../../docs/guides/renderer-kit.md#filling-the-frame)).
-11. Take meaning from declarations, never from the shape of text. Don't choose
-    a font, casing, wording, grouping or colour by testing what a label, kind,
+11. Take meaning from declarations, never from the shape of text. Don't choose a
+    font, casing, wording, grouping or colour by testing what a label, kind,
     field name or value looks like (its casing, separators, word count or
     suffixes), and use no word lists or language rules (English plurals by
     suffix, lists of words to capitalise): use what the extraction, vocabulary

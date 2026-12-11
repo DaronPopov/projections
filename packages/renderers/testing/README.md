@@ -348,9 +348,11 @@ guide, though a renderer may have good reason to break them.
   is left out, as is text whose font its renderer declared (a kit component's
   `font`, marked `data-projections-font`). Set code in monospace (`Code`,
   `Identifier`, `Text variant="code"`, or a component's `font="code"`), and
-  labels, prose, counts and descriptions in the UI font. The rule is the SDK's
-  `codeIn` and `readsAsProse`. A definition naming a built-in renderer skips
-  `code-font` (`ownCraftChecks`); the built-in's harness runs it instead.
+  labels, prose, counts and descriptions in the UI font. The rule is `codeIn`
+  (this package's) and `readsAsProse` (the SDK's, until the graph renderer's
+  labels are declared), a check's classifiers that no renderer may use to pick a
+  font. A definition naming a built-in renderer skips `code-font`
+  (`ownCraftChecks`); the built-in's harness runs it instead.
 
 The styling checks (`palette`, `type-scale`, `spacing`) measure the diff and,
 with a progress mode, progress 0.5, at full and phone width (`palette` in light

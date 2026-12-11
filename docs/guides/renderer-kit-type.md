@@ -88,7 +88,8 @@ version or a module path isn't flagged. The check's classifier belongs to the
 check: never pick a font, casing or wording in a renderer by testing what text
 looks like. Take it from what the extraction or definition declares, and when
 nothing is declared, use the fixed default (the component's, in the table
-above), not a guess (see [declared, never guessed](../../packages/renderers/README.md#writing-a-renderer)).
+above), not a guess (see
+[declared, never guessed](../../packages/renderers/README.md#writing-a-renderer)).
 
 ## Facts and value lists
 

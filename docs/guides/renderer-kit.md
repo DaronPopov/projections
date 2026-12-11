@@ -156,10 +156,11 @@ renders them in `--projections-font-family-mono` (1 px smaller in HTML). When a
 name sits beside change badges, wrap both in `NameLine` so the name truncates
 with an ellipsis (`<Identifier truncate>` puts the full text in its title) while
 the badges stay on the same line without wrapping or clipping. Never choose the
-font from what a label looks like: when a label mixes words and code (`GET
-/api/cart`, `Inter.woff2 (preloaded)`), have its producer mark the code (below).
-`IdentifierText` guesses code spans from their shape (`identifierParts`); it
-remains for compatibility, and new renderers shouldn't use it (see
+font from what a label looks like: when a label mixes words and code
+(`GET /api/cart`, `Inter.woff2 (preloaded)`), have its producer mark the code
+(below). `IdentifierText` guesses code spans from their shape
+(`identifierParts`); it remains for compatibility, and new renderers shouldn't
+use it (see
 [declared, never guessed](../../packages/renderers/README.md#writing-a-renderer)).
 
 **Labels centred on their capitals.** A line box sets text a little high or low

@@ -277,6 +277,49 @@ export default defineConfig(
     },
   },
   {
+    // No text heuristics (AGENTS.md#invariants): what ships never picks a font, casing or wording by what text looks
+    // like, nor by word lists or English rules. These are the SDK's and the kit's classifiers and word rules; the
+    // uses left are recorded debt (docs/design/text-heuristics-audit.md) and only step down. A separate rule from
+    // `no-restricted-imports`, so neither block's options replace the other's.
+    files: ['packages/**/src/**/*.{ts,tsx}', 'examples/renderers/**/src/**/*.{ts,tsx}'],
+    ignores: ['packages/renderers/testing/**', 'packages/renderers/harness/**', 'packages/sdk/src/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        ...[
+          '@githubnext/projections-renderer-sdk',
+          '@githubnext/projections-renderer-sdk/presentation',
+          '@githubnext/projections-renderer-kit',
+          '@githubnext/projections-sdk/renderer',
+          '@githubnext/projections-sdk/kit',
+        ].map(name => ({
+          name,
+          importNames: [
+            'readsAsProse',
+            'readsAsWords',
+            'codeIn',
+            'humanizeKind',
+            'kindWords',
+            'pluralWord',
+            'adjectivalKind',
+            'sentenceCase',
+            'pluralKind',
+            'identifierParts',
+            'entityKindLine',
+          ],
+          message:
+            'No text heuristics: take a font, casing or wording from what the extraction, vocabulary or definition declares (a label format, a kind noun), else a fixed default (AGENTS.md#invariants).',
+        })),
+        ...['@githubnext/projections-renderer-kit/react', '@githubnext/projections-sdk/kit/react'].map(name => ({
+          name,
+          importNames: ['IdentifierText'],
+          message:
+            'No text heuristics: let the producer mark code (Prose reads backtick spans) instead of guessing it (AGENTS.md#invariants).',
+        })),
+      ],
+    },
+  },
+  {
     // The Rules of Hooks and the React Compiler's rules (refs, purity, immutability, set-state-in-effect…), all errors.
     files: react,
     plugins: {'react-hooks': reactHooks},
