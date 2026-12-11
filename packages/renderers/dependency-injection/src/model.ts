@@ -11,15 +11,13 @@ import {
   text,
   typeOf,
 } from './composition.js'
+import {anonymousEffectTag, anonymousEffectTags, effectTagNames} from './effect-tags.js'
 
-/** For an anonymous Effect service, show the last part of its tag, as cards do for named types. */
-function shownType(entity: Entity | undefined, fallback: string): string {
-  const type = typeOf(entity)
-  if (entity?.kind === 'service' && entity.data?.tokenKind === 'effect-tag' && (type === '__type' || type === '__object')) {
-    const token = text(entity.data.token)
-    if (token) return text(token.split('/').at(-1)) ?? token
-  }
-  return shortName(type ?? fallback)
+/** A service's shown type: an anonymous Effect service's name from `tagNames`, otherwise its type's short name. */
+function shownType(entity: Entity | undefined, fallback: string, tagNames: ReadonlyMap<string, string>): string {
+  const tag = anonymousEffectTag(entity)
+  if (tag) return tagNames.get(tag) ?? effectTagNames([tag]).get(tag) ?? tag
+  return shortName(typeOf(entity) ?? fallback)
 }
 
 export type Lifetime = 'singleton' | 'scoped' | 'transient' | 'unknown'
@@ -113,7 +111,11 @@ export interface DiModel {
  * an extractor that labels its relationships differently still resolves.
  * IDs are the extraction's own entity and relationship IDs.
  */
-export function buildDiModel(state: Pick<DependencyInjectionExtraction, 'entities' | 'relationships'>): DiModel {
+export function buildDiModel(
+  state: Pick<DependencyInjectionExtraction, 'entities' | 'relationships'>,
+  /** How anonymous Effect services read (`effectTagNames`); a comparison passes both revisions' so a name holds across them. */
+  tagNames: ReadonlyMap<string, string> = effectTagNames(anonymousEffectTags(state.entities)),
+): DiModel {
   const {nodes, registrations, places, links: listedBy, implementations, aliases, dependencies} = indexComposition(state)
   const units: DiUnit[] = []
   const unitOfImplementation = new Map<string, string>()
@@ -137,10 +139,10 @@ export function buildDiModel(state: Pick<DependencyInjectionExtraction, 'entitie
     const implementationId = registration ? implementations.get(registration.id) : undefined
     const implementation = implementationId ? nodes.get(implementationId) : undefined
     const alias = registration ? aliases.get(registration.id) : undefined
-    const aliasOf = alias ? shownType(nodes.get(alias.to), alias.to) : undefined
+    const aliasOf = alias ? shownType(nodes.get(alias.to), alias.to, tagNames) : undefined
     const implementationType = typeOf(implementation) ?? registration?.data.implementation
     const contractType = typeOf(service)
-    const serviceName = shownType(service, service.label)
+    const serviceName = shownType(service, service.label, tagNames)
     const selfRegistered = !implementationType || implementationType === contractType
     const parts = [service.id]
     for (const id of registrationIds) {
@@ -169,7 +171,7 @@ export function buildDiModel(state: Pick<DependencyInjectionExtraction, 'entitie
       if (!entry) return []
       const entryImplementationId = implementations.get(id)
       const entryAlias = aliases.get(id)
-      const entryAliasOf = entryAlias ? shownType(nodes.get(entryAlias.to), entryAlias.to) : undefined
+      const entryAliasOf = entryAlias ? shownType(nodes.get(entryAlias.to), entryAlias.to, tagNames) : undefined
       const entryLifetime = lifetimeOf(entry.data.lifetime)
       const entryDeclared = entry.data.declaredLifetime === undefined ? undefined : lifetimeOf(entry.data.declaredLifetime)
       const entryType = typeOf(entryImplementationId ? nodes.get(entryImplementationId) : undefined) ?? entry.data.implementation
