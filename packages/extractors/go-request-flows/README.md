@@ -49,8 +49,9 @@ changed relationship, however many routes reach that function.
   boundary. A function with exactly one caller, in its own package, is folded
   into that caller: a private chain is one component. Whether a function is
   drawn never depends on what it reaches.
-- **Sinks** (`database`, `cache`, `search`, `storage`, `queue`, `http-api`,
-  `grpc-service`, `cloud-service`, `mail`): where flows leave the module, named
+- **Sinks** (`database`, `cache`, `search`, `storage`, `queue`, `web-service`
+  for an HTTP API, `service` for a gRPC one, `cloud-service`, `mail`): where
+  flows leave the module, named
   by what they reach (`PostgreSQL`, `Redis`, `api.payments.example`, `AWS S3`)
   with `data.clients` (`database/sql`, `GORM`, `go-redis`). A generic SQL client
   names the database the module's drivers name when they name one.

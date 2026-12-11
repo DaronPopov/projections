@@ -471,8 +471,8 @@
           "net/http"
         ]
       },
-      "id": "sink:http-api:api.weather.example",
-      "kind": "http-api",
+      "id": "sink:web-service:api.weather.example",
+      "kind": "web-service",
       "label": "api.weather.example"
     }
   ],
@@ -603,12 +603,12 @@
     },
     {
       "data": {
-        "sink": "http-api"
+        "sink": "web-service"
       },
       "from": "func:(*example.com/shop/internal/weather.Client).Forecast",
-      "id": "calls:func:(*example.com/shop/internal/weather.Client).Forecast->sink:http-api:api.weather.example",
+      "id": "calls:func:(*example.com/shop/internal/weather.Client).Forecast->sink:web-service:api.weather.example",
       "kind": "calls",
-      "to": "sink:http-api:api.weather.example"
+      "to": "sink:web-service:api.weather.example"
     },
     {
       "data": {

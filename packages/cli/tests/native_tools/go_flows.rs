@@ -218,8 +218,8 @@ fn native_go_request_flows_shop_flows_reach_storage_and_outside_services() {
     let place = "func:(*example.com/shop/internal/store.Orders).Place";
     assert!(find(&before, "relationships", &format!("writes:{place}->sink:database:postgresql")).is_some());
     assert_eq!(
-        find(&before, "entities", "sink:http-api:api.weather.example").unwrap()["kind"],
-        "http-api"
+        find(&before, "entities", "sink:web-service:api.weather.example").unwrap()["kind"],
+        "web-service"
     );
     assert_eq!(
         find(&before, "entities", "route:GET /version").unwrap()["data"]["handler"],
@@ -244,7 +244,7 @@ fn native_go_request_flows_shop_flows_reach_storage_and_outside_services() {
             .map(|change| change["status"].as_str().unwrap().to_owned())
     };
     assert_eq!(status("route:GET /api/orders/{id}").as_deref(), Some("added"));
-    assert_eq!(status("sink:http-api:api.payments.example").as_deref(), Some("added"));
+    assert_eq!(status("sink:web-service:api.payments.example").as_deref(), Some("added"));
     // The route itself is unchanged: what changed is its handler's call, and what it reaches is derived from that.
     assert_eq!(status("route:POST /api/orders").as_deref(), None);
     assert_eq!(

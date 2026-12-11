@@ -7,15 +7,16 @@ package main
 
 import "go/types"
 
-// Sink kinds, the `kind` of each sink entity.
+// Sink kinds, the `kind` of each sink entity. Cards show a kind in sentence
+// case, so these are plain words without acronyms ("Web service", not "Http api").
 const (
 	sinkDatabase = "database"
 	sinkCache    = "cache"
 	sinkSearch   = "search"
 	sinkStorage  = "storage"
 	sinkQueue    = "queue"
-	sinkHTTP     = "http-api"
-	sinkGRPC     = "grpc-service"
+	sinkHTTP     = "web-service"
+	sinkGRPC     = "service"
 	sinkCloud    = "cloud-service"
 	sinkMail     = "mail"
 )
