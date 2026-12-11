@@ -68,6 +68,12 @@ public static partial class Patterns
 [Vogen.ValueObject<int>]
 public readonly partial struct CustomerId;
 
+// A lambda in a generic type compiles to a closure that type's arguments close.
+internal static class Registrar<T> where T : IMessage, new()
+{
+    public static void Add(IServiceCollection services) => services.AddTransient<IMessage>(_ => new T());
+}
+
 public static class Composition
 {
     private static string Variant(JsonElement input) =>
@@ -108,6 +114,7 @@ public static class Composition
         // A lambda that captures a local compiles to a closure class; one in a generic member, to a generic one.
         AddNamed(services, "named");
         AddGeneric<OtherMessage>(services);
+        Registrar<Message>.Add(services);
         services.AddSingleton(new Message());
         services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
         services.AddSingleton<IClock, SystemClock>();

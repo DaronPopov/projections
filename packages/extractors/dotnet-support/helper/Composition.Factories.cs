@@ -15,7 +15,7 @@ internal static partial class Composition
      * closure type, that the compiler numbers by its place among the type's members and the method's functions
      * (`<>c__19`1`, `<AddCoreServices>b__19_0`, `<>c__DisplayClass18_0`). Those numbers shift whenever the code around
      * it changes, so an unchanged registration in a recompiled library would read as removed and another added. It is
-     * identified instead by the type and member whose body declares it, as written, with the member's type arguments
+     * identified instead by the type and member whose body declares it, as written, with their type arguments
      * (`Fixture:Fixture.Composition::AddGeneric<Fixture:Fixture.Message>:lambda`), and reads as `lambda in
      * Composition.AddGeneric<Message>`. Several from one member for one service are told apart by their occurrence,
      * as any binding registered again is (`#2`).
@@ -36,13 +36,22 @@ internal static partial class Composition
         var owner = declaring;
         while (IsGenerated(owner.Name) && owner.DeclaringType is not null) owner = owner.DeclaringType;
         if (owner.IsGenericType) owner = owner.GetGenericTypeDefinition();
-        // A closure type's arguments are those of the member that declares it and of that member's type.
+        /*
+         * A closure type has the parameters of the type that declares it and then those of the member it was written
+         * in, as does a function the compiler adds to the declaring type itself: the first ones close the type, the
+         * rest the member (`Setup<string>.AddCore`, `Setup.AddCore<Order>`).
+         */
         Type[] arguments = [.. declaring.IsGenericType ? declaring.GetGenericArguments() : [], .. methodArguments];
-        var typeIds = arguments.Length > 0 ? $"<{string.Join(",", arguments.Select(TypeId))}>" : "";
+        var ownerCount = Math.Min(owner.IsGenericTypeDefinition ? owner.GetGenericArguments().Length : 0, arguments.Length);
+        Type[] ownerArguments = arguments[..ownerCount];
+        Type[] memberArguments = arguments[ownerCount..];
+        var ownerId = ownerArguments.Length > 0 ? $"{TypeId(owner)}[{string.Join(",", ownerArguments.Select(TypeId))}]" : TypeId(owner);
+        var ownerLabel = ownerArguments.Length > 0 ? NamedTypeLabel(owner, ownerArguments) : TypeLabel(owner);
+        var memberIds = memberArguments.Length > 0 ? $"<{string.Join(",", memberArguments.Select(TypeId))}>" : "";
         var member = DeclaringMember(method.Name);
-        var binds = member is null ? $"{TypeId(owner)}:{Constants.AnonymousFactory}" : $"{TypeId(owner)}::{member}{typeIds}:{Constants.AnonymousFactory}";
+        var binds = member is null ? $"{ownerId}:{Constants.AnonymousFactory}" : $"{ownerId}::{member}{memberIds}:{Constants.AnonymousFactory}";
         // A member the compiler names itself (top-level statements' `<Main>$`) reads as its type alone.
-        var where = member is null || IsGenerated(member) ? TypeLabel(owner) : $"{TypeLabel(owner)}.{member}{ArgumentsLabel(arguments)}";
+        var where = member is null || IsGenerated(member) ? ownerLabel : $"{ownerLabel}.{member}{ArgumentsLabel(memberArguments)}";
         return (binds, string.Format(System.Globalization.CultureInfo.InvariantCulture, Constants.AnonymousFactoryLabel, where));
     }
 

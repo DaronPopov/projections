@@ -473,7 +473,7 @@ fn native_dotnet_roslyn_service_collection_and_ef_model_integration() {
         .iter()
         .filter(|node| node["kind"] == "registration")
         .collect();
-    assert_eq!(registrations.len(), 22);
+    assert_eq!(registrations.len(), 23);
     let registration_ids: Vec<_> = registrations.iter().filter_map(|node| node["id"].as_str()).collect();
     assert!(
         registration_ids
@@ -493,7 +493,7 @@ fn native_dotnet_roslyn_service_collection_and_ef_model_integration() {
         .iter()
         .filter(|node| node["data"]["registrationKind"] == "factory")
         .collect();
-    assert_eq!(factories.len(), 7);
+    assert_eq!(factories.len(), 8);
     for factory in &factories {
         let written = factory.to_string();
         assert!(
@@ -522,6 +522,10 @@ fn native_dotnet_roslyn_service_collection_and_ef_model_integration() {
         (
             ":unkeyed:registration:factory:Fixture:Fixture.Composition::AddGeneric<Fixture:Fixture.OtherMessage>:lambda",
             "lambda in Composition.AddGeneric<OtherMessage>",
+        ),
+        (
+            ":unkeyed:registration:factory:Fixture:Fixture.Registrar`1[Fixture:Fixture.Message]::Add:lambda",
+            "lambda in Registrar<Message>.Add",
         ),
     ] {
         let factory = factories
