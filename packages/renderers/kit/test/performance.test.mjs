@@ -162,12 +162,18 @@ test('a first try that must grow to the widest gap stops routing, and the layout
   assert.deepEqual({routed: routingWork.routed - quiet.routed, stopped: routingWork.stopped - quiet.stopped}, {routed: 1, stopped: 0})
 })
 
-/** The layout `layoutGraph` gave before tries stopped early: every try routed to the end, the last one kept. */
+/**
+ * The layout `layoutGraph` gave before tries stopped early: every try routed to the end, the last one kept. A graph of
+ * more than 80 cards stops growing once a growth leaves its crowding as it was.
+ */
 async function routedToTheEnd(nodes, edges) {
   const widest = layerGap + layerGapGrowth
   let gap = layerGap
   let laid = await layOut(nodes, edges, {}, gap)
+  let last
   for (let attempt = 0; attempt < layerGapAttempts && laid.crowding > 0.5 && gap < widest; attempt++) {
+    if (last !== undefined && Math.abs(laid.crowding - last) <= 0.5) break
+    if (nodes.length > 80) last = laid.crowding
     gap = Math.min(widest, gap + Math.ceil(laid.crowding / 2) * 2)
     laid = await layOut(nodes, edges, {}, gap, {...laid.plan, alignment: laid.alignment})
   }
@@ -198,6 +204,33 @@ test('a try that is redone stops routing once its crowding is final, and the lay
     assert.equal(routingWork.routed - before.routed, 1, `${name}: tries routed to the end`)
     assert.deepEqual(layout, await routedToTheEnd(nodes, relationships), name)
   }
+})
+
+/**
+ * A large graph whose crowding a grown gap doesn't relieve (a trunk with nowhere to move off) keeps that gap: each further
+ * try would untangle its hubs again for the same crowding. A small graph grows on, since a second growth may relieve it.
+ */
+test('a large graph keeps the first grown gap that relieves none of its crowding; a small one grows on', async () => {
+  const layOutRenamed = async (name, prefix) => {
+    const graph = JSON.parse(await readFile(new URL(`graph/fixtures/${name}.json`, renderers), 'utf8'))
+    const renamed = id => `${prefix}:${id}`
+    const ids = new Set(graph.entities.map(node => node.id))
+    const entities = graph.entities.map(node => ({...node, id: renamed(node.id)}))
+    const relationships = graph.relationships
+      .filter(row => ids.has(row.from) && ids.has(row.to))
+      .map(row => ({...row, id: renamed(row.id), from: renamed(row.from), to: renamed(row.to)}))
+    const before = {...routingWork}
+    const layout = await layoutGraph(await sizedNodes(entities), relationships, {})
+    return {layout, cards: entities.length, routed: routingWork.routed - before.routed, stopped: routingWork.stopped - before.stopped}
+  }
+  // 195 cards, crowded by a track at the first gap and at every wider one.
+  const large = await layOutRenamed('npm-bundler-cleanup', 'unrelieved')
+  assert.ok(large.cards > 80, `${large.cards} cards`)
+  assert.equal(large.layout.layerGap, layerGap + 10)
+  assert.deepEqual({routed: large.routed, stopped: large.stopped}, {routed: 1, stopped: 1})
+  // 13 cards, crowded by a track at the first two gaps and not at the third.
+  const small = await layOutRenamed('nuget-before', 'relieved')
+  assert.equal(small.layout.layerGap, layerGap + 20)
 })
 
 /**

@@ -253,7 +253,8 @@ implementation.
 
 The opt-in qualification downloads real releases (`typescript` 5.0.4, 5.4.5,
 5.9.3, 6.0.3 and 7.0.2 with `@typescript/typescript6`) and Node.js 20 and 22
-builds, and checks identical results across them:
+builds, and checks identical results across them. It also installs NestJS 9, 10
+and 11 and checks that `nestjs-di` writes the same IDs on every boot of each:
 
 ```sh
 npm run test:toolchains --workspace @githubnext/projections-typescript-support

@@ -163,7 +163,12 @@ service tests validate these responses against it
   `scopeVerified` is true. Definitions declaring `execution.buildOutputs` also
   include `buildOutputs`, the `{path, sha256}` of each file they match on disk
   now: an extraction that read them in place (`source: "local-in-place"`) is up
-  to date only while its `provenance.execution.buildOutputs` matches. Note that
+  to date only while its `provenance.execution.buildOutputs` matches.
+  Definitions with
+  [configuration files](../contracts/definitions.md#configuration) also include
+  `configuration`, the `{path, sha256}` of each file they match now: a
+  working-tree extraction that recorded them is up to date only while its
+  `provenance.configuration.files` matches, whatever its scope. Note that
   in-place toolchain extractions can also depend on other ignored files (such as
   installed dependencies) not reflected in this identity.
 - `GET /api/revisions?limit=N` returns `{"revisions": [...]}` for a revision

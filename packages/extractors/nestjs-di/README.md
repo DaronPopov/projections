@@ -92,6 +92,18 @@ constructor, even a base class's that many providers inherit, adds one
 dependency per provider and changes no other. A `#` or `%` in a token is escaped
 (`string:CACHE%232`), so a token can't collide with another's occurrence.
 
+A token Nest makes up on every boot is identified by what doesn't change
+(identity version 4), so extracting the same commit twice gives the same IDs. A
+class `mixin()` renamed to random hex digits (each `BullModule.registerQueue`
+queue's options holder) is its declared name, `class:QueueOptionsHolder`, with
+its package as for any package class. A random part of a string token (21 hex
+digits, or a UUID) is replaced by the name of the module that registers it: a
+`ConfigurableModuleBuilder` without a `moduleName` gives
+`string:CONFIGURABLE_MODULE_OPTIONS[QueueModule]`. Several alike in one module
+are numbered `#1`, `#2` in the order the module registers them, and one is
+numbered on whenever its ID is already another token's in a module that
+registers it (a class declared with a mixin's name, say).
+
 ## Requirements
 
 - Node.js 20 or newer, the repository's own `typescript` (5.x or 6.x) and

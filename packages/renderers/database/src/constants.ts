@@ -109,3 +109,14 @@ export const moveMs = 320
 
 /** The least opacity at which a table is an obstacle links keep clear of: drawn more than half in, as the kit's cards. */
 export const obstacleOpacity = 0.5
+
+// interpolate.ts
+
+/** While rows that change order fade, the others slide between these shares of the way: from a quarter in, over half of it. */
+export const slideStart = 0.25
+export const slideSpan = 0.5
+
+// row-parts.tsx, table.tsx
+
+/** Half a CSS pixel: a height within this of a measure is that measure, apart from layout's rounding (as the kit's). */
+export const pixelTolerance = 0.5

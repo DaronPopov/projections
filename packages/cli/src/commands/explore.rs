@@ -315,8 +315,8 @@ fn explore_sweep(root: &Path, args: Explore, candidates: Vec<Value>, not_propose
     let pool = sweep::sample::pool(&runner, root, last, window.as_ref())?;
     // A shallow clone's missing history, then how sparsely a window was swept.
     let mut notes: Vec<String> = match &window {
-        None => sweep::shallow_note(&runner, root, pool.commits.len(), last),
-        Some(_) => sweep::shallow_window_note(&runner, root),
+        None => sweep::shallow_note(&runner, pool.commits.len(), last),
+        Some(_) => sweep::shallow_window_note(&runner),
     }
     .into_iter()
     .collect();
@@ -329,6 +329,8 @@ fn explore_sweep(root: &Path, args: Explore, candidates: Vec<Value>, not_propose
             })
         );
     }
+    // A partial clone's missing files are fetched as the sweep reads each commit: said before any time is spent.
+    notes.extend(sweep::partial_note(&runner));
     // A candidate explore already knows can't run yet isn't extracted, unless named; nor does it take a capped place.
     let (swept, unmet) = if requested {
         (projections, Vec::new())

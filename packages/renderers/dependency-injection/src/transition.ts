@@ -1,10 +1,12 @@
 import type {ChangeStatus, DependencyInjectionExtraction} from '@githubnext/projections-schemas'
 import {smoothstep, stepProgress, unscheduledWindow, type ComparisonModel, type ScheduledStep} from '@githubnext/projections-renderer-kit'
 import {endSnap} from './constants.js'
-import {diMetrics} from './geometry.js'
+import {diCardHeight, diMetrics} from './geometry.js'
 import {lifetimePattern, markSpan, morphPattern, type LifetimePattern} from './lifetime-mark.js'
 import type {DiUnit, Lifetime} from './model.js'
 import {diUnion} from './union.js'
+import type {RegistrationsText} from './registration-text.js'
+import {listingOffsets, rowFrames, transitionListing, type DiRowFrame} from './listing-transition.js'
 import {crossfaded} from '@githubnext/projections-renderer-sdk/crossover'
 
 /** A crossfade's progress, settled exactly at 0 or 1 when rounding leaves it within `endSnap` of that end. */
@@ -29,6 +31,10 @@ export interface DiUnitFrame {
   lifetime: Lifetime
   /** The lifetime mark's blocks, morphing from Before's lifetime to After's over the unit's step (`lifetimePattern`). */
   pattern: LifetimePattern
+  /** The card's height: the transition's (`DiTransition.height`), or taller for a card that lists registrations. */
+  height: number
+  /** A card that lists its registrations (`listsRegistrations`): its layout and each row as it is now. */
+  listing?: {layout: RegistrationsText; rows: DiRowFrame[]} | undefined
 }
 
 export interface DiLinkFrame {
@@ -71,7 +77,7 @@ export interface DiTransition {
   stepRow: (id: string) => string
   /** The row whose comparison step a drawn link (by its key) follows, for step-scoped emphasis (see `linkRow`). */
   linkStepRow: (key: string) => string
-  /** Every card's height (see `diCardHeight`). */
+  /** A one-registration card's height (see `diCardHeight`); a card that lists registrations is taller (`DiUnitFrame.height`). */
   height: number
 }
 
@@ -94,7 +100,17 @@ export function createDiTransition(
   /** Every card's height: a comparison's reserves the status footer (see `diCardHeight`). */
   height: number = diMetrics.height,
 ): DiTransition {
-  const {before: beforeUnits, after: afterUnits, ids, total, changesLeftOut, positions, statuses, links: union} = diUnion(model, height)
+  const {
+    before: beforeUnits,
+    after: afterUnits,
+    ids,
+    total,
+    changesLeftOut,
+    positions,
+    statuses,
+    links: union,
+    entityRows,
+  } = diUnion(model, height)
   const stepOf = new Map<string, ScheduledStep>()
   for (const step of schedule) for (const id of [...step.entities, ...step.relationships]) stepOf.set(id, step)
   // The part whose step brings, takes or changes each unit (its emphasis follows the same step).
@@ -121,6 +137,16 @@ export function createDiTransition(
     }),
   )
   const drawn = union.map(item => ({...item, window: stepOf.get(linkRow.get(item.key)!) ?? unscheduledWindow}))
+  // Cards that list registrations: their rows and layout, the same at every moment, so a card never resizes.
+  const footer = height - diCardHeight(false)
+  const listings = new Map(
+    ids.flatMap(id => {
+      const listing = transitionListing(beforeUnits.get(id), afterUnits.get(id), footer, row => entityRows.get(row))
+      return listing ? [[id, listing] as const] : []
+    }),
+  )
+  const layers = Math.max(0, ...[...positions.values()].map(position => position.depth + 1))
+  const offsets = listingOffsets(listings, id => positions.get(id)?.depth, layers, height)
   const frame = (progress: number): DiFrame => {
     const units = ids
       .map((id): DiUnitFrame => {
@@ -130,6 +156,7 @@ export function createDiTransition(
         const unit = crossfaded({before: a, after: b}, local)!
         const position = positions.get(id)!
         const {status, renamed} = statuses.get(id)!
+        const listing = listings.get(id)
         return {
           id,
           before: a,
@@ -138,7 +165,18 @@ export function createDiTransition(
           status,
           renamed,
           x: position.x,
-          y: position.y,
+          y: position.y + (offsets[position.depth] ?? 0),
+          height: listing?.layout.height ?? height,
+          listing: listing
+            ? {
+                layout: listing.layout,
+                rows: rowFrames(listing, !!a && !!b, progress, row => stepOf.get(row), {
+                  window: unitWindow.get(id) ?? unscheduledWindow,
+                  row: unitPart.get(id) ?? id,
+                  local,
+                }),
+              }
+            : undefined,
           opacity: a ? (b ? 1 : 1 - local) : local,
           // Only a unit in both revisions that a step changes crossfades; it is settled exactly outside its window.
           local: a && b && stepOf.has(unitPart.get(id)!) ? snapToEnds(local) : 1,
@@ -159,7 +197,7 @@ export function createDiTransition(
           key,
           fromId: link.from,
           toId: link.to,
-          from: {x: from.x, y: from.y + height / 2},
+          from: {x: from.x, y: from.y - height / 2 + from.height},
           to: {x: to.x, y: to.y - height / 2},
           status,
           // A relationship never outlives, or precedes, either of its cards, and one leaving with its card fades once, with it.

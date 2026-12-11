@@ -66,6 +66,13 @@
       "after": "test/fixtures/spring-orders-after.json"
     },
     {
+      "id": "forwarded-headers",
+      "title": "Forwarded headers: registrations appended and inserted",
+      "description": "Modelled on bitwarden/server #8917. A second IConfigureOptions<ForwardedHeadersOptions> registration (ConfigureForwardedHeadersOptions, a singleton) is appended after ForwardedHeadersOptionsSetup, and ProxyHeadersStartupFilter is inserted between two IStartupFilter registrations. Every registration that was there is still there, in order.",
+      "before": "test/fixtures/forwarded-headers-before.json",
+      "after": "test/fixtures/forwarded-headers-after.json"
+    },
+    {
       "id": "effect-orders",
       "title": "Effect: an order service with a scoped database",
       "description": "The Orders Layer depends on the Database tag. Its provision supplies the scoped database without hiding the original requirement.",

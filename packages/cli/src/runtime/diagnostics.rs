@@ -1,7 +1,6 @@
 //! Runner failures as diagnostics, and protocol prose helpers.
 
 use serde_json::{Value, json};
-use std::path::Path;
 
 use super::Runner;
 use super::extract::MAX_TIMEOUT_MS;
@@ -126,21 +125,26 @@ pub fn code(text: &str) -> String {
 
 impl Runner {
     /// An extractor that ran past its timeout says which setting gives it longer. A proposed definition `explore`
-    /// is trying has no file to set it in until it is adopted, so its advice starts there.
+    /// is trying has no file to set it in until it is adopted, so its advice starts there. In a partial clone,
+    /// fetching the files it read counted against its time, so what fetches them at once comes first.
     pub(super) fn timeout_advice(&self, definition: &Value, error: anyhow::Error) -> anyhow::Error {
         match error.downcast::<super::ProcessFailure>() {
             Ok(mut failure) if failure.timed_out => {
                 let id = definition["id"].as_str().unwrap_or_default();
                 let proposed = self.trials.iter().any(|trial| trial["id"] == definition["id"]);
                 let timeout = super::timeout_ms(definition);
-                failure.message.push_str(&if proposed {
+                let limits = format!("(now {timeout}, at most {MAX_TIMEOUT_MS}), or read less with execution.scope");
+                let longer = if proposed {
                     format!(
-                        ". {id} is a proposed definition: adopt it (projections adopt {id}), then give it longer with execution.timeoutMs in the definition that writes (now {timeout}, at most {MAX_TIMEOUT_MS}), or read less with execution.scope"
+                        "{id} is a proposed definition: adopt it (projections adopt {id}), then give it longer with execution.timeoutMs in the definition that writes {limits}"
                     )
                 } else {
-                    format!(
-                        ". Give it longer with the definition's execution.timeoutMs (now {timeout}, at most {MAX_TIMEOUT_MS}), or read less with execution.scope"
-                    )
+                    format!("give it longer with the definition's execution.timeoutMs {limits}")
+                };
+                failure.message.push_str(&match self.partial_timeout_advice() {
+                    Some(partial) => format!(". {partial}. If it still runs out of time after that, {longer}"),
+                    None if proposed => format!(". {longer}"),
+                    None => format!(". Give it longer with the definition's execution.timeoutMs {limits}"),
                 });
                 failure.into()
             }
@@ -151,26 +155,15 @@ impl Runner {
 
     /// What a Git timeout says: the command and, in a partial clone, why it
     /// may be slow (Git fetches each missing object from the remote as it reads it).
-    pub(super) fn git_timeout(&self, root: &Path, args: &[&str]) -> String {
+    pub(super) fn git_timeout(&self, args: &[&str], timeout_ms: u64) -> String {
         let command: String = format!("git {}", args.join(" ")).chars().take(120).collect();
-        let mut message = format!("`{command}` timed out after {} ms", super::process::GIT_TIMEOUT_MS);
-        // The probe below is a `git config`: its own timeout isn't probed again.
-        if args.first() == Some(&"config") {
+        let mut message = format!("`{command}` timed out after {timeout_ms} ms");
+        // The probes that find the clone's shape aren't followed by finding it again.
+        if args.first() == Some(&"config") || args == super::partial::SHALLOW_PROBE {
             return message;
         }
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "a hint added to a timeout already reported: a failed probe adds no hint"
-        )]
-        let filters = self
-            .git_text(root, &["config", "--get-regexp", r"^remote\..*\.partialclonefilter$"])
-            .unwrap_or_default();
-        if let Some(filter) = filters.lines().next() {
-            message.push_str(&format!(
-                ". This is a partial clone ({}), so Git fetches each file it lacks from the remote as it reads it: \
-                 download them first with `git backfill` (Git 2.49 or later)",
-                filter.replacen(' ', "=", 1)
-            ));
+        if let Some(partial) = self.clone_shape().partial {
+            message.push_str(&format!(". {}", partial.advice()));
         }
         message
     }
@@ -223,7 +216,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let runner = Runner::new(root.path().into(), false);
         runner.git(root.path(), &["init", "--quiet", "--template="], None, 1024).unwrap();
-        let message = runner.git_timeout(root.path(), &["cat-file", "--batch"]);
+        let message = runner.git_timeout(&["cat-file", "--batch"], 30_000);
         assert_eq!(message, "`git cat-file --batch` timed out after 30000 ms");
         runner
             .git(
@@ -233,7 +226,9 @@ mod tests {
                 1024,
             )
             .unwrap();
-        let message = runner.git_timeout(root.path(), &["cat-file", "--batch"]);
+        // The clone's shape is found once per run, so a new run finds it partial.
+        let runner = Runner::new(root.path().into(), false);
+        let message = runner.git_timeout(&["cat-file", "--batch"], 30_000);
         assert!(
             message.starts_with(
                 "`git cat-file --batch` timed out after 30000 ms. This is a partial clone (remote.origin.partialclonefilter=blob:none)"
@@ -241,8 +236,11 @@ mod tests {
             "{message}"
         );
         assert!(message.contains("`git backfill`"), "{message}");
-        // The partial-clone probe's own timeout says only that.
-        let message = runner.git_timeout(root.path(), &["config", "--get-regexp", "x"]);
+        assert!(message.contains("`git fetch --refetch --no-filter origin`"), "{message}");
+        // The probes that find the clone's shape say only that they timed out.
+        let message = runner.git_timeout(&["config", "--get-regexp", "x"], 30_000);
         assert_eq!(message, "`git config --get-regexp x` timed out after 30000 ms");
+        let message = runner.git_timeout(&super::super::partial::SHALLOW_PROBE, 30_000);
+        assert_eq!(message, "`git rev-parse --is-shallow-repository` timed out after 30000 ms");
     }
 }

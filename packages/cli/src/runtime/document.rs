@@ -19,6 +19,11 @@ use super::{
 };
 use crate::{artifact, engine};
 
+/// The release recorded as a built-in extractor's (`provenance.extractor.release`): the package version, which the
+/// extraction cache's key holds too, so a development build between releases records the release it was cut from and
+/// its cached extractions agree with its fresh ones.
+const RELEASE: &str = env!("CARGO_PKG_VERSION");
+
 /// Where an extraction document's extraction came from.
 pub(super) enum Origin<'a> {
     /// An extractor the runner ran.
@@ -82,6 +87,7 @@ impl Runner {
             "limitations":limitations}});
         if let Some(placement) = placement {
             document["provenance"]["execution"] = self.execution(definition, placement)?;
+            self.record_producer(&mut document["provenance"], examined, definition)?;
         }
         if let Some(path) = supplied {
             document["provenance"]["reproducibility"] = json!("unknown");
@@ -97,6 +103,22 @@ impl Runner {
                 .push(json!(limitation));
         }
         artifact::validate_extraction(&document)
+    }
+
+    /// What produced an extraction the runner ran, beyond its definition: the
+    /// release that ran a built-in extractor (`extractor.release`) and the
+    /// configuration files at the examined revision (`configuration`). An
+    /// extraction supplied from a file records neither, since nothing here ran
+    /// it: its producer is unknown. A cached extraction is recorded again on
+    /// reuse: the cache's key pins the package version (so the release), but
+    /// not the configuration files, which a scope can leave out of what it
+    /// covers, nor the definition's `configuration`.
+    pub(super) fn record_producer(&self, provenance: &mut Value, examined: &Revision, definition: &Value) -> Result<()> {
+        if definition["extractor"].is_string() {
+            provenance["extractor"]["release"] = json!(RELEASE);
+        }
+        provenance["configuration"] = self.configuration_record(examined, definition)?;
+        Ok(())
     }
 
     /// Where and how the extractor ran (`provenance.execution`).

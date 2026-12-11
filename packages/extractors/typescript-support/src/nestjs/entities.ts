@@ -1,7 +1,8 @@
 import type {Entity, Evidence, Json, Relationship} from '../types.js'
+import {className, moduleName} from './generated.js'
 import type {TokenIdentities} from './identity.js'
 import type {Link} from './links.js'
-import {declaredImportsOf} from './metadata.js'
+import {declaredDependencies, declaredImportsOf} from './metadata.js'
 import {SCOPES, type Dependency, type NestModule, type Registration, type Wrapper} from './model.js'
 
 interface Implementation {
@@ -25,7 +26,7 @@ function valueClass(wrapper: Wrapper): {name: string | undefined; constructor: u
   const constructor = (wrapper.instance as {constructor?: {name?: string}} | null | undefined)?.constructor
   const name =
     typeof constructor === 'function' && constructor.name && ![Object, Array, Map, Set, Function, Promise].includes(constructor as never)
-      ? constructor.name
+      ? className(constructor)
       : undefined
   return {name, constructor}
 }
@@ -59,7 +60,7 @@ export class ArchitectureItems {
       this.entities.push({
         id: `module:${moduleKeys.get(module)}`,
         kind: 'module',
-        label: module.name,
+        label: moduleName(module),
         data: {
           global: module.isGlobal === true,
           origin: this.applicationModule(module) ? 'application' : 'framework',
@@ -147,8 +148,9 @@ export class ArchitectureItems {
     const target = wrapper.metatype
     const id = `implementation:${moduleKey}:${this.tokens.tokenId(wrapper.token)}`
     if (kind === 'class' && typeof target === 'function') {
-      data.implementation = target.name
-      return {id, label: target.name, data: {type: target.name}, source: target}
+      const name = className(target)
+      data.implementation = name
+      return {id, label: name, data: {type: name}, source: target}
     }
     if (kind === 'factory' && typeof target === 'function') {
       const name = target.name && target.name !== 'useFactory' ? target.name : 'useFactory'
@@ -180,8 +182,9 @@ export class ArchitectureItems {
     const data: Record<string, Json> = {injection, optional: dependency?.optional ?? false, collection: false}
     if (dependency?.parameter) data.parameter = dependency.parameter
     if (requested) data.token = requested
+    const counted = dependency && requested ? {...dependency, occurrence: this.occurrence(link.from, dependency, requested)} : dependency
     this.relationships.push({
-      id: `${link.from.implementation}:dependsOn:${injection}:${dependencyKey(dependency, requested) ?? link.to.service}`,
+      id: `${link.from.implementation}:dependsOn:${injection}:${dependencyKey(counted, requested) ?? link.to.service}`,
       kind: 'dependsOn',
       from: link.from.implementation,
       to: link.to.service,
@@ -189,6 +192,19 @@ export class ArchitectureItems {
       data,
       confidence: link.confidence,
     })
+  }
+
+  /**
+   * A parameter's occurrence among its provider's parameters whose requested tokens have its ID: as `occurrences`
+   * counts them by token, except that tokens Nest made up which share an ID (two mixins declared as `Holder`, each
+   * registered in its own module) count together, so neither dependency's edge replaces the other's.
+   */
+  private occurrence(from: Registration, dependency: Dependency, requested: string): number {
+    const alike = declaredDependencies(from.wrapper).filter(
+      item => item.injection !== 'property' && this.tokens.tokenId(item.token) === requested,
+    )
+    const index = alike.findIndex(item => item.keyOrIndex === dependency.keyOrIndex)
+    return index === -1 ? dependency.occurrence : index + 1
   }
 }
 

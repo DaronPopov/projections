@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Attribution notice cases (internal)",
+  "description": "Generated from packages/schemas/src/repository; internal and unversioned, never published. Validates packages/schemas/fixtures/attribution-notices.json (see .dollarlint.toml).",
+  "type": "object",
+  "required": ["version", "description", "cases"],
+  "properties": {
+    "version": {"type": "number", "const": 0},
+    "description": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "description", "before", "after", "reviewable", "attribution", "lead", "note"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "description": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "before": {
+            "type": "object",
+            "required": ["provenance"],
+            "properties": {
+              "provenance": {
+                "type": "object",
+                "required": ["extractor"],
+                "properties": {
+                  "extractor": {
+                    "type": "object",
+                    "required": ["version"],
+                    "properties": {"version": {"type": "string", "minLength": 1, "pattern": "\\S"}}
+                  }
+                }
+              }
+            },
+            "description": "An extraction document, cut to what attribution reads: its provenance's extractor and configuration record."
+          },
+          "after": {
+            "type": "object",
+            "required": ["provenance"],
+            "properties": {
+              "provenance": {
+                "type": "object",
+                "required": ["extractor"],
+                "properties": {
+                  "extractor": {
+                    "type": "object",
+                    "required": ["version"],
+                    "properties": {"version": {"type": "string", "minLength": 1, "pattern": "\\S"}}
+                  }
+                }
+              }
+            },
+            "description": "An extraction document, cut to what attribution reads: its provenance's extractor and configuration record."
+          },
+          "reviewable": {"type": "integer", "minimum": 0},
+          "attribution": {
+            "$ref": "https://schemas.projections.githubnext.com/comparison-document/v0.json#/$defs/attribution"
+          },
+          "lead": {"anyOf": [{"type": "string", "minLength": 1, "pattern": "\\S"}, {"type": "null"}]},
+          "note": {"anyOf": [{"type": "string", "minLength": 1, "pattern": "\\S"}, {"type": "null"}]}
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "additionalProperties": false
+}

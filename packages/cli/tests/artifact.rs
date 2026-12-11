@@ -657,3 +657,16 @@ fn missing_input_notices_and_presence_match_the_shared_cases() {
         );
     }
 }
+
+#[test]
+fn attribution_and_its_notices_match_the_shared_cases() {
+    let cases: Value = serde_json::from_str(include_str!("../../schemas/fixtures/attribution-notices.json")).unwrap();
+    for case in cases["cases"].as_array().unwrap() {
+        let attribution = projections_engine::attribution_of(&case["before"], &case["after"]).unwrap();
+        assert_eq!(attribution, case["attribution"], "{}", case["id"]);
+        let reviewable = usize::try_from(case["reviewable"].as_u64().unwrap()).unwrap();
+        let notices = projections_cli::artifact::attribution_notices(&attribution, reviewable);
+        assert_eq!(json!(notices.lead), case["lead"], "{}", case["id"]);
+        assert_eq!(json!(notices.note), case["note"], "{}", case["id"]);
+    }
+}

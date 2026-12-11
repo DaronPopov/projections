@@ -14,6 +14,9 @@ const RENDERER_SDK: &str = "Renderer SDK";
 /// The title of a configuration a definition still needs.
 const NEEDS_CONFIGURATION: &str = "Needs configuration";
 
+/// The title of what a partial or shallow clone lacks.
+pub(super) const CLONE: &str = "Clone";
+
 /// The title of the network access a definition's extraction needs.
 const NEEDS_NETWORK: &str = "Needs the network";
 
@@ -116,7 +119,7 @@ pub(super) fn summary(report: &Value) -> String {
 }
 
 /// How many of the report's warnings say something is missing, though nothing fails without it: a projection's
-/// configuration, or the package manager a commit's own install needs.
+/// configuration, the package manager a commit's own install needs, or what a partial or shallow clone lacks.
 fn wanting(report: &Value) -> usize {
     report["items"]
         .as_array()
@@ -129,6 +132,6 @@ fn wanting(report: &Value) -> usize {
                 .flatten()
                 .flat_map(|projection| projection["items"].as_array().into_iter().flatten()),
         )
-        .filter(|item| [NEEDS_CONFIGURATION, NODE_INSTALLS, RENDERER_SDK].contains(&item["title"].as_str().unwrap_or_default()))
+        .filter(|item| [NEEDS_CONFIGURATION, NODE_INSTALLS, RENDERER_SDK, CLONE].contains(&item["title"].as_str().unwrap_or_default()))
         .count()
 }

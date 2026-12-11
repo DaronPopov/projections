@@ -26,3 +26,5 @@ export const sliver = 6
  * on purpose: a slot this faint is a sliver nobody can aim at.
  */
 export const interactivePresence = 0.02
+/** The narrowest arc a slice's change mark draws; a thinner one is left out rather than drawn as a hairline. */
+export const leastShareArc = 0.001

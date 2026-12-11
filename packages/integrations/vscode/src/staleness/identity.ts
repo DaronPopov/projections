@@ -26,6 +26,11 @@ export function staleByIdentity(stamp: ResultStamp, identity: WorkingIdentity, a
       return {tier: 'extraction', why: 'working tree'}
     }
     if (side.ref !== workingTree) continue
+    // Configuration files shape the result outside its scope: a working-tree side that recorded them is out of date
+    // once they hold other bytes, though its scope's identity is the same.
+    if (identity.configuration && side.configuration && !sameOutputs(side.configuration.files, identity.configuration)) {
+      return {tier: 'extraction', why: 'working tree'}
+    }
     // A verified scope compares only the scope's objects, so an edit outside it leaves the result current; only when
     // the result was taken over the same scope and its own scope identity is known. Otherwise the whole tree.
     const scoped =

@@ -129,6 +129,25 @@ creates for a custom extractor.
 validate the file as you write it. Projections ignores it: it's left out of the
 normalized definition, so it never changes the definition digest.
 
+### Configuration
+
+`configuration` optionally lists up to 32 globs, relative to the project, naming
+the repository files that shape what the extractor produces without being what
+it describes, such as `["rewrite.yml", "tsconfig.json"]` (`*` within a path
+segment, `**` across them; leading `../` segments reach beyond a nested
+project). A built-in extractor may declare its own: `openrewrite-data-tables`
+declares the recipe file its run loads, `rewrite.yml` in `inputs.root`
+(`projections extractor list --json` lists each one's `configuration`). Each
+extraction records the SHA-256 of every file they match at its revision, its
+CRLF line endings read as LF
+([`provenance.configuration`](saved-documents.md#saved-extractions)), so a
+comparison whose two sides' configuration differs
+[says its changes may come from it](comparisons.md#attribution). Like
+`relevance`, it never limits what the extractor reads and never changes an
+extraction, and it's left out of the definition digest: declaring a file to
+watch doesn't make extractions incomparable. Unlike `sources`, a changed
+configuration file doesn't stop a comparison either; it qualifies it.
+
 A definition directory can also contain `environment.json`, the repository's
 environment file (`format: "projections.environment"`,
 [schema](../../packages/schemas/schemas/environment/v0.json)), which specifies
@@ -277,12 +296,13 @@ definition in each saved extraction's provenance, though it never changes what
 gets extracted or compared.
 
 The **definition digest** is `sha256:` computed over the RFC 8785 canonical JSON
-of the definition **without `presentation` or `relevance`**, followed by the
-path and content bytes of every file under the extractor's and comparator's
-declared sources (not the renderer's, which never changes what is extracted or
-compared) in sorted path order (Git blob contents for a commit, or working-tree
-bytes otherwise). Leaving `presentation` out of the digest means tweaking a
-viewer default never invalidates existing extractions—two extractions whose
-definitions differ only in `presentation` share the same digest and compare
-cleanly, with viewers picking up the presentation recorded on the after
-extraction. Tuning `relevance` leaves extractions comparable the same way.
+of the definition **without `presentation`, `relevance` or `configuration`**,
+followed by the path and content bytes of every file under the extractor's and
+comparator's declared sources (not the renderer's, which never changes what is
+extracted or compared) in sorted path order (Git blob contents for a commit, or
+working-tree bytes otherwise). Leaving `presentation` out of the digest means
+tweaking a viewer default never invalidates existing extractions—two extractions
+whose definitions differ only in `presentation` share the same digest and
+compare cleanly, with viewers picking up the presentation recorded on the after
+extraction. Tuning `relevance` or `configuration` leaves extractions comparable
+the same way.

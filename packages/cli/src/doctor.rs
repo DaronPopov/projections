@@ -227,6 +227,14 @@ pub fn doctor(runner: &Runner, ids: &[String]) -> Value {
             return json!({"format": "projections.doctor", "version": 0, "ok": false, "items": items, "projections": []});
         }
     };
+    // A partial or shallow clone lacks what reading some revisions needs: said with how to fetch it.
+    items.extend(
+        runner
+            .clone_shape()
+            .findings()
+            .into_iter()
+            .map(|finding| item("warn", needs::CLONE, finding)),
+    );
     if runner.resolve(&root, "HEAD").is_err() {
         items.push(item(
             "fail",

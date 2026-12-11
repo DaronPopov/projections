@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react'
 import {subjectPresence, type SubjectPresence} from '@githubnext/projections-renderer-sdk/presentation'
-import type {ComparisonPair, ViewSubject} from '@githubnext/projections-host'
+import {isAttributionNotice, subjectAttribution, type ComparisonPair, type ViewSubject} from '@githubnext/projections-host'
 import type {ExtractionDocument} from '@githubnext/projections-schemas'
 import {CircleAlert, CircleCheck, LoaderCircle} from 'lucide-react'
 import type {InspectorRunning} from '../control.js'
@@ -63,22 +63,30 @@ export function pairSides(marked: Marks): {side: string; ref: string}[] {
 /**
  * The view's notices: the artifact's or the last job's, and the declared inputs a shown revision lacks (what shows as
  * added or removed because of it), each said once even when a saved comparison already says so. An agent's page
- * (`viewer`) names no files.
+ * (`viewer`) names no files in them. A comparison's attribution (`subjectAttribution`) leads them and its note ends them,
+ * worded for the pair shown, as the view draws them: they name a repository's configuration files because what they say
+ * depends on which.
  */
 export function viewNotices({
   reported,
   shownBefore,
   shownAfter,
   viewer,
+  subject,
 }: {
   reported: readonly string[]
   shownBefore: ExtractionDocument | undefined
   shownAfter: ExtractionDocument | undefined
   viewer: boolean
+  subject?: ViewSubject | undefined
 }): string[] {
   const lacking = (document: ExtractionDocument) => [missingInputNotice(document)].filter((notice): notice is string => Boolean(notice))
   const missing = shownBefore && shownAfter ? missingInputNotices(shownBefore, shownAfter) : shownAfter ? lacking(shownAfter) : []
-  return [...new Set([...reported, ...missing])].filter(notice => !viewer || !mentionsPath(notice))
+  const others = [...new Set([...reported, ...missing])]
+    .filter(notice => !subject || !isAttributionNotice(subject, notice))
+    .filter(notice => !viewer || !mentionsPath(notice))
+  const {lead, note} = subject ? subjectAttribution(subject) : {}
+  return [...(lead ? [lead] : []), ...others, ...(note ? [note] : [])]
 }
 
 /**

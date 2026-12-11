@@ -220,6 +220,25 @@ function code(value) {
 const count = (number, one, many) => `${number} ${number === 1 ? one : many}`
 const short = sha => code(String(sha ?? '').slice(0, 7))
 
+/** At most this many configuration files are named in a projection's details; the rest are counted. */
+export const maxNamedConfiguration = 5
+
+/**
+ * The repository files that configured an extraction without being what it describes (`provenance.configuration`), such
+ * as an OpenRewrite recipe, as a line of its details: a comparison with another commit's extraction says when they
+ * changed, so a reviewer of a pull request that changes them knows to expect it. None for an extraction that records
+ * none, or none that matched.
+ */
+export function configurationLine(document) {
+  const files = (document?.provenance?.configuration?.files ?? []).map(file => file.path)
+  if (!files.length) return []
+  const named = files.slice(0, maxNamedConfiguration).map(code).join(', ')
+  const more = files.length > maxNamedConfiguration ? ` and ${files.length - maxNamedConfiguration} more` : ''
+  return [
+    `- Configured by ${named}${more}: when a pull request changes ${files.length === 1 ? 'it' : 'them'}, a comparison says its changes may come from ${files.length === 1 ? 'it' : 'them'} rather than from the code.`,
+  ]
+}
+
 /** A projection's one-line result and its details: an extraction's size, or why it failed or wasn't produced. */
 function projectionDetails(entry, document) {
   if (entry.status === 'error' || entry.status === 'not-produced') {
@@ -229,7 +248,7 @@ function projectionDetails(entry, document) {
   const noticeLines = (entry.notices ?? []).map(notice => `> ${prose(notice)}`)
   const extraction = document?.extraction
   const size = !extraction ? 'extracted' : extractionPresence(extraction) === 'absent' ? 'not at this revision' : extractionSize(extraction)
-  return {result: size, lines: noticeLines}
+  return {result: size, lines: [...noticeLines, ...configurationLine(document)]}
 }
 
 const statusText = {

@@ -232,7 +232,7 @@ test("a subset's changes bring their owner, whatever the relationship's kind, bu
         {id: 'deploy-force', kind: 'flag', from: 'command:deploy', to: 'flag:force'},
         {id: 'build-watch', kind: 'flag', from: 'command:build', to: 'flag:watch'},
         ...dependents.map(id => ({id: `${id}-lib`, kind: 'depends', from: id, to: 'lib'})),
-        // A parameter a policy reads, which a database uses: related to two, so neither owns it.
+        // A parameter a policy reads, which points to a database: when the database is shown it places the parameter.
         {id: 'reads', kind: 'reads', from: 'policy', to: 'param'},
         {id: 'uses', kind: 'uses', from: 'param', to: 'db'},
       ],
@@ -241,17 +241,62 @@ test("a subset's changes bring their owner, whatever the relationship's kind, bu
   const modified = id => ({id, collection: 'entities', before: [id], after: [id], status: 'modified', correspondence: 'exact'})
   const all = comparisonModel(cli(flags, ['app', 'tool']), cli(flags, ['app', 'tool']), {
     protocolVersion: 0,
-    changes: [modified('flag:force'), modified('lib'), modified('param')],
-    steps: [{changes: ['flag:force', 'lib', 'param']}],
+    changes: [modified('flag:force'), modified('lib'), modified('param'), modified('db')],
+    steps: [{changes: ['flag:force', 'lib', 'param', 'db']}],
   })
-  const changes = new Set(['flag:force', 'lib', 'param'])
-  // The flag's command, through an unchanged `flag` relationship; `lib` has two dependents, and `param` two neighbours, so no owner.
+  const changes = new Set(['flag:force', 'lib', 'param', 'db'])
+  // The flag's command, through an unchanged `flag` relationship; `lib` has two dependents, and `param` is related to the
+  // changed `db`, so neither takes an owner.
   assert.deepEqual([...placingContext(all, changes, changes)], ['command:deploy'])
   const scoped = scopedModel(all, new Set([...changes, 'command:deploy'])).model
   assert.deepEqual(
     scoped.relationships.map(row => row.id),
-    ['deploy-force'],
+    ['deploy-force', 'uses'],
   )
+})
+
+test('a changed entity that would float brings the one entity every relationship into it comes from, whatever leaves it', () => {
+  // An event bus: a service publishes each event, and other services handle it.
+  const bus = version =>
+    api(
+      [
+        {id: 'service:ordering', kind: 'service', label: 'Ordering.API'},
+        {id: 'service:payment', kind: 'service', label: 'Payment'},
+        {id: 'service:webhooks', kind: 'service', label: 'Webhooks'},
+        {id: 'service:catalog', kind: 'service', label: 'Catalog'},
+        {id: 'event:paid', kind: 'event', label: 'OrderPaid', data: {version}},
+        {id: 'event:shipped', kind: 'event', label: 'OrderShipped', data: {version}},
+        {id: 'event:stock', kind: 'event', label: 'StockConfirmed', data: {version}},
+      ],
+      [
+        {id: 'publishes-paid', kind: 'publishes', from: 'service:ordering', to: 'event:paid'},
+        {id: 'publishes-shipped', kind: 'publishes', from: 'service:ordering', to: 'event:shipped'},
+        {id: 'paid-payment', kind: 'handles', from: 'event:paid', to: 'service:payment'},
+        {id: 'paid-webhooks', kind: 'handles', from: 'event:paid', to: 'service:webhooks'},
+        {id: 'shipped-webhooks', kind: 'handles', from: 'event:shipped', to: 'service:webhooks'},
+        // Published by two services: neither owns it.
+        {id: 'publishes-stock', kind: 'publishes', from: 'service:ordering', to: 'event:stock'},
+        {id: 'catalog-stock', kind: 'publishes', from: 'service:catalog', to: 'event:stock'},
+      ],
+    )
+  const modified = id => ({id, collection: 'entities', before: [id], after: [id], status: 'modified', correspondence: 'exact'})
+  const compare = changed =>
+    comparisonModel(bus(1), bus(2), {protocolVersion: 0, changes: changed.map(modified), steps: [{changes: changed}]})
+  const events = ['event:paid', 'event:shipped', 'event:stock']
+  const all = compare(events)
+  const scope = changesScope(all, {query: '', changesOnly: true, ids: null})
+  assert.deepEqual([...placingContext(all, scope.changes, scope.shown)], ['service:ordering'])
+  assert.deepEqual(subsetContext(all, scope, undefined, 'event-bus'), ['service:ordering'])
+  // Drawn, it connects each event, the one it shares with the catalog too.
+  const scoped = scopedModel(all, new Set([...scope.shown, 'service:ordering'])).model
+  assert.deepEqual(
+    scoped.relationships.map(row => row.id),
+    ['publishes-paid', 'publishes-shipped', 'publishes-stock'],
+  )
+  // A changed handler places the event it handles, so its publisher isn't brought for it.
+  const handled = compare(['event:paid', 'service:payment'])
+  const placed = changesScope(handled, {query: '', changesOnly: true, ids: null})
+  assert.deepEqual([...placingContext(handled, placed.changes, placed.shown)], [])
 })
 
 test('a subset holds the containers of everything shown, though the scope it was given left them out', () => {

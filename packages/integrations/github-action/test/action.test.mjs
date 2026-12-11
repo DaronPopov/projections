@@ -253,6 +253,7 @@ test('the summary lists each extraction, escapes repository text and fits the li
       'services',
       {
         projection: {id: 'services', title: 'Services'},
+        provenance: {configuration: {declared: ['rewrite.yml'], files: [{path: 'rewrite.yml', sha256: 'a'.repeat(64)}]}},
         extraction: {
           entities: [entity('orders', 'Orders'), entity('payments', 'Payments'), entity('cache', 'Cache')],
           relationships: [{id: 'orders->payments', kind: 'calls', from: 'orders', to: 'payments'}],
@@ -275,6 +276,12 @@ test('the summary lists each extraction, escapes repository text and fits the li
     /<details><summary><strong>Services<\/strong> \(<code>services<\/code>\): extracted, 3 entities, 1 relationship<\/summary>/u,
   )
   assert.match(text, /^> Read by @\u2060octocat \\<img src=x\\>$/mu)
+  // Its configuration, so a reviewer knows a comparison attributes changes to it.
+  assert.match(
+    text,
+    /^- Configured by \x60rewrite\.yml\x60: when a pull request changes it, a comparison says its changes may come from it rather than from the code\.$/mu,
+  )
+  assert.doesNotMatch(text, /Configured by[^\n]*workflow/u)
   assert.match(text, /<strong>Flags \*now\* \[link\]\(https:\/\/x\.invalid\)<\/strong> \(<code>flags<\/code>\): failed<\/summary>/u)
   assert.match(text, /- \x60RUNNER_ERROR\x60: @\u2060octocat broke x+/u)
   assert.match(text, /extractors that run repository code were trusted/u)

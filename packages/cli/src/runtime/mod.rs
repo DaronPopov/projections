@@ -9,6 +9,7 @@ mod cache_key;
 mod capture;
 mod compare;
 mod components;
+mod configuration;
 mod container;
 mod definitions;
 mod diagnostics;
@@ -28,6 +29,7 @@ pub mod limits;
 mod listing;
 mod output;
 mod own_files;
+mod partial;
 mod placement;
 mod portable;
 pub(crate) mod process;
@@ -53,6 +55,7 @@ pub use extract::{definition_scope, determinism, effective_scope, timeout_ms, ti
 pub(crate) use install::{LOCKFILES as JAVASCRIPT_LOCKFILES, reads_node_packages};
 pub(crate) use install_report::unavailable_for;
 pub use install_report::{InstallFailure, install_notices};
+pub use partial::{CloneShape, Partial};
 pub use process::{ProcessFailure, which, which_in};
 pub use reasons::{Circumstance, error_line, located_line, process_reason, reported_failure, with_circumstances};
 pub use revision::read_regular;
@@ -133,6 +136,8 @@ pub struct Runner {
     /// The commits whose own Node packages couldn't be installed since they were last taken
     /// ([`Runner::take_install_failures`]), shared by every runner detached from this one.
     install_failures: Arc<Mutex<Vec<InstallFailure>>>,
+    /// What kind of clone the repository is, found once ([`Runner::clone_shape`]).
+    clone_shape: Arc<std::sync::OnceLock<CloneShape>>,
 }
 
 /// How a runner chooses where extractions come from, set by command-line flags
@@ -197,6 +202,7 @@ impl Runner {
             toolchain: Arc::new(std::sync::OnceLock::new()),
             regenerate: false,
             install_failures: Arc::new(Mutex::new(Vec::new())),
+            clone_shape: Arc::new(std::sync::OnceLock::new()),
         }
     }
 

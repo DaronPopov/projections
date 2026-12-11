@@ -3,7 +3,7 @@
 import {lineSpline, sampleSpline, type GraphLayout, type LayoutEdge, type Point} from '@githubnext/projections-renderer-kit'
 import type {Size} from './stage.js'
 import type {Orientation} from './direction.js'
-import {slideClearance, routeClearance, shaftClearance, endReach} from './constants.js'
+import {slideClearance, routeClearance, shaftClearance, endReach, pixelTolerance} from './constants.js'
 
 interface Box {
   left: number
@@ -121,7 +121,7 @@ function straightenAcross(layout: GraphLayout, edges: readonly LayoutEdge[], siz
     const lone = degree.get(edge.from) === 1 ? edge.from : degree.get(edge.to) === 1 ? edge.to : undefined
     if (lone === undefined) continue
     const shift = lone === edge.from ? end.y - start.y : start.y - end.y
-    if (Math.abs(shift) < 0.5) continue
+    if (Math.abs(shift) < pixelTolerance) continue
     const point = points.get(lone),
       size = sizes.get(lone)
     if (!point || !size) continue

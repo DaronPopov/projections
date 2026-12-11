@@ -122,18 +122,23 @@ dotted for transient—and arrows trace constructor dependencies:
   card while leaving downstream dependents untouched.
 - **Added, removed, or rewired dependencies** are listed right on the card by
   target (`− IPricing + IPriceCalculator`).
-- **Multiple registrations** for the same service stack with a `×n` badge, where
-  the last registration is the one resolved for single injections.
+- **Multiple registrations** for the same service are listed in order on its
+  card, each with its own change. The last, which a single injection resolves,
+  says `For single injection`; when a constructed service injects them all (an
+  `IEnumerable<T>` parameter), the card says so under its heading
+  (`All injected by GenericWebHostService`). A consumer the extractor doesn't
+  construct (such as the options pipeline's open generic `OptionsFactory<T>`)
+  isn't recorded. Appending a registration (such as another
+  `IConfigureOptions<T>`) adds a row rather than reading as a swap.
 
 The summary bar tallies the container composition
 (`10 services +2 −1 · 11 registrations +2 −1 ~1 · 11 implementations +2 −1 · 10 dependencies +3 −2`)
 and highlights what changed on cards present in both revisions—such as
-`1 lifetime changed` or shifts in implementations, service types, and
-registration counts. Clicking any count filters the graph to those cards.
-Comparisons open in Diff mode and also support Side by side, Animated, and Swipe
-views. The graph fits the frame automatically unless text would shrink below 8
-px, in which case large containers open at a readable size near the root with
-pan and zoom controls.
+`1 lifetime changed` or shifts in implementations and service types. Clicking
+any count filters the graph to those cards. Comparisons open in Diff mode and
+also support Side by side, Animated, and Swipe views. The graph fits the frame
+automatically unless text would shrink below 8 px, in which case large
+containers open at a readable size near the root with pan and zoom controls.
 
 ## Start from this definition
 

@@ -1,5 +1,5 @@
 import Type from 'typebox'
-import {kindColors} from '../constants.js'
+import {kindColors, maxConfigurationGlobs, maxPathLength} from '../constants.js'
 import {Data} from './extraction.js'
 import {Closed, define, Dictionary, MaxTimeoutMs} from './support.js'
 
@@ -249,6 +249,31 @@ export const TokenSettingsSchema = define(
 )
 
 /**
+ * A definition's `configuration`: globs, relative to the definition's project, naming the repository files that shape
+ * what the extractor produces without being what it describes; the definition schema's `$defs/configuration`.
+ */
+export const ConfigurationGlobs = define(
+  document,
+  'configuration',
+  Type.Array(
+    Type.String({
+      minLength: 1,
+      maxLength: maxPathLength,
+      pattern: '^(?:\\.\\./)*(?!/)(?!.*\\\\)(?!.*//)(?!.*/$)(?!(?:.*/)?\\.\\.?(?:/|$))[^\\u0000]+$',
+    }),
+    {
+      minItems: 1,
+      maxItems: maxConfigurationGlobs,
+      uniqueItems: true,
+      description:
+        "Globs, relative to the definition's project, naming the repository files that configure what the extractor produces rather than being what it describes, such as an OpenRewrite recipe (`rewrite.yml`) or a `tsconfig.json`: `*` within a path segment, `**` across them. " +
+        "Each extraction records the SHA-256 of every file they match at its revision (`provenance.configuration`), so a comparison whose two sides' configuration differs says so: its changes may come from the configuration rather than the code. " +
+        "Added to a built-in extractor's own (`projections extractor list --json` shows each one's `configuration`). Never limits what the extractor reads, and extractions, comparisons and the definition digest ignore it.",
+    },
+  ),
+)
+
+/**
  * The JSON Schema of a `Definition`, the root of the published `definition/v0.json`: `id`, `extractor` and `renderer`
  * required, the rest optional, unknown fields rejected.
  */
@@ -360,6 +385,7 @@ export const DefinitionSchema = define(
           },
         ),
       ),
+      configuration: Type.Optional(ConfigurationGlobs),
       tokens: Type.Optional(TokenSettingsSchema),
       presentation: Type.Optional(PresentationSettingsSchema),
     },

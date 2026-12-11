@@ -23,14 +23,15 @@ import {
  * separators (the kit's `wrapText`), never inside a word.
  */
 
-const charsIn = (width: number, perChar: number) => Math.max(1, Math.floor(width / perChar + fitRounding))
+/** How many characters `perChar` wide fit in `width`, at least one. */
+export const charsIn = (width: number, perChar: number) => Math.max(1, Math.floor(width / perChar + fitRounding))
 
 /** The width of spans of text, in card units. */
-const spansWidth = (spans: readonly DiSpan[]) =>
+export const spansWidth = (spans: readonly DiSpan[]) =>
   spans.reduce((sum, span) => sum + span.text.length * (span.code ? monoAdvance : sansAdvance), 0)
 
 /** A value that changed, on one line: the old one struck through, an arrow, then the new one. */
-const inlineChange = (before: string, after: string, code: boolean): DiSpan[] => [
+export const inlineChange = (before: string, after: string, code: boolean): DiSpan[] => [
   {text: before, code, tone: 'was'},
   {text: ' → ', code: false, tone: 'arrow'},
   {text: after, code, tone: 'now'},

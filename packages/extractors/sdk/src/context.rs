@@ -113,7 +113,7 @@ impl Context {
                 .as_str()
                 .context("A git-objects request names no repository.git.directory")?;
             let tree = git["tree"].as_str().context("A git-objects request names no repository.git.tree")?;
-            Reader::Objects(GitObjects::open(Path::new(directory), tree)?)
+            Reader::Objects(Box::new(GitObjects::open(Path::new(directory), tree)?))
         } else {
             ensure!(
                 ["materialized", "in-place", "workspace"].contains(&mode.as_str()),

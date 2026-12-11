@@ -315,7 +315,8 @@ timeout covers the extractor and every tool it spawns, built-in extractors that
 invoke a build (.NET, Go) or run the TypeScript compiler on a large codebase
 typically need a higher `execution.timeoutMs`—and declaring a scope helps keep
 them fast by limiting what they read. If an extractor times out, the error names
-`execution.timeoutMs`.
+`execution.timeoutMs`, after what fetches a
+[partial clone](#partial-and-shallow-clones)'s files at once.
 
 Executables are always spawned directly without a shell. Timeouts, aborts,
 output overflows, missing tools, nonzero exit codes, invalid UTF-8, JSON, or
@@ -334,6 +335,33 @@ files (definition directories, declared sources, and command paths) when a scope
 is declared and records that in provenance; without a scope, the run fails and
 names `execution.scope`. Revisions read in place or from Git objects have no
 copy cap.
+
+## Partial and shallow clones
+
+A partial clone (`git clone --filter=blob:none`, as some tools and CI checkouts
+make) has every commit but not every file: Git fetches each file it doesn't have
+from the remote when something reads it, one request at a time. Before an
+extractor reads a commit from Git objects, and before the runner copies a commit
+out (for a fresh workspace or a container), the runner fetches the files the
+commit holds within the definition's scope that the clone lacks, in one request,
+and that time doesn't count against the extractor's timeout. If that fetch
+fails, each file is still fetched as it's read. A tool that reads other files,
+or reads them another way, still fetches them one at a time, within its timeout.
+
+When an extractor in a partial clone times out, or fails because Git couldn't
+fetch a file, the error says the clone is partial and how to fetch everything at
+once, before suggesting a longer `execution.timeoutMs`: `git backfill` (Git 2.49
+or later) fetches the files of the history `HEAD` reaches in batches;
+`git fetch --refetch --no-filter origin` fetches everything once; or clone again
+without `--filter`. Raising `execution.timeoutMs` in a committed definition
+works around one slow clone but changes the definition for everyone, so prefer
+fetching. `projections doctor` reports a partial clone, and
+`projections explore` says so before it sweeps.
+
+A shallow clone (`--depth`) has every file of the commits it has, but its
+history stops early: `explore` sweeps and comparisons can't reach commits before
+it. `projections doctor` and `explore` say so; `git fetch --unshallow` fetches
+the rest.
 
 ## Extraction size
 

@@ -3,7 +3,8 @@ import type {LayoutEdge, GraphLayout, GraphLayoutOptions, LayoutNode} from './mo
 import {boundaryKinds} from './groups.js'
 import {layerGap, layerGapAttempts, layerGapGrowth} from './placement.js'
 import {layOut} from './lay-out.js'
-import type {Redone} from './routing.js'
+import {unrelieved, type Redone} from './routing.js'
+import {unrelievedGrowthLimit} from '../constants.js'
 
 /** Above this many cards, a graph with boundaries grows its layer gap only once (see `layOutFitting`). */
 const compoundGrowthLimit = 80
@@ -93,15 +94,25 @@ async function layOutFitting(
   // fit and whose every layout is costly, grow once; smaller ones grow as others do, so routes converging on a hub
   // each keep a track of their own rather than one shared run.
   const attempts = boundaryKinds(options.compound).length && nodes.length > compoundGrowthLimit ? 1 : layerGapAttempts
-  // A try is redone, wider, when its crowding is over `redoneAbove` and there are tries and growth left. Routing stops as
-  // soon as that is certain (see `Redone`): only the try that is kept settles its hubs' converging routes, which cost
-  // most. A redone try's order, alignment and crowding, all the next one takes from it, are known by then.
-  const redone = (attempt: number): Redone | undefined =>
-    attempt < attempts && gap < widest ? {widest: widest - gap, above: redoneAbove} : undefined
+  // A try is redone, wider, when its crowding is over `redoneAbove` and there are tries and growth left. In a large
+  // graph, a try grown from one just as crowded is kept instead: what crowds it isn't room a wider gap gives (a trunk
+  // with nowhere to move off), and each growth would untangle its hubs again, at seconds a try, for the same crowding.
+  // Routing stops as soon as a redo is certain (see `Redone`): only the try that is kept settles its hubs' converging
+  // routes, which cost most. A redone try's order, alignment and crowding, all the next one takes from it, are known by
+  // then.
+  const unrelievedStops = nodes.length > unrelievedGrowthLimit
+  const redone = (attempt: number, last?: number): Redone | undefined =>
+    attempt < attempts && gap < widest ? {widest: widest - gap, above: redoneAbove, ...(last === undefined ? {} : {last})} : undefined
   let laid = await layOut(nodes, edges, options, gap, undefined, redone(0))
-  for (let attempt = 0; attempt < attempts && laid.crowding > redoneAbove && gap < widest; attempt++) {
+  let last: number | undefined
+  for (
+    let attempt = 0;
+    attempt < attempts && laid.crowding > redoneAbove && gap < widest && !unrelieved(laid.crowding, redoneAbove, last);
+    attempt++
+  ) {
+    last = unrelievedStops ? laid.crowding : undefined
     gap = Math.min(widest, gap + Math.ceil(laid.crowding / 2) * 2)
-    laid = await layOut(nodes, edges, options, gap, {...laid.plan, alignment: laid.alignment}, redone(attempt + 1))
+    laid = await layOut(nodes, edges, options, gap, {...laid.plan, alignment: laid.alignment}, redone(attempt + 1, last))
   }
   if (!laid.layout) throw new Error('Graph layout stopped routing without growing its layer gap.')
   return laid.layout

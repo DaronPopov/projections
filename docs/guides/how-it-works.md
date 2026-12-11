@@ -88,6 +88,30 @@ through the changes with animation, while a text renderer lists the exact same
 steps in order. Every renderer reads the same comparison, so they never disagree
 about what changed.
 
+#### When it isn't only the code that changed
+
+An extraction depends on more than the code it describes. A change to a file
+that configures the extractor (an OpenRewrite recipe such as `rewrite.yml`, a
+`tsconfig.json`) or to the extractor itself changes the extraction just as a
+code change does, and its changes would read like code changes. So each saved
+extraction records what produced it: its extractor's identity version, the
+Projections release that ran a built-in extractor, and the digest of every
+configuration file its definition declares (its
+[`configuration`](../contracts/definitions.md#configuration), with a built-in
+extractor's own, such as `openrewrite-data-tables`' `rewrite.yml`). When those
+differ between the two sides, the comparison says so, and every viewer leads
+with it:
+
+> The extractor's configuration changed (`rewrite.yml`): these 52 changes may
+> come from it rather than from the code.
+
+It works from the two saved extractions alone, so a comparison of CI's
+extractions (`projections compare --ci`) says it too, with nothing extracted
+again. An extraction saved before Projections recorded this says so instead:
+whether its configuration differs is unknown, never assumed. The definition
+itself and its extractor's and comparator's declared `sources` need no such
+notice: extractions whose definitions differ there aren't compared at all.
+
 > **If you've used `terraform plan` or ARM what-if,** the mental model is
 > similar: match resources by identity, classify each change, and put the
 > changes in a sensible order. The difference is that a comparison explains a

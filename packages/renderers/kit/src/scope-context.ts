@@ -63,12 +63,24 @@ export function followContext(model: ComparisonModel, changes: ReadonlySet<strin
 }
 
 /**
+ * Whether an entity takes an owner: every relationship into it comes from one entity (`referrers`), and nothing else it
+ * is related to (`neighbours`, either way) is shown, so without that entity it would float. One already related to
+ * something shown is placed by it, and the entity pointing to it is only one more neighbour.
+ */
+function ownedBy(referrers: ReadonlySet<string>, neighbours: ReadonlySet<string> | undefined, shown: ReadonlySet<string>): boolean {
+  if (referrers.size !== 1) return false
+  for (const id of neighbours ?? []) if (!referrers.has(id) && shown.has(id)) return false
+  return true
+}
+
+/**
  * What a subset canvas needs to place what a scope shows, beyond the host's scope: each changed entity's owner, and the
- * containers of everything shown. An entity's owner, in either revision, is the one entity it is related to when that
- * entity points to it, whatever the relationship's kind (a command its flags', a table its columns'), so a changed part
- * never floats without the item it belongs to. An entity related to more than one (a package its dependents, a
- * parameter a policy reads and a database uses) has none. Containers
- * (`isContainment`) are followed transitively, in either revision. Returns the entity row IDs `shown` doesn't hold.
+ * containers of everything shown. An entity's owner, in either revision, is the one entity every relationship into it
+ * comes from, whatever the relationship's kind (a command its flags', a table its columns', a service the events it
+ * publishes, though they have handlers too), so a changed part never floats without the item it belongs to. An entity
+ * pointed to by more than one (a package its dependents) has none, and so does one already related to something shown
+ * (a parameter a policy reads that points to a changed database), which places it. Containers (`isContainment`) are
+ * followed transitively, in either revision. Returns the entity row IDs `shown` doesn't hold.
  */
 export function placingContext(model: ComparisonModel, changes: ReadonlySet<string>, shown: ReadonlySet<string>): Set<string> {
   const sources = new Map<string, Set<string>>()
@@ -92,9 +104,8 @@ export function placingContext(model: ComparisonModel, changes: ReadonlySet<stri
       add(neighbours, from, to)
       if (contains(relationship)) add(containers, to, from)
     }
-    // An owner: the entity's only neighbour, pointing to it.
     for (const [to, from] of into) {
-      if (from.size === 1 && neighbours.get(to)?.size === 1) for (const id of from) add(sources, `${side}\n${to}`, id)
+      if (ownedBy(from, neighbours.get(to), shown)) for (const id of from) add(sources, `${side}\n${to}`, id)
     }
   }
   const found = new Set<string>()

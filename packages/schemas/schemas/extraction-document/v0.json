@@ -36,6 +36,12 @@
               "description": "A built-in extractor's identity version, which changes whenever a release changes how it writes IDs (`1` until the first such change); `unversioned` for a command extractor.",
               "type": "string",
               "minLength": 1
+            },
+            "release": {
+              "description": "The Projections release whose built-in extractor produced it: its package version, so a development build records the release it was cut from. Absent for a command extractor, whose code its definition digest covers, and in extractions saved before Projections recorded it.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
             }
           }
         },
@@ -51,6 +57,7 @@
         "limitations": {"type": "array", "items": {"type": "string", "minLength": 1}},
         "toolchain": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
         "execution": {"$ref": "#/$defs/execution"},
+        "configuration": {"$ref": "#/$defs/configuration"},
         "generated": {
           "description": "Generated values the extraction holds, and how many the generation store supplied.",
           "type": "object",
@@ -189,6 +196,48 @@
               "enum": ["download", "attestation"]
             }
           }
+        }
+      }
+    },
+    "configuration": {
+      "description": "The repository files that shaped the extraction without being what it describes, such as an OpenRewrite recipe. Absent from extractions saved before Projections recorded it, whose configuration is unknown: never taken for a difference.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["declared", "files"],
+      "properties": {
+        "declared": {
+          "description": "The configuration globs that applied, repository-relative and sorted: the definition's `configuration` with its built-in extractor's own. Empty when none applied.",
+          "type": "array",
+          "items": {
+            "description": "A repository-relative file or directory, `/`-separated, without `.` or `..` segments.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "files": {
+          "description": "The files the globs matched at the examined revision, repository-relative, in byte order.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256"],
+            "properties": {
+              "path": {
+                "description": "A repository-relative file or directory, `/`-separated, without `.` or `..` segments.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "sha256": {
+                "$ref": "#/$defs/sha256",
+                "description": "Lowercase SHA-256 of its bytes with each CRLF line ending read as LF, so a checkout's line-ending conversion never reads as a change."
+              }
+            }
+          },
+          "maxItems": 1000
         }
       }
     }

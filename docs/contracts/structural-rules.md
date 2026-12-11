@@ -274,7 +274,7 @@ Stale and loose are conclusions from an absence, so they are drawn only when:
 An exception names its violation by IDs, and an ID means the same item only for
 one way of writing IDs. Each built-in extractor has an **identity version**,
 recorded as the extraction's `provenance.extractor.version`, that changes
-whenever a release changes how it writes IDs (`nestjs-di` is at 3,
+whenever a release changes how it writes IDs (`nestjs-di` is at 4,
 `cargo-dependencies` and `spring-di` at 2, the others at 1). The rules file
 records the version its exceptions were recorded against:
 

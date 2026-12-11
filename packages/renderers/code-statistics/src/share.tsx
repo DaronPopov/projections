@@ -6,6 +6,7 @@ import {ring, sliceSemantics, unchanged, type Arc, type RowPresentation} from '.
 import type {Series} from './series.js'
 import {isDrawn} from '@githubnext/projections-renderer-kit'
 import {isInteractive} from './presence.js'
+import {leastShareArc} from './constants.js'
 
 /**
  * The end of a slice carries the change so far, hatched over the slice itself: the part gained (light hatch) or the
@@ -28,7 +29,7 @@ function SliceChange({
   if (!(isDrawn(emphasis) && delta !== 0)) return null
   const fraction = delta > 0 ? Math.max(0, value - item.before) / (value || 1) : Math.max(0, item.before - value) / (item.before || 1)
   const portion = (arc.end - arc.start) * Math.min(1, fraction)
-  if (!(portion > 0.001)) return null
+  if (!(portion > leastShareArc)) return null
   return (
     <path
       className={`stat-arc-change ${delta > 0 ? 'gain' : 'loss'}`}

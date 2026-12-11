@@ -30,6 +30,7 @@ definitions into [`packages/schemas/schemas/definition/v0.json`](../../../packag
 | `execution.buildOutputs` | array of string |  | Globs, relative to the definition's project, naming files an earlier build step produces rather than files the repository tracks, such as `target/rewrite/datatables/**/*.csv`. Extracted in place, they're read from disk even when Git ignores them; elsewhere they're only there when the environment's prepare steps produce them. When a glob matches no file, the extraction fails as unavailable instead of describing a revision without them. At least 1 item. At most 50 items. Items are unique. |
 | `execution.prepare` | array of string |  | The IDs of the environment's prepare steps the extractor needs before it reads another revision, run in the environment's order; `[]` runs none (the runner may still install a commit's Node packages). Omitted, every step runs. A step it names that a revision's environment doesn't declare is passed over. At most 50 items. Items are unique. |
 | `relevance` | array of string |  | Globs, relative to the definition's project, naming the files whose changes may change what it shows, such as `["db/schema.rb", "config/routes.rb"]`: `*` within a path segment, `**` across them, and a directory holds everything in it. Leading `../` segments reach beyond a nested project. Soft hints, never a boundary: they never limit what the extractor reads, an extraction never fails because they are wrong, and CI never skips extracting because of them. A sweep (`projections explore --sweep`) samples the changes that touch them, and a few that touch none of them, so a hint that misses files the projection reads shows. They steer a sweep even when `execution.scope` is set: the scope is what the extractor may read, these are where its changes usually come from, and the changes sampled outside them are drawn from those the scope can see. Omitted, a projection with a scope is sampled by its scope, a built-in extractor's default for its inputs applies (`projections extractor list --json` shows each one's `relevance`), and a custom extractor may read any file. Extractions, comparisons and their definition digest ignore it. At least 1 item. At most 100 items. Items are unique. |
+| `configuration` | [`configuration`](#configuration) |  |  |
 | `tokens` | [`tokens`](#tokens) |  |  |
 | `presentation` | [`presentation`](#presentation) |  |  |
 
@@ -137,3 +138,9 @@ How the extractor estimates tokens, when it does (docs/guides/token-estimates.md
 | `family` | string |  | The tokenizer family to estimate for, such as `claude` or `o200k`. Omitted, the version's default, `typical`. Pattern `^[a-z][a-z0-9-]*$`. |
 
 No other properties are allowed.
+
+### `configuration`
+
+Globs, relative to the definition's project, naming the repository files that configure what the extractor produces rather than being what it describes, such as an OpenRewrite recipe (`rewrite.yml`) or a `tsconfig.json`: `*` within a path segment, `**` across them. Each extraction records the SHA-256 of every file they match at its revision (`provenance.configuration`), so a comparison whose two sides' configuration differs says so: its changes may come from the configuration rather than the code. Added to a built-in extractor's own (`projections extractor list --json` shows each one's `configuration`). Never limits what the extractor reads, and extractions, comparisons and the definition digest ignore it.
+
+Type: array of string. At least 1 item. At most 32 items. Items are unique.

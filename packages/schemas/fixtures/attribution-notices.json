@@ -1,0 +1,618 @@
+{
+  "version": 0,
+  "description": "What produced a comparison's two extractions besides the code (`attribution`): the engine's `attribute` operation derives it from each side's `provenance.extractor` and `provenance.configuration`, and the CLI (packages/cli/src/artifact/attribution.rs) and the hosts (`attributionNotices` in packages/host/core/src/attribution.ts) word it alike: a difference is the lead notice, qualifying the comparison's `reviewable` changes; a side without a configuration record is unrecorded, which is unknown, never a difference, and gets a note. Each case expects the attribution, its lead and its note (null for none).",
+  "cases": [
+    {
+      "id": "recipe-changed",
+      "description": "Only the OpenRewrite recipe changed, not the code: the lead names it.",
+      "before": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "rewrite.yml"
+            ],
+            "files": [
+              {
+                "path": "rewrite.yml",
+                "sha256": "cbb3e5629f336d4cc143cdb02244040690e37ade1449d29791e98a502adeae68"
+              }
+            ]
+          }
+        }
+      },
+      "after": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "rewrite.yml"
+            ],
+            "files": [
+              {
+                "path": "rewrite.yml",
+                "sha256": "799c604704347c41c05cfd0e4b8d811166c865b81d222a0f3b78793691f54925"
+              }
+            ]
+          }
+        }
+      },
+      "reviewable": 52,
+      "attribution": {
+        "status": "differs",
+        "differences": [
+          {
+            "part": "configuration",
+            "changed": [
+              "rewrite.yml"
+            ],
+            "added": [],
+            "removed": []
+          }
+        ],
+        "unrecorded": []
+      },
+      "lead": "The extractor's configuration changed (`rewrite.yml`): these 52 changes may come from it rather than from the code.",
+      "note": null
+    },
+    {
+      "id": "code-changed",
+      "description": "Only the code changed: what produced both sides is the same, so nothing is said.",
+      "before": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "rewrite.yml"
+            ],
+            "files": [
+              {
+                "path": "rewrite.yml",
+                "sha256": "cbb3e5629f336d4cc143cdb02244040690e37ade1449d29791e98a502adeae68"
+              }
+            ]
+          }
+        }
+      },
+      "after": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "rewrite.yml"
+            ],
+            "files": [
+              {
+                "path": "rewrite.yml",
+                "sha256": "cbb3e5629f336d4cc143cdb02244040690e37ade1449d29791e98a502adeae68"
+              }
+            ]
+          }
+        }
+      },
+      "reviewable": 3,
+      "attribution": {
+        "status": "same",
+        "differences": [],
+        "unrecorded": []
+      },
+      "lead": null,
+      "note": null
+    },
+    {
+      "id": "recipe-and-code-changed",
+      "description": "The recipe and the code changed: the lead still names the recipe, since some of the changes may come from it.",
+      "before": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "rewrite.yml"
+            ],
+            "files": [
+              {
+                "path": "rewrite.yml",
+                "sha256": "cbb3e5629f336d4cc143cdb02244040690e37ade1449d29791e98a502adeae68"
+              }
+            ]
+          }
+        }
+      },
+      "after": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "rewrite.yml"
+            ],
+            "files": [
+              {
+                "path": "rewrite.yml",
+                "sha256": "799c604704347c41c05cfd0e4b8d811166c865b81d222a0f3b78793691f54925"
+              }
+            ]
+          }
+        }
+      },
+      "reviewable": 1,
+      "attribution": {
+        "status": "differs",
+        "differences": [
+          {
+            "part": "configuration",
+            "changed": [
+              "rewrite.yml"
+            ],
+            "added": [],
+            "removed": []
+          }
+        ],
+        "unrecorded": []
+      },
+      "lead": "The extractor's configuration changed (`rewrite.yml`): this change may come from it rather than from the code.",
+      "note": null
+    },
+    {
+      "id": "recipe-added",
+      "description": "The recipe exists only after: added.",
+      "before": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "rewrite.yml"
+            ],
+            "files": []
+          }
+        }
+      },
+      "after": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "rewrite.yml"
+            ],
+            "files": [
+              {
+                "path": "rewrite.yml",
+                "sha256": "cbb3e5629f336d4cc143cdb02244040690e37ade1449d29791e98a502adeae68"
+              }
+            ]
+          }
+        }
+      },
+      "reviewable": 4,
+      "attribution": {
+        "status": "differs",
+        "differences": [
+          {
+            "part": "configuration",
+            "changed": [],
+            "added": [
+              "rewrite.yml"
+            ],
+            "removed": []
+          }
+        ],
+        "unrecorded": []
+      },
+      "lead": "The extractor's configuration changed (`rewrite.yml` added): these 4 changes may come from it rather than from the code.",
+      "note": null
+    },
+    {
+      "id": "newly-declared",
+      "description": "The after definition starts declaring a recipe the before one didn't: the recipe isn't new, so nothing is said.",
+      "before": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [],
+            "files": []
+          }
+        }
+      },
+      "after": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "rewrite.yml"
+            ],
+            "files": [
+              {
+                "path": "rewrite.yml",
+                "sha256": "cbb3e5629f336d4cc143cdb02244040690e37ade1449d29791e98a502adeae68"
+              }
+            ]
+          }
+        }
+      },
+      "reviewable": 0,
+      "attribution": {
+        "status": "same",
+        "differences": [],
+        "unrecorded": []
+      },
+      "lead": null,
+      "note": null
+    },
+    {
+      "id": "identity-and-release",
+      "description": "A release changed how the extractor writes IDs: identity and release both lead.",
+      "before": {
+        "provenance": {
+          "extractor": {
+            "id": "cargo-dependencies",
+            "version": "1",
+            "release": "0.3.3"
+          },
+          "configuration": {
+            "declared": [],
+            "files": []
+          }
+        }
+      },
+      "after": {
+        "provenance": {
+          "extractor": {
+            "id": "cargo-dependencies",
+            "version": "2",
+            "release": "0.3.4"
+          },
+          "configuration": {
+            "declared": [],
+            "files": []
+          }
+        }
+      },
+      "reviewable": 12,
+      "attribution": {
+        "status": "differs",
+        "differences": [
+          {
+            "part": "identity",
+            "before": "1",
+            "after": "2"
+          },
+          {
+            "part": "release",
+            "before": "0.3.3",
+            "after": "0.3.4"
+          }
+        ],
+        "unrecorded": []
+      },
+      "lead": "The extractor writes IDs differently (identity version `1` → `2`); a different Projections release extracted each side (`0.3.3` → `0.3.4`): these 12 changes may come from them rather than from the code.",
+      "note": null
+    },
+    {
+      "id": "command-extractor",
+      "description": "A command extractor records no release: its code is the definition digest's to compare.",
+      "before": {
+        "provenance": {
+          "extractor": {
+            "id": "executable",
+            "version": "unversioned"
+          },
+          "configuration": {
+            "declared": [],
+            "files": []
+          }
+        }
+      },
+      "after": {
+        "provenance": {
+          "extractor": {
+            "id": "executable",
+            "version": "unversioned"
+          },
+          "configuration": {
+            "declared": [],
+            "files": []
+          }
+        }
+      },
+      "reviewable": 2,
+      "attribution": {
+        "status": "same",
+        "differences": [],
+        "unrecorded": []
+      },
+      "lead": null,
+      "note": null
+    },
+    {
+      "id": "before-unrecorded",
+      "description": "The before extraction predates the record: unknown, never a difference.",
+      "before": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1"
+          }
+        }
+      },
+      "after": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "rewrite.yml"
+            ],
+            "files": [
+              {
+                "path": "rewrite.yml",
+                "sha256": "799c604704347c41c05cfd0e4b8d811166c865b81d222a0f3b78793691f54925"
+              }
+            ]
+          }
+        }
+      },
+      "reviewable": 52,
+      "attribution": {
+        "status": "unknown",
+        "differences": [],
+        "unrecorded": [
+          "before"
+        ]
+      },
+      "lead": null,
+      "note": "The before extraction was saved before Projections recorded what produced it, so whether its configuration or extractor release differs from the other side's is unknown."
+    },
+    {
+      "id": "both-unrecorded",
+      "description": "Both extractions predate the record.",
+      "before": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1"
+          }
+        }
+      },
+      "after": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1"
+          }
+        }
+      },
+      "reviewable": 1,
+      "attribution": {
+        "status": "unknown",
+        "differences": [],
+        "unrecorded": [
+          "before",
+          "after"
+        ]
+      },
+      "lead": null,
+      "note": "Both extractions were saved before Projections recorded what produced them, so whether their configuration or extractor release differs is unknown."
+    },
+    {
+      "id": "long-paths-are-counted",
+      "description": "A path longer than 256 bytes isn't named, so the lead stays within a notice's length; it's counted.",
+      "before": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "**/rewrite.yml"
+            ],
+            "files": [
+              {
+                "path": "deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/rewrite.yml",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              {
+                "path": "rewrite.yml",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        }
+      },
+      "after": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "**/rewrite.yml"
+            ],
+            "files": [
+              {
+                "path": "deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/rewrite.yml",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              },
+              {
+                "path": "rewrite.yml",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            ]
+          }
+        }
+      },
+      "reviewable": 2,
+      "attribution": {
+        "status": "differs",
+        "differences": [
+          {
+            "part": "configuration",
+            "changed": [
+              "deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/rewrite.yml",
+              "rewrite.yml"
+            ],
+            "added": [],
+            "removed": []
+          }
+        ],
+        "unrecorded": []
+      },
+      "lead": "The extractor's configuration changed (`rewrite.yml` and 1 more): these 2 changes may come from it rather than from the code.",
+      "note": null
+    },
+    {
+      "id": "only-long-paths",
+      "description": "With no path short enough to name, the lead says how many files changed.",
+      "before": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "**/rewrite.yml"
+            ],
+            "files": [
+              {
+                "path": "deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/rewrite.yml",
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        }
+      },
+      "after": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "**/rewrite.yml"
+            ],
+            "files": [
+              {
+                "path": "deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/rewrite.yml",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            ]
+          }
+        }
+      },
+      "reviewable": 2,
+      "attribution": {
+        "status": "differs",
+        "differences": [
+          {
+            "part": "configuration",
+            "changed": [
+              "deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/deeply/rewrite.yml"
+            ],
+            "added": [],
+            "removed": []
+          }
+        ],
+        "unrecorded": []
+      },
+      "lead": "The extractor's configuration changed (1 file): these 2 changes may come from it rather than from the code.",
+      "note": null
+    },
+    {
+      "id": "long-versions-are-not-named",
+      "description": "Versions longer than 64 bytes aren't named.",
+      "before": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "1",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "**/rewrite.yml"
+            ],
+            "files": []
+          }
+        }
+      },
+      "after": {
+        "provenance": {
+          "extractor": {
+            "id": "openrewrite-data-tables",
+            "version": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+            "release": "0.4.0"
+          },
+          "configuration": {
+            "declared": [
+              "**/rewrite.yml"
+            ],
+            "files": []
+          }
+        }
+      },
+      "reviewable": 1,
+      "attribution": {
+        "status": "differs",
+        "differences": [
+          {
+            "part": "identity",
+            "before": "1",
+            "after": "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+          }
+        ],
+        "unrecorded": []
+      },
+      "lead": "The extractor writes IDs differently: this change may come from it rather than from the code.",
+      "note": null
+    }
+  ]
+}

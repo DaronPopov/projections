@@ -50,6 +50,8 @@ export interface SideResult {
    * the host computes when the result arrives; it is compared with the working tree's when the scope is verified.
    */
   scopedTree?: string
+  /** The configuration files it recorded (`provenance.configuration`); absent from results saved before Projections recorded them. */
+  configuration?: {files?: BuildOutput[]}
 }
 
 /** A result as the extension stamped it when it arrived. */
@@ -94,9 +96,11 @@ export interface WorkingIdentity {
   scopedTree?: string
   scopeVerified?: boolean
   buildOutputs?: BuildOutput[]
+  /** The configuration files the definition declares, with their digests now, for one that declares some. */
+  configuration?: BuildOutput[]
 }
 
-/** A build output file and its content digest (`provenance.execution.buildOutputs[]`). */
+/** A file and its content digest: a build output (`provenance.execution.buildOutputs[]`) or configuration file. */
 export interface BuildOutput {
   path: string
   sha256: string

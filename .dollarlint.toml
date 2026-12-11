@@ -304,6 +304,10 @@ file = "packages/schemas/fixtures/extractor-helpers.json"
 schema = "./packages/schemas/internal/extractor-helpers.json"
 
 [[schemas.associations]]
+file = "packages/schemas/fixtures/attribution-notices.json"
+schema = "./packages/schemas/internal/attribution-notices.json"
+
+[[schemas.associations]]
 file = "packages/schemas/fixtures/token-estimates.json"
 schema = "./packages/schemas/internal/token-estimates.json"
 

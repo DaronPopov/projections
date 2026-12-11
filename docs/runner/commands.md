@@ -187,11 +187,11 @@ projections validate /tmp/services.extraction.json
   CI's (see [CI artifacts](caches.md#ci-artifacts-as-a-source)), or `--json` to
   print the `projections.check` document.
 - `doctor [-p ID]...` inspects what this checkout needs to run its projections:
-  the Git checkout and commits, definition validity, the environment (what is
-  declared, what the working tree has prepared, stale steps, and missing tools),
-  the active workspace strategy and why it was chosen, each extractor's program
-  and files, variables that locate its toolchain (such as `RUSTUP_HOME` or
-  `JAVA_HOME`) that are set in your shell but not granted in
+  the Git checkout, commits and clone, definition validity, the environment
+  (what is declared, what the working tree has prepared, stale steps, and
+  missing tools), the active workspace strategy and why it was chosen, each
+  extractor's program and files, variables that locate its toolchain (such as
+  `RUSTUP_HOME` or `JAVA_HOME`) that are set in your shell but not granted in
   `execution.environment`, custom renderer bundles (and running dev servers),
   comparator files, tracked paths this platform can't write to disk (naming each
   one; see [Execution](execution.md)), the agent skill, and an available browser

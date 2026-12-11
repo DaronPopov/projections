@@ -148,6 +148,7 @@
       "maxItems": 100,
       "uniqueItems": true
     },
+    "configuration": {"$ref": "#/$defs/configuration"},
     "tokens": {"$ref": "#/$defs/tokens"},
     "presentation": {"$ref": "#/$defs/presentation"}
   },
@@ -311,6 +312,19 @@
           "pattern": "^[a-z][a-z0-9-]*$"
         }
       }
+    },
+    "configuration": {
+      "description": "Globs, relative to the definition's project, naming the repository files that configure what the extractor produces rather than being what it describes, such as an OpenRewrite recipe (`rewrite.yml`) or a `tsconfig.json`: `*` within a path segment, `**` across them. Each extraction records the SHA-256 of every file they match at its revision (`provenance.configuration`), so a comparison whose two sides' configuration differs says so: its changes may come from the configuration rather than the code. Added to a built-in extractor's own (`projections extractor list --json` shows each one's `configuration`). Never limits what the extractor reads, and extractions, comparisons and the definition digest ignore it.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024,
+        "pattern": "^(?:\\.\\./)*(?!/)(?!.*\\\\)(?!.*//)(?!.*/$)(?!(?:.*/)?\\.\\.?(?:/|$))[^\\u0000]+$"
+      },
+      "minItems": 1,
+      "maxItems": 32,
+      "uniqueItems": true
     }
   }
 }

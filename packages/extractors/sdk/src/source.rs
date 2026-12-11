@@ -32,14 +32,18 @@ pub(crate) enum Reader {
     /// revision.
     Directory { root: PathBuf, listed: bool },
     /// Git's object store: the tree and its blobs, nothing on disk.
-    Objects(GitObjects),
+    Objects(Box<GitObjects>),
 }
 
 pub(crate) struct GitObjects {
     directory: PathBuf,
     tree: String,
-    entries: BTreeMap<String, (String, String, u64)>,
+    /// Each file's mode and blob, listed without sizes: in a partial clone, Git would fetch every blob it lacks, one
+    /// request at a time, to size it, however few of them the extractor reads.
+    entries: BTreeMap<String, (String, String)>,
     batch: Mutex<Option<Batch>>,
+    /// The sizes looked up so far ([`GitObjects::size`]), on a `git cat-file --batch-check` of their own.
+    sizes: Mutex<(Option<Batch>, BTreeMap<String, u64>)>,
 }
 
 struct Batch {
@@ -98,7 +102,7 @@ impl GitObjects {
             tree.len() >= 40 && tree.bytes().all(|byte| byte.is_ascii_hexdigit()),
             "repository.git.tree must be a Git object ID"
         );
-        let listing = git_output(git(Some(directory), None, &["ls-tree", "-r", "-z", "-l", "--full-tree", tree]))?;
+        let listing = git_output(git(Some(directory), None, &["ls-tree", "-r", "-z", "--full-tree", tree]))?;
         let mut entries = BTreeMap::new();
         for line in std::str::from_utf8(&listing)
             .context("Git tree paths are not UTF-8")?
@@ -107,7 +111,7 @@ impl GitObjects {
         {
             let (record, name) = line.split_once('\t').context("Invalid Git tree entry")?;
             let parts: Vec<_> = record.split_whitespace().collect();
-            ensure!(parts.len() == 4, "Invalid Git tree entry");
+            ensure!(parts.len() == 3, "Invalid Git tree entry");
             // Submodule gitlinks and other special entries are not files. Nor, on
             // Windows, is a name it can't write: the runner skips those everywhere.
             if parts[1] != "blob"
@@ -116,14 +120,55 @@ impl GitObjects {
             {
                 continue;
             }
-            entries.insert(name.to_owned(), (parts[0].to_owned(), parts[2].to_owned(), parts[3].parse()?));
+            entries.insert(name.to_owned(), (parts[0].to_owned(), parts[2].to_owned()));
         }
         Ok(Self {
             directory: directory.to_path_buf(),
             tree: tree.to_owned(),
             entries,
             batch: Mutex::new(None),
+            sizes: Mutex::new((None, BTreeMap::new())),
         })
+    }
+
+    /// A `git cat-file` reading object IDs from its standard input, one per line.
+    fn start(&self, mode: &str) -> Result<Batch> {
+        let mut child = git(Some(&self.directory), None, &["cat-file", mode])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .context("Could not start git, which reading the revision needs")?;
+        let input = child.stdin.take().context("git stdin")?;
+        let output = BufReader::new(child.stdout.take().context("git stdout")?);
+        Ok(Batch { child, input, output })
+    }
+
+    /// The size of blob `object`, looked up when first asked for: only files the extractor reads within its scope
+    /// are, and those a partial clone lacks the runner has fetched.
+    fn size(&self, object: &str) -> Result<u64> {
+        let mut guard = self.sizes.lock().map_err(|_| anyhow!("Git reader lock"))?;
+        let (batch, sizes) = &mut *guard;
+        if let Some(size) = sizes.get(object) {
+            return Ok(*size);
+        }
+        if batch.is_none() {
+            *batch = Some(self.start("--batch-check")?);
+        }
+        let batch = batch.as_mut().expect("batch");
+        writeln!(batch.input, "{object}")?;
+        batch.input.flush()?;
+        let mut header = String::new();
+        batch.output.read_line(&mut header)?;
+        let parts: Vec<_> = header.split_whitespace().collect();
+        ensure!(
+            parts.len() == 3 && parts[0] == object && parts[1] == "blob",
+            "Git object {object} is missing from the tree {}",
+            self.tree
+        );
+        let size = parts[2].parse()?;
+        sizes.insert(object.to_owned(), size);
+        Ok(size)
     }
 
     fn files(&self) -> Vec<String> {
@@ -133,15 +178,7 @@ impl GitObjects {
     fn blob(&self, object: &str, maximum: usize) -> Result<Vec<u8>> {
         let mut guard = self.batch.lock().map_err(|_| anyhow!("Git reader lock"))?;
         if guard.is_none() {
-            let mut child = git(Some(&self.directory), None, &["cat-file", "--batch"])
-                .stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::null())
-                .spawn()
-                .context("Could not start git, which reading the revision needs")?;
-            let input = child.stdin.take().context("git stdin")?;
-            let output = BufReader::new(child.stdout.take().context("git stdout")?);
-            *guard = Some(Batch { child, input, output });
+            *guard = Some(self.start("--batch")?);
         }
         let batch = guard.as_mut().expect("batch");
         writeln!(batch.input, "{object}")?;
@@ -216,13 +253,15 @@ impl Reader {
                 })
             }
             Self::Objects(objects) => {
-                let (mode, _, size) = objects
+                let (mode, object) = objects
                     .entries
                     .get(relative)
                     .with_context(|| format!("Cannot access extractor input {relative}"))?;
                 Ok(FileEntry {
                     symlink: mode == "120000",
-                    size: *size,
+                    size: objects
+                        .size(object)
+                        .with_context(|| format!("Cannot access extractor input {relative}"))?,
                 })
             }
         }
@@ -232,7 +271,7 @@ impl Reader {
         match self {
             Self::Directory { root, .. } => read_file(&path(root, relative, false, false)?, maximum),
             Self::Objects(objects) => {
-                let (mode, object, _) = objects
+                let (mode, object) = objects
                     .entries
                     .get(relative)
                     .with_context(|| format!("Cannot open extractor input {relative}"))?;

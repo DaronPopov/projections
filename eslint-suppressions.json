@@ -229,7 +229,7 @@
       "count": 3
     },
     "no-nested-ternary": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/extractors/typescript-support/src/nestjs/links.ts": {
@@ -2981,7 +2981,7 @@
       "count": 1
     },
     "constants/no-bare-numbers": {
-      "count": 8
+      "count": 7
     }
   },
   "packages/renderers/code-statistics/src/timeline.ts": {
@@ -3099,7 +3099,7 @@
       "count": 29
     },
     "constants/no-bare-numbers": {
-      "count": 5
+      "count": 3
     },
     "no-nested-ternary": {
       "count": 3
@@ -3152,11 +3152,6 @@
       "count": 16
     }
   },
-  "packages/renderers/database/src/row-parts.tsx": {
-    "constants/no-bare-numbers": {
-      "count": 1
-    }
-  },
   "packages/renderers/database/src/schema-keys.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 13
@@ -3203,9 +3198,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "constants/no-bare-numbers": {
-      "count": 1
     },
     "no-nested-ternary": {
       "count": 6
@@ -3314,7 +3306,7 @@
       "count": 5
     },
     "no-nested-ternary": {
-      "count": 3
+      "count": 1
     }
   },
   "packages/renderers/dependency-injection/src/diff-text.ts": {
@@ -3333,7 +3325,7 @@
       "count": 3
     },
     "constants/no-bare-numbers": {
-      "count": 8
+      "count": 6
     },
     "no-nested-ternary": {
       "count": 2
@@ -3389,10 +3381,10 @@
       "count": 2
     },
     "constants/no-bare-numbers": {
-      "count": 13
+      "count": 11
     },
     "no-nested-ternary": {
-      "count": 5
+      "count": 4
     }
   },
   "packages/renderers/dependency-injection/src/summary.ts": {
@@ -3565,11 +3557,6 @@
       "count": 4
     }
   },
-  "packages/renderers/github-actions/src/direction.ts": {
-    "constants/no-bare-numbers": {
-      "count": 1
-    }
-  },
   "packages/renderers/github-actions/src/graph.ts": {
     "no-nested-ternary": {
       "count": 1
@@ -3606,9 +3593,6 @@
     }
   },
   "packages/renderers/github-actions/src/straighten.ts": {
-    "constants/no-bare-numbers": {
-      "count": 1
-    },
     "no-nested-ternary": {
       "count": 2
     }
@@ -3620,7 +3604,7 @@
   },
   "packages/renderers/github-actions/src/view.tsx": {
     "constants/no-bare-numbers": {
-      "count": 3
+      "count": 2
     },
     "no-nested-ternary": {
       "count": 1
@@ -4543,11 +4527,6 @@
     },
     "no-nested-ternary": {
       "count": 3
-    }
-  },
-  "packages/renderers/kit/src/react/graph-canvas/moving-view.ts": {
-    "constants/no-bare-numbers": {
-      "count": 1
     }
   },
   "packages/renderers/kit/src/react/graph-canvas/subtitle.tsx": {

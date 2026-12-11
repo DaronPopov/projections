@@ -69,6 +69,8 @@ function document(item: Fixture, extraction: Extraction, side: 'before' | 'after
       extractor: {id: 'scenario', version: '0'},
       definition: definitionOf(item),
       definitionDigest: `sha256:${'0'.repeat(64)}`,
+      // Recorded and alike on both sides, so a scenario's comparison doesn't say what produced it is unknown.
+      configuration: {declared: [], files: []},
       reproducibility: 'hermetic',
       limitations: [`Authored renderer scenario (${item.package}/scenarios.json); no extractor ran.`],
     },

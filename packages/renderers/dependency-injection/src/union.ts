@@ -17,6 +17,7 @@ function signature(unit: DiUnit): string {
     unit.aliasOf ?? '',
     unit.key ?? '',
     unit.registrations,
+    ...unit.entries.map(entry => `${entry.implementation}:${entry.lifetime}:${entry.scope ?? ''}:${entry.declaredLifetime ?? ''}`),
   ].join('|')
 }
 
@@ -95,6 +96,7 @@ export function diComposition(model: ComparisonModel<DependencyInjectionExtracti
         serviceId: optional(unit.serviceId),
         registrationId: optional(unit.registrationId),
         implementationId: optional(unit.implementationId),
+        entries: unit.entries.map(entry => ({...entry, id: entity(entry.id), implementationId: optional(entry.implementationId)})),
         parts: unit.parts.map(entity),
       })),
       links: composed.links.map(link => ({

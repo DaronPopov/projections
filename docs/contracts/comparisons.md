@@ -354,7 +354,12 @@ of the interpreter's identity and is not bundled into `rules.wasm`.
   "format": "projections.comparison", "version": 0,
   "before": {}, "after": {}, "comparison": {},
   "comparator": {"id": "default", "digest": "sha256:<module hex>"},
-  "notices": ["The head revision changes the definition of projection `dependencies`. ..."]
+  "attribution": {
+    "status": "differs",
+    "differences": [{"part": "configuration", "changed": ["rewrite.yml"], "added": [], "removed": []}],
+    "unrecorded": []
+  },
+  "notices": ["The extractor's configuration changed (`rewrite.yml`): these 52 changes may come from it rather than from the code."]
 }
 ```
 
@@ -366,6 +371,44 @@ They are informational only, never verified or used during comparison.
 
 For a custom comparator, `id` is the comparator file path as written in the
 definition, and `digest` is the custom comparator digest defined above.
+
+### Attribution
+
+`attribution` says whether what produced the two extractions differs besides the
+code, from what each [records](saved-documents.md#saved-extractions). The engine
+derives it (the `attribute` operation, `engine.attribute`), and the CLI derives
+it again whenever it reads a saved comparison, never trusting the saved one.
+`differences` lists, at most once each and in this order:
+
+- `configuration`: the [configuration files](definitions.md#configuration) whose
+  digests differ (`changed`), and, when both sides declared the same globs,
+  those only the after (`added`) or before (`removed`) side recorded. When the
+  declarations differ (a definition that starts declaring `rewrite.yml`), only
+  digests are compared: the newly declared file isn't new.
+- `identity`: the extractor's identity versions (`before`, `after`) differ, so
+  it writes IDs differently and items may show as removed and added without
+  changing.
+- `release`: different Projections releases ran the built-in extractor.
+
+`unrecorded` names the sides saved before Projections recorded their
+configuration and release, whose configuration and release aren't compared:
+unknown, never a difference. `status` is `differs` with any difference, else
+`unknown` with an unrecorded side, else `same`. Identity versions are always
+compared, since every extraction records one.
+
+When it differs, the comparison's first notice says so, and every viewer (the
+CLI's text output, the Inspector and VS Code) leads with it, apart from and
+before the other notices: "The extractor's configuration changed
+(`rewrite.yml`): these 52 changes may come from it rather than from the code."
+An unrecorded side gets a quieter note after the other notices. It names at most
+five configuration files, only those whose paths are at most 256 bytes, and
+counts the rest, so it fits a notice's 4,096 characters. Pictures (`--png`,
+snapshots) draw the stage and its summary alone, without any notices.
+[`attribution-notices.json`](../../packages/schemas/fixtures/attribution-notices.json)
+holds the CLI's and the hosts' wording to the same cases. It informs review and
+never fails a comparison. The definition and its extractor's and comparator's
+declared `sources` aren't part of it: extractions whose definitions or
+definition digests differ aren't compared at all (below).
 
 A comparison whose changes include `context` is still a valid `comparison/v0`
 document because the field is optional, though older CLIs and viewers written
