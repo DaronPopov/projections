@@ -6,12 +6,15 @@ package main
 // architecture/v0. See flows_routes.go for route discovery, flows_calls.go for
 // the call graph and flows_sinks.go for what counts as a sink.
 //
-// The graph is collapsed for reading: a function's calls within its own package
-// are folded into it, so the components are the route handlers and middleware
-// and the functions each package is entered by, each inside a boundary for its
-// package, linked by "calls" across packages and to sinks. A function that
-// reaches no sink is left out unless it handles a route. Routes sharing their
-// leading path segments are grouped in a boundary of their own.
+// The graph is of direct relationships, never of paths: routes call their
+// handlers and middleware, functions call functions, read and write storage,
+// call outside services and are gated by feature flags. A function with one
+// caller in its own package is folded into that caller, so a private chain is
+// one component; every other function a route reaches is drawn, inside a
+// boundary for its package. A change to one function's calls is then one
+// changed relationship, however many routes reach it; what each route reaches
+// is derived in metadata.reaches. Routes sharing their leading path segments
+// are grouped in a boundary of their own.
 
 import (
 	"go/ast"
@@ -374,6 +377,7 @@ func (f *flows) output() (any, error) {
 		return nil, err
 	}
 	f.resolveSQL()
+	f.propagateFlags()
 	f.reach()
 	f.settle()
 	g := &graph{entities: map[string]*flowEntity{}, relationships: map[string]*flowRelationship{}}
@@ -387,23 +391,28 @@ func (f *flows) output() (any, error) {
 		}
 		return []apiEvidence{{Kind: "source", Source: filepath.ToSlash(relative), Location: map[string]int{"line": line}}}
 	}
-	roles := map[*types.Func]string{}
 	routes := f.routes()
+	roles := map[*types.Func]string{}
+	var literals []*fnFacts
 	for _, r := range routes {
 		for _, h := range r.handlers {
 			for _, fn := range h.funcs {
 				roles[fn] = "handler"
+			}
+			if h.lit != nil {
+				literals = append(literals, h.lit)
 			}
 		}
 		for _, m := range r.middleware {
 			if m.fn != nil && roles[m.fn] == "" {
 				roles[m.fn] = "middleware"
 			}
+			if m.lit != nil {
+				literals = append(literals, m.lit)
+			}
 		}
 	}
-	// Each component reached, and the frontier still to expand.
-	expanded := map[*types.Func]bool{}
-	var queue []*types.Func
+	drawn := f.drawn(roles, literals)
 	component := func(fn *types.Func) string {
 		facts := f.funcs[fn]
 		id := "func:" + fn.FullName()
@@ -419,10 +428,6 @@ func (f *flows) output() (any, error) {
 		}
 		g.entity(entity)
 		g.relate("contains", pkgID, id, nil)
-		if !expanded[fn] {
-			expanded[fn] = true
-			queue = append(queue, fn)
-		}
 		return id
 	}
 	sinkClients := map[string]map[string]bool{}
@@ -439,10 +444,9 @@ func (f *flows) output() (any, error) {
 		g.entity(&flowEntity{ID: id, Kind: s.kind, Label: system, Data: map[string]any{}}).Data["clients"] = sortedKeys(sinkClients[id])
 		return id
 	}
-	// edges links from to what start (a function's or a literal's summary) reaches within its package: the module
-	// functions of other packages, kept when they reach a sink, and the sinks themselves.
+	// edges draws what start (a drawn function's or a route's literal's summary) does directly: its calls to drawn
+	// functions, its reads, writes and calls of sinks, and the flags it checks, through the functions folded into it.
 	edges := func(from string, start *fnFacts) {
-		home := start.pkg
 		visited := map[*fnFacts]bool{}
 		stack := []*fnFacts{start}
 		for len(stack) > 0 {
@@ -453,24 +457,36 @@ func (f *flows) output() (any, error) {
 			}
 			visited[facts] = true
 			for _, key := range sortedKeys(facts.sinks) {
-				g.relate("calls", from, sinkID(key), map[string]any{"sink": f.sinks[key].kind})
+				uses := facts.access[key]
+				for _, kind := range []string{accessReads, accessWrites, accessCalls} {
+					// A client's other calls (Prepare, Next, Close) are part of reading or writing it.
+					if uses[kind] && (kind != accessCalls || !uses[accessReads] && !uses[accessWrites]) {
+						g.relate(kind, from, sinkID(key), map[string]any{"sink": f.sinks[key].kind})
+					}
+				}
+			}
+			for _, key := range sortedKeys(facts.flags) {
+				flagID := "flag:" + key
+				g.entity(&flowEntity{ID: flagID, Kind: "flag", Label: key, Data: map[string]any{"provider": facts.flags[key]}})
+				g.relate("gated-by", from, flagID, nil)
 			}
 			for _, callee := range f.callees(facts) {
-				calleeFacts := f.funcs[callee]
-				if calleeFacts == nil {
-					continue
-				}
-				if callee.Pkg() == home {
-					stack = append(stack, calleeFacts)
-					continue
-				}
-				if len(f.reaches[callee]) > 0 || roles[callee] != "" {
+				switch {
+				case drawn[callee]:
 					g.relate("calls", from, component(callee), nil)
+				case f.funcs[callee] != nil:
+					stack = append(stack, f.funcs[callee])
 				}
 			}
 		}
 	}
+	for _, fn := range f.order {
+		if drawn[fn] {
+			edges(component(fn), f.funcs[fn])
+		}
+	}
 	frameworks := map[string]bool{}
+	reaches := map[string][]string{}
 	for _, r := range routes {
 		id := routeID(r)
 		var handlerNames, middlewareNames []string
@@ -492,32 +508,24 @@ func (f *flows) output() (any, error) {
 		}
 		for _, m := range r.middleware {
 			middlewareNames = append(middlewareNames, m.name)
-			var facts *fnFacts
-			if m.fn != nil {
-				facts = f.funcs[m.fn]
-			} else {
-				facts = m.lit
-			}
-			if facts == nil {
-				continue
-			}
-			found := f.reachedBy(facts)
-			for key := range found {
-				reached[key] = true
-			}
-			if len(found) == 0 {
-				continue
-			}
-			if m.fn != nil {
+			switch {
+			case m.fn != nil && f.funcs[m.fn] != nil:
 				g.relate("calls", id, component(m.fn), map[string]any{"role": "middleware"})
-			} else {
-				edges(id, facts)
+				for key := range f.reachedBy(f.funcs[m.fn]) {
+					reached[key] = true
+				}
+			case m.lit != nil:
+				edges(id, m.lit)
+				for key := range f.reachedBy(m.lit) {
+					reached[key] = true
+				}
 			}
 		}
-		var reaches []string
+		var systems []string
 		for key := range reached {
-			reaches = append(reaches, f.system(f.sinks[key]))
+			systems = append(systems, f.system(f.sinks[key]))
 		}
+		reaches[id] = unique(systems)
 		names := sortedKeys(r.frameworks)
 		for _, name := range names {
 			frameworks[name] = true
@@ -528,19 +536,63 @@ func (f *flows) output() (any, error) {
 			"framework":  strings.Join(names, ", "),
 			"handler":    strings.Join(unique(handlerNames), ", "),
 			"middleware": ordered(middlewareNames),
-			"reaches":    unique(reaches),
 		}
 		g.entity(&flowEntity{ID: id, Kind: "route", Label: r.method + " " + r.path, Data: data, Evidence: evidence(r.file, r.line)})
+	}
+	groupRoutes(g, routes)
+	return f.document(g, sortedKeys(frameworks), reaches), nil
+}
+
+// drawn decides which functions are components of their own: of the functions the routes reach, those that serve
+// a route, are called from another package, or are called from more than one function (or none, as one only a
+// route's literal calls). Any other function has one caller, in its own package, and is folded into it, so its
+// calls are drawn from that caller. The rule never depends on what a function reaches, so a function that gains a
+// call changes one relationship, not the drawing of every route that reaches it.
+func (f *flows) drawn(roles map[*types.Func]string, literals []*fnFacts) map[*types.Func]bool {
+	callers := map[*types.Func]map[*types.Func]bool{}
+	for _, fn := range f.order {
+		for _, callee := range f.callees(f.funcs[fn]) {
+			if callers[callee] == nil {
+				callers[callee] = map[*types.Func]bool{}
+			}
+			callers[callee][fn] = true
+		}
+	}
+	reachable := map[*types.Func]bool{}
+	var queue []*types.Func
+	visit := func(fn *types.Func) {
+		if !reachable[fn] && f.funcs[fn] != nil {
+			reachable[fn] = true
+			queue = append(queue, fn)
+		}
+	}
+	for _, fn := range f.order {
+		if roles[fn] != "" {
+			visit(fn)
+		}
+	}
+	for _, literal := range literals {
+		for _, callee := range f.callees(literal) {
+			visit(callee)
+		}
 	}
 	for len(queue) > 0 {
 		fn := queue[0]
 		queue = queue[1:]
-		if facts := f.funcs[fn]; facts != nil {
-			edges("func:"+fn.FullName(), facts)
+		for _, callee := range f.callees(f.funcs[fn]) {
+			visit(callee)
 		}
 	}
-	groupRoutes(g, routes)
-	return f.document(g, sortedKeys(frameworks)), nil
+	drawn := map[*types.Func]bool{}
+	for fn := range reachable {
+		only := callers[fn]
+		folded := len(only) == 1
+		for caller := range only {
+			folded = folded && caller.Pkg() == fn.Pkg() && caller != fn
+		}
+		drawn[fn] = roles[fn] != "" || !folded
+	}
+	return drawn
 }
 
 // routeGroupMinimum is how many routes must share a group's prefix for it to become a boundary.
@@ -597,7 +649,7 @@ func isVersion(segment string) bool {
 }
 
 // document is the architecture/v0 extraction, sorted.
-func (f *flows) document(g *graph, frameworks []string) map[string]any {
+func (f *flows) document(g *graph, frameworks []string, reaches map[string][]string) map[string]any {
 	entities := make([]*flowEntity, 0, len(g.entities))
 	for _, e := range g.entities {
 		entities = append(entities, e)
@@ -616,7 +668,9 @@ func (f *flows) document(g *graph, frameworks []string) map[string]any {
 		"schema":          "architecture/v0",
 		"entities":        entities,
 		"relationships":   relationships,
-		"metadata":        map[string]any{"ecosystem": "go", "module": f.program.Module, "frameworks": frameworks},
+		"metadata": map[string]any{"ecosystem": "go", "module": f.program.Module, "frameworks": frameworks,
+			// What each route reaches, derived from the relationships: a fact about the flows, never a change of its own.
+			"reaches": reaches},
 	}
 }
 

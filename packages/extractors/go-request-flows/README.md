@@ -32,26 +32,40 @@ Inputs `module`, `patterns`, `goPath` and `goHelperPath`, the requirements (Go
 
 ## What it extracts
 
+Direct relationships only, never paths: a change to one function's calls is one
+changed relationship, however many routes reach that function.
+
 - **Routes** (`route`, `route:<METHOD> <path>`): every registration through
   `net/http` (`Handle`, `HandleFunc`, Go 1.22 `"GET /items/{id}"` patterns, the
   default and custom `ServeMux`), chi, gorilla/mux, gin, echo and fiber, with
   the prefixes of groups, sub-routers, mounts and `http.StripPrefix` applied,
-  and `data.method`, `data.path`, `data.framework`, `data.handler`,
-  `data.middleware` (statically visible, in order) and `data.reaches` (the sinks
-  the route reaches). A method-less registration is `ANY`. Routes sharing their
-  leading path segments (`/api/v1/items`) are grouped in a `module` boundary.
-- **Components** (`handler`, `middleware`, `function`, `func:<full name>`): the
-  route handlers and middleware, and the functions each package is entered by,
-  inside a `package` boundary. A function's calls within its package are folded
-  into it, and a function that reaches no sink is left out unless it handles a
-  route.
+  and `data.method`, `data.path`, `data.framework`, `data.handler` and
+  `data.middleware` (statically visible, in order). A method-less registration
+  is `ANY`. Routes sharing their leading path segments (`/api/v1/items`) are
+  grouped in a `module` boundary.
+- **Functions** (`handler`, `middleware`, `function`, `func:<full name>`): the
+  route handlers and middleware, and every function they reach that is called
+  from another package or from more than one function, inside a `package`
+  boundary. A function with exactly one caller, in its own package, is folded
+  into that caller: a private chain is one component. Whether a function is
+  drawn never depends on what it reaches.
 - **Sinks** (`database`, `cache`, `search`, `storage`, `queue`, `http-api`,
   `grpc-service`, `cloud-service`, `mail`): where flows leave the module, named
   by what they reach (`PostgreSQL`, `Redis`, `api.payments.example`, `AWS S3`)
   with `data.clients` (`database/sql`, `GORM`, `go-redis`). A generic SQL client
   names the database the module's drivers name when they name one.
-- **Calls** (`calls`): route to handler (`data.role`), function to function
-  across packages, and function to sink (`data.sink`, the sink's kind).
+- **Flags** (`flag`, `flag:<key>`): the feature flags code checks through
+  LaunchDarkly, OpenFeature, Unleash, GrowthBook, Split, ConfigCat, Flagsmith or
+  PostHog, with `data.provider`, named by a constant key, also one passed
+  through the module's own wrapper.
+- **Relationships**: `calls` (route to handler or middleware, with
+  `data.role`, and function to function); `reads` and `writes` from a function
+  to a storage sink, by the client method it calls (`QueryContext` reads,
+  `ExecContext` writes), and `calls` to an outside service, each with
+  `data.sink`, the sink's kind; and `gated-by` from a function to a flag.
+- **Reachability** is derived, not drawn: `metadata.reaches` lists, for each
+  route, the sinks its handler and middleware reach, so it moves with the
+  relationships rather than being a change of its own.
 
 Route discovery follows router values through variables, struct fields,
 parameters, results and module interface methods (a flow-insensitive points-to
@@ -73,7 +87,10 @@ gorilla/mux, gin, echo or fiber, or imports `net/http` and registers a handler
 
 Unit tests cover inputs, relevance and package detail with a fake helper.
 `PROJECTIONS_NATIVE_ECOSYSTEMS=1 cargo test -p projections-cli --test native_tools native_go_request_flows`
-runs the helper over `tests/fixtures`: one module per router library, and the
-`shop` service before and after a change. The fixtures `replace` the router and
+runs the helper over `tests/fixtures`: one module per router library, the
+`shop` service before and after a change (whose extractions are the graph
+renderer's `go-request-flows` scenario), a helper shared by several routes that
+gains a write (`shared`, one changed relationship), and a flag checked through a
+wrapper (`flags`). The fixtures `replace` the router and
 client modules with synthetic stand-ins in `tests/fixtures/stubs`, so they load
 offline with an empty module cache.

@@ -1,0 +1,337 @@
+//! Go request flows: each router library's route discovery, and the synthetic shop service before and after a change,
+//! whose extractions are the graph renderer's Go request flows scenario.
+
+use std::{fs, path::Path};
+
+use serde_json::{Value, json};
+
+use crate::common::{Scratch, collect, compare, copy, definition, fixtures, items, selected, tool};
+
+fn enabled() -> bool {
+    selected(&["PROJECTIONS_NATIVE_ECOSYSTEMS", "PROJECTIONS_NATIVE_GO"])
+}
+
+/// The extraction of the fixture module at `module` (below `tests/fixtures`), copied with the stand-in modules its
+/// `go.mod` replaces the router and client libraries with, so it loads offline.
+fn extract(module: &str) -> Value {
+    let scratch = Scratch::new();
+    copy(&fixtures("go-request-flows"), &scratch.0.join("fixtures"), &[]);
+    let root = scratch.0.join("fixtures").join(module);
+    let execution = json!({"timeoutMs": 300000, "environment": ["HOME", "GOCACHE", "GOMODCACHE"], "network": false});
+    collect(
+        &root,
+        &definition("go-request-flows", json!({"goPath": tool("PROJECTIONS_GO", "go")}), execution),
+        true,
+    )
+    .unwrap()
+}
+
+/// Each route as `METHOD path <- handler [middleware]`.
+fn routes(extraction: &Value) -> Vec<String> {
+    items(extraction, "entities")
+        .iter()
+        .filter(|entity| entity["kind"] == "route")
+        .map(|route| {
+            let middleware: Vec<&str> = route["data"]["middleware"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|name| name.as_str().unwrap())
+                .collect();
+            format!(
+                "{} <- {} [{}]",
+                route["label"].as_str().unwrap(),
+                route["data"]["handler"].as_str().unwrap(),
+                middleware.join(", ")
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn native_go_request_flows_net_http_routes_patterns_and_stripped_prefixes() {
+    if !enabled() {
+        return;
+    }
+    assert_eq!(
+        routes(&extract("routers/nethttp")),
+        [
+            // The package-level HandleFunc registers on the default ServeMux; a pattern without a method is any.
+            "ANY /legacy <- nethttp.legacy []",
+            // A value whose type serves HTTP is handled by its ServeHTTP.
+            "GET /files/ <- files.ServeHTTP []",
+            // Registered in a function the mux is passed to, with Go 1.22 method patterns.
+            "GET /users/{id} <- nethttp.getUser []",
+            // A mux mounted below another through http.StripPrefix.
+            "GET /v2/status <- nethttp.status []",
+            "POST /users <- nethttp.createUser []",
+        ]
+    );
+}
+
+#[test]
+fn native_go_request_flows_chi_routes_groups_and_mounts() {
+    if !enabled() {
+        return;
+    }
+    assert_eq!(
+        routes(&extract("routers/chi")),
+        [
+            "DELETE /accounts/{id} <- chi.remove [middleware.RequestID]",
+            "GET / <- chi.index [middleware.RequestID]",
+            "GET /accounts <- chi.list [middleware.RequestID]",
+            "GET /accounts/{id} <- chi.get [middleware.RequestID]",
+            // A router a function returns, mounted below a prefix.
+            "GET /reports/daily <- chi.daily [middleware.RequestID]",
+            "PATCH /settings <- chi.settings [middleware.RequestID]",
+            // A group's own middleware applies to its routes only.
+            "POST /admin <- chi.admin [middleware.RequestID, chi.auth]",
+        ]
+    );
+}
+
+#[test]
+fn native_go_request_flows_gorilla_mux_routes_methods_and_subrouters() {
+    if !enabled() {
+        return;
+    }
+    assert_eq!(
+        routes(&extract("routers/gorilla")),
+        [
+            "GET /api/orders/{id} <- gorilla.order [gorilla.auth]",
+            "GET /health <- gorilla.health []",
+            "GET /products <- gorilla.list []",
+            // One registration for two methods is a route each.
+            "POST /products <- gorilla.create []",
+            "PUT /products <- gorilla.create []",
+        ]
+    );
+}
+
+#[test]
+fn native_go_request_flows_gin_routes_groups_and_handler_chains() {
+    if !enabled() {
+        return;
+    }
+    assert_eq!(
+        routes(&extract("routers/gin")),
+        [
+            // Registered in a function the engine is passed to.
+            "ANY /proxy <- gin.proxy [gin.Logger]",
+            "DELETE /v1/admin/books/:id <- gin.deleteBook [gin.Logger, gin.authenticate]",
+            "GET /ping <- gin.ping [gin.Logger]",
+            "GET /v1/books <- gin.books [gin.Logger, gin.authenticate]",
+            // The last handler handles; those before it are middleware.
+            "POST /v1/books <- gin.createBook [gin.Logger, gin.authenticate, gin.rateLimit]",
+        ]
+    );
+}
+
+#[test]
+fn native_go_request_flows_echo_routes_groups_and_route_middleware() {
+    if !enabled() {
+        return;
+    }
+    assert_eq!(
+        routes(&extract("routers/echo")),
+        [
+            "GET / <- echo.home [echo.logger]",
+            "GET /admin/stats <- echo.stats [echo.logger, echo.requireAdmin]",
+            "PATCH /items/:id <- echo.patchItem [echo.logger]",
+            // The handler comes first; middleware after it.
+            "PUT /admin/config <- echo.config [echo.logger, echo.requireAdmin, echo.audit]",
+        ]
+    );
+}
+
+#[test]
+fn native_go_request_flows_fiber_routes_groups_and_mounted_apps() {
+    if !enabled() {
+        return;
+    }
+    assert_eq!(
+        routes(&extract("routers/fiber")),
+        [
+            "GET / <- fiber.root [fiber.logger]",
+            "GET /api/teams <- fiber.teams [fiber.logger, fiber.authenticate]",
+            "GET /api/users <- fiber.users [fiber.logger, fiber.authenticate]",
+            // An app mounted below a prefix keeps the parent's middleware.
+            "GET /meta/info <- fiber.info [fiber.logger]",
+            "POST /api/teams <- fiber.createTeam [fiber.logger, fiber.authenticate]",
+        ]
+    );
+}
+
+/// Compares `actual` with the JSON at `path`, or writes it there with `PROJECTIONS_UPDATE_GOLDEN=1`.
+fn golden(path: &Path, actual: &Value) {
+    let rendered = format!("{}\n", serde_json::to_string_pretty(actual).unwrap());
+    if std::env::var("PROJECTIONS_UPDATE_GOLDEN").as_deref() == Ok("1") {
+        fs::write(path, &rendered).unwrap();
+        return;
+    }
+    let expected: Value = serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+    assert!(
+        &expected == actual,
+        "{} differs from the extraction; set PROJECTIONS_UPDATE_GOLDEN=1 to accept:\n{rendered}",
+        path.display()
+    );
+}
+
+fn find<'a>(extraction: &'a Value, collection: &str, id: &str) -> Option<&'a Value> {
+    items(extraction, collection).iter().find(|item| item["id"] == id)
+}
+
+#[test]
+fn native_go_request_flows_shop_flows_reach_storage_and_outside_services() {
+    if !enabled() {
+        return;
+    }
+    let before = extract("shop/before");
+    let after = extract("shop/after");
+    let scenarios = Path::new(env!("CARGO_MANIFEST_DIR")).join("../renderers/graph/fixtures");
+    golden(&scenarios.join("go-request-flows-before.json"), &before);
+    golden(&scenarios.join("go-request-flows-after.json"), &after);
+
+    assert_eq!(before["presence"], "present");
+    assert_eq!(before["metadata"]["frameworks"], json!(["chi", "net/http"]));
+    assert_eq!(before["metadata"]["detail"], "functions");
+    // chi's routes are mounted below /api by net/http, through http.StripPrefix.
+    let route = find(&before, "entities", "route:POST /api/orders").unwrap();
+    assert_eq!(route["data"]["middleware"], json!(["middleware.Logger", "Handler.authenticate"]));
+    assert_eq!(
+        before["metadata"]["reaches"]["route:POST /api/orders"],
+        json!(["PostgreSQL", "Redis"])
+    );
+    // The store interface's implementation reads the database the driver names, the order store writes it, and the
+    // client calls the host its package's constant URL names.
+    let items_list = "func:(*example.com/shop/internal/store.sqlItems).List";
+    assert!(
+        find(
+            &before,
+            "relationships",
+            &format!("calls:func:(*example.com/shop/internal/api.Handler).listItems->{items_list}")
+        )
+        .is_some()
+    );
+    let database = find(&before, "relationships", &format!("reads:{items_list}->sink:database:postgresql")).unwrap();
+    assert_eq!(database["data"]["sink"], "database");
+    let place = "func:(*example.com/shop/internal/store.Orders).Place";
+    assert!(find(&before, "relationships", &format!("writes:{place}->sink:database:postgresql")).is_some());
+    assert_eq!(
+        find(&before, "entities", "sink:http-api:api.weather.example").unwrap()["kind"],
+        "http-api"
+    );
+    assert_eq!(
+        find(&before, "entities", "route:GET /version").unwrap()["data"]["handler"],
+        "inline"
+    );
+
+    // After: a new route, and the order handler newly charges through the payment provider.
+    let comparison = compare(&before, &after);
+    let status = |id: &str| {
+        comparison["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|change| {
+                change["after"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .chain(change["before"].as_array().unwrap())
+                    .any(|item| item == id)
+            })
+            .map(|change| change["status"].as_str().unwrap().to_owned())
+    };
+    assert_eq!(status("route:GET /api/orders/{id}").as_deref(), Some("added"));
+    assert_eq!(status("sink:http-api:api.payments.example").as_deref(), Some("added"));
+    // The route itself is unchanged: what changed is its handler's call, and what it reaches is derived from that.
+    assert_eq!(status("route:POST /api/orders").as_deref(), None);
+    assert_eq!(
+        after["metadata"]["reaches"]["route:POST /api/orders"],
+        json!(["PostgreSQL", "Redis", "api.payments.example"])
+    );
+    assert!(
+        find(
+            &after,
+            "relationships",
+            "calls:func:(*example.com/shop/internal/api.Handler).createOrder->func:(*example.com/shop/internal/payments.Client).Charge"
+        )
+        .is_some()
+    );
+    assert_eq!(status("route:GET /api/items").as_deref(), None);
+}
+
+/// A helper several routes share gains a write to storage: the comparison is that one relationship, not a new path for
+/// every route that reaches the helper.
+#[test]
+fn native_go_request_flows_a_shared_helpers_new_write_is_one_changed_relationship() {
+    if !enabled() {
+        return;
+    }
+    let before = extract("shared/before");
+    let after = extract("shared/after");
+    let audit = "func:(*example.com/notes/notes.Handler).audit";
+    // Three routes reach the helper, which is drawn once, called from each handler.
+    for handler in ["create", "update", "remove"] {
+        let id = format!("calls:func:(*example.com/notes/notes.Handler).{handler}->{audit}");
+        assert!(find(&before, "relationships", &id).is_some(), "{id}");
+    }
+    let comparison = compare(&before, &after);
+    let changes: Vec<(String, String, Vec<Value>)> = comparison["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|change| {
+            (
+                change["collection"].as_str().unwrap().to_owned(),
+                change["status"].as_str().unwrap().to_owned(),
+                change["after"].as_array().unwrap().clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        changes,
+        [(
+            "relationships".to_owned(),
+            "added".to_owned(),
+            vec![json!(format!("writes:{audit}->sink:database:sql-database"))]
+        )]
+    );
+    // What the routes reach is derived, so it moves with that one relationship.
+    for route in ["POST /notes", "PUT /notes/{id}", "DELETE /notes/{id}"] {
+        assert_eq!(
+            after["metadata"]["reaches"][format!("route:{route}")],
+            json!(["SQL database"]),
+            "{route}"
+        );
+    }
+}
+
+/// A handler that checks a feature flag through the module's own wrapper is gated by the flag the call names.
+#[test]
+fn native_go_request_flows_flag_checks_gate_the_function_that_names_the_flag() {
+    if !enabled() {
+        return;
+    }
+    let extraction = extract("flags");
+    let flag = find(&extraction, "entities", "flag:express-checkout").unwrap();
+    assert_eq!(flag["kind"], "flag");
+    assert_eq!(flag["data"]["provider"], "OpenFeature");
+    assert!(
+        find(
+            &extraction,
+            "relationships",
+            "gated-by:func:example.com/flags/checkout.checkout->flag:express-checkout"
+        )
+        .is_some()
+    );
+    // The wrapper evaluates whatever key it is passed, so it is gated by none.
+    assert_eq!(
+        items(&extraction, "relationships")
+            .iter()
+            .filter(|relationship| relationship["kind"] == "gated-by")
+            .count(),
+        1
+    );
+}

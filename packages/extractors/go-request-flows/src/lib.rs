@@ -6,9 +6,11 @@
 //! calls resolved over the module's own types) until they leave the module at a sink: `database/sql`, an ORM, Redis,
 //! an HTTP or gRPC client, a cloud SDK or a queue. Nothing runs the application.
 //!
-//! Each package is a boundary around the functions a flow enters it by, its calls within the package folded into
-//! them. A module larger than [`MAX_FUNCTIONS`] such functions is drawn package by package instead
-//! (`inputs.detail`).
+//! Relationships are direct, never paths: routes call handlers and middleware, functions call functions, read and
+//! write stores, call outside services and are gated by feature flags, so a change to one function's calls is one
+//! changed relationship. Each package is a boundary around its drawn functions; one with a single caller in its own
+//! package is folded into it. A module larger than [`MAX_FUNCTIONS`] drawn functions is drawn package by package
+//! instead (`inputs.detail`).
 
 mod detail;
 
@@ -27,7 +29,7 @@ pub fn descriptor() -> Descriptor {
     Descriptor {
         id: ID,
         title: "Go request flows",
-        description: "The HTTP routes a Go module registers (net/http, chi, gorilla/mux, gin, echo, fiber) and what each reaches through the module's packages: databases, caches, queues and outside services",
+        description: "The HTTP routes a Go module registers (net/http, chi, gorilla/mux, gin, echo, fiber), the module functions they call and the databases, caches, queues, outside services and feature flags those read, write, call or check",
         schema: "architecture/v0",
         renderer: "architecture",
         trust: Trust::WhenExecutingTools,
@@ -113,7 +115,7 @@ const LIMITATIONS: [&str; 5] = [
     "Router values are followed through variables, fields, parameters, results and interface methods without regard to order, so a router passed to the same function from two places gets both prefixes; middleware added with Use applies to every route of its router, wherever it was registered.",
     "Flows follow static calls, function values the code refers to (a closure or method value is taken to run) and interface calls resolved to every module type that implements the interface; calls through function-typed variables and reflection aren't followed.",
     "A flow ends where it leaves the module at a known client library; the module's own packages are followed only where inputs.patterns matches them. An HTTP client call names its host when the calling function, or else its package, spells exactly one URL as a constant.",
-    "A function's calls within its own package are folded into it; a function reached from a route that reaches no sink isn't drawn, nor is a package-level variable's initializer.",
+    "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed.",
 ];
 
 pub fn collect(cx: &Context) -> Result<Value> {

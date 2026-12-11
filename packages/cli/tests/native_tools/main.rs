@@ -16,6 +16,7 @@ mod common;
 mod django;
 mod dotnet;
 mod go;
+mod go_flows;
 mod rust;
 mod scip;
 mod spring;

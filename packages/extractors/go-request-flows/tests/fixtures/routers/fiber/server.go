@@ -1,0 +1,29 @@
+// Package fiber registers routes with fiber.
+package fiber
+
+import "github.com/gofiber/fiber/v2"
+
+// App is the server's app.
+func App() *fiber.App {
+	app := fiber.New()
+	app.Use(logger)
+	app.Get("/", root)
+	api := app.Group("/api", authenticate)
+	api.Get("/users", users)
+	api.Route("/teams", func(r fiber.Router) {
+		r.Get("/", teams)
+		r.Post("/", createTeam)
+	})
+	meta := fiber.New()
+	meta.Get("/info", info)
+	app.Mount("/meta", meta)
+	return app
+}
+
+func logger(*fiber.Ctx) error       { return nil }
+func authenticate(*fiber.Ctx) error { return nil }
+func root(*fiber.Ctx) error         { return nil }
+func users(*fiber.Ctx) error        { return nil }
+func teams(*fiber.Ctx) error        { return nil }
+func createTeam(*fiber.Ctx) error   { return nil }
+func info(*fiber.Ctx) error         { return nil }

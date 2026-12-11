@@ -1,0 +1,33 @@
+// Package nethttp registers routes with net/http's ServeMux.
+package nethttp
+
+import "net/http"
+
+func init() {
+	http.HandleFunc("/legacy", legacy)
+}
+
+// Serve registers the API on a mux, and the status mux below /v2.
+func Serve() {
+	mux := http.NewServeMux()
+	register(mux)
+	v2 := http.NewServeMux()
+	v2.HandleFunc("GET /status", status)
+	mux.Handle("/v2/", http.StripPrefix("/v2", v2))
+	http.ListenAndServe(":8080", mux)
+}
+
+func register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /users/{id}", getUser)
+	mux.Handle("POST /users", http.HandlerFunc(createUser))
+	mux.Handle("GET /files/", files{})
+}
+
+type files struct{}
+
+func (files) ServeHTTP(http.ResponseWriter, *http.Request) {}
+
+func legacy(http.ResponseWriter, *http.Request)     {}
+func status(http.ResponseWriter, *http.Request)     {}
+func getUser(http.ResponseWriter, *http.Request)    {}
+func createUser(http.ResponseWriter, *http.Request) {}

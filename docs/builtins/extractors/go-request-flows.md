@@ -1,0 +1,169 @@
+# Go request flows
+
+This extractor shows a Go HTTP service by its entry points: each route the
+module registers, the handler and middleware that serve it, the module's own
+functions those reach package by package, and the databases, caches, queues and
+outside services where each flow leaves the module. Compared across a pull
+request, it shows a new route, a handler that now writes to a different store,
+or a route that newly calls an outside API.
+
+<!-- generated: facts -->
+<!-- end generated: facts -->
+
+## When to use it
+
+Use it on a Go module that serves HTTP with `net/http`, chi, gorilla/mux, gin,
+echo or fiber, when you want to review what a change does to its request paths
+rather than reading the call sites. It reads the program the way the compiler
+does (`go/types`), so a route registered in a helper function, a group or a
+mounted sub-router gets its full path, and a handler reached through an
+interface leads to the types that implement it. Nothing runs the application.
+
+Extraction requires `--trust` (see [What it reads](#what-it-reads)). For the
+module's exported API use [`go-public-api`](go-public-api.md); for the tables
+its ORM models declare, [`go-orm-schema`](go-orm-schema.md).
+
+## What it reads
+
+The extractor loads every package matched by `patterns` (default `./...`) in one
+Go module, the repository root unless `module` names its directory, exactly as
+[`go-public-api`](go-public-api.md#what-it-reads) does: the project's own Go
+toolchain (1.24 or newer) runs `go list -export -compiled -deps`, and a small
+standard-library helper shipped with Projections type-checks the matched
+packages from source. It needs the same environment (`HOME`, and your module
+cache or vendored dependencies) and has the same ten-minute default timeout.
+Each package's syntax is summarized as soon as it is checked and then dropped,
+so memory stays bounded on large modules.
+
+`projections explore` proposes it for each module, the root one and each below
+it (with `module` set), with a non-test Go source that imports chi,
+gorilla/mux, gin, echo or fiber, or imports `net/http` and registers a handler:
+a cheap text check, made before anything is loaded.
+
+- **Routes** are found where the code registers them: `http.Handle`,
+  `HandleFunc` and a `ServeMux`'s (with Go 1.22 `"GET /items/{id}"` patterns),
+  chi's `Get`, `Post`, `Method`, `Route`, `Group`, `With` and `Mount`,
+  gorilla/mux's `HandleFunc(...).Methods(...)`, `Path`, `PathPrefix` and
+  `Subrouter`, gin's and echo's verbs, `Any`, `Handle`, `Add`, `Match` and
+  `Group`, and fiber's verbs, `All`, `Add`, `Group`, `Route` and `Mount`. Router
+  values are followed through variables, struct fields, function parameters and
+  results, and module interface methods, so a route registered in
+  `func routes(r chi.Router)` gets the prefix of every router passed there, and
+  a router mounted with `http.StripPrefix` gets the prefix it strips. A route
+  without a method is `ANY`; a path that isn't a constant shows the expression
+  in braces.
+- **Middleware** is listed per route in order: a router's `Use`, a group's or
+  `With`'s, the handlers before (gin, fiber) or after (echo) a route's handler,
+  and a wrapper applied inline (`auth(listItems)`).
+- **Flows** follow static calls, function values the code refers to (a method
+  value or callback counts as a call, and a closure as part of the function that
+  writes it), and calls through the module's own interfaces, resolved to every
+  module type that implements them. A flow ends where it calls a client:
+  `database/sql`, sqlx, pgx, GORM, xorm, bun, ent, MongoDB and other databases,
+  Redis and Memcached, Elasticsearch and OpenSearch, a `net/http` client, a gRPC
+  client (a generated stub, or `Invoke`), the AWS, Google Cloud and Azure SDKs,
+  Kafka, NATS, RabbitMQ and other queues, and SMTP. A SQL client's database is
+  named by the module's driver (`github.com/lib/pq` makes it PostgreSQL), an
+  HTTP client's by the host of the URL the calling function, or else its
+  package, spells as a constant, and a gRPC client's by its service.
+
+## What it draws
+
+Only direct relationships, never paths: a route calls its handler and
+middleware, a function calls another, reads or writes a store, calls an outside
+service, or is gated by a feature flag. So a shared helper that gains a write is
+one new `writes` arrow, not a new path for every route that reaches the helper.
+
+Each route is a card (`GET /api/items/{id}`), grouped in a boundary with the
+routes that share its leading path segments (`/api/items`). Each package is a
+boundary around its functions that routes reach: the handlers and middleware,
+and every function called from another package or from more than one function.
+A function with exactly one caller in its own package is folded into that
+caller, so a private chain is one card; whether a function is drawn never
+depends on what it reaches. Sinks are cards named by what they reach
+(`PostgreSQL`, `Redis`, `api.payments.example`); arrows into a store are
+`reads` or `writes` by the client method called (`QueryContext` reads,
+`ExecContext` writes), and into an outside service `calls`, each with the sink's
+kind. Feature flags checked through LaunchDarkly, OpenFeature, Unleash,
+GrowthBook, Split, ConfigCat, Flagsmith or PostHog are `flag` cards, with a
+`gated-by` arrow from the function whose call names the flag's key, also through
+the module's own wrapper.
+
+A route lists its method, path, router library, handler and middleware. What
+each route reaches is derived from the arrows into `metadata.reaches`, a fact
+rather than a change of its own. With `detail` at `auto`, a module of more than
+400 drawn functions is drawn package by package instead: each package one card,
+with the relationships between packages. Set `detail` to `functions` or
+`packages` to choose, and pin it for a module near the limit, so both revisions
+of a comparison are drawn alike.
+
+## Options
+
+<!-- generated: inputs -->
+<!-- end generated: inputs -->
+
+## What a comparison shows
+
+The [`architecture`](../renderers/graph.md) presentation animates the change:
+
+- **A new route** appears with the handler and functions it brings, and the
+  arrows to what they reach.
+- **A route that reaches something new** shows the one arrow that changed: a
+  handler now calling the payments client (with the client and
+  `api.payments.example` it brings), or a shared helper that now writes to the
+  database. The routes reaching it are unchanged; `metadata.reaches` says which
+  now reach what.
+- **A handler that writes to a different store** moves its `writes` arrow from
+  one sink to the other.
+
+In a large comparison, unchanged package and route boundaries collapse into
+summary cards, while every boundary that holds a change, or that a changed
+arrow touches, stays open.
+
+## Start from this definition
+
+<!-- generated: definition -->
+<!-- end generated: definition -->
+
+## Limitations
+
+- Routes registered by reflection, from configuration, or through router
+  libraries other than these six aren't found, and paths built at run time show
+  as expressions.
+- Router values are followed without regard to order, so a router passed to the
+  same function from two places gets both prefixes, and middleware added with
+  `Use` applies to every route of its router wherever it was registered.
+- Flows don't follow calls through function-typed variables or reflection, and
+  treat every closure and referred-to function as called; a call's `reads` or
+  `writes` is told by the client method's name, and an unrecognized one only
+  `calls`; interface calls reach
+  every module type that implements the interface, so a flow may include an
+  implementation a request never takes.
+- A flow is followed only through the packages `patterns` matches; a client
+  library not listed above isn't a sink, so its calls end the flow unseen.
+- Build tags and the host platform decide which files are loaded, and every
+  revision must load and type-check, as for [`go-public-api`](go-public-api.md).
+
+## Related
+
+- [`architecture`](../renderers/graph.md) is the presentation that draws it.
+- [`go-orm-schema`](go-orm-schema.md) draws the tables the ORM models declare,
+  and [`go-dependencies`](go-dependencies.md) the modules the service depends
+  on.
+- [`rails-routes`](rails-routes.md) and [`phoenix-routes`](phoenix-routes.md)
+  list the routes of Rails and Phoenix applications.
+
+## How it works
+
+See the [package README](../../../packages/extractors/go-request-flows/README.md)
+for the model, and [Go support](../../../packages/extractors/go-support/README.md)
+for the helper, the toolchain and caches.
+
+## Build your own
+
+Consider a custom extractor when your service registers routes some other way
+(a generated router, a framework not listed here) or when you want flows at a
+different grain, such as one card per database table. The
+[Go extractor SDK](../../../packages/extractors/sdk-go/README.md) writes the
+extraction from Go, and [create a projection](../../agents/create-projection.md)
+walks through the rest.

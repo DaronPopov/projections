@@ -563,24 +563,7 @@ func unparen(expr ast.Expr) ast.Expr {
 }
 
 // callee is the function a call calls, statically, or nil.
-func (r *routes) callee(call *ast.CallExpr) *types.Func {
-	fun := unparen(call.Fun)
-	switch index := fun.(type) {
-	case *ast.IndexExpr:
-		fun = index.X
-	case *ast.IndexListExpr:
-		fun = index.X
-	}
-	switch fun := fun.(type) {
-	case *ast.Ident:
-		fn, _ := r.info.Uses[fun].(*types.Func)
-		return fn
-	case *ast.SelectorExpr:
-		fn, _ := r.selected(fun).(*types.Func)
-		return fn
-	}
-	return nil
-}
+func (r *routes) callee(call *ast.CallExpr) *types.Func { return staticCallee(r.info, call) }
 
 // eval is the alias of a router-valued expression, or nil.
 func (r *routes) eval(expr ast.Expr) *alias {

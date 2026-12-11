@@ -1860,6 +1860,14 @@
       "after": "fixtures/aspire-after.json"
     },
     {
+      "renderer": "architecture",
+      "id": "go-request-flows",
+      "title": "Go request flows: orders charge through payments",
+      "description": "What go-request-flows reads from a synthetic Go shop, net/http in front of a chi API: each route's handler and middleware inside the API package, the functions they call in the store, cache and weather client packages, and the PostgreSQL, Redis and weather API they read, write or call. A new route reads an order, and the order handler now calls a payments client that calls the payment provider: the changes are those direct relationships, not a path per route.",
+      "before": "fixtures/go-request-flows-before.json",
+      "after": "fixtures/go-request-flows-after.json"
+    },
+    {
       "renderer": "infrastructure",
       "id": "terraform-database-replacement",
       "title": "Terraform: the database is replaced",

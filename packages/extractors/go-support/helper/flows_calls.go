@@ -25,8 +25,28 @@ type fnFacts struct {
 	// calls are the module functions it calls or refers to; dynamic the module interface methods it calls.
 	calls   map[*types.Func]bool
 	dynamic map[*types.Func]bool
-	// sinks are what it reaches directly, by sink key.
-	sinks map[string]bool
+	// sinks are what it reaches directly, by sink key, and access how: reads, writes or calls.
+	sinks  map[string]bool
+	access map[string]map[string]bool
+	// flags are the feature flags it checks, by key, with their provider; flagParams the parameters it passes to a
+	// flag check as the key, so a caller passing a constant there checks that flag.
+	flags      map[string]string
+	flagParams map[int]string
+	// args are its calls to module functions with what each argument is: a constant or one of its own parameters.
+	args []callArgs
+}
+
+// callArgs is one call to a module function and what its arguments are.
+type callArgs struct {
+	callee *types.Func
+	args   []argument
+}
+
+// argument is a constant string (text set), or a parameter of the calling function (param at least 0), or neither.
+type argument struct {
+	text   string
+	isText bool
+	param  int
 }
 
 // sink is one place flows leave the module.
@@ -40,6 +60,26 @@ func (s *sink) key() string { return s.kind + ":" + s.system }
 // summarize records what body calls in facts. Strings it writes (URLs, gRPC method names) name the hosts and
 // services its client calls reach.
 func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
+	params := map[*types.Var]int{}
+	if facts.obj != nil {
+		signature := facts.obj.Type().(*types.Signature)
+		for i := 0; i < signature.Params().Len(); i++ {
+			params[signature.Params().At(i)] = i
+		}
+	}
+	describe := func(arg ast.Expr) argument {
+		if tv, ok := info.Types[arg]; ok && tv.Value != nil && tv.Value.Kind() == constant.String {
+			return argument{text: constant.StringVal(tv.Value), isText: true, param: -1}
+		}
+		if ident, ok := unparen(arg).(*ast.Ident); ok {
+			if v, ok := info.Uses[ident].(*types.Var); ok {
+				if index, ok := params[v]; ok {
+					return argument{param: index}
+				}
+			}
+		}
+		return argument{param: -1}
+	}
 	var calls []sinkCall
 	var hosts, services []string
 	text := func(value constant.Value) {
@@ -60,6 +100,28 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 			if node.Kind == token.STRING {
 				if value, err := strconv.Unquote(node.Value); err == nil {
 					text(constant.MakeString(value))
+				}
+			}
+		case *ast.CallExpr:
+			callee := staticCallee(info, node)
+			if callee == nil || callee.Pkg() == nil {
+				return true
+			}
+			if f.program.Matched[callee.Pkg().Path()] {
+				described := callArgs{callee: callee.Origin()}
+				for _, arg := range node.Args {
+					described.args = append(described.args, describe(arg))
+				}
+				facts.args = append(facts.args, described)
+			} else if provider, ok := flagCheck(callee); ok {
+				for _, arg := range node.Args {
+					if described := describe(arg); described.isText {
+						facts.flags[described.text] = provider
+						break
+					} else if described.param >= 0 && isString(info.TypeOf(arg)) {
+						facts.flagParams[described.param] = provider
+						break
+					}
 				}
 			}
 		case *ast.Ident:
@@ -88,7 +150,71 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 			}
 		}
 		for _, system := range systems {
-			facts.sinks[f.sink(call.kind, system, call.client)] = true
+			key := f.sink(call.kind, system, call.client)
+			facts.sinks[key] = true
+			if facts.access[key] == nil {
+				facts.access[key] = map[string]bool{}
+			}
+			facts.access[key][call.access] = true
+		}
+	}
+}
+
+// staticCallee is the function a call calls, statically, or nil.
+func staticCallee(info *types.Info, call *ast.CallExpr) *types.Func {
+	fun := unparen(call.Fun)
+	switch index := fun.(type) {
+	case *ast.IndexExpr:
+		fun = index.X
+	case *ast.IndexListExpr:
+		fun = index.X
+	}
+	switch fun := fun.(type) {
+	case *ast.Ident:
+		fn, _ := info.Uses[fun].(*types.Func)
+		return fn
+	case *ast.SelectorExpr:
+		if selection := info.Selections[fun]; selection != nil {
+			fn, _ := selection.Obj().(*types.Func)
+			return fn
+		}
+		fn, _ := info.Uses[fun.Sel].(*types.Func)
+		return fn
+	}
+	return nil
+}
+
+func isString(t types.Type) bool {
+	basic, ok := t.Underlying().(*types.Basic)
+	return ok && basic.Info()&types.IsString != 0
+}
+
+// propagateFlags makes a call that passes a constant key to a module function's flag-key parameter check that flag,
+// and one that passes its own parameter there pass it on, until nothing changes.
+func (f *flows) propagateFlags() {
+	for changed := true; changed; {
+		changed = false
+		for _, fn := range f.order {
+			facts := f.funcs[fn]
+			for _, call := range facts.args {
+				callee := f.funcs[call.callee]
+				if callee == nil {
+					continue
+				}
+				for index, provider := range callee.flagParams {
+					if index >= len(call.args) {
+						continue
+					}
+					arg := call.args[index]
+					if arg.isText && facts.flags[arg.text] == "" {
+						facts.flags[arg.text] = provider
+						changed = true
+					} else if arg.param >= 0 && facts.flagParams[arg.param] == "" {
+						facts.flagParams[arg.param] = provider
+						changed = true
+					}
+				}
+			}
 		}
 	}
 }
@@ -141,6 +267,7 @@ func newFacts(obj *types.Func, pkg *types.Package, position token.Position) *fnF
 	return &fnFacts{
 		obj: obj, pkg: pkg, file: position.Filename, line: position.Line,
 		calls: map[*types.Func]bool{}, dynamic: map[*types.Func]bool{}, sinks: map[string]bool{},
+		access: map[string]map[string]bool{}, flags: map[string]string{}, flagParams: map[int]string{},
 	}
 }
 
