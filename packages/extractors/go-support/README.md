@@ -87,14 +87,20 @@ names; it proves loading and type checking. The `api` mode (`api.go`, with
 the [Go request flows](../go-request-flows/README.md) as `architecture/v0`.
 
 The helper must keep using only the standard library; its `go` directive is the
-oldest Go release Projections supports. Build a portable helper with
-`cd helper && go build -o <destination> .` and pass `goHelperPath` when a
-production installation should not run `go run`.
+oldest Go release Projections supports. Pass `goHelperPath` when a production
+installation should not run `go run`, with a helper built by the project's own
+Go (the release it builds with, not an older one):
+`cd helper && go build -o <destination> .`. The helper reads the export data the
+project's Go writes for each dependency, and export data from a newer Go than
+the helper's is a format it can't read: the extraction then fails saying to
+rebuild the helper with the project's Go. Rebuild it when the project upgrades
+Go.
 
 ## Tests
 
 Unit tests cover toolchain detection, cache resolution and argument handling
-with a fake host.
+with a fake host. `cd helper && go test .` covers the helper's own logic that
+needs no module, such as the error for export data from a newer Go.
 `PROJECTIONS_NATIVE_ECOSYSTEMS=1 cargo test -p projections-cli --test native_tools native_go`
 runs the helper with the installed Go over `tests/fixtures/go` and the
 multi-package `tests/fixtures/go-packages`.
