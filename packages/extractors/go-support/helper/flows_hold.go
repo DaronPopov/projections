@@ -80,6 +80,19 @@ func (r *routes) holdReturn(results []ast.Expr) {
 		}
 		return
 	}
+	// A bare return returns the named results as they were last set: whatever they were set to.
+	if len(results) == 0 {
+		for i := 0; i < signature.Results().Len(); i++ {
+			named := signature.Results().At(i)
+			if named.Name() == "" || !heldResult(named.Type()) {
+				continue
+			}
+			if found, middleware, ok := r.localHandler(named, named.Name(), 0); ok {
+				r.f.held[at(i)] = append(r.f.held[at(i)], heldValue{found, middleware})
+			}
+		}
+		return
+	}
 	if signature.Results().Len() != len(results) {
 		return
 	}

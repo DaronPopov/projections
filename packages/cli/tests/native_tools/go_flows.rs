@@ -420,6 +420,8 @@ fn native_go_request_flows_handlers_passed_as_parameters_and_local_constructors_
         routes(&extraction),
         [
             "ANY /mcp <- inline []",
+            "GET /forwarded <- handler.ServeHTTP []",
+            "GET /named <- cached.ServeHTTP []",
             "GET /preview <- inline []",
             "GET /reports <- cached.ServeHTTP | handler.ServeHTTP []",
             "POST /receive <- Receiver.ServeHTTP []",
@@ -439,7 +441,8 @@ fn native_go_request_flows_handlers_passed_as_parameters_and_local_constructors_
     ] {
         assert!(find(&extraction, "relationships", id).is_some(), "{id}");
     }
-    for route in ["ANY /mcp", "GET /preview", "GET /reports", "POST /receive"] {
+    // A forwarded (http.Handler, error) and named results returned bare resolve as an explicit return does.
+    for route in ["ANY /mcp", "GET /forwarded", "GET /named", "GET /preview", "GET /reports", "POST /receive"] {
         assert_eq!(
             extraction["metadata"]["reaches"][format!("route:{route}")],
             json!(["SQL database"]),

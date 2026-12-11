@@ -37,6 +37,17 @@ func Mux(db *sql.DB, cached bool) (*http.ServeMux, error) {
 		return nil, err
 	}
 	mux.Handle("POST /receive", receiver)
+	// A function forwarding a constructor's (http.Handler, error), and one returning its named results bare.
+	forwardedReports, err := forwardedHandler(db)
+	if err != nil {
+		return nil, err
+	}
+	mux.Handle("GET /forwarded", forwardedReports)
+	named, err := namedHandler(db)
+	if err != nil {
+		return nil, err
+	}
+	mux.Handle("GET /named", named)
 	// A closure that serves with what a constructor it holds in a local returns.
 	mux.HandleFunc("GET /preview", func(w http.ResponseWriter, r *http.Request) {
 		build := reports.NewCached
@@ -75,4 +86,15 @@ func reportsHandler(db *sql.DB, cached bool) (http.Handler, error) {
 // receiverHandler returns the receiver as an http.Handler, forwarding its constructor's results.
 func receiverHandler(db *sql.DB) (http.Handler, error) {
 	return reports.NewReceiver(db)
+}
+
+// forwardedHandler forwards the reports constructor's results.
+func forwardedHandler(db *sql.DB) (http.Handler, error) {
+	return reports.New(db)
+}
+
+// namedHandler sets its named results and returns them bare.
+func namedHandler(db *sql.DB) (h http.Handler, err error) {
+	h, err = reports.NewCached(db)
+	return
 }

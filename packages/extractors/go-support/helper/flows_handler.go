@@ -35,20 +35,8 @@ func (r *routes) handler(expr ast.Expr, depth int) (handlerRef, []mwRef) {
 			if h, ok := r.f.holderOf(r.info, e); ok {
 				return handlerRef{name: types.ExprString(expr), held: []holder{h}}, nil
 			}
-			// A local holding a handler: what it is assigned, or the result of a constructor it was set from.
-			values, results := r.assigned[obj], r.resulted[obj]
-			if len(values) > 0 || len(results) > 0 {
-				combined := handlerRef{}
-				if len(results) > 0 {
-					combined = handlerRef{name: types.ExprString(expr), held: append([]holder(nil), results...)}
-				}
-				var middleware []mwRef
-				for _, value := range values {
-					found, wrapped := r.handler(value, depth+1)
-					combined = combineHandlers(combined, found)
-					middleware = append(middleware, wrapped...)
-				}
-				return combined, middleware
+			if found, middleware, ok := r.localHandler(obj, types.ExprString(expr), depth); ok {
+				return found, middleware
 			}
 		}
 	case *ast.CallExpr:
@@ -140,4 +128,24 @@ func (r *routes) literal(lit *ast.FuncLit) *fnFacts {
 	facts.node = lit
 	r.f.summarize(r.info, lit.Body, facts)
 	return facts
+}
+
+// localHandler is what a local holding a handler handles with: what it is assigned, or the result of a constructor it
+// was set from; ok is false when it is set from neither.
+func (r *routes) localHandler(v *types.Var, name string, depth int) (handlerRef, []mwRef, bool) {
+	values, results := r.assigned[v], r.resulted[v]
+	if len(values) == 0 && len(results) == 0 {
+		return handlerRef{}, nil, false
+	}
+	combined := handlerRef{}
+	if len(results) > 0 {
+		combined = handlerRef{name: name, held: append([]holder(nil), results...)}
+	}
+	var middleware []mwRef
+	for _, value := range values {
+		found, wrapped := r.handler(value, depth+1)
+		combined = combineHandlers(combined, found)
+		middleware = append(middleware, wrapped...)
+	}
+	return combined, middleware, true
 }
