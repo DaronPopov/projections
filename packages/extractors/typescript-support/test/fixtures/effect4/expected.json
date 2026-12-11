@@ -1,0 +1,1219 @@
+{
+  "protocolVersion": 0,
+  "schema": "architecture/v0",
+  "entities": [
+    {
+      "id": "implementation:orders.ts:DatabaseLive:orders.ts:app:1:1",
+      "kind": "implementation",
+      "label": "DatabaseLive",
+      "data": {
+        "factory": "DatabaseLive"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 25,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:DatabaseLive:orders.ts:combined:1:1",
+      "kind": "implementation",
+      "label": "DatabaseLive",
+      "data": {
+        "factory": "DatabaseLive"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 25,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:DatabaseLive:orders.ts:combined:1:2",
+      "kind": "implementation",
+      "label": "DatabaseLive",
+      "data": {
+        "factory": "DatabaseLive"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 25,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:DatabaseLive:orders.ts:freshComposite:1:1",
+      "kind": "implementation",
+      "label": "DatabaseLive",
+      "data": {
+        "factory": "DatabaseLive"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 25,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:DatabaseLive:orders.ts:isolated:1:1",
+      "kind": "implementation",
+      "label": "DatabaseLive",
+      "data": {
+        "factory": "DatabaseLive"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 25,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:DatabaseLive:orders.ts:listen:1:1",
+      "kind": "implementation",
+      "label": "DatabaseLive",
+      "data": {
+        "factory": "DatabaseLive"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 25,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:DatabaseLive:orders.ts:localized:1:1",
+      "kind": "implementation",
+      "label": "DatabaseLive",
+      "data": {
+        "factory": "DatabaseLive"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 25,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:DatabaseLive:orders.ts:main:1:1",
+      "kind": "implementation",
+      "label": "DatabaseLive",
+      "data": {
+        "factory": "DatabaseLive"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 25,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:DatabaseLive:orders.ts:reports:1:1",
+      "kind": "implementation",
+      "label": "DatabaseLive",
+      "data": {
+        "factory": "DatabaseLive"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 25,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:DatabaseLive:orders.ts:serve:1:1",
+      "kind": "implementation",
+      "label": "DatabaseLive",
+      "data": {
+        "factory": "DatabaseLive"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 25,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:DatabaseLive:orders.ts:twice:1:1",
+      "kind": "implementation",
+      "label": "DatabaseLive",
+      "data": {
+        "factory": "DatabaseLive"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 25,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:MailerLive:orders.ts:app:1:1",
+      "kind": "implementation",
+      "label": "MailerLive",
+      "data": {
+        "factory": "MailerLive"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 22,
+            "column": 27
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:Orders.layer:orders.ts:app:1:1",
+      "kind": "implementation",
+      "label": "Orders.layer",
+      "data": {
+        "factory": "Orders.layer"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 39,
+            "column": 27
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:Orders.layer:orders.ts:freshComposite:1:1",
+      "kind": "implementation",
+      "label": "Orders.layer",
+      "data": {
+        "factory": "Orders.layer"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 39,
+            "column": 27
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:Orders.layer:orders.ts:listen:1:1",
+      "kind": "implementation",
+      "label": "Orders.layer",
+      "data": {
+        "factory": "Orders.layer"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 39,
+            "column": 27
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:Orders.layer:orders.ts:reports:1:1",
+      "kind": "implementation",
+      "label": "Orders.layer",
+      "data": {
+        "factory": "Orders.layer"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 39,
+            "column": 27
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:Orders.layer:orders.ts:serve:1:1",
+      "kind": "implementation",
+      "label": "Orders.layer",
+      "data": {
+        "factory": "Orders.layer"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 39,
+            "column": 27
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:Orders.layer:orders.ts:twice:1:1",
+      "kind": "implementation",
+      "label": "Orders.layer",
+      "data": {
+        "factory": "Orders.layer"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 39,
+            "column": 27
+          }
+        }
+      ]
+    },
+    {
+      "id": "implementation:orders.ts:Reports.layerNoDeps:orders.ts:reports:1:1",
+      "kind": "implementation",
+      "label": "Reports.layerNoDeps",
+      "data": {
+        "factory": "Reports.layerNoDeps"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 48,
+            "column": 33
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FClock",
+      "kind": "service",
+      "label": "Clock",
+      "data": {
+        "type": "Clock",
+        "token": "orders/Clock",
+        "tokenKind": "effect-tag"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 9,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FDatabase",
+      "kind": "service",
+      "label": "Database",
+      "data": {
+        "type": "Database",
+        "token": "orders/Database",
+        "tokenKind": "effect-tag"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 3,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:app:1:1",
+      "kind": "registration",
+      "label": "app",
+      "data": {
+        "lifetime": "singleton",
+        "scope": "memoized Layer",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "DatabaseLive",
+        "resourceScope": "Layer.effect scoped"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 107,
+            "column": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:combined:1:1",
+      "kind": "registration",
+      "label": "combined",
+      "data": {
+        "lifetime": "transient",
+        "scope": "Layer.fresh",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "DatabaseLive",
+        "resourceScope": "Layer.effect scoped"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 85,
+            "column": 25
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:combined:1:2",
+      "kind": "registration",
+      "label": "combined #2",
+      "data": {
+        "lifetime": "singleton",
+        "scope": "memoized Layer",
+        "module": "orders.ts",
+        "ordinal": 2,
+        "registrationKind": "factory",
+        "implementation": "DatabaseLive",
+        "resourceScope": "Layer.effect scoped"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 85,
+            "column": 25
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:freshComposite:1:1",
+      "kind": "registration",
+      "label": "freshComposite",
+      "data": {
+        "lifetime": "transient",
+        "scope": "Layer.fresh",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "DatabaseLive",
+        "resourceScope": "Layer.effect scoped"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 91,
+            "column": 31
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:isolated:1:1",
+      "kind": "registration",
+      "label": "isolated",
+      "data": {
+        "lifetime": "transient",
+        "scope": "Layer.fresh",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "DatabaseLive",
+        "resourceScope": "Layer.effect scoped"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 75,
+            "column": 25
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:listen:1:1",
+      "kind": "registration",
+      "label": "listen",
+      "data": {
+        "lifetime": "scoped",
+        "scope": "provided per call",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "DatabaseLive",
+        "resourceScope": "Layer.effect scoped"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 71,
+            "column": 18
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:localized:1:1",
+      "kind": "registration",
+      "label": "localized",
+      "data": {
+        "lifetime": "transient",
+        "scope": "Effect.provide local",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "DatabaseLive",
+        "resourceScope": "Layer.effect scoped"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 81,
+            "column": 26
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:main:1:1",
+      "kind": "registration",
+      "label": "main",
+      "data": {
+        "lifetime": "singleton",
+        "scope": "memoized Layer",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "DatabaseLive",
+        "resourceScope": "Layer.effect scoped"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 63,
+            "column": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:reports:1:1",
+      "kind": "registration",
+      "label": "reports",
+      "data": {
+        "lifetime": "singleton",
+        "scope": "memoized Layer",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "DatabaseLive",
+        "resourceScope": "Layer.effect scoped"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 102,
+            "column": 24
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:serve:1:1",
+      "kind": "registration",
+      "label": "serve",
+      "data": {
+        "lifetime": "singleton",
+        "scope": "memoized Layer",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "DatabaseLive",
+        "resourceScope": "Layer.effect scoped"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 59,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:twice:1:1",
+      "kind": "registration",
+      "label": "twice",
+      "data": {
+        "lifetime": "singleton",
+        "scope": "memoized Layer",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "DatabaseLive",
+        "resourceScope": "Layer.effect scoped"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 97,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FMailer",
+      "kind": "service",
+      "label": "Mailer",
+      "data": {
+        "type": "Mailer",
+        "token": "orders/Mailer",
+        "tokenKind": "effect-tag"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 18,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FMailer:registration:orders.ts:app:1:1",
+      "kind": "registration",
+      "label": "app",
+      "data": {
+        "lifetime": "singleton",
+        "scope": "memoized Layer",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "MailerLive"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 107,
+            "column": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FOrders",
+      "kind": "service",
+      "label": "Orders",
+      "data": {
+        "type": "Orders",
+        "token": "orders/Orders",
+        "tokenKind": "effect-tag"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 33,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:app:1:1",
+      "kind": "registration",
+      "label": "app",
+      "data": {
+        "lifetime": "singleton",
+        "scope": "memoized Layer",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "Orders.layer"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 107,
+            "column": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:freshComposite:1:1",
+      "kind": "registration",
+      "label": "freshComposite",
+      "data": {
+        "lifetime": "transient",
+        "scope": "Layer.fresh",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "Orders.layer"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 91,
+            "column": 31
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:listen:1:1",
+      "kind": "registration",
+      "label": "listen",
+      "data": {
+        "lifetime": "scoped",
+        "scope": "provided per call",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "Orders.layer"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 71,
+            "column": 18
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:reports:1:1",
+      "kind": "registration",
+      "label": "reports",
+      "data": {
+        "lifetime": "singleton",
+        "scope": "memoized Layer",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "Orders.layer"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 102,
+            "column": 24
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:serve:1:1",
+      "kind": "registration",
+      "label": "serve",
+      "data": {
+        "lifetime": "singleton",
+        "scope": "memoized Layer",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "Orders.layer"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 59,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:twice:1:1",
+      "kind": "registration",
+      "label": "twice",
+      "data": {
+        "lifetime": "singleton",
+        "scope": "memoized Layer",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "Orders.layer"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 97,
+            "column": 22
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FReports",
+      "kind": "service",
+      "label": "Reports",
+      "data": {
+        "type": "Reports",
+        "token": "orders/Reports",
+        "tokenKind": "effect-tag"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 42,
+            "column": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "service:orders%2FReports:registration:orders.ts:reports:1:1",
+      "kind": "registration",
+      "label": "reports",
+      "data": {
+        "lifetime": "singleton",
+        "scope": "memoized Layer",
+        "module": "orders.ts",
+        "ordinal": 1,
+        "registrationKind": "factory",
+        "implementation": "Reports.layerNoDeps"
+      },
+      "evidence": [
+        {
+          "kind": "typescript",
+          "source": "orders.ts",
+          "location": {
+            "line": 102,
+            "column": 24
+          }
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "implementation:orders.ts:Orders.layer:orders.ts:app:1:1:dependsOn:service:orders%2FDatabase",
+      "kind": "dependsOn",
+      "from": "implementation:orders.ts:Orders.layer:orders.ts:app:1:1",
+      "to": "service:orders%2FDatabase",
+      "confidence": "derived"
+    },
+    {
+      "id": "implementation:orders.ts:Orders.layer:orders.ts:freshComposite:1:1:dependsOn:service:orders%2FDatabase",
+      "kind": "dependsOn",
+      "from": "implementation:orders.ts:Orders.layer:orders.ts:freshComposite:1:1",
+      "to": "service:orders%2FDatabase",
+      "confidence": "derived"
+    },
+    {
+      "id": "implementation:orders.ts:Orders.layer:orders.ts:listen:1:1:dependsOn:service:orders%2FDatabase",
+      "kind": "dependsOn",
+      "from": "implementation:orders.ts:Orders.layer:orders.ts:listen:1:1",
+      "to": "service:orders%2FDatabase",
+      "confidence": "derived"
+    },
+    {
+      "id": "implementation:orders.ts:Orders.layer:orders.ts:reports:1:1:dependsOn:service:orders%2FDatabase",
+      "kind": "dependsOn",
+      "from": "implementation:orders.ts:Orders.layer:orders.ts:reports:1:1",
+      "to": "service:orders%2FDatabase",
+      "confidence": "derived"
+    },
+    {
+      "id": "implementation:orders.ts:Orders.layer:orders.ts:serve:1:1:dependsOn:service:orders%2FDatabase",
+      "kind": "dependsOn",
+      "from": "implementation:orders.ts:Orders.layer:orders.ts:serve:1:1",
+      "to": "service:orders%2FDatabase",
+      "confidence": "derived"
+    },
+    {
+      "id": "implementation:orders.ts:Orders.layer:orders.ts:twice:1:1:dependsOn:service:orders%2FDatabase",
+      "kind": "dependsOn",
+      "from": "implementation:orders.ts:Orders.layer:orders.ts:twice:1:1",
+      "to": "service:orders%2FDatabase",
+      "confidence": "derived"
+    },
+    {
+      "id": "implementation:orders.ts:Reports.layerNoDeps:orders.ts:reports:1:1:dependsOn:service:orders%2FOrders",
+      "kind": "dependsOn",
+      "from": "implementation:orders.ts:Reports.layerNoDeps:orders.ts:reports:1:1",
+      "to": "service:orders%2FOrders",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:app:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FDatabase",
+      "to": "service:orders%2FDatabase:registration:orders.ts:app:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:app:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FDatabase:registration:orders.ts:app:1:1",
+      "to": "implementation:orders.ts:DatabaseLive:orders.ts:app:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:combined:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FDatabase",
+      "to": "service:orders%2FDatabase:registration:orders.ts:combined:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:combined:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FDatabase:registration:orders.ts:combined:1:1",
+      "to": "implementation:orders.ts:DatabaseLive:orders.ts:combined:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:combined:1:2:binds",
+      "kind": "registration",
+      "from": "service:orders%2FDatabase",
+      "to": "service:orders%2FDatabase:registration:orders.ts:combined:1:2",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:combined:1:2:implements",
+      "kind": "implements",
+      "from": "service:orders%2FDatabase:registration:orders.ts:combined:1:2",
+      "to": "implementation:orders.ts:DatabaseLive:orders.ts:combined:1:2",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:freshComposite:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FDatabase",
+      "to": "service:orders%2FDatabase:registration:orders.ts:freshComposite:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:freshComposite:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FDatabase:registration:orders.ts:freshComposite:1:1",
+      "to": "implementation:orders.ts:DatabaseLive:orders.ts:freshComposite:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:isolated:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FDatabase",
+      "to": "service:orders%2FDatabase:registration:orders.ts:isolated:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:isolated:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FDatabase:registration:orders.ts:isolated:1:1",
+      "to": "implementation:orders.ts:DatabaseLive:orders.ts:isolated:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:listen:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FDatabase",
+      "to": "service:orders%2FDatabase:registration:orders.ts:listen:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:listen:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FDatabase:registration:orders.ts:listen:1:1",
+      "to": "implementation:orders.ts:DatabaseLive:orders.ts:listen:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:localized:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FDatabase",
+      "to": "service:orders%2FDatabase:registration:orders.ts:localized:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:localized:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FDatabase:registration:orders.ts:localized:1:1",
+      "to": "implementation:orders.ts:DatabaseLive:orders.ts:localized:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:main:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FDatabase",
+      "to": "service:orders%2FDatabase:registration:orders.ts:main:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:main:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FDatabase:registration:orders.ts:main:1:1",
+      "to": "implementation:orders.ts:DatabaseLive:orders.ts:main:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:reports:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FDatabase",
+      "to": "service:orders%2FDatabase:registration:orders.ts:reports:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:reports:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FDatabase:registration:orders.ts:reports:1:1",
+      "to": "implementation:orders.ts:DatabaseLive:orders.ts:reports:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:serve:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FDatabase",
+      "to": "service:orders%2FDatabase:registration:orders.ts:serve:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:serve:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FDatabase:registration:orders.ts:serve:1:1",
+      "to": "implementation:orders.ts:DatabaseLive:orders.ts:serve:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:twice:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FDatabase",
+      "to": "service:orders%2FDatabase:registration:orders.ts:twice:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FDatabase:registration:orders.ts:twice:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FDatabase:registration:orders.ts:twice:1:1",
+      "to": "implementation:orders.ts:DatabaseLive:orders.ts:twice:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FMailer:registration:orders.ts:app:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FMailer",
+      "to": "service:orders%2FMailer:registration:orders.ts:app:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FMailer:registration:orders.ts:app:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FMailer:registration:orders.ts:app:1:1",
+      "to": "implementation:orders.ts:MailerLive:orders.ts:app:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:app:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FOrders",
+      "to": "service:orders%2FOrders:registration:orders.ts:app:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:app:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FOrders:registration:orders.ts:app:1:1",
+      "to": "implementation:orders.ts:Orders.layer:orders.ts:app:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:freshComposite:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FOrders",
+      "to": "service:orders%2FOrders:registration:orders.ts:freshComposite:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:freshComposite:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FOrders:registration:orders.ts:freshComposite:1:1",
+      "to": "implementation:orders.ts:Orders.layer:orders.ts:freshComposite:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:listen:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FOrders",
+      "to": "service:orders%2FOrders:registration:orders.ts:listen:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:listen:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FOrders:registration:orders.ts:listen:1:1",
+      "to": "implementation:orders.ts:Orders.layer:orders.ts:listen:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:reports:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FOrders",
+      "to": "service:orders%2FOrders:registration:orders.ts:reports:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:reports:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FOrders:registration:orders.ts:reports:1:1",
+      "to": "implementation:orders.ts:Orders.layer:orders.ts:reports:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:serve:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FOrders",
+      "to": "service:orders%2FOrders:registration:orders.ts:serve:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:serve:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FOrders:registration:orders.ts:serve:1:1",
+      "to": "implementation:orders.ts:Orders.layer:orders.ts:serve:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:twice:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FOrders",
+      "to": "service:orders%2FOrders:registration:orders.ts:twice:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FOrders:registration:orders.ts:twice:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FOrders:registration:orders.ts:twice:1:1",
+      "to": "implementation:orders.ts:Orders.layer:orders.ts:twice:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FReports:registration:orders.ts:reports:1:1:binds",
+      "kind": "registration",
+      "from": "service:orders%2FReports",
+      "to": "service:orders%2FReports:registration:orders.ts:reports:1:1",
+      "confidence": "derived"
+    },
+    {
+      "id": "service:orders%2FReports:registration:orders.ts:reports:1:1:implements",
+      "kind": "implements",
+      "from": "service:orders%2FReports:registration:orders.ts:reports:1:1",
+      "to": "implementation:orders.ts:Reports.layerNoDeps:orders.ts:reports:1:1",
+      "confidence": "derived"
+    }
+  ],
+  "metadata": {
+    "ecosystem": "effect"
+  },
+  "vocabularies": [
+    "dependency-injection/v0"
+  ]
+}

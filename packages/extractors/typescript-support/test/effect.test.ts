@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {rmSync} from 'node:fs'
-import {cp, mkdir, writeFile} from 'node:fs/promises'
+import {cp, mkdir, readFile, writeFile} from 'node:fs/promises'
 import {createRequire} from 'node:module'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {test} from 'node:test'
 import type {Extraction} from '../src/types.ts'
-import {collectTypeScript, installToolchain} from './support.ts'
+import {collectTypeScript, HelperFailure, installToolchain} from './support.ts'
 
 const byText = (a: unknown, b: unknown): number => JSON.stringify(a).localeCompare(JSON.stringify(b))
 
@@ -209,4 +209,118 @@ test('Effect 4: a Context.Service provided through Layer.effect depends on the s
     registrations: ['console.log: fixture/Database <- database (singleton)', 'console.log: fixture/Orders <- Layer.effect (singleton)'],
     dependencies: ['console.log: Layer.effect -> fixture/Database'],
   })
+})
+
+/** Compares an extraction with the golden one beside its fixture; `PROJECTIONS_UPDATE_GOLDEN=1` writes it instead. */
+async function golden(fixture: string, extraction: Extraction): Promise<void> {
+  const file = fileURLToPath(new URL(`./fixtures/${fixture}/expected.json`, import.meta.url))
+  if (process.env.PROJECTIONS_UPDATE_GOLDEN === '1') {
+    await writeFile(file, `${JSON.stringify(extraction, null, 2)}\n`)
+    return
+  }
+  assert.deepEqual(extraction, JSON.parse(await readFile(file, 'utf8')))
+}
+
+test('Effect 4 services are keyed by their tag, and each provision registers what it builds there', async () => {
+  const extraction = await extract('effect4', ['orders.ts'], await effect4Checkout())
+  await golden('effect4', extraction)
+  assert.equal(extraction.warnings, undefined)
+  const services = extraction.entities.filter(item => item.kind === 'service').map(item => [item.id, item.label, item.data?.token])
+  assert.deepEqual(services.toSorted(byText), [
+    ['service:orders%2FClock', 'Clock', 'orders/Clock'],
+    ['service:orders%2FDatabase', 'Database', 'orders/Database'],
+    // A `Context.Service` value keys the interface it stands for; a `Context.Reference` is no service.
+    ['service:orders%2FMailer', 'Mailer', 'orders/Mailer'],
+    ['service:orders%2FOrders', 'Orders', 'orders/Orders'],
+    ['service:orders%2FReports', 'Reports', 'orders/Reports'],
+  ])
+  const {registrations, dependencies} = wiring(extraction)
+  assert.deepEqual(registrations, [
+    // A `Layer.effect` whose effect requires `Scope` acquires a resource with a finalizer.
+    'app: orders/Database <- DatabaseLive (singleton, Layer.effect scoped)',
+    'app: orders/Mailer <- MailerLive (singleton)',
+    'app: orders/Orders <- Orders.layer (singleton)',
+    'combined #2: orders/Database <- DatabaseLive (singleton, Layer.effect scoped)',
+    'combined: orders/Database <- DatabaseLive (transient, Layer.effect scoped)',
+    'freshComposite: orders/Database <- DatabaseLive (transient, Layer.effect scoped)',
+    'freshComposite: orders/Orders <- Orders.layer (transient)',
+    'isolated: orders/Database <- DatabaseLive (transient, Layer.effect scoped)',
+    'listen: orders/Database <- DatabaseLive (scoped, Layer.effect scoped)',
+    'listen: orders/Orders <- Orders.layer (scoped)',
+    // `{local: true}` builds the provision's Layers apart from any its program already built.
+    'localized: orders/Database <- DatabaseLive (transient, Layer.effect scoped)',
+    'main: orders/Database <- DatabaseLive (singleton, Layer.effect scoped)',
+    'reports: orders/Database <- DatabaseLive (singleton, Layer.effect scoped)',
+    'reports: orders/Orders <- Orders.layer (singleton)',
+    'reports: orders/Reports <- Reports.layerNoDeps (singleton)',
+    'serve: orders/Database <- DatabaseLive (singleton, Layer.effect scoped)',
+    'serve: orders/Orders <- Orders.layer (singleton)',
+    'twice: orders/Database <- DatabaseLive (singleton, Layer.effect scoped)',
+    'twice: orders/Orders <- Orders.layer (singleton)',
+  ])
+  assert.deepEqual(dependencies, [
+    'app: Orders.layer -> orders/Database',
+    'freshComposite: Orders.layer -> orders/Database',
+    'listen: Orders.layer -> orders/Database',
+    'reports: Orders.layer -> orders/Database',
+    'reports: Reports.layerNoDeps -> orders/Orders',
+    'serve: Orders.layer -> orders/Database',
+    'twice: Orders.layer -> orders/Database',
+  ])
+  const localized = extraction.entities.find(item => item.id === 'service:orders%2FDatabase:registration:orders.ts:localized:1:1')
+  assert.equal(localized?.data?.scope, 'Effect.provide local')
+})
+
+test('The same wiring written for Effect 3 and Effect 4 has the same identities', async () => {
+  const ids = (extraction: Extraction) => [...extraction.entities, ...extraction.relationships].map(item => item.id).toSorted()
+  const three = await extract('effect-parity/3', ['app.ts'])
+  const four = await extract('effect-parity/4', ['app.ts'], await effect4Checkout())
+  assert.ok(ids(three).length > 0)
+  assert.deepEqual(ids(four), ids(three))
+  assert.deepEqual(wiring(four), wiring(three))
+})
+
+test('Each project of a solution reads the Effect major it resolves', async () => {
+  const mixed = await checkoutWith({'node_modules/effect': 3, '4/node_modules/effect': 4})
+  const extraction = await extract('effect-parity', ['3/app.ts', '3/tsconfig.json', '4/app.ts', '4/tsconfig.json'], mixed)
+  assert.equal(extraction.warnings, undefined)
+  // Both projects declare the same tags, so they are the same services, provided at a site in each.
+  const registrations = extraction.entities.filter(item => item.kind === 'registration').map(item => item.id)
+  assert.deepEqual(registrations.toSorted(), [
+    'service:orders%2FDatabase:registration:3%2Fapp.ts:serve:1:1',
+    'service:orders%2FDatabase:registration:4%2Fapp.ts:serve:1:1',
+    'service:orders%2FOrders:registration:3%2Fapp.ts:serve:1:1',
+    'service:orders%2FOrders:registration:4%2Fapp.ts:serve:1:1',
+  ])
+  assert.equal(wiring(extraction).dependencies.length, 2)
+})
+
+test('A project that resolves an Effect major effect-di does not read fails, naming the version it resolves', async () => {
+  const unsupported = await checkoutWith({
+    'node_modules/effect': {
+      'package.json': JSON.stringify({name: 'effect', version: '2.4.19', types: 'index.d.ts'}),
+      'index.d.ts': 'export declare const Layer: unknown\n',
+    },
+  })
+  await assert.rejects(extract('effect-unsupported', ['app.ts'], unsupported), (error: unknown) => {
+    assert.ok(error instanceof HelperFailure)
+    assert.deepEqual(error.report?.failure, {
+      summary: 'effect-di reads Effect 3 and 4; this project resolves effect 2.4.19',
+      first: {message: 'effect-di reads Effect 3 and 4; this project resolves effect 2.4.19', path: 'node_modules/effect/package.json'},
+    })
+    return true
+  })
+})
+
+test('Effect 4: a Layer whose tag did not resolve is reported where TypeScript says why', async () => {
+  const extraction = await extract('effect4-unresolved', ['app.ts', 'tags.ts'], await effect4Checkout())
+  assert.deepEqual(extraction.warnings, [
+    {
+      path: 'app.ts',
+      line: 4,
+      code: 'TS2304',
+      message:
+        "The services of the Layer `DatabaseLive` didn't resolve (`unknown`), so the graph leaves out what it provides or requires. First: Cannot find name 'Database'.",
+    },
+  ])
 })
