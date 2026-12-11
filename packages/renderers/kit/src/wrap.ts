@@ -218,10 +218,12 @@ export function wrapText(text: string, limit: number): string[] {
   let start = 0
   // The next break to look at: each line resumes where the last stopped, so every break is visited about once.
   let next = 0
-  while (text.slice(start).trimEnd().length > room) {
-    const end = lineEnd(text, breaks, start, room, next)
-    const cut = end.cut
-    next = end.next
+  // Where the text ends less the spaces it ends in: what is left of it from `start`, without slicing it each line.
+  const end = text.trimEnd().length
+  while (end - start > room) {
+    const line = lineEnd(text, breaks, start, room, next)
+    const cut = line.cut
+    next = line.next
     if (cut < 0) {
       lines.push(cutToken(text, breaks, start, room))
       return lines
@@ -241,14 +243,18 @@ export function wrapText(text: string, limit: number): string[] {
 function lineEnd(text: string, breaks: readonly number[], start: number, room: number, from: number): {cut: number; next: number} {
   let cut = -1,
     token = -1,
+    afterToken = from,
     next = from
   for (let at = breaks[next]; at !== undefined; at = breaks[next]) {
     if (at > start && text.slice(start, at).trimEnd().length > room) break
     if (at > start) cut = at
-    if (at > start && betweenTokens(text, at)) token = at
+    if (at > start && betweenTokens(text, at)) {
+      token = at
+      afterToken = next + 1
+    }
     next++
   }
-  return token > 0 ? {cut: token, next: breaks.indexOf(token) + 1} : {cut, next}
+  return token > 0 ? {cut: token, next: afterToken} : {cut, next}
 }
 
 /**

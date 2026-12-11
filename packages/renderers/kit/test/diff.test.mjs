@@ -413,6 +413,9 @@ test('long data wraps only between words, and a word longer than a line is cut',
   // Linear in the text's length: a long value of many short words wraps at once.
   const long = Array.from({length: 20000}, (_, index) => `w${index}`).join('.')
   assert.equal(wrapText(long, 40).join(''), long)
+  // And of many short words between spaces, where each line ends at a break between tokens.
+  const spaced = Array.from({length: 80000}, (_, index) => `w${index}`).join(' ')
+  assert.equal(wrapText(spaced, 40).join(''), spaced)
   for (const text of ['a_b.c/d-e,f:g h', 'module.database.aws_db_instance.main', 'IOrderService']) {
     const lines = wrapText(text, 10)
     assert.equal(lines.join(''), text, 'joining the lines gives the text back')
