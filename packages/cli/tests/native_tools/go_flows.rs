@@ -96,6 +96,8 @@ fn native_go_request_flows_chi_routes_groups_and_mounts() {
             "GET /accounts/{id} <- chi.get [middleware.RequestID]",
             // A router a function returns, mounted below a prefix.
             "GET /reports/daily <- chi.daily [middleware.RequestID]",
+            // Reached through two routers, in the order they were made, extraction after extraction.
+            "GET /status/live <- chi.live [middleware.RequestID, chi.cors, chi.noCache, chi.auth]",
             "PATCH /settings <- chi.settings [middleware.RequestID]",
             // A group's own middleware applies to its routes only.
             "POST /admin <- chi.admin [middleware.RequestID, chi.auth]",

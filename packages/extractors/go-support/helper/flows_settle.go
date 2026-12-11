@@ -4,7 +4,8 @@ package main
 
 import "go/types"
 
-// settle solves the points-to analysis: every alias holds the routers that flow to it.
+// settle solves the points-to analysis: every alias holds the routers that flow to it. Links are made in the order
+// routers were made, never a map's, so a route reached through several parents lists its middleware in one order.
 func (f *flows) settle() {
 	for _, call := range f.dispatched {
 		for _, fn := range f.implementations(call.method) {
@@ -85,7 +86,7 @@ func (f *flows) settle() {
 	for _, r := range f.routers {
 		if r.parent != nil {
 			implicit(r.parent, r.framework)
-			for parent := range r.parent.points {
+			for _, parent := range sortedRouters(r.parent.points, f.routers) {
 				if parent != r {
 					r.links = append(r.links, routerLink{parent, r.parentPrefix, r.parentMW})
 				}
@@ -93,8 +94,8 @@ func (f *flows) settle() {
 		}
 	}
 	for _, m := range f.mounts {
-		for parent := range m.parent.points {
-			for child := range m.child.points {
+		for _, parent := range sortedRouters(m.parent.points, f.routers) {
+			for _, child := range sortedRouters(m.child.points, f.routers) {
 				if parent != child {
 					child.links = append(child.links, routerLink{parent, m.prefix, nil})
 				}

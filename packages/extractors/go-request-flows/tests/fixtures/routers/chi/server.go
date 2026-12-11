@@ -26,8 +26,20 @@ func Router() http.Handler {
 	})
 	r.Mount("/reports", reports())
 	r.Method("PATCH", "/settings", http.HandlerFunc(settings))
+	// The status router is one of two, each with its own middleware: a route on it is reached through both.
+	public, internal := chi.NewRouter(), chi.NewRouter()
+	public.Use(cors)
+	internal.Use(auth)
+	var status chi.Router = public
+	if private {
+		status = internal
+	}
+	status.With(noCache).Get("/live", live)
+	r.Mount("/status", status)
 	return r
 }
+
+var private bool
 
 func reports() chi.Router {
 	r := chi.NewRouter()
@@ -35,7 +47,9 @@ func reports() chi.Router {
 	return r
 }
 
-func auth(next http.Handler) http.Handler { return next }
+func auth(next http.Handler) http.Handler    { return next }
+func cors(next http.Handler) http.Handler    { return next }
+func noCache(next http.Handler) http.Handler { return next }
 
 func index(http.ResponseWriter, *http.Request)    {}
 func list(http.ResponseWriter, *http.Request)     {}
@@ -44,3 +58,4 @@ func remove(http.ResponseWriter, *http.Request)   {}
 func admin(http.ResponseWriter, *http.Request)    {}
 func daily(http.ResponseWriter, *http.Request)    {}
 func settings(http.ResponseWriter, *http.Request) {}
+func live(http.ResponseWriter, *http.Request)     {}
