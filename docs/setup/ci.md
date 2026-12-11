@@ -233,7 +233,38 @@ release.
 | `snapshots-branch` | none | On pull requests from this repository, commit the snapshots to this dedicated branch so the comment shows them. Needs `contents: write`. |
 | `version` | the Action's version | A CLI release such as `v0.1.0`, a major version such as `v0` (its newest stable release), or `latest`. |
 | `build-from-source` | `false` | Build the CLI from the Action's source instead (needs Rust), for testing unreleased versions. |
+| `cli-path` | none | Use a CLI an earlier step installed and verified instead, [where the job can't reach github.com](#where-the-cli-comes-from). |
 | `working-directory`, `artifact-name`, `hosted-url`, `token`, `cli-repository` | | Less common settings, documented in `action.yml`. |
+
+### Where the CLI comes from
+
+The release is public on github.com. On GitHub Enterprise Cloud with data
+residency (`*.ghe.com`) or GitHub Enterprise Server, the job's token belongs to
+that host, so the Action never sends it to github.com. It also uses no token
+when `token` is empty. Without a token, it downloads the binary and its
+`.sha256` from github.com, fetches the attestation bundles from the public
+attestations API (`api.github.com`), and verifies them offline with
+`gh attestation verify --bundle`. The offline check only reaches Sigstore's
+trust roots (`tuf-repo-cdn.sigstore.dev` and `tuf-repo.github.com`).
+Verification is never skipped. If it can't be done (for example, because the job
+can't reach those hosts or has hit github.com's rate limit for requests without
+a token), the step fails. In that case, set `build-from-source: true`, or
+install and verify the CLI in an earlier step and pass its path as `cli-path`:
+
+```yaml
+- run: |
+    gh release download --repo githubnext/projections --pattern gh-projections-linux-amd64 --dir "$RUNNER_TEMP"
+    gh attestation verify "$RUNNER_TEMP/gh-projections-linux-amd64" --repo githubnext/projections
+    chmod +x "$RUNNER_TEMP/gh-projections-linux-amd64"
+  env:
+    GH_TOKEN: ${{ secrets.GITHUB_COM_TOKEN }} # a github.com token, never the job's own
+- uses: githubnext/projections@v0
+  with:
+    cli-path: ${{ runner.temp }}/gh-projections-linux-amd64
+```
+
+The Action doesn't download or verify a `cli-path` CLI, so that step must verify
+it, from wherever your organization mirrors it.
 
 ### Not produced
 

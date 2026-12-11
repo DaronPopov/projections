@@ -53,6 +53,52 @@ export function newestInMajor(releases, major) {
   return stable[0].tag
 }
 
+/** Where the CLI's releases and their attestations are published. */
+export const releaseHost = 'github.com'
+
+/** A URL's host name, or the text itself when it isn't a URL, which then matches no expected host. */
+const hostOf = url => (URL.canParse(url) ? new URL(url).hostname.toLowerCase() : url)
+
+/**
+ * Why the install sends no token to github.com, or `undefined` when it sends `token`. A job's token belongs to the
+ * GitHub host the job runs on, so a job on another one, such as GitHub Enterprise Cloud with data residency
+ * (`*.ghe.com`) or GitHub Enterprise Server, never sends it to github.com: that would hand one host's credential to
+ * another. This is decided from where the job runs (`GITHUB_SERVER_URL` and `GITHUB_API_URL`), before any request, not
+ * from how github.com answers. Outside Actions, where neither is set, the token is sent as given.
+ */
+export function tokenlessReason(token, serverUrl, apiUrl) {
+  for (const [url, expected] of [
+    [serverUrl, releaseHost],
+    [apiUrl, `api.${releaseHost}`],
+  ]) {
+    if (!url) continue
+    const host = hostOf(url)
+    if (host !== expected) return `the job runs on ${host}, not ${releaseHost}, so its token stays there`
+  }
+  return token ? undefined : 'no token was given'
+}
+
+/** The URL of a release's `file` on github.com, which a public repository serves without a token. */
+export function releaseDownloadUrl(repository, tag, file) {
+  const release = tag ? `download/${encodeURIComponent(tag)}` : 'latest/download'
+  return `https://${releaseHost}/${repository}/releases/${release}/${encodeURIComponent(file)}`
+}
+
+/** The REST API's releases in the shape `gh release list --json tagName,isDraft,isPrerelease` gives `newestInMajor`. */
+export const listedReleases = releases =>
+  releases.map(release => ({
+    tagName: release.tag_name,
+    isDraft: release.draft,
+    isPrerelease: release.prerelease,
+  }))
+
+/** The Sigstore bundles in the attestations API's answer for a digest, one per line, as `gh attestation verify --bundle` reads them. */
+export function attestationBundles(response) {
+  const bundles = (response?.attestations ?? []).map(attestation => attestation?.bundle).filter(Boolean)
+  if (!bundles.length) throw new Error('the attestations API returned no attestation bundle for the asset')
+  return `${bundles.map(bundle => JSON.stringify(bundle)).join('\n')}\n`
+}
+
 /** The expected digest of `asset` in a `sha256sum`-format checksum file, such as the release's `<asset>.sha256`. */
 export function expectedDigest(sums, asset) {
   const matches = sums

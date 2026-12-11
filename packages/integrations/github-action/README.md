@@ -26,10 +26,18 @@ and hosted views.
 
 - `src/install.mjs`: Downloads `gh-projections-<os>-<arch>[.exe]` and its
   `.sha256` from the release (`gh release download`), checks the SHA-256, then
-  the build provenance attestation (`gh attestation verify`). With
-  `build-from-source: true`, builds the CLI from the action's own checkout (the
-  default comparator and the rules interpreter, then
-  `cargo build --release -p projections-cli`) instead.
+  the build provenance attestation (`gh attestation verify`). A job on another
+  GitHub host than github.com (such as `*.ghe.com`, from `GITHUB_SERVER_URL` and
+  `GITHUB_API_URL`), or one with no token, never sends its token to github.com
+  (`action.yml` doesn't even pass it to the step): it downloads the asset and
+  its `.sha256` from github.com, fetches the attestation bundles from the public
+  attestations API and verifies them offline (`gh attestation verify --bundle`,
+  against the same repository). If that verification can't be done, the install
+  fails, naming what works instead; it never installs an unverified CLI. With
+  `cli-path`, it uses a CLI an earlier step installed and verified, without
+  downloading or verifying it. With `build-from-source: true`, builds the CLI
+  from the action's own checkout (the default comparator and the rules
+  interpreter, then `cargo build --release -p projections-cli`) instead.
 - `src/collect.mjs`: Reads the `pull_request` or `push` event and runs
   `show --all <commit> --json --in-place` on the checked-out commit
   (`GITHUB_SHA`, or a push's commit). `--trust` is passed only when

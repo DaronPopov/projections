@@ -21,6 +21,7 @@ Every input is optional.
 | `version` |  | CLI release to install: a release tag such as v0.1.0, a major version such as v0 (its newest stable release), or latest. Defaults to the action's own version tag (for @v0, v0's newest stable release), else latest. |
 | `cli-repository` | `githubnext/projections` | Repository whose releases publish the CLI. |
 | `build-from-source` | `false` | Build the CLI from the action's source instead of installing a release (needs Rust; for testing unreleased versions). |
+| `cli-path` |  | Path of a Projections CLI an earlier step installed, to use instead of installing one, for example where the job can't reach github.com. The Action neither downloads nor verifies it, so verify it in that step (gh attestation verify --repo githubnext/projections). Empty installs a verified release. |
 | `working-directory` | `.` | The checkout to examine. |
 | `artifact-name` | `projections` | Actions artifact name. |
 | `retention-days` | `0` | Days to keep the artifact (0 uses the repository default). |
@@ -38,7 +39,7 @@ Every input is optional.
 | `fail-on-error` | `false` | Fail the job when any projection fails. By default failures are reported per projection and the job succeeds. A projection whose build outputs this job didn't produce is reported as not produced, which never fails the job. |
 | `enforce` | `true` | Fail the job when a projection's structural rules fail (.github/projections/<id>.rules.yaml: a required rule with an unexcepted violation, a rule that errs, a stale or loose exception, or rules that can't be enforced). Each verification is in the artifact beside its extraction, and its violations are annotations either way. 'false' reports them without failing. |
 | `sarif` | `false` | Also upload the structural verification to GitHub code scanning as SARIF (category projections), where each unexcepted violation is an alert on the code its evidence cites. Its violations are then not annotations, so none shows twice. Needs security-events: write (and actions: read in a private repository, which also needs GitHub Code Security). Skipped from pull requests from forks, whose token can't upload; they annotate as usual. |
-| `token` | `${{ github.token }}` | Token for downloading and verifying the CLI release and for the comment. |
+| `token` | `${{ github.token }}` | Token for downloading and verifying the CLI release on github.com, and for the comment and snapshot commits on the job's own host. It is sent to github.com only from a job on github.com: on another GitHub host (GitHub Enterprise Cloud with data residency, *.ghe.com, or GitHub Enterprise Server), or when it's empty, the public release is downloaded and its attestation verified without a token. |
 
 ## Outputs
 

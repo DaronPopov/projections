@@ -1,9 +1,29 @@
-// Installs the Projections CLI for the runner: a verified release asset, or a source build.
+// Installs the Projections CLI for the runner: a verified release asset, a source build, or one an earlier step installed.
 import {spawnSync} from 'node:child_process'
-import {appendFileSync, chmodSync, copyFileSync, mkdirSync, readFileSync, rmSync} from 'node:fs'
+import {appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs'
 import path from 'node:path'
 import {sha256} from './lib.mjs'
-import {expectedDigest, isMajorTag, newestInMajor, releaseAsset, releaseTag} from './release.mjs'
+import {
+  attestationBundles,
+  expectedDigest,
+  isMajorTag,
+  listedReleases,
+  newestInMajor,
+  releaseAsset,
+  releaseDownloadUrl,
+  releaseHost,
+  releaseTag,
+  tokenlessReason,
+} from './release.mjs'
+
+// The most releases a major tag is resolved among, as `gh release list --limit` takes it.
+const releaseListLimit = 1000
+// Releases (and attestations) per page of the REST API: its maximum.
+const perPage = 100
+// Identifies the Action's requests without a token to github.com.
+const userAgent = 'githubnext-projections-action'
+// Every variable gh reads a token from. None reaches gh when the install runs without a token.
+const tokenVariables = ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN']
 
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, {stdio: 'inherit', ...options})
@@ -14,6 +34,48 @@ function run(command, args, options = {}) {
 function output(name, value) {
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`)
 }
+/**
+ * Fails an install without a token, naming what works instead, for example where the job can't reach github.com. The
+ * install never falls back to an unverified CLI.
+ */
+function tokenlessFailure(what, reason) {
+  return new Error(
+    `Couldn't ${what} without a token: ${reason}. The Action never installs an unverified CLI. ` +
+      `Either let the job reach ${releaseHost}, api.${releaseHost} and Sigstore's trust roots, set build-from-source: true, ` +
+      `or install and verify the CLI in an earlier step and pass its path as cli-path. A refused or rate-limited request can also be rerun later.`,
+  )
+}
+/** Runs `step`, turning its failure into `tokenlessFailure(what, …)`. */
+async function tokenless(what, step) {
+  try {
+    return await step()
+  } catch (error) {
+    throw tokenlessFailure(what, error.message)
+  }
+}
+/** A GET to github.com that carries no credential: public repositories serve their releases and attestations to anyone. */
+async function tokenlessFetch(url, api = false) {
+  const headers = api
+    ? {'User-Agent': userAgent, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28'}
+    : {'User-Agent': userAgent}
+  const response = await fetch(url, {headers}).catch(error => {
+    throw new Error(`${url} couldn't be reached (${error.cause?.code ?? error.message})`)
+  })
+  if (response.ok) return response
+  const limited = api && (response.status === 403 || response.status === 429) ? ', perhaps its limit on requests without a token' : ''
+  throw new Error(`${url} answered HTTP ${response.status}${limited}`)
+}
+async function tokenlessReleases(repository) {
+  const releases = []
+  for (let page = 1; releases.length < releaseListLimit; page++) {
+    const listed = await (
+      await tokenlessFetch(`https://api.${releaseHost}/repos/${repository}/releases?per_page=${perPage}&page=${page}`, true)
+    ).json()
+    releases.push(...listedReleases(listed))
+    if (listed.length < perPage) break
+  }
+  return releases
+}
 
 const temporary = process.env.RUNNER_TEMP
 if (!temporary) throw new Error('RUNNER_TEMP is not set; run this inside GitHub Actions')
@@ -21,57 +83,110 @@ const directory = path.join(temporary, 'projections-cli')
 rmSync(directory, {recursive: true, force: true})
 mkdirSync(path.join(directory, 'bin'), {recursive: true})
 const windows = process.env.RUNNER_OS === 'Windows'
-const installed = path.join(directory, 'bin', windows ? 'projections.exe' : 'projections')
+let installed = path.join(directory, 'bin', windows ? 'projections.exe' : 'projections')
+const given = (process.env.INPUT_CLI_PATH ?? '').trim()
 
-if (process.env.INPUT_BUILD_FROM_SOURCE === 'true') {
+if (given) {
+  // An earlier step installed (and, its own way, verified) the CLI. Verifying it here would need the very network access
+  // this input avoids, so the Action runs it as it is: the workflow, not the Action, vouches for where it came from.
+  if (process.env.INPUT_BUILD_FROM_SOURCE === 'true') throw new Error('Set cli-path or build-from-source, not both')
+  installed = path.resolve(given)
+  if (!existsSync(installed) || !statSync(installed).isFile()) throw new Error(`cli-path ${given} is not a file`)
+  console.log(`Using the CLI at ${installed} (cli-path); the Action neither downloads nor verifies it`)
+} else if (process.env.INPUT_BUILD_FROM_SOURCE === 'true') {
   // The action's own checkout is the public workspace. Nothing from the examined repository is built.
   const root = process.env.GITHUB_ACTION_PATH
   if (!root) throw new Error('GITHUB_ACTION_PATH is not set')
   console.log('Building the Projections CLI from the action source (build-from-source: true)')
-  run(process.execPath, ['packages/comparators/default/scripts/build.mjs'], {cwd: root})
+  run(process.execPath, ['packages/comparators/default/scripts/build.mjs'], {
+    cwd: root,
+  })
   // The rules interpreter, which enforces structural rules, is embedded too.
-  run(process.execPath, ['packages/comparators/rules/scripts/build.mjs'], {cwd: root})
-  run('cargo', ['build', '--locked', '--release', '-p', 'projections-cli'], {cwd: root})
+  run(process.execPath, ['packages/comparators/rules/scripts/build.mjs'], {
+    cwd: root,
+  })
+  run('cargo', ['build', '--locked', '--release', '-p', 'projections-cli'], {
+    cwd: root,
+  })
   copyFileSync(path.join(root, 'target', 'release', windows ? 'projections.exe' : 'projections'), installed)
 } else {
   const repository = process.env.INPUT_CLI_REPOSITORY || 'githubnext/projections'
   if (!/^[A-Za-z0-9-]+\/[\w.-]+$/u.test(repository)) throw new Error(`cli-repository must be owner/name, not ${repository}`)
   const asset = releaseAsset(process.env.RUNNER_OS, process.env.RUNNER_ARCH)
+  const withoutToken = tokenlessReason(process.env.GH_TOKEN, process.env.GITHUB_SERVER_URL, process.env.GITHUB_API_URL)
+  if (withoutToken) {
+    console.log(`Installing from ${releaseHost} without a token: ${withoutToken}`)
+    // No child process can pick a token up from the environment either (gh reads an empty one as none).
+    for (const name of tokenVariables) process.env[name] = ''
+  }
   let tag = releaseTag(process.env.INPUT_VERSION, process.env.ACTION_REF)
   if (isMajorTag(tag)) {
     // @v0 installs v0's newest stable release, never a later major's.
-    const listed = run('gh', ['release', 'list', '--repo', repository, '--limit', '1000', '--json', 'tagName,isDraft,isPrerelease'], {
-      stdio: ['ignore', 'pipe', 'inherit'],
-      encoding: 'utf8',
-    })
+    const releases = withoutToken
+      ? await tokenless(`list ${repository}'s releases`, () => tokenlessReleases(repository))
+      : JSON.parse(
+          run(
+            'gh',
+            ['release', 'list', '--repo', repository, '--limit', String(releaseListLimit), '--json', 'tagName,isDraft,isPrerelease'],
+            {
+              stdio: ['ignore', 'pipe', 'inherit'],
+              encoding: 'utf8',
+            },
+          ).stdout,
+        )
     const major = tag
-    tag = newestInMajor(JSON.parse(listed.stdout), major)
+    tag = newestInMajor(releases, major)
     console.log(`${major} is ${tag}`)
   }
   console.log(`Downloading ${asset} from ${repository} ${tag ?? 'latest release'}`)
-  run('gh', [
-    'release',
-    'download',
-    ...(tag ? [tag] : []),
-    '--repo',
-    repository,
-    '--pattern',
-    asset,
-    '--pattern',
-    `${asset}.sha256`,
-    '--dir',
-    directory,
-    '--clobber',
-  ])
   const file = path.join(directory, asset)
+  if (withoutToken) {
+    for (const name of [asset, `${asset}.sha256`]) {
+      await tokenless(`download ${name}`, async () => {
+        const response = await tokenlessFetch(releaseDownloadUrl(repository, tag, name))
+        writeFileSync(path.join(directory, name), Buffer.from(await response.arrayBuffer()))
+      })
+    }
+  } else {
+    run('gh', [
+      'release',
+      'download',
+      ...(tag ? [tag] : []),
+      '--repo',
+      repository,
+      '--pattern',
+      asset,
+      '--pattern',
+      `${asset}.sha256`,
+      '--dir',
+      directory,
+      '--clobber',
+    ])
+  }
   const actual = sha256(readFileSync(file))
   const expected = expectedDigest(readFileSync(`${file}.sha256`, 'utf8'), asset)
   if (actual !== expected) throw new Error(`${asset} has SHA-256 ${actual}, but ${asset}.sha256 lists ${expected}`)
-  // Build provenance: the asset was built by this repository's release workflow.
-  run('gh', ['attestation', 'verify', file, '--repo', repository])
+  // Build provenance: the asset was built by this repository's release workflow. Checked with or without a token.
+  if (withoutToken) {
+    // The attestation bundles from the public attestations API, verified offline: with --bundle, gh calls no GitHub API
+    // and needs no token, only Sigstore's trust roots. The policy (--repo) is the same as with a token.
+    await tokenless(`verify the build provenance of ${asset}`, async () => {
+      const bundle = `${file}.attestations.jsonl`
+      const url = `https://api.${releaseHost}/repos/${repository}/attestations/sha256:${actual}?per_page=${perPage}`
+      writeFileSync(bundle, attestationBundles(await (await tokenlessFetch(url, true)).json()))
+      const verified = spawnSync('gh', ['attestation', 'verify', file, '--repo', repository, '--bundle', bundle], {
+        stdio: 'inherit',
+        env: {...process.env, GH_HOST: releaseHost},
+      })
+      if (verified.error) throw verified.error
+      if (verified.status !== 0) throw new Error(`gh attestation verify --bundle failed with exit status ${verified.status}`)
+    })
+  } else {
+    run('gh', ['attestation', 'verify', file, '--repo', repository])
+  }
   copyFileSync(file, installed)
 }
-if (!windows) chmodSync(installed, 0o755)
+if (!given && !windows) chmodSync(installed, 0o755)
 const version = spawnSync(installed, ['--version'], {encoding: 'utf8'})
 if (version.status !== 0) throw new Error('The installed CLI did not run')
 console.log(version.stdout.trim())

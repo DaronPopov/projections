@@ -24,6 +24,12 @@ inputs:
   build-from-source:
     description: Build the CLI from the action's source instead of installing a release (needs Rust; for testing unreleased versions)
     default: 'false'
+  cli-path:
+    description: >-
+      Path of a Projections CLI an earlier step installed, to use instead of installing one, for example where the job
+      can't reach github.com. The Action neither downloads nor verifies it, so verify it in that step (gh attestation
+      verify --repo githubnext/projections). Empty installs a verified release.
+    default: ''
   working-directory:
     description: The checkout to examine
     default: '.'
@@ -105,7 +111,11 @@ inputs:
       Code Security). Skipped from pull requests from forks, whose token can't upload; they annotate as usual.
     default: 'false'
   token:
-    description: Token for downloading and verifying the CLI release and for the comment
+    description: >-
+      Token for downloading and verifying the CLI release on github.com, and for the comment and snapshot commits on
+      the job's own host. It is sent to github.com only from a job on github.com: on another GitHub host (GitHub
+      Enterprise Cloud with data residency, *.ghe.com, or GitHub Enterprise Server), or when it's empty, the public
+      release is downloaded and its attestation verified without a token.
     default: ${{ github.token }}
 outputs:
   directory:
@@ -150,10 +160,12 @@ runs:
     - id: install
       shell: bash
       env:
-        GH_TOKEN: ${{ inputs.token }}
+        # The token goes to github.com, so a job on another host never puts it in this step's environment.
+        GH_TOKEN: ${{ github.server_url == 'https://github.com' && inputs.token || '' }}
         INPUT_VERSION: ${{ inputs.version }}
         INPUT_CLI_REPOSITORY: ${{ inputs.cli-repository }}
         INPUT_BUILD_FROM_SOURCE: ${{ inputs.build-from-source }}
+        INPUT_CLI_PATH: ${{ inputs.cli-path }}
         # The runner leaves GITHUB_ACTION_REF empty in a composite action's run steps; the expression has the ref.
         ACTION_REF: ${{ github.action_ref }}
       run: node "$GITHUB_ACTION_PATH/packages/integrations/github-action/src/install.mjs"
