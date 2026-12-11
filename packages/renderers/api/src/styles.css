@@ -48,9 +48,7 @@
   grid-template-columns: subgrid;
   row-gap: var(--projections-space-1);
   align-items: baseline;
-  --api-row-block: var(--projections-space-2);
-  --api-row-inline: var(--projections-space-4);
-  padding: var(--api-row-block) var(--api-row-inline);
+  padding: var(--projections-space-2) var(--projections-space-4);
   border-bottom: var(--projections-border-width) solid var(--border);
 }
 /*
@@ -58,7 +56,7 @@
  * and rows are closer together, so hundreds of operations or properties stay scannable.
  */
 .api-declarations[data-density='compact'] > .api-declaration {
-  --api-row-block: var(--projections-space-1);
+  padding-block: var(--projections-space-1);
 }
 /*
  * In an unclassified comparison the change status is a column after the signature, as wide as the longest status
@@ -333,8 +331,7 @@ del.api-attribute-change .api-attribute-value,
     grid-row: auto;
   }
   .api-declaration {
-    --api-row-block: var(--projections-space-3);
-    --api-row-inline: var(--projections-space-3);
+    padding: var(--projections-space-3);
   }
   .api-declaration-signature {
     margin-top: var(--projections-space-1);
@@ -390,52 +387,10 @@ del.api-attribute-change .api-attribute-value,
 }
 
 /*
- * A modified declaration, as the kit draws a modified card (change hues never stack): its status, with nothing but
- * its own words on it, on the light amber of a card's status band, ruled off from the row in its hue. In a status column the band is the row's whole end, from rule to rule; otherwise it is the row's
- * last line, edge to edge. A declaration changed two ways (renamed and modified) stays neutral, as the kit's mixed
- * changes do, its status words each in their own hue.
+ * A modified declaration's whole row takes the kit's modified body (`--pk-modified-body`), under the red and green of
+ * what changed in it, with its status as it is everywhere else (no band). One changed two ways (renamed and modified)
+ * stays neutral, as the kit's mixed changes do, its status words each in their own hue.
  */
 .pk .api-declaration[data-change='modified']:not(:has(> .api-declaration-footer .pk-status-part:not(.modified))) {
-  --api-band: color-mix(in srgb, var(--pk-band-fill, var(--pk-region-fill)) calc(var(--emphasis, 1) * 100%), transparent);
-  --api-band-rule: color-mix(in srgb, var(--pk-band-edge, var(--pk-region-edge)) calc(var(--emphasis, 1) * 100%), transparent);
-}
-.pk .api-declaration[data-change='modified']:not(:has(> .api-declaration-footer .pk-status-part:not(.modified))) > .api-declaration-footer {
-  /* Edge to edge, from the gap above it down to the rule under the row, its words centred in it. */
-  margin: calc(-1 * var(--projections-space-1)) calc(-1 * var(--api-row-inline)) calc(-1 * var(--api-row-block));
-  padding: var(--api-row-block) var(--api-row-inline);
-  height: calc(var(--pk-footer-height) + 2 * var(--api-row-block));
-  background: var(--api-band);
-  box-shadow: inset 0 var(--stroke) 0 var(--api-band-rule);
-}
-/* The last row's band turns the frame's bottom corners with it. */
-.pk .api-declarations > .api-declaration[data-change='modified']:last-child > .api-declaration-footer {
-  border-bottom-left-radius: var(--pk-group-inner-radius, 0px);
-  border-bottom-right-radius: var(--pk-group-inner-radius, 0px);
-}
-@container (min-width: 641px) {
-  .pk .api-declarations[data-status-column] > .api-declaration[data-change='modified'] {
-    position: relative;
-    isolation: isolate;
-  }
-  .pk
-    .api-declarations[data-status-column]
-    > .api-declaration[data-change='modified']:not(:has(> .api-declaration-footer .pk-status-part:not(.modified)))
-    > .api-declaration-footer {
-    /*
-     * Placed from its column's start (no grid row) down the row's padding box, so it reaches the rules above and below;
-     * its column's end is the row's padding edge.
-     */
-    grid-row: auto;
-    position: absolute;
-    /* Under the row's own paint, so its ring, drawn under positioned descendants, shows over it. */
-    z-index: -1;
-    top: 0;
-    right: 0;
-    left: calc(-1 * var(--projections-space-2));
-    width: auto;
-    height: 100%;
-    margin: 0;
-    padding: 0 var(--api-row-inline) 0 var(--projections-space-2);
-    box-shadow: inset var(--stroke) 0 0 var(--api-band-rule);
-  }
+  background: color-mix(in srgb, var(--pk-modified-body) calc(var(--emphasis, 1) * 100%), transparent);
 }

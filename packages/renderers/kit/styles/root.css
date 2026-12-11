@@ -48,6 +48,15 @@ body {
   --violet-border: var(--projections-color-moved-border);
   --violet-strong: var(--projections-color-moved-emphasis);
   /*
+   * The body of a modified item that holds changes (nesting.css), under the red and green of what changed in it, so it
+   * stands apart from the unchanged items beside it. `--pk-modified-body` is laid over a raised surface (a graph node,
+   * a database row, an API declaration); `--pk-modified-body-on-canvas` over a kit card, whose surface is `--canvas`.
+   * Variant A: the faintest amber, half the light amber of a status band (`--amber-soft`), in both themes.
+   */
+  --amber-faint: color-mix(in srgb, var(--amber-soft) 50%, transparent);
+  --pk-modified-body: var(--amber-faint);
+  --pk-modified-body-on-canvas: var(--amber-faint);
+  /*
    * Stacked surfaces, in elevation order: the stage behind cards, a card, a header band in a card, and a recessed
    * column or empty room. `--divider` separates any two at 3:1 or more; `--border` stays the quieter rule between rows.
    */

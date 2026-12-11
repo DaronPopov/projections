@@ -67,17 +67,11 @@ test('the diff lists every declaration once, with its status as text and inline 
     {id: 'stable', status: [], lines: ['plain:stable(): void'], runs: []},
   ])
   expect(await overflow(view)).toBeLessThanOrEqual(0)
-  // Every row, unchanged ones too, reserves a footer of one height; a modified row's is its status band, the row's
-  // whole height from rule to rule.
-  const footers = await view.locator('.api-declaration-footer').evaluateAll(nodes =>
-    nodes.map(node => ({
-      modified: node.parentElement?.getAttribute('data-change') === 'modified',
-      height: node.getBoundingClientRect().height,
-      row: node.parentElement?.clientHeight,
-    })),
-  )
-  expect([...new Set(footers.filter(footer => !footer.modified).map(footer => footer.height))]).toHaveLength(1)
-  expect(footers.filter(footer => footer.modified).map(footer => footer.height - (footer.row ?? 0))).toEqual([0, 0])
+  // Every row, unchanged ones too, reserves a footer of one height.
+  const footers = await view
+    .locator('.api-declaration-footer')
+    .evaluateAll(nodes => [...new Set(nodes.map(node => node.getBoundingClientRect().height))])
+  expect(footers).toHaveLength(1)
   await expect(view.locator('.api-declaration-footer')).toHaveCount(5)
   // The changed signature reads as both revisions to assistive technology.
   await expect(renderer.frame.locator('[data-entity-id="hello"] .sr-only')).toHaveText(

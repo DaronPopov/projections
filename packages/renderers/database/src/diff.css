@@ -18,6 +18,13 @@
 .pk .database-view[data-diff] .database-table[data-change] > header {
   background: color-mix(in srgb, var(--pk-region-fill) calc(var(--emphasis) * 100%), var(--band));
 }
+/*
+ * A modified table holding changed rows keeps a neutral header (a rename's red and green is drawn there) and body: its
+ * modified rows take the modified body (the kit's `--pk-modified-body`), not the table around them.
+ */
+.pk .database-view[data-diff] .database-table.pk-frame[data-change='modified']:is(:has([data-change]), .pk-holds-changes) {
+  --pk-region-fill: transparent;
+}
 .pk .database-view[data-diff] .database-table.pk-frame[data-change='removed'] {
   border-style: dashed;
 }

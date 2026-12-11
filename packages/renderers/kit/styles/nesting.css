@@ -37,15 +37,16 @@
 /*
  * Except a modified item: change hues never stack, so it keeps its own hue where nothing is drawn on it. Its edge, the
  * rule above its status band and the band itself stay amber (the band the light amber, `--amber-soft`, under its amber
- * status words), and its body is neutral, so the red and green of what changed inside it sit on a neutral surface. A
- * group or boundary around changed items, and an item changed two ways (`pk-mixed-change`, whose status words differ in
- * hue), stay neutral.
+ * status words), and its body is `--pk-modified-body` (root.css), so the red and green of what changed inside it sit on
+ * it and the item stands apart from unchanged ones. A group or boundary around changed items, and an item changed two
+ * ways (`pk-mixed-change`, whose status words differ in hue), stay neutral.
  */
 .pk
   :is([data-change='modified'], [data-status='modified']):not(.pk-group, .graph-group, .pk-mixed-change):is(
     :has(:is([data-change]:not(.pk-status-tab), .pk-svg-was, .pk-svg-now, .pk-svg-own)),
     .pk-holds-changes
   ) {
+  --pk-region-fill: var(--pk-modified-body);
   --pk-region-edge: var(--amber-border);
   --change: var(--amber-border);
   --pk-band-fill: var(--amber-soft);
