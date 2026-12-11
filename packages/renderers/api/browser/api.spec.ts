@@ -712,3 +712,24 @@ test("a union's added members are marked whole, and its members wrap between the
     expect(inside, `${width}px: breaks inside a word`).toEqual([])
   }
 })
+
+test("an added or marked run's tokens are underlined like the rest of it, so the change never rests on color alone", async ({page}) => {
+  const operation = (security: string) => ({
+    ...declaration('operation:get', 'get(itemId) → 200: Item', 'operation'),
+    data: {signature: 'get(itemId) → 200: Item', attributes: [{name: 'security', value: security}]},
+  })
+  const [was, now] = [
+    extraction('api/v0', [operation('oauth(items:read)')]),
+    extraction('api/v0', [operation('oauth(items:read, items:write)')]),
+  ]
+  for (const comparisonMode of ['diff', 'side-by-side'] as const) {
+    const renderer = await openRenderer(page, {renderer: 'api', before: was, after: now, comparisonMode})
+    const words = renderer.frame.locator('.api-attribute-value :is(ins, mark) :is(.pk-token, .pk-unbreakable-text)')
+    const drawn = await words.evaluateAll(nodes => nodes.map(node => `${node.textContent}:${getComputedStyle(node).textDecorationLine}`))
+    expect(drawn.length, comparisonMode).toBeGreaterThan(0)
+    expect(
+      drawn.filter(word => !word.endsWith(':underline')),
+      comparisonMode,
+    ).toEqual([])
+  }
+})

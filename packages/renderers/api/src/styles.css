@@ -193,6 +193,8 @@
 }
 ins.api-attribute-change .api-attribute-value,
 .api-attribute-value ins {
+  /* Drawn into the kit's tokens and unbreakable words too, which an ancestor's decoration doesn't reach. */
+  --pk-text-decoration: underline;
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -214,6 +216,7 @@ del.api-attribute-change .api-attribute-value,
   background: var(--pk-change-highlight);
 }
 .api-attribute-value mark {
+  --pk-text-decoration: underline;
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -345,6 +348,7 @@ del.api-attribute-change .api-attribute-value,
 }
 /* Changed runs never rest on color alone: removed text is struck, added and marked text underlined. */
 .api-signature :is(ins, mark) {
+  --pk-text-decoration: underline;
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
