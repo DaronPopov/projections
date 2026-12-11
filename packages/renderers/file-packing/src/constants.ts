@@ -56,3 +56,24 @@ export const preferredAspect = 0.62
 
 /** Most circles drawn; the smallest beyond it are left out with a notice. */
 export const circleLimit = 6000
+
+// ink.ts
+
+/** sRGB channel value at or below which the WCAG relative-luminance curve is linear. */
+export const srgbLinearLimit = 0.04045
+/** The divisor of that linear segment. */
+export const srgbLinearScale = 12.92
+/** The offset, scale and exponent of the sRGB transfer curve above the linear segment. */
+export const srgbCurve = {offset: 0.055, scale: 1.055, exponent: 2.4}
+/** The flare WCAG adds to both luminances of a contrast ratio. */
+export const contrastFlare = 0.05
+/** Largest value of an 8-bit colour channel. */
+export const channelMax = 255
+/** Red, green and blue in `#rrggbb`: where each starts, and its WCAG relative-luminance weight once linear. */
+export const luminanceChannels = [
+  {start: 1, weight: 0.2126},
+  {start: 3, weight: 0.7152},
+  {start: 5, weight: 0.0722},
+] as const
+/** Radix of a hexadecimal channel. */
+export const hexRadix = 16

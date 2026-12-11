@@ -5,6 +5,7 @@ import type {Circle} from './transition.js'
 import {useHeldPane, useSelectControl} from '@githubnext/projections-renderer-kit/react'
 import {flagLimit, ringClearance, statusPartGap} from './constants.js'
 import {changeText, type ChangePart, type ValueChangePart} from './changes.js'
+import type {Ink} from './ink.js'
 
 /**
  * One change a modified item's status line names (`circleChanges`): an old value struck through and its new one; a
@@ -210,6 +211,8 @@ export interface Drawn {
   holdsChanges: boolean
   /** What changed in a modified item, as its status line names it (`circleChanges`). */
   changes: readonly ChangePart[]
+  /** The ink of its name and status, contrasting with what they are drawn on (`labelInk`). */
+  ink: Ink
 }
 
 /** Performance marks for each layout and label placement, so tests and profiles can see when they run. */
@@ -279,12 +282,13 @@ export const Circles = memo(
         <g className="fp-labels" aria-hidden="true">
           {drawn
             .filter(({text, status}) => text !== undefined || status !== undefined)
-            .map(({circle, id, row, r, emphasis, folder, text, status, labelY, statusY, arc, ground, holdsChanges, changes}) => (
+            .map(({circle, id, row, r, emphasis, folder, text, status, labelY, statusY, arc, ground, holdsChanges, changes, ink}) => (
               <g
                 key={id}
                 data-label-for={id}
                 {...(holdsChanges ? {className: 'pk-holds-changes'} : {})}
                 data-ground={ground}
+                data-ink={ink}
                 {...(folder ? {'data-folder': ''} : {})}
                 transform={`translate(${circle.x},${circle.y})`}
                 opacity={circle.opacity}
