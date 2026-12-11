@@ -81,6 +81,7 @@ test('every published schema is draft 2020-12 at its URL, compiles strictly and 
     'treemap',
     'verification',
     'vocabularies/agentic-workflows',
+    'vocabularies/aspire',
     'vocabularies/dependency-injection',
     'vocabularies/infrastructure',
     'vocabularies/runtime-policy',
