@@ -77,3 +77,13 @@ export const luminanceChannels = [
 ] as const
 /** Radix of a hexadecimal channel. */
 export const hexRadix = 16
+
+// document.ts
+
+/** A file's language dot in a comparison, as a share of its circle's radius, between these radii, CSS px. */
+export const swatchShare = 0.12
+export const swatchRadius = {min: 2.5, max: 5}
+/** Space between a language dot and the name below it, CSS px. */
+export const swatchGap = 3
+/** Room a language dot keeps from its circle's edge, clear of the change ring drawn just inside it, CSS px. */
+export const swatchEdge = 4

@@ -134,9 +134,11 @@ export function FilePackingRenderer(props: RendererProps<typeof accepts>) {
   const drawn = useMemo(
     () =>
       withHolders(
-        circles.map(circle => drawCircle(circle, {doc, decorations, emphasisOf, palette, onSelect, describeSize, changesOf, diff, tokens})),
+        circles.map(circle =>
+          drawCircle(circle, {doc, decorations, emphasisOf, palette, onSelect, describeSize, changesOf, diff, tokens, comparing, font}),
+        ),
       ),
-    [circles, decorations, doc, emphasisOf, palette, onSelect, describeSize, changesOf, diff, tokens],
+    [circles, decorations, doc, emphasisOf, palette, onSelect, describeSize, changesOf, diff, tokens, comparing, font],
   )
   const shown = circles === all ? undefined : circles.length
   // A circle for each file and folder it packs, a change when its own file or folder changed: a folder around changed

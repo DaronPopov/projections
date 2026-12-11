@@ -12,6 +12,7 @@ import {
 } from '@githubnext/projections-renderer-kit'
 import type {RendererProjection} from '@githubnext/projections-renderer-sdk/protocol'
 import {labelInk, type Ink} from './ink.js'
+import {fileBody, swatchOf} from './body.js'
 import {
   categoryOf,
   excluded,
@@ -189,12 +190,16 @@ export interface DrawContext {
   diff: boolean
   /** The host theme's tokens over the defaults, which `labelInk` reads a fill's color from. */
   tokens: Readonly<Record<string, string>>
+  /** Whether this is a comparison, where a file's body is neutral and its language a dot (`fileBody`). */
+  comparing: boolean
+  /** The label font size, CSS px, which a language dot keeps clear of. */
+  font: number
 }
 
 /** One circle's drawing: its paint, emphasis, accessible name and placed name and status. */
 export function drawCircle(
   circle: Circle,
-  {doc, decorations, emphasisOf, palette, onSelect, describeSize, changesOf, diff, tokens}: DrawContext,
+  {doc, decorations, emphasisOf, palette, onSelect, describeSize, changesOf, diff, tokens, comparing, font}: DrawContext,
 ): Drawn {
   const {id, row, r} = circle
   const entity: Entity = (circle.local >= 0.5 ? (row.after ?? row.before) : (row.before ?? row.after))!
@@ -219,8 +224,12 @@ export function drawCircle(
   const flagText = flags.length ? `, flagged ${listWords(flags.map(flag => flag.label))}` : ''
   const label = `${folder || collapsedFolder ? 'Folder' : 'File'} ${(path ?? '') || name}, ${sizes.now}${flagText}${statusText}${changeSuffix}`
   const ground = circle.parent === undefined ? 'stage' : 'folder'
+  const swatch = folder || !comparing ? undefined : swatchOf(r, text, labelY, font)
+  const body = fileBody({folder, comparing, changed, swatch})
   return {
-    ink: inkOf({folder, removedGhost, paint}, tokens),
+    ink: body === 'neutral' ? 'text' : inkOf({folder, removedGhost, paint}, tokens),
+    body,
+    swatch: body === 'neutral' ? swatch : undefined,
     circle,
     id,
     row,

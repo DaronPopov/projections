@@ -44,6 +44,16 @@
 .fp-file .fp-surface {
   stroke: none;
 }
+/*
+ * In a comparison a file's body is neutral (`fileBody`), a band apart from the folder and stage around it, and its
+ * language a dot in it: so its change ring touches only neutral.
+ */
+.fp-file .fp-surface.fp-neutral {
+  fill: var(--band);
+}
+.fp-swatch {
+  pointer-events: none;
+}
 /* Flags: dots in their colors (set inline) on a ring of the ground's color, so they read on any fill. */
 .fp-flag {
   stroke: var(--fp-ground);
