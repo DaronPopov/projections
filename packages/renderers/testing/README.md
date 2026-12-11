@@ -304,10 +304,8 @@ Build the bundle before the tests. The checks:
   `ChangePills`, `MatrixGrid` and graph cards add), nor a `<del>` or `<ins>`. A
   part drawn outside the item, such as a line on a card about a relationship
   into it, names the items it shows with `changedValueOf(ids)`. Items the diff
-  doesn't draw, bare marks with no text of their own and aggregates such as a
-  fold are passed by; a bare mark whose status is drawn apart from it, marked
-  with the SDK's `statusOf(ids)` (a circle's `~ Modified` in a label layer), is
-  held to the rule like any other item.
+  doesn't draw, aggregates and bare marks without text are passed by, unless a
+  mark's status is drawn apart from it, marked by the SDK's `statusOf(ids)`.
 
 ### Craft notes
 
