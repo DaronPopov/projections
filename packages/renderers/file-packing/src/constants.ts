@@ -77,3 +77,11 @@ export const luminanceChannels = [
 ] as const
 /** Radix of a hexadecimal channel. */
 export const hexRadix = 16
+
+/**
+ * A changed file's change ring, drawn at its edge outside its language fill, and the neutral gap between them (the
+ * ground shows through it), CSS px: so the change hue touches only neutral. The width is the ring's stroke in CSS.
+ */
+export const offsetRing = {width: 3, gap: 2.5}
+/** Most of a small circle's radius the offset ring and its gap take, so its fill stays visible. */
+export const offsetRingShare = 0.4
