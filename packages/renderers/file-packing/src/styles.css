@@ -147,6 +147,10 @@
  * circle's change ring is drawn around it and change colors never nest. The old value is struck through; what a value
  * is (`weight`), its unit (`lines`), the arrow and a flag's sign are muted.
  */
+/* A file's status is drawn on its language fill, so in its ink: the change ring outside the fill carries the hue. */
+.fp-labels > :not([data-folder]) :is(.fp-status, .fp-glyph) .pk-status-part {
+  fill: var(--fp-ink);
+}
 .fp-change-was,
 .fp-change-now {
   fill: var(--fp-ink);

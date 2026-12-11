@@ -3,7 +3,7 @@ import {classifyChange, statusParts, otherToken} from '@githubnext/projections-r
 import {changedValueOf, identifier, statusOf} from '@githubnext/projections-renderer-sdk/presentation'
 import type {Circle} from './transition.js'
 import {useHeldPane, useSelectControl} from '@githubnext/projections-renderer-kit/react'
-import {flagLimit, ringClearance, statusPartGap} from './constants.js'
+import {flagLimit, offsetRing, offsetRingShare, ringClearance, statusPartGap} from './constants.js'
 import {changeText, type ChangePart, type ValueChangePart} from './changes.js'
 import type {Ink} from './ink.js'
 
@@ -215,6 +215,15 @@ export interface Drawn {
   ink: Ink
 }
 
+/**
+ * How far a file's language fill is drawn inside its circle: by the change ring and its gap when the file changed, so
+ * the ring stands apart from the fill on the ground's color (less on a small circle); not at all otherwise.
+ */
+export function fillInset(r: number, {folder, changed, emphasis}: {folder: boolean; changed: boolean; emphasis: number}): number {
+  if (folder || !changed) return 0
+  return Math.min(offsetRing.width + offsetRing.gap, r * offsetRingShare) * Math.min(1, emphasis)
+}
+
 /** Performance marks for each layout and label placement, so tests and profiles can see when they run. */
 export const layoutMark = 'file-packing:layout'
 export const labelsMark = 'file-packing:labels'
@@ -232,53 +241,56 @@ export const Circles = memo(
     })
     return (
       <>
-        {drawn.map(({circle, id, row, r, emphasis, changed, paint, folder, select, label, removedGhost, flags, ground, holdsChanges}) => (
-          <g
-            key={id}
-            data-entity-id={id}
-            data-projections-unit=""
-            data-ground={ground}
-            className={`fp-node ${folder ? 'fp-folder' : 'fp-file'}${selectedId === id ? ' selected' : ''}`}
-            transform={`translate(${circle.x},${circle.y})`}
-            opacity={circle.opacity}
-            role="button"
-            tabIndex={0}
-            aria-label={label}
-            {...selectControl(selectedId === id)}
-            onClick={select}
-            onKeyDown={(event: KeyboardEvent) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                select()
-              }
-            }}
-          >
-            <circle
-              className="fp-surface"
-              data-projections-edge=""
-              r={r}
-              {...(folder ? {} : {'data-projections-category': circle.category ?? ''})}
-              style={
-                folder
-                  ? undefined
-                  : {
-                      fill: paint ?? `var(--projections-${otherToken})`,
-                      fillOpacity: removedGhost ? 1 - 0.6 * Math.min(1, emphasis) : undefined,
-                    }
-              }
-            />
-            {!folder && flags.length > 0 && <FlagDots flags={flags} r={r} />}
-            {emphasis > 0.01 && changed && (
+        {drawn.map(({circle, id, row, r, emphasis, changed, paint, folder, select, label, removedGhost, flags, ground, holdsChanges}) => {
+          const inset = fillInset(r, {folder, changed, emphasis})
+          return (
+            <g
+              key={id}
+              data-entity-id={id}
+              data-projections-unit=""
+              data-ground={ground}
+              className={`fp-node ${folder ? 'fp-folder' : 'fp-file'}${selectedId === id ? ' selected' : ''}`}
+              transform={`translate(${circle.x},${circle.y})`}
+              opacity={circle.opacity}
+              role="button"
+              tabIndex={0}
+              aria-label={label}
+              {...selectControl(selectedId === id)}
+              onClick={select}
+              onKeyDown={(event: KeyboardEvent) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  select()
+                }
+              }}
+            >
               <circle
-                className={`fp-emphasis ${classifyChange(row)}${holdsChanges ? ' pk-holds-changes' : ''}`}
-                data-change-hue={classifyChange(row)}
+                className="fp-surface"
                 data-projections-edge=""
-                r={Math.max(0, r - 1)}
-                opacity={Math.min(1, emphasis)}
+                r={r - inset}
+                {...(folder ? {} : {'data-projections-category': circle.category ?? ''})}
+                style={
+                  folder
+                    ? undefined
+                    : {
+                        fill: paint ?? `var(--projections-${otherToken})`,
+                        fillOpacity: removedGhost ? 1 - 0.6 * Math.min(1, emphasis) : undefined,
+                      }
+                }
               />
-            )}
-          </g>
-        ))}
+              {!folder && flags.length > 0 && <FlagDots flags={flags} r={r - inset} />}
+              {emphasis > 0.01 && changed && (
+                <circle
+                  className={`fp-emphasis ${classifyChange(row)}${holdsChanges ? ' pk-holds-changes' : ''}`}
+                  data-change-hue={classifyChange(row)}
+                  data-projections-edge=""
+                  r={Math.max(0, folder ? r - 1 : r - offsetRing.width / 2)}
+                  opacity={Math.min(1, emphasis)}
+                />
+              )}
+            </g>
+          )
+        })}
         <g className="fp-labels" aria-hidden="true">
           {drawn
             .filter(({text, status}) => text !== undefined || status !== undefined)
