@@ -85,7 +85,8 @@ export const statusWords = /\b(Added|Removed|Modified|Renamed|Moved)\b/u
 
 /** Progress values a renderer is presented at in its progress modes: through the transition when animated, else the endpoints. */
 function progressSamples(modes: readonly ComparisonMode[]): number[] {
-  return modes.includes('animated') ? [0, 0.25, 0.5, 0.75, 1] : modes.some(mode => progressModes.includes(mode)) ? [0, 1] : []
+  if (modes.includes('animated')) return [0, 0.25, 0.5, 0.75, 1]
+  return modes.some(mode => progressModes.includes(mode)) ? [0, 1] : []
 }
 
 /**

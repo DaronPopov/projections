@@ -67,7 +67,9 @@ export async function samples(driver: CheckDriver): Promise<Map<string, EntitySa
   return new Map((await driver.measure<EntitySample[]>('samples')).map(sample => [sample.key, sample]))
 }
 
-export const label = (progress: number) =>
-  progress === 0 ? 'Before (progress 0)' : progress === 1 ? 'After (progress 1)' : `progress ${progress}`
+export function label(progress: number): string {
+  if (progress === 0) return 'Before (progress 0)'
+  return progress === 1 ? 'After (progress 1)' : `progress ${progress}`
+}
 
 export type Checks = Record<CheckId, (driver: CheckDriver, subject: StageSubject, options: Settings) => Promise<string[]>>

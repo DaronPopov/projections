@@ -37,7 +37,12 @@ function hue(color: Rgba): number | undefined {
     min = Math.min(r, g, b)
   const chroma = max - min
   if (chroma * a < leastChroma) return undefined
-  const h = max === r ? ((g - b) / chroma) % 6 : max === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4
+  // The hue's sector (six of them, of 60 degrees) and where in it, from whichever channel is largest.
+  const sector = () => {
+    if (max === r) return ((g - b) / chroma) % 6
+    return max === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4
+  }
+  const h = sector()
   return (h * 60 + 360) % 360
 }
 

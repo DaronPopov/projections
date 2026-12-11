@@ -94,11 +94,14 @@ export const textChecks: Pick<Checks, 'text-breaks' | 'kind-lines' | 'subject-ic
       subject,
       settings,
       () => driver.measure<SubjectIconPlacement[]>('subjectIcons'),
-      (where, {element, icon, problem}) =>
-        problem === 'exposed'
-          ? `${where}: ${element} shows the ${icon} icon to assistive technology: mark it aria-hidden="true" (the kit's \`Icon\` does), since its word says what it is`
-          : problem === 'wordless'
-            ? `${where}: ${element} shows the ${icon} icon with no word beside it: a subject icon leads a section's title or a card's kind word, never stands in for it`
-            : `${where}: ${element} shows the ${icon} icon in a row, cell, chip, value or status: put a subject icon only before a section's title (\`Group\` \`icon\`) or a card's kind word (\`EntityCard\` \`icon\`)`,
+      (where, {element, icon, problem}) => {
+        if (problem === 'exposed') {
+          return `${where}: ${element} shows the ${icon} icon to assistive technology: mark it aria-hidden="true" (the kit's \`Icon\` does), since its word says what it is`
+        }
+        if (problem === 'wordless') {
+          return `${where}: ${element} shows the ${icon} icon with no word beside it: a subject icon leads a section's title or a card's kind word, never stands in for it`
+        }
+        return `${where}: ${element} shows the ${icon} icon in a row, cell, chip, value or status: put a subject icon only before a section's title (\`Group\` \`icon\`) or a card's kind word (\`EntityCard\` \`icon\`)`
+      },
     ),
 }

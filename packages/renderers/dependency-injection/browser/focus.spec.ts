@@ -28,11 +28,11 @@ const cardState = (card: Element): CardState => {
   // The ring is the card surface's own stroke: the surface is the marked edge, and its stroke shows the state.
   const surface = card.querySelector<SVGGraphicsElement>('.di-card-surface')!
   const style = getComputedStyle(surface)
-  const state = card.matches(':focus-visible, :has(:focus-visible)')
-    ? 'focus'
-    : card.hasAttribute('data-projections-ring-selected')
-      ? 'selected'
-      : 'none'
+  const ringState = () => {
+    if (card.matches(':focus-visible, :has(:focus-visible)')) return 'focus'
+    return card.hasAttribute('data-projections-ring-selected') ? 'selected' : 'none'
+  }
+  const state = ringState()
   const inside = surface.hasAttribute('data-projections-edge') && style.vectorEffect === 'non-scaling-stroke'
   return {
     outlined,

@@ -19,12 +19,10 @@ const graphs = scenarios.filter(({key}) => key.startsWith('graph/'))
  * collapsed view of the document (direct dependencies, each package once), so only its drawn routes are checked.
  */
 const listed: unknown = JSON.parse(readFileSync(new URL('../../graph/scenarios.json', import.meta.url), 'utf8'))
-const presented = (scenario: unknown): string[] =>
-  typeof scenario === 'object' && scenario !== null && 'id' in scenario && typeof scenario.id === 'string'
-    ? 'renderer' in scenario && scenario.renderer === 'dependencies'
-      ? []
-      : [`graph/${scenario.id}`]
-    : []
+function presented(scenario: unknown): string[] {
+  if (!(typeof scenario === 'object' && scenario !== null && 'id' in scenario && typeof scenario.id === 'string')) return []
+  return 'renderer' in scenario && scenario.renderer === 'dependencies' ? [] : [`graph/${scenario.id}`]
+}
 const verbatim = new Set(
   typeof listed === 'object' && listed !== null && 'scenarios' in listed && Array.isArray(listed.scenarios)
     ? listed.scenarios.flatMap(presented)

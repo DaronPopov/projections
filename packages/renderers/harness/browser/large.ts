@@ -28,13 +28,12 @@ export function largeSchema(tables: number, revision: Revision): Extraction {
     const columns = ['Id', 'Name', 'CreatedAt', 'UpdatedAt', 'OwnerId', 'Status', 'Notes', ...(index % 3 === 0 ? ['ParentId'] : [])]
     if (after && index % 7 === 0) columns.push('Archived')
     for (const column of columns) {
-      const type = column.endsWith('Id')
-        ? 'uuid'
-        : column.endsWith('At')
-          ? 'timestamp'
-          : after && index % 5 === 0 && column === 'Name'
-            ? 'character varying(400)'
-            : 'character varying(200)'
+      const columnType = () => {
+        if (column.endsWith('Id')) return 'uuid'
+        if (column.endsWith('At')) return 'timestamp'
+        return after && index % 5 === 0 && column === 'Name' ? 'character varying(400)' : 'character varying(200)'
+      }
+      const type = columnType()
       entities.push({id: `column:${table}.${column}`, kind: 'column', label: column, data: {type, nullable: column === 'Notes'}})
       relationships.push({id: `contains:${table}.${column}`, kind: 'contains', from: `table:${table}`, to: `column:${table}.${column}`})
     }

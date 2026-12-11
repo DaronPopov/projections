@@ -84,9 +84,11 @@ export const stepChecks: Pick<Checks, 'step-holds' | 'highlight-scope'> = {
           continue
         }
         const step = stepOf(sample.id)
-        failures.push(
-          `After step ${index + 1} of ${ordered.length}, "${key}" is emphasized, but ${step < 0 ? (varied.has(sample.id) ? 'it varied only within tolerance, so it is unchanged' : 'no step changes it') : `step ${step + 1} changes it`}.`,
-        )
+        const why = () => {
+          if (step < 0) return varied.has(sample.id) ? 'it varied only within tolerance, so it is unchanged' : 'no step changes it'
+          return `step ${step + 1} changes it`
+        }
+        failures.push(`After step ${index + 1} of ${ordered.length}, "${key}" is emphasized, but ${why()}.`)
         if (failures.length >= limit) return failures
       }
     }

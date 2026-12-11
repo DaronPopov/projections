@@ -64,13 +64,14 @@ export async function ringGeometry(frame: Frame, id: string, {focused = false}: 
           const {box} = shape
           const half = stroke / 2
           const tag = element.localName
-          const rx =
-            tag === 'rect'
-              ? (px(style.getPropertyValue('rx')) || px(element.getAttribute('rx') ?? '')) * scale
-              : tag === 'circle' || tag === 'ellipse'
-                ? box.width / 2
-                : 0
-          const ry = tag === 'rect' ? rx : tag === 'circle' || tag === 'ellipse' ? box.height / 2 : 0
+          // A rectangle's corner radius, scaled; a circle's or ellipse's half its size; no rounding otherwise.
+          const round = tag === 'circle' || tag === 'ellipse'
+          const radius = (halfSize: number) => {
+            if (tag === 'rect') return (px(style.getPropertyValue('rx')) || px(element.getAttribute('rx') ?? '')) * scale
+            return round ? halfSize : 0
+          }
+          const rx = radius(box.width / 2)
+          const ry = tag === 'rect' ? rx : radius(box.height / 2)
           // The neutral edge is thinner: its outer edge is up to half the ring stroke inside the ring's.
           return {
             left: box.left,

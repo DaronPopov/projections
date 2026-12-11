@@ -85,8 +85,10 @@ const relayed = ['/api/', '/renderers/', '/custom-renderers/', '/inspector/']
 const probe = {path: '/fixtures/probe.js', asset: '/inspector/fixtures/probe.js'}
 const maxBody = 1024 * 1024
 
-const list = (value: string | readonly string[] | undefined) =>
-  value === undefined ? [] : typeof value === 'string' ? [value] : [...value]
+function list(value: string | readonly string[] | undefined): string[] {
+  if (value === undefined) return []
+  return typeof value === 'string' ? [value] : [...value]
+}
 
 /** A JSON-RPC client of `projections serve --stdio` (see the runner documentation's Stdio backend). */
 function backend(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv) {

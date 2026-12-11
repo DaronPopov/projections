@@ -89,7 +89,11 @@ function zoomedFinding(canvas: OpeningCanvas, where: string, text: string, openi
     }
   }
   if (opening && canvas.cut.length) {
-    const count = canvas.cut.length === 5 ? 'at least 5 entities' : canvas.cut.length === 1 ? 'an entity' : `${canvas.cut.length} entities`
+    const cutCount = () => {
+      if (canvas.cut.length === 5) return 'at least 5 entities'
+      return canvas.cut.length === 1 ? 'an entity' : `${canvas.cut.length} entities`
+    }
+    const count = cutCount()
     return {
       failure:
         `${where}, ${canvas.element} opens at the ${openingFloorPx}px floor with ${count} cut off at the left or top edge of the visible canvas [${canvas.area.join(', ')}], for example ${canvas.cut[0]}; ` +

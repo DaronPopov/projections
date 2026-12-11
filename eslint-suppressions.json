@@ -3155,9 +3155,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/dependency-injection/browser/lifetime-pill.spec.ts": {
@@ -3560,11 +3557,6 @@
       "count": 5
     }
   },
-  "packages/renderers/harness/browser/large.ts": {
-    "no-nested-ternary": {
-      "count": 2
-    }
-  },
   "packages/renderers/harness/browser/late-resize.spec.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 6
@@ -3576,11 +3568,6 @@
   "packages/renderers/harness/browser/legends.spec.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 7
-    }
-  },
-  "packages/renderers/harness/browser/relationship-paths.spec.ts": {
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/harness/browser/ring-pixels.spec.ts": {
@@ -4801,9 +4788,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/testing/playwright/index.ts": {
@@ -4838,9 +4822,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 2
     }
   },
   "packages/renderers/testing/playwright/rings/judge.ts": {
@@ -4857,9 +4838,6 @@
     },
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 3
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/testing/src/checks/accents.ts": {
@@ -4883,9 +4861,6 @@
     },
     "constants/no-bare-numbers": {
       "count": 6
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/testing/src/checks/comparison/steps.ts": {
@@ -4894,9 +4869,6 @@
     },
     "constants/no-bare-numbers": {
       "count": 7
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/testing/src/checks/comparison/support.ts": {
@@ -4926,9 +4898,6 @@
     },
     "constants/no-bare-numbers": {
       "count": 8
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/testing/src/checks/frame/summary-figures.ts": {
@@ -4976,14 +4945,6 @@
   "packages/renderers/testing/src/checks/support.ts": {
     "constants/no-bare-numbers": {
       "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
-  "packages/renderers/testing/src/checks/text.ts": {
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/testing/src/measure/accents.ts": {
@@ -5005,9 +4966,6 @@
     },
     "constants/no-bare-numbers": {
       "count": 11
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/testing/src/measure/affordances.ts": {
@@ -5023,9 +4981,6 @@
   "packages/renderers/testing/src/measure/craft/boxes.ts": {
     "constants/no-bare-numbers": {
       "count": 9
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/testing/src/measure/craft/fonts.ts": {
@@ -5116,9 +5071,6 @@
     },
     "constants/no-bare-numbers": {
       "count": 11
-    },
-    "no-nested-ternary": {
-      "count": 3
     }
   },
   "packages/renderers/testing/src/measure/overflow.ts": {
@@ -5129,9 +5081,6 @@
   "packages/renderers/testing/src/measure/paint.ts": {
     "constants/no-bare-numbers": {
       "count": 4
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/testing/src/measure/pane-marks.ts": {

@@ -142,7 +142,11 @@ export function measureCorners([probes, scale, minContrast = 40]: [CornerProbe[]
         const square = radius / Math.max(Math.cos(radians), Math.sin(radians))
         const end = Math.max(radius + 0.5, Math.min(radius + 4, square - 0.5))
         const inside = point(start)
-        const nearest = angle < 45 ? [sides[0]!] : angle > 45 ? [sides[1]!] : sides
+        const nearestSides = () => {
+          if (angle < 45) return [sides[0]!]
+          return angle > 45 ? [sides[1]!] : sides
+        }
+        const nearest = nearestSides()
         const measures = nearest.map(side => {
           let thickness = 0,
             foreign = 0,

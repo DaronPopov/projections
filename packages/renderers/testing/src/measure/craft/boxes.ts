@@ -89,7 +89,11 @@ export function touching(boxes: readonly Box[]): {a: string; b: string; gap: num
       // A value change's two pills stand together by design, though each is still checked against other boxes.
       const change = first.element.closest('.pk-value-change')
       if (change && change === second.element.closest('.pk-value-change')) continue
-      const gap = across > facingOverlap ? sideways : along > facingOverlap ? upright : Number.POSITIVE_INFINITY
+      const facingGap = () => {
+        if (across > facingOverlap) return sideways
+        return along > facingOverlap ? upright : Number.POSITIVE_INFINITY
+      }
+      const gap = facingGap()
       if (gap < touchingGap) {
         pairs.push({a: describe(first.element), b: describe(second.element), gap: Math.round(gap * 10) / 10})
       }

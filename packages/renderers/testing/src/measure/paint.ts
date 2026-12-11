@@ -205,13 +205,11 @@ function read(
       if (category !== null) categories[category] = categoricalColors(style)
       const line = (name: string, painted: CSSStyleDeclaration, alpha: number) =>
         `${name}:${paintProperties
-          .map(property =>
-            categorical(property)
-              ? `category(${category})`
-              : property === 'text-decoration'
-                ? decoration(painted)
-                : scaled(property, normalizeColors(painted.getPropertyValue(property))),
-          )
+          .map(property => {
+            if (categorical(property)) return `category(${category})`
+            if (property === 'text-decoration') return decoration(painted)
+            return scaled(property, normalizeColors(painted.getPropertyValue(property)))
+          })
           .join('|')}|${alpha.toFixed(2)}`
       paint.push(line(node.tagName, style, opacity))
       // What it draws in its `::before` and `::after` (an overlaid edge, a stripe, a marker) is its paint too.
