@@ -921,7 +921,7 @@ them in the kit's shell, along with that module's `options` (`nouns`, `facts`,
   modified card, row, table or boundary that shows changes inside it (added and
   removed pills, an old and a new value, changed cards) stays neutral, with at
   most a neutral edge and band; never an amber fill or edge around green and
-  red. Its status words (`Added`, `Modified`) keep their change's hue. The kit's components do this when changed parts carry
+  red. Its status words (`Added`, `Modified`) keep their change's hue. A status line drawn on its own item's categorical fill (the SDK's `categoryOf`) takes its label's ink instead, as a change hue there misses 4.5:1; its change ring carries the hue. The kit's components do this when changed parts carry
   `data-change`; mark anything drawn over an item instead of inside it with
   `pk-holds-changes`. The `nested-accents` check fails any change or accent
   color drawn inside another.

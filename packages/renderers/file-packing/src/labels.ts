@@ -79,7 +79,13 @@ export interface Decoration {
   /** Which wording of a modified item's change its status line draws (`ChangeWordings`). */
   wording?: Wording
   statusY: number
+  /** Half the width and height of the box its status takes, as placed. */
+  statusHalf?: {width: number; height: number}
 }
+
+/** Whether a box of half-size `half`, centred `y` below a circle's centre, lies inside a circle of radius `r`. */
+export const liesWithin = (r: number, y: number, half: {width: number; height: number}) =>
+  Math.hypot(half.width, Math.abs(y) + half.height) <= r
 
 interface Box {
   left: number
@@ -235,6 +241,7 @@ export function placeLabels(
         status: candidate.status,
         ...(candidate.wording ? {wording: candidate.wording} : {}),
         statusY: candidate.y,
+        statusHalf: {width: candidate.width / 2, height: (box.bottom - box.top) / 2},
       })
       break
     }

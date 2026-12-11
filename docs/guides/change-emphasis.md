@@ -136,8 +136,9 @@ The kit does this from the held pane the shell provides (`HeldPane`, read with
 the value components show the pane's own value in its hue. Containers that hold
 changes stay neutral in every mode (the `nested-accents` rule): no fill, a
 neutral edge and band. Their status words keep their change's hue, as every
-status word does. No sign is drawn in a held pane, a chip's included, whatever
-`sign` says.
+status word does but one on its own item's categorical fill (`categoryOf`),
+which takes its label's ink. No sign is drawn in a held pane, a chip's included,
+whatever `sign` says.
 
 ## Growing signs
 

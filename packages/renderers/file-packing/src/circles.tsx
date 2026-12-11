@@ -233,6 +233,8 @@ export interface Drawn {
   ink: Ink
   /** A file's muted fill and the accent ink of its name and status (`mutedPaint`), when its colors resolve. */
   muted: MutedPaint | undefined
+  /** Whether its status lies on its fill (`liesWithin`), where it takes its label's accent rather than its change's hue. */
+  statusOnFill: boolean
 }
 
 /**
@@ -357,10 +359,13 @@ export const Circles = memo(
                 ink,
                 muted,
                 removedGhost,
+                statusOnFill,
               }) => {
                 const accent = accentOf({muted, removedGhost})
                 // Words in the language's accent are its category's, drawn apart from its circle (`categoryOf`).
                 const marks = accent && circle.category !== undefined ? categoryOf(id, circle.category) : {}
+                // Status words are the category's only where they lie on its fill: elsewhere they keep their change's hue.
+                const statusMarks = statusOnFill ? marks : {}
                 return (
                   <g
                     key={id}
@@ -400,8 +405,10 @@ export const Circles = memo(
                           {text}
                         </text>
                       ))}
-                    {status === 'line' && <StatusLine id={id} row={row} changes={changes} emphasis={emphasis} y={statusY} marks={marks} />}
-                    {status === 'glyph' && <StatusGlyph row={row} emphasis={emphasis} y={statusY} marks={marks} />}
+                    {status === 'line' && (
+                      <StatusLine id={id} row={row} changes={changes} emphasis={emphasis} y={statusY} marks={statusMarks} />
+                    )}
+                    {status === 'glyph' && <StatusGlyph row={row} emphasis={emphasis} y={statusY} marks={statusMarks} />}
                   </g>
                 )
               },

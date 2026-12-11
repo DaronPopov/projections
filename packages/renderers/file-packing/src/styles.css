@@ -157,8 +157,17 @@
  * circle's change ring is drawn around it and change colors never nest. The old value is struck through; what a value
  * is (`weight`), its unit (`lines`), the arrow and a flag's sign are muted.
  */
-/* A file's status is drawn on its language fill, so in its ink: the change ring outside the fill carries the hue. */
-.fp-labels > :not([data-folder]) :is(.fp-status, .fp-glyph) .pk-status-part {
+/*
+ * A file's status lying on its muted language fill (marked as its category's, `statusOnFill`) is drawn in its label's
+ * accent ink, which keeps 4.5:1 there as a change hue doesn't; the change ring outside the fill carries the hue.
+ * Anywhere else (a removed file's fading ghost, a glyph spilling past a small circle) it keeps its change's hue, and
+ * what changed in it is drawn in the text color, as the kit's `ValueText paint={false}` is.
+ */
+.fp-labels > [data-ink='accent'] :is(.fp-status, .fp-glyph):not([data-projections-category-of]) {
+  --fp-ink: var(--text);
+  --fp-ink-muted: var(--muted);
+}
+.fp-labels > [data-ink='accent'] :is(.fp-status, .fp-glyph)[data-projections-category-of] .pk-status-part {
   fill: var(--fp-ink);
 }
 .fp-change-was,

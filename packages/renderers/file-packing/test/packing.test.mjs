@@ -28,7 +28,7 @@ import {packSnapshot} from '../node_modules/.cache/test/pack/packing.js'
 import {createPackingTransition, diffPacking} from '../node_modules/.cache/test/transition.js'
 import {sideSnapshot} from '../node_modules/.cache/test/snapshots.js'
 import {depthControl, folderControls} from '../node_modules/.cache/test/controls.js'
-import {placeLabels, statusWords} from '../node_modules/.cache/test/labels.js'
+import {liesWithin, placeLabels, statusWords} from '../node_modules/.cache/test/labels.js'
 import {changeText, circleChanges, distinctNumbers, widestText} from '../node_modules/.cache/test/changes.js'
 
 const engine = createNativeEngine()
@@ -521,4 +521,11 @@ test('a muted language fill keeps its accent label at AA contrast, for every lan
       }
     }
   }
+})
+
+test("a status lies on its circle's fill only when its whole box does, so a glyph spilling past a small circle keeps its hue", () => {
+  const glyph = {width: 6, height: 7.8}
+  assert.equal(liesWithin(20, 0, glyph), true)
+  assert.equal(liesWithin(7, 0, glyph), false)
+  assert.equal(liesWithin(20, 14, glyph), false, 'near the edge, its corners leave the circle')
 })

@@ -107,7 +107,9 @@ pills, a table containing changed columns, or a boundary wrapping changed
 cards—stays neutral: no tinted fill or change-colored border and a neutral
 status band, just a neutral edge, so color stays focused on what actually
 changed. Its status words (`Added`, `Modified`) keep their change's hue, so it
-remains easy to spot.
+remains easy to spot. The one exception is a status line drawn on its own item's
+categorical fill, marked with the SDK's `categoryOf`: it takes its label's ink,
+which keeps 4.5:1 there, and the item's change ring carries the hue.
 
 The kit's stylesheets handle most cases automatically. Any element with
 `data-change` (or a progress-mode card with `data-status`) that contains
