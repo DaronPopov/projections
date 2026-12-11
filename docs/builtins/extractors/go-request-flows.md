@@ -55,17 +55,26 @@ check, made before anything is loaded.
 - **Middleware** is listed per route in order: a router's `Use`, a group's or
   `With`'s, the handlers before (gin, fiber) or after (echo) a route's handler,
   and a wrapper applied inline (`auth(listItems)`).
+- **Handlers kept for later** are followed across the module: a route whose
+  handler is a struct field (`routes.Hosted`) or a package variable, or a call
+  to a function-typed field (`routes.Authenticate(inner)`, a middleware), gets
+  every handler the module stores there, in any package. A constructor that
+  returns an `http.Handler` handles with what it returns, and one returning a
+  module type that serves HTTP with that type's `ServeHTTP`.
 - **Flows** follow static calls, function values the code refers to (a method
   value or callback counts as a call, and a closure as part of the function that
-  writes it), and calls through the module's own interfaces, resolved to every
-  module type that implements them. A flow ends where it calls a client:
-  `database/sql`, sqlx, pgx, GORM, xorm, bun, ent, MongoDB and other databases,
-  Redis and Memcached, Elasticsearch and OpenSearch, a `net/http` client, a gRPC
-  client (a generated stub, or `Invoke`), the AWS, Google Cloud and Azure SDKs,
-  Kafka, NATS, RabbitMQ and other queues, and SMTP. A SQL client's database is
-  named by the module's driver (`github.com/lib/pq` makes it PostgreSQL), an
-  HTTP client's by the host of the URL the calling function, or else its
-  package, spells as a constant, and a gRPC client's by its service.
+  writes it), calls through the module's own interfaces, resolved to every
+  module type that implements them, and calls through a field or package
+  variable (`g.Reports.ServeHTTP(w, r)`, `g.Audit(ctx, event)`) or a handler a
+  constructor returns, to what the module stores there. A flow ends where it
+  calls a client: `database/sql`, sqlx, pgx, GORM, xorm, bun, ent, MongoDB and
+  other databases, Redis and Memcached, Elasticsearch and OpenSearch, a
+  `net/http` client, a gRPC client (a generated stub, or `Invoke`), the AWS,
+  Google Cloud and Azure SDKs, Kafka, NATS, RabbitMQ and other queues, and SMTP.
+  A SQL client's database is named by the module's driver (`github.com/lib/pq`
+  makes it PostgreSQL), an HTTP client's by the host of the URL the calling
+  function, or else its package, spells as a constant, and a gRPC client's by
+  its service.
 
 ## What it draws
 
@@ -132,11 +141,13 @@ touches, stays open.
 - Router values are followed without regard to order, so a router passed to the
   same function from two places gets both prefixes, and middleware added with
   `Use` applies to every route of its router wherever it was registered.
-- Flows don't follow calls through function-typed variables or reflection, and
-  treat every closure and referred-to function as called; a call's `reads` or
-  `writes` is told by the client method's name, and an unrecognized one only
-  `calls`; interface calls reach every module type that implements the
-  interface, so a flow may include an implementation a request never takes.
+- Flows don't follow calls through function-typed locals and parameters or
+  reflection, and treat every closure and referred-to function as called; a
+  field, package variable or constructor result holds everything the module ever
+  stores or returns there; a call's `reads` or `writes` is told by the client
+  method's name, and an unrecognized one only `calls`; interface calls reach
+  every module type that implements the interface, so a flow may include an
+  implementation a request never takes.
 - A flow is followed only through the packages `patterns` matches; a client
   library not listed above isn't a sink, so its calls end the flow unseen.
 - Build tags and the host platform decide which files are loaded, and every

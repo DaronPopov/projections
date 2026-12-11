@@ -335,3 +335,42 @@ fn native_go_request_flows_flag_checks_gate_the_function_that_names_the_flag() {
         1
     );
 }
+
+/// Handlers built in one package and registered from another through a struct's fields, a function-typed field, a
+/// package variable and a constructor's result resolve to what the module stores there, whichever package is visited
+/// first.
+#[test]
+fn native_go_request_flows_handlers_held_in_fields_variables_and_results_resolve() {
+    if !enabled() {
+        return;
+    }
+    let extraction = extract("held");
+    assert_eq!(
+        routes(&extraction),
+        [
+            // `routes.Hosted` holds a gateway the wiring package builds; `routes.AuthenticateToken` holds middleware.
+            "ANY /hosted/ <- Gateway.ServeHTTP []",
+            "ANY /legacy <- wiring.gone []",
+            "ANY /private/ <- Gateway.ServeHTTP [audit.Authenticate]",
+            "GET /health <- inline []",
+        ]
+    );
+    let gateway = "func:(*example.com/held/internal/gateway.Gateway).ServeHTTP";
+    for id in [
+        // `g.Reports.ServeHTTP` reaches the handler reports.New returns, and `g.Audit(...)` the method stored there.
+        format!("calls:{gateway}->func:(*example.com/held/internal/reports.handler).ServeHTTP"),
+        format!("calls:{gateway}->func:(*example.com/held/internal/audit.Log).Record"),
+        // The literal serves with what the constructor returns: `h, err := reports.NewChecked(db); h.ServeHTTP(w, r)`.
+        "calls:route:GET /health->func:(*example.com/held/internal/reports.status).ServeHTTP".to_owned(),
+        "writes:func:(*example.com/held/internal/audit.Log).Record->sink:database:sql-database".to_owned(),
+    ] {
+        assert!(find(&extraction, "relationships", &id).is_some(), "{id}");
+    }
+    for route in ["ANY /hosted/", "ANY /private/", "GET /health"] {
+        assert_eq!(
+            extraction["metadata"]["reaches"][format!("route:{route}")],
+            json!(["SQL database"]),
+            "{route}"
+        );
+    }
+}

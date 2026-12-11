@@ -51,10 +51,10 @@ changed relationship, however many routes reach that function.
   drawn never depends on what it reaches.
 - **Sinks** (`database`, `cache`, `search`, `storage`, `queue`, `web-service`
   for an HTTP API, `service` for a gRPC one, `cloud-service`, `mail`): where
-  flows leave the module, named
-  by what they reach (`PostgreSQL`, `Redis`, `api.payments.example`, `AWS S3`)
-  with `data.clients` (`database/sql`, `GORM`, `go-redis`). A generic SQL client
-  names the database the module's drivers name when they name one.
+  flows leave the module, named by what they reach (`PostgreSQL`, `Redis`,
+  `api.payments.example`, `AWS S3`) with `data.clients` (`database/sql`, `GORM`,
+  `go-redis`). A generic SQL client names the database the module's drivers name
+  when they name one.
 - **Flags** (`flag`, `flag:<key>`): the feature flags code checks through
   LaunchDarkly, OpenFeature, Unleash, GrowthBook, Split, ConfigCat, Flagsmith or
   PostHog, with `data.provider`, named by a constant key, also one passed
@@ -73,9 +73,16 @@ parameters, results and module interface methods (a flow-insensitive points-to
 analysis), so routes registered in `func routes(r chi.Router)` get the prefix of
 every router passed there. Flows follow static calls, function values the code
 refers to, closures, and interface calls resolved to every module type that
-implements the interface (class hierarchy analysis). The helper visits each
-package as it is type-checked and keeps only a summary of it, so memory stays
-bounded on large modules. `metadata.limitations` lists what it can't see.
+implements the interface (class hierarchy analysis). Handlers kept for later are
+holders: a field of a module struct or a module package variable of a handler or
+function type, and a module function's `http.Handler` result. Every value the
+module stores or returns there is recorded, in whatever package, and resolved
+once every package is visited, so a route registered with `routes.Hosted`, a
+middleware applied with `routes.Authenticate(inner)` and a call to
+`g.Reports.ServeHTTP(w, r)` or `g.Audit(ctx, event)` reach what the module
+stores there (`flows_held.go`). The helper visits each package as it is
+type-checked and keeps only a summary of it, so memory stays bounded on large
+modules. `metadata.limitations` lists what it can't see.
 
 ## Explore
 
@@ -91,7 +98,8 @@ Unit tests cover inputs, relevance and package detail with a fake helper.
 runs the helper over `tests/fixtures`: one module per router library, the `shop`
 service before and after a change (whose extractions are the graph renderer's
 `go-request-flows` scenario), a helper shared by several routes that gains a
-write (`shared`, one changed relationship), and a flag checked through a wrapper
-(`flags`). The fixtures `replace` the router and client modules with synthetic
-stand-ins in `tests/fixtures/stubs`, so they load offline with an empty module
-cache.
+write (`shared`, one changed relationship), a flag checked through a wrapper
+(`flags`), and handlers built in one package and registered from another through
+fields, a package variable and constructor results (`held`). The fixtures
+`replace` the router and client modules with synthetic stand-ins in
+`tests/fixtures/stubs`, so they load offline with an empty module cache.

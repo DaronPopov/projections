@@ -33,6 +33,8 @@ type fnFacts struct {
 	flagParams map[int]string
 	// args are its calls to module functions with what each argument is: a constant or one of its own parameters.
 	args []callArgs
+	// held are the holders it calls through, resolved once every package is visited (see flows_held.go).
+	held map[holder]bool
 }
 
 // callArgs is one call to a module function and what its arguments are.
@@ -102,6 +104,9 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 				}
 			}
 		case *ast.CallExpr:
+			for _, h := range f.heldCalls(info, node) {
+				facts.held[h] = true
+			}
 			callee := staticCallee(info, node)
 			if callee == nil || callee.Pkg() == nil {
 				return true

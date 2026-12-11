@@ -48,13 +48,15 @@ type flows struct {
 	dispatched      []dispatch
 	orphans         []orphan
 	aliases         []*alias
+	// held is every value the module stores in each holder (see flows_held.go).
+	held map[holder][]heldValue
 }
 
 func flowsMode() mode {
 	f := &flows{
 		funcs: map[*types.Func]*fnFacts{}, sinks: map[string]*sink{}, implemented: map[*types.Func][]*types.Func{},
 		hosts: map[string]map[string]bool{}, services: map[string]map[string]bool{}, drivers: map[string]bool{},
-		vars: map[*types.Var]*alias{}, results: map[resultKey]*alias{},
+		vars: map[*types.Var]*alias{}, results: map[resultKey]*alias{}, held: map[holder][]heldValue{},
 	}
 	return mode{
 		visit: func(program *loaded, pkg *types.Package, files []*ast.File, info *types.Info) {
@@ -119,7 +121,7 @@ func (f *flows) visit(pkg *types.Package, files []*ast.File, info *types.Info) {
 		}
 	}
 	walker := &routes{f: f, pkg: pkg, info: info, calls: map[*ast.CallExpr]*alias{},
-		routes: map[*ast.CallExpr]*gorillaBuilder{}, assigned: map[*types.Var][]ast.Expr{}}
+		routes: map[*ast.CallExpr]*gorillaBuilder{}, assigned: map[*types.Var][]ast.Expr{}, resulted: map[*types.Var][]holder{}}
 	walker.walkPackage(files)
 }
 

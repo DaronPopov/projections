@@ -16,7 +16,7 @@ func (r *routes) handler(expr ast.Expr, depth int) (handlerRef, []mwRef) {
 	}
 	switch e := expr.(type) {
 	case *ast.FuncLit:
-		return handlerRef{name: "inline", lit: r.literal(e)}, nil
+		return handlerRef{name: "inline", lits: []*fnFacts{r.literal(e)}}, nil
 	case *ast.Ident, *ast.SelectorExpr:
 		var obj types.Object
 		if ident, ok := e.(*ast.Ident); ok {
@@ -31,9 +31,17 @@ func (r *routes) handler(expr ast.Expr, depth int) (handlerRef, []mwRef) {
 			}
 			return handlerRef{name: displayName(obj)}, nil
 		case *types.Var:
-			// A local holding a handler: what it is assigned.
-			if values := r.assigned[obj]; len(values) > 0 {
+			// A field or package variable: what the module stores there, once every package is visited.
+			if h, ok := r.f.holderOf(r.info, e); ok {
+				return handlerRef{name: types.ExprString(expr), held: []holder{h}}, nil
+			}
+			// A local holding a handler: what it is assigned, or the result of a constructor it was set from.
+			values, results := r.assigned[obj], r.resulted[obj]
+			if len(values) > 0 || len(results) > 0 {
 				combined := handlerRef{}
+				if len(results) > 0 {
+					combined = handlerRef{name: types.ExprString(expr), held: append([]holder(nil), results...)}
+				}
 				var middleware []mwRef
 				for _, value := range values {
 					found, wrapped := r.handler(value, depth+1)
@@ -48,13 +56,32 @@ func (r *routes) handler(expr ast.Expr, depth int) (handlerRef, []mwRef) {
 			return r.handler(e.Args[0], depth+1)
 		}
 		callee := r.callee(e)
+		// A call through a function-typed field or package variable: a middleware round its handler argument
+		// (`routes.Authenticate(inner)`), or else a handler made by what the module stores there.
+		if h, ok := r.f.holderOf(r.info, e.Fun); ok && callee == nil {
+			wrapper := mwRef{name: types.ExprString(e.Fun), held: []holder{h}}
+			if inner := r.handlerArg(e); inner != nil {
+				found, middleware := r.handler(inner, depth+1)
+				return found, append([]mwRef{wrapper}, middleware...)
+			}
+			return handlerRef{name: types.ExprString(expr), held: []holder{h}}, nil
+		}
 		if inner := r.handlerArg(e); inner != nil && callee != nil {
 			found, middleware := r.handler(inner, depth+1)
 			return found, append([]mwRef{{name: displayName(callee), fn: r.moduleFunc(callee)}}, middleware...)
 		}
+		// A constructor of a module type that serves HTTP itself is handled by that type's ServeHTTP.
+		if serve := r.servesHTTP(r.info.TypeOf(e)); serve != nil {
+			return handlerRef{name: displayName(serve), funcs: []*types.Func{serve}}, nil
+		}
 		if callee != nil {
 			if fn := r.moduleFunc(callee); fn != nil {
-				return handlerRef{name: displayName(fn), funcs: []*types.Func{fn}}, nil
+				// One returning an interface handles with what it returns, once every package is visited.
+				ref := handlerRef{name: displayName(fn), funcs: []*types.Func{fn}}
+				if results := fn.Type().(*types.Signature).Results(); results.Len() > 0 && heldResult(results.At(0).Type()) {
+					ref.held = []holder{{obj: fn, result: 0}}
+				}
+				return ref, nil
 			}
 			return handlerRef{name: displayName(callee)}, nil
 		}
@@ -76,9 +103,8 @@ func combineHandlers(a, b handlerRef) handlerRef {
 		return b
 	}
 	a.funcs = append(a.funcs, b.funcs...)
-	if a.lit == nil {
-		a.lit = b.lit
-	}
+	a.lits = append(a.lits, b.lits...)
+	a.held = append(a.held, b.held...)
 	if b.name != a.name {
 		a.name = a.name + " | " + b.name
 	}

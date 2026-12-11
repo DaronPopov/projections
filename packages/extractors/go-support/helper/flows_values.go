@@ -38,18 +38,22 @@ func (f *flows) alias() *alias {
 	return made
 }
 
-// mwRef is one middleware: its name, and the module function or literal that implements it, if any.
+// mwRef is one middleware: its name, and the module function or literal that implements it, if any. held names
+// the holders whose values it is, resolved once every package is visited (see flows_held.go).
 type mwRef struct {
 	name string
 	fn   *types.Func
 	lit  *fnFacts
+	held []holder
 }
 
-// handlerRef is what handles a route: module functions, a literal, or only a name (a handler from elsewhere).
+// handlerRef is what handles a route: module functions, literals, or only a name (a handler from elsewhere). held
+// names the holders whose values it is, resolved once every package is visited (see flows_held.go).
 type handlerRef struct {
 	name  string
 	funcs []*types.Func
-	lit   *fnFacts
+	lits  []*fnFacts
+	held  []holder
 }
 
 // registration is a route recorded against an alias.
@@ -98,6 +102,11 @@ type routes struct {
 	assigned map[*types.Var][]ast.Expr
 	// results is the alias for each result of the function being walked.
 	results []*alias
+	// current is the module function being walked, outside any literal in it: its returns are what its results hold.
+	current *types.Func
+	// resulted holds, for a local set from one result of a module function's call (`h, err := newHandler()`), the
+	// results it was set from.
+	resulted map[*types.Var][]holder
 }
 
 func (f *flows) varAlias(v *types.Var) *alias {

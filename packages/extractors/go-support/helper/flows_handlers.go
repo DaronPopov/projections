@@ -110,6 +110,9 @@ func (r *routes) middleware(expr ast.Expr) mwRef {
 		if callee := r.callee(expr); callee != nil {
 			return mwRef{name: displayName(callee), fn: r.moduleFunc(callee)}
 		}
+		if h, ok := r.f.holderOf(r.info, expr.Fun); ok {
+			return mwRef{name: types.ExprString(expr.Fun), held: []holder{h}}
+		}
 	case *ast.Ident, *ast.SelectorExpr:
 		var obj types.Object
 		if ident, ok := expr.(*ast.Ident); ok {
@@ -119,6 +122,9 @@ func (r *routes) middleware(expr ast.Expr) mwRef {
 		}
 		if fn, ok := obj.(*types.Func); ok {
 			return mwRef{name: displayName(fn), fn: r.moduleFunc(fn)}
+		}
+		if h, ok := r.f.holderOf(r.info, expr); ok {
+			return mwRef{name: types.ExprString(expr), held: []holder{h}}
 		}
 	}
 	return mwRef{name: types.ExprString(expr)}

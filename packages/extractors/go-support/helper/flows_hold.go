@@ -1,0 +1,110 @@
+package main
+
+// Recording what the module stores in each holder (see flows_held.go), as each package is walked.
+
+import (
+	"go/ast"
+	"go/types"
+)
+
+// hold records that h holds what value handles.
+func (r *routes) hold(h holder, value ast.Expr) {
+	found, middleware := r.handler(value, 0)
+	r.f.held[h] = append(r.f.held[h], heldValue{found, middleware})
+}
+
+// holdComposite records the kept fields a module struct literal sets, keyed or in order.
+func (r *routes) holdComposite(lit *ast.CompositeLit) {
+	t := r.info.TypeOf(lit)
+	if t == nil {
+		return
+	}
+	structure, ok := t.Underlying().(*types.Struct)
+	if !ok {
+		return
+	}
+	for i, element := range lit.Elts {
+		value := element
+		var field *types.Var
+		if pair, ok := element.(*ast.KeyValueExpr); ok {
+			key, _ := pair.Key.(*ast.Ident)
+			if key == nil {
+				continue
+			}
+			field, _ = r.info.Uses[key].(*types.Var)
+			value = pair.Value
+		} else if i < structure.NumFields() {
+			field = structure.Field(i)
+		}
+		if field == nil || field.Pkg() == nil || !r.f.program.Matched[field.Pkg().Path()] || !kept(field.Type()) {
+			continue
+		}
+		r.hold(holder{obj: field.Origin(), result: -1}, value)
+	}
+}
+
+// holdAssign records `x.Field = value` and `PackageVar = value`.
+func (r *routes) holdAssign(lhs, rhs []ast.Expr) {
+	if len(lhs) != len(rhs) {
+		return
+	}
+	for i := range lhs {
+		if h, ok := r.f.holderOf(r.info, lhs[i]); ok {
+			r.hold(h, rhs[i])
+		}
+	}
+}
+
+// holdReturn records what the module function being walked returns in its held results.
+func (r *routes) holdReturn(results []ast.Expr) {
+	if r.current == nil {
+		return
+	}
+	signature := r.current.Type().(*types.Signature)
+	if signature.Results().Len() != len(results) {
+		return
+	}
+	for i, result := range results {
+		if heldResult(signature.Results().At(i).Type()) {
+			r.hold(holder{obj: r.current, result: i}, result)
+		}
+	}
+}
+
+// recordResults records a local set from one result of a module function's call (`h, err := newHandler()`), so a
+// handler named by the local is what that result holds.
+func (r *routes) recordResults(lhs, rhs []ast.Expr) {
+	if len(rhs) != 1 || len(lhs) < 2 {
+		return
+	}
+	call, ok := unparen(rhs[0]).(*ast.CallExpr)
+	if !ok {
+		return
+	}
+	callee := r.callee(call)
+	if callee == nil || r.moduleFunc(callee) == nil {
+		return
+	}
+	results := callee.Type().(*types.Signature).Results()
+	for i, target := range lhs {
+		ident, ok := target.(*ast.Ident)
+		if !ok || i >= results.Len() || !heldResult(results.At(i).Type()) {
+			continue
+		}
+		if v, ok := r.object(ident).(*types.Var); ok {
+			r.resulted[v] = append(r.resulted[v], holder{obj: callee.Origin(), result: i})
+		}
+	}
+}
+
+// servesHTTP is the module ServeHTTP method of a concrete type, if it has one.
+func (r *routes) servesHTTP(t types.Type) *types.Func {
+	if t == nil || types.IsInterface(t) {
+		return nil
+	}
+	obj, _, _ := types.LookupFieldOrMethod(t, true, nil, "ServeHTTP")
+	if fn, ok := obj.(*types.Func); ok {
+		return r.moduleFunc(fn)
+	}
+	return nil
+}
