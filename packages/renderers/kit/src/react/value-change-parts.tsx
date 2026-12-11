@@ -2,29 +2,42 @@
 import type {ReactNode} from 'react'
 import {changedValue, identifier as identifierAttributes} from '@githubnext/projections-renderer-sdk/presentation'
 import {listSigns, type ListMembers} from '../diff/lines.js'
-import {cutAtBreak, cutChange} from '../cut.js'
+import {cutAtBreak, cutChange, excerptAttribute} from '../cut.js'
 import {breakable} from './breakable.js'
 
 /**
  * A value as `ValueChange` shows it: a string over `limit` characters cut at a word or identifier boundary
  * (`cutAtBreak`), with the whole string for its tooltip; anything else as it is.
  */
-export function cut(value: ReactNode, limit: number | false): {shown: ReactNode; whole?: string} {
+export function cut(value: ReactNode, limit: number | false): {shown: ReactNode; whole?: string; excerpt?: true} {
   if (typeof value !== 'string' || limit === false) return {shown: value}
   const shown = cutAtBreak(value, limit)
   return shown === value ? {shown} : {shown, whole: value}
 }
 
-type Cut = ReturnType<typeof cut>
+export type Cut = ReturnType<typeof cut>
 
 /**
  * A change's two values as `ValueChange` shows them: two strings over `limit` cut together, from the word where they
- * first differ when what they share would hide it (`cutChange`); anything else each as `cut` cuts it.
+ * first differ when what they share would hide it (`cutChange`); anything else each as `cut` cuts it. A side that
+ * starts past what the two share is an excerpt (`excerpt`), as a diff card's excerpt of a long change is.
  */
 export function cutBoth(before: ReactNode, after: ReactNode, limit: number | false): [Cut, Cut] {
   if (typeof before !== 'string' || typeof after !== 'string' || limit === false) return [cut(before, limit), cut(after, limit)]
   const [was, now] = cutChange(before, after, limit)
-  return [was === before ? {shown: was} : {shown: was, whole: before}, now === after ? {shown: now} : {shown: now, whole: after}]
+  const side = (shown: string, whole: string): Cut => {
+    if (shown === whole) return {shown}
+    return shown.startsWith('…') && !whole.startsWith('…') ? {shown, whole, excerpt: true} : {shown, whole}
+  }
+  return [side(was, before), side(now, after)]
+}
+
+/**
+ * The mark of a side that is an excerpt (`cutBoth`): its ellipsis stands for the start both sides share, left out to
+ * show where they differ, which the `wrap-before-cut` check passes by (`excerptAttribute`) as it does a diff card's.
+ */
+export function excerptMark(side: Cut): {[excerptAttribute]?: ''} {
+  return side.excerpt ? {[excerptAttribute]: ''} : {}
 }
 
 export type Scalar = string | number | boolean | null

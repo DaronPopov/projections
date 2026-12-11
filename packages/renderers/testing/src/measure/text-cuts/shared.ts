@@ -17,8 +17,9 @@ const excerptAttribute = 'data-projections-excerpt'
  * surface, and the kit's footers and status cells), whose height never changes as a change fades in or out; a graph
  * card's kind line and its note, which give way to the label under them (`kind-lines` holds where they are cut); the
  * short detail (a version) at the kind line's right; a file card's path, on its one line beside its icon; a graph's
- * footer caption, a strip whose height never changes as a focus comes and goes; and a diff card's excerpt of a long
- * change, whose ellipsis marks what both sides share, left out (`excerptAttribute`).
+ * footer caption, a strip whose height never changes as a focus comes and goes; and an excerpt of a long change (a diff
+ * card's line, or a `ValueChange` side that starts where the two differ), whose ellipsis marks what both sides share,
+ * left out (`excerptAttribute`).
  */
 export const oneLine = [
   '[data-projections-surface="status"]',

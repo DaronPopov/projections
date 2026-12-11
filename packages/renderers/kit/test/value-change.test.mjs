@@ -36,6 +36,18 @@ test("a change's two long values start where they first differ when what they sh
   assert.ok(was.endsWith('…') && now.endsWith('…') && !was.startsWith('…'), 'values that differ from the start keep it')
 })
 
+test("a change's side that starts past what both share is an excerpt, which the wrap-before-cut check passes by", () => {
+  const before = 'add-labels max 3, only bug, enhancement, question, documentation'
+  const after = `${before}, priority`
+  const excerpts = props =>
+    html(createElement(ValueChange, {before, after, limit: 30, ...props})).match(/data-projections-excerpt=""/gu) ?? []
+  for (const props of [{}, {variant: 'text'}, {variant: 'text', font: 'code'}]) {
+    assert.equal(excerpts(props).length, 2, JSON.stringify(props))
+  }
+  // A value cut only at its end is no excerpt: its ellipsis hides text, not a start both share.
+  assert.doesNotMatch(html(createElement(ValueChange, {before: `x ${before}`, after: 'y', limit: 30})), /data-projections-excerpt/u)
+})
+
 test('a value change marks what it draws as a changed value, cut to its limit with the whole in its tooltip', () => {
   const long = 'postgres://reporting-replica.internal.example.com:5432/analytics'
   const markup = html(createElement(ValueChange, {before: 'postgres://primary.internal.example.com/app', after: long, limit: 32}))
