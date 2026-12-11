@@ -1,13 +1,18 @@
 // Installs the Projections CLI for the runner: a verified release asset, a source build, or one an earlier step installed.
 import {spawnSync} from 'node:child_process'
+import {randomUUID} from 'node:crypto'
 import {appendFileSync, chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs'
 import path from 'node:path'
-import {sha256} from './lib.mjs'
+import {githubOutput, sha256} from './lib.mjs'
 import {
   attestationBundles,
   bundleAsset,
   expectedDigest,
   isMajorTag,
+  isRepositoryId,
+  isRepositoryName,
+  latestReleaseUrl,
+  latestTagFromRedirect,
   listedReleases,
   majorFromCheckout,
   newestInMajor,
@@ -27,6 +32,10 @@ const releaseListLimit = 1000
 const perPage = 100
 // Attempts curl makes at a transient failure of a request without a token.
 const retries = 3
+// Seconds curl waits to connect before a request without a token fails, so an unreachable host fails the step quickly.
+const connectTimeoutSeconds = 30
+// Seconds one request without a token may take in all, the CLI's download included, so a stalled one can't hang the job.
+const requestTimeoutSeconds = 600
 // Identifies the Action's requests without a token to github.com.
 const userAgent = 'githubnext-projections-action'
 // Every variable gh reads a token from. None reaches gh when the install runs without a token.
@@ -39,8 +48,10 @@ function run(command, args, options = {}) {
   return result
 }
 function output(name, value) {
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`)
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, githubOutput(name, value, `ghadelimiter_${randomUUID()}`))
 }
+// gh's environment for a call with the job's token: github.com, whatever GH_HOST the workflow set, so that token never goes elsewhere.
+const releaseHostEnvironment = () => ({...process.env, GH_HOST: releaseHost})
 /**
  * Fails an install without a token, naming what works instead, for example where the job can't reach github.com. The
  * install never falls back to an unverified CLI.
@@ -68,30 +79,36 @@ async function tokenless(what, step) {
  */
 function tokenlessGet(url, file, {api = false, missing = false} = {}) {
   const headers = api ? ['--header', 'Accept: application/vnd.github+json', '--header', 'X-GitHub-Api-Version: 2022-11-28'] : []
-  const args = [
-    '--disable',
-    '--silent',
-    '--show-error',
-    '--location',
-    '--proto',
-    '=https',
-    '--proto-redir',
-    '=https',
-    '--retry',
-    String(retries),
-  ]
-  const result = spawnSync('curl', [...args, '--user-agent', userAgent, ...headers, '--output', file, '--write-out', '%{http_code}', url], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-    encoding: 'utf8',
-  })
-  if (result.error) throw new Error(`curl couldn't run (${result.error.message})`)
-  if (result.status !== 0) throw new Error(`${url} couldn't be reached (curl exit status ${result.status}: ${result.stderr.trim()})`)
-  const status = Number(result.stdout.trim())
+  const status = Number(curl(url, ['--location', '--proto-redir', '=https', ...headers, '--output', file, '--write-out', '%{http_code}']))
   if (status >= 200 && status < 300) return true
   rmSync(file, {force: true})
   if (missing && status === 404) return false
   const limited = api && (status === 403 || status === 429) ? ', perhaps its limit on requests without a token' : ''
   throw new Error(`${url} answered HTTP ${status}${limited}`)
+}
+/** Runs curl for `url` with no credential, which `tokenlessGet` describes, and returns what `--write-out` wrote. */
+function curl(url, args) {
+  const common = ['--disable', '--silent', '--show-error', '--proto', '=https', '--retry', String(retries)]
+  const limits = ['--connect-timeout', String(connectTimeoutSeconds), '--max-time', String(requestTimeoutSeconds)]
+  const result = spawnSync('curl', [...common, ...limits, '--user-agent', userAgent, ...args, url], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    encoding: 'utf8',
+  })
+  if (result.error) throw new Error(`curl couldn't run (${result.error.message})`)
+  if (result.status !== 0) throw new Error(`${url} couldn't be reached (curl exit status ${result.status}: ${result.stderr.trim()})`)
+  return result.stdout.trim()
+}
+/**
+ * The tag of `repository`'s latest release, from where its `releases/latest` page redirects (not the REST API), so
+ * every download and the verification's `--source-ref` pin that one release.
+ */
+function tokenlessLatestTag(repository) {
+  const page = path.join(process.env.RUNNER_TEMP ?? '.', 'projections-cli', 'latest-release.html')
+  const [status, location] = curl(latestReleaseUrl(repository), ['--output', page, '--write-out', '%{http_code} %{redirect_url}']).split(
+    ' ',
+  )
+  rmSync(page, {force: true})
+  return latestTagFromRedirect(repository, Number(status), location)
 }
 /** `tokenlessGet` of a GitHub API URL, parsed as JSON. */
 function tokenlessApi(url) {
@@ -107,6 +124,7 @@ async function repositoryId(repository) {
   if (repository.toLowerCase() === 'githubnext/projections') return projectionsRepositoryId
   console.log(`Looking up ${repository}'s repository ID`)
   const {id} = tokenlessApi(`https://api.${releaseHost}/repos/${repository}`)
+  if (!isRepositoryId(id)) throw new Error(`the API gave ${repository} the repository ID ${JSON.stringify(id)}, not a number`)
   return String(id)
 }
 /** The Action's own version, from its checkout's package.json; `undefined` when it can't be read. */
@@ -162,7 +180,7 @@ if (given) {
   copyFileSync(path.join(root, 'target', 'release', windows ? 'projections.exe' : 'projections'), installed)
 } else {
   const repository = process.env.INPUT_CLI_REPOSITORY || 'githubnext/projections'
-  if (!/^[A-Za-z0-9-]+\/[\w.-]+$/u.test(repository)) throw new Error(`cli-repository must be owner/name, not ${repository}`)
+  if (!isRepositoryName(repository)) throw new Error(`cli-repository must be owner/name, not ${repository}`)
   const asset = releaseAsset(process.env.RUNNER_OS, process.env.RUNNER_ARCH)
   const withoutToken = tokenlessReason(process.env.GH_TOKEN, process.env.GITHUB_SERVER_URL, process.env.GITHUB_API_URL)
   if (withoutToken) {
@@ -191,12 +209,18 @@ if (given) {
               {
                 stdio: ['ignore', 'pipe', 'inherit'],
                 encoding: 'utf8',
+                env: releaseHostEnvironment(),
               },
             ).stdout,
           )
       tag = newestInMajor(releases, major)
       console.log(`${major} is ${tag}`)
     }
+  }
+  if (withoutToken && !tag) {
+    // latest (or an Action pinned to a commit or branch): one concrete release, so an older one can't be passed off as it.
+    tag = await tokenless(`find ${repository}'s latest release`, () => tokenlessLatestTag(repository))
+    console.log(`The latest release is ${tag}`)
   }
   console.log(`Downloading ${asset} from ${repository} ${tag ?? 'latest release'}`)
   const file = path.join(directory, asset)
@@ -205,20 +229,24 @@ if (given) {
       await tokenless(`download ${name}`, () => tokenlessGet(releaseDownloadUrl(repository, tag, name), path.join(directory, name)))
     }
   } else {
-    run('gh', [
-      'release',
-      'download',
-      ...(tag ? [tag] : []),
-      '--repo',
-      repository,
-      '--pattern',
-      asset,
-      '--pattern',
-      `${asset}.sha256`,
-      '--dir',
-      directory,
-      '--clobber',
-    ])
+    run(
+      'gh',
+      [
+        'release',
+        'download',
+        ...(tag ? [tag] : []),
+        '--repo',
+        repository,
+        '--pattern',
+        asset,
+        '--pattern',
+        `${asset}.sha256`,
+        '--dir',
+        directory,
+        '--clobber',
+      ],
+      {env: releaseHostEnvironment()},
+    )
   }
   const actual = sha256(readFileSync(file))
   const expected = expectedDigest(readFileSync(`${file}.sha256`, 'utf8'), asset)
@@ -230,7 +258,7 @@ if (given) {
     await tokenless(`verify the build provenance of ${asset}`, async () => {
       let bundle = path.join(directory, bundleAsset(asset))
       if (!tokenlessGet(releaseDownloadUrl(repository, tag, bundleAsset(asset)), bundle, {missing: true})) {
-        // Releases up to v0.4.0 (and prereleases, which nobody approves) attach no bundle: the attestations API has them.
+        // Releases up to v0.4.0 predate the attached bundle: the attestations API has their attestations.
         console.log(`The release has no ${bundleAsset(asset)}; fetching ${asset}'s attestations from the attestations API`)
         bundle = `${file}.attestations.jsonl`
         const url = `https://api.${releaseHost}/repos/${repository}/attestations/sha256:${actual}?per_page=${perPage}`
@@ -238,7 +266,7 @@ if (given) {
       }
       // Beyond the repository's name, as with a token: the approved job's workflow signed it, for this tag's release,
       // and the certificate carries the repository's ID, which no renamed or impostor repository has.
-      const policy = ['--signer-workflow', releaseSignerWorkflow(repository), ...(tag ? ['--source-ref', `refs/tags/${tag}`] : [])]
+      const policy = ['--signer-workflow', releaseSignerWorkflow(repository), '--source-ref', `refs/tags/${tag}`]
       const verified = spawnSync(
         'gh',
         ['attestation', 'verify', file, '--repo', repository, ...policy, '--bundle', bundle, '--format', 'json'],
@@ -258,7 +286,7 @@ if (given) {
       )
     })
   } else {
-    run('gh', ['attestation', 'verify', file, '--repo', repository])
+    run('gh', ['attestation', 'verify', file, '--repo', repository], {env: releaseHostEnvironment()})
   }
   copyFileSync(file, installed)
 }

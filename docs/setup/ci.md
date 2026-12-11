@@ -215,7 +215,9 @@ runner's OS and architecture from GitHub Releases and verifies both its
 Action's version tag: `@v0.1.0` installs v0.1.0, and `@v0` tracks the latest
 stable v0 release without jumping to v1. Each stable release advances its major
 tag (`v0`), while pinning a commit SHA, branch, or `@latest` installs the latest
-release.
+release. Without a token, the Action resolves "latest" once, from where
+`github.com/<repository>/releases/latest` redirects (not the API), and pins the
+downloads and the verification to that release's tag.
 
 <!-- prettier-ignore -->
 | Input | Default | Meaning |
@@ -248,15 +250,17 @@ verification is pinned to the release's approval workflow and tag, and requires
 githubnext/projections's repository ID, so a renamed repository or one that took
 the name can't pass. It fetches only Sigstore's trust roots, from static CDNs
 (`tuf-repo-cdn.sigstore.dev` and `tuf-repo.github.com`). It makes no GitHub API
-request: `@v0` installs the Action's own version, read from its checkout. Two
+request: `@v0` installs the Action's own version, read from its checkout. Three
 cases do call the public API (`api.github.com`), which limits requests without a
 token. A release up to v0.4.0 has no bundle, so its attestations come from the
 attestations API. An explicit `version: v0` on an Action pinned to a branch or
-commit, or `@v0` with another `cli-repository`, lists the releases. Verification
-is never skipped. If it can't be done (for example, because the job can't reach
-those hosts or has hit github.com's rate limit for requests without a token),
-the step fails. In that case, set `build-from-source: true`, or install and
-verify the CLI in an earlier step and pass its path as `cli-path`:
+commit, or `@v0` with another `cli-repository`, lists the releases. And any
+other `cli-repository` looks up its repository ID, which the verification then
+requires instead of githubnext/projections's. Verification is never skipped. If
+it can't be done (for example, because the job can't reach those hosts or has
+hit github.com's rate limit for requests without a token), the step fails. In
+that case, set `build-from-source: true`, or install and verify the CLI in an
+earlier step and pass its path as `cli-path`:
 
 ```yaml
 - run: |
@@ -265,6 +269,7 @@ verify the CLI in an earlier step and pass its path as `cli-path`:
     chmod +x "$RUNNER_TEMP/gh-projections-linux-amd64"
   env:
     GH_TOKEN: ${{ secrets.GITHUB_COM_TOKEN }} # a github.com token, never the job's own
+    GH_HOST: github.com # so gh sends that token only to github.com
 - uses: githubnext/projections@v0
   with:
     cli-path: ${{ runner.temp }}/gh-projections-linux-amd64

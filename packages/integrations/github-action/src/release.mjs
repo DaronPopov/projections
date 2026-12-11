@@ -125,11 +125,36 @@ export function repositoryIdProblem(results, expected) {
 /** The release asset holding `asset`'s attestation bundle, which the release workflow attaches beside it. */
 export const bundleAsset = asset => `${asset}.sigstore.json`
 
-/** The URL of a release's `file` on github.com, which a public repository serves without a token. */
+/** The URL of release `tag`'s `file` on github.com, which a public repository serves without a token. */
 export function releaseDownloadUrl(repository, tag, file) {
-  const release = tag ? `download/${encodeURIComponent(tag)}` : 'latest/download'
-  return `https://${releaseHost}/${repository}/releases/${release}/${encodeURIComponent(file)}`
+  return `https://${releaseHost}/${repository}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(file)}`
 }
+
+/** The page that redirects to a repository's latest release, `…/releases/tag/<tag>`: a page, not the REST API. */
+export const latestReleaseUrl = repository => `https://${releaseHost}/${repository}/releases/latest`
+
+/**
+ * The tag `latestReleaseUrl` redirects to, given the HTTP `status` and redirect `location` it answered: resolved once, so
+ * every download and the verification's `--source-ref` name the same release, and an older one can't stand in for it.
+ */
+export function latestTagFromRedirect(repository, status, location) {
+  if (status < 300 || status >= 400 || !URL.canParse(location ?? '')) {
+    throw new Error(`${latestReleaseUrl(repository)} answered HTTP ${status} without redirecting to a release`)
+  }
+  const target = new URL(location)
+  const prefix = `/${repository}/releases/tag/`.toLowerCase()
+  const tag = target.pathname.toLowerCase().startsWith(prefix) ? decodeURIComponent(target.pathname.slice(prefix.length)) : ''
+  if (target.protocol !== 'https:' || target.hostname.toLowerCase() !== releaseHost || !versionTag.test(tag)) {
+    throw new Error(`${latestReleaseUrl(repository)} redirected to ${location}, not to one of ${repository}'s releases`)
+  }
+  return tag
+}
+
+/** Whether `repository` is an `owner/name` the install may build URLs from: never `.` or `..`, which would leave the repository's path. */
+export const isRepositoryName = repository => /^[A-Za-z0-9-]+\/[\w.-]+$/u.test(repository) && !/\/\.\.?$/u.test(repository)
+
+/** Whether `id` is a repository ID: digits only, so an absent or odd answer is never compared as one. */
+export const isRepositoryId = id => /^\d+$/u.test(String(id ?? ''))
 
 /** The REST API's releases in the shape `gh release list --json tagName,isDraft,isPrerelease` gives `newestInMajor`. */
 export const listedReleases = releases =>

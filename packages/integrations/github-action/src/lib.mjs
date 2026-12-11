@@ -15,6 +15,16 @@ const commitSha = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u
 export const buildOutputsUnavailable = 'BUILD_OUTPUTS_UNAVAILABLE'
 
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
+/**
+ * A step output as `$GITHUB_OUTPUT` reads it. A value with a line break goes between `delimiter` lines (pass a random
+ * one), so its lines can't set other outputs.
+ */
+export function githubOutput(name, value, delimiter) {
+  const text = String(value)
+  if (!/[\r\n]/u.test(text)) return `${name}=${text}\n`
+  if (text.includes(delimiter)) throw new Error(`The ${name} output contains its own delimiter`)
+  return `${name}<<${delimiter}\n${text}\n${delimiter}\n`
+}
 export {expectedDigest, isMajorTag, newestInMajor, releaseAsset, releaseTag} from './release.mjs'
 export {extractionPresence} from './presence.mjs'
 

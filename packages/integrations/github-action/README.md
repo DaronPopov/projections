@@ -26,8 +26,9 @@ and hosted views.
 
 - `src/install.mjs`: Downloads `gh-projections-<os>-<arch>[.exe]` and its
   `.sha256` from the release (`gh release download`), checks the SHA-256, then
-  the build provenance attestation (`gh attestation verify`). A job on another
-  GitHub host than github.com (such as `*.ghe.com`, from `GITHUB_SERVER_URL` and
+  the build provenance attestation (`gh attestation verify`), with `GH_HOST`
+  pinned to github.com so the token goes nowhere else. A job on another GitHub
+  host than github.com (such as `*.ghe.com`, from `GITHUB_SERVER_URL` and
   `GITHUB_API_URL`), or one with no token, never sends its token to github.com
   (`action.yml` doesn't even pass it to the step): it downloads the asset, its
   `.sha256` and its attestation bundle (`<asset>.sigstore.json`, which the
@@ -41,8 +42,11 @@ and hosted views.
   credential. A release without the bundle (v0.4.0 and earlier) has its
   attestations fetched from the public attestations API instead. `@v0` installs
   the Action's own version from its `package.json` (when `cli-repository` is the
-  Action's own repository), without listing releases. If that verification can't
-  be done, the install fails, naming what works instead; it never installs an
+  Action's own repository), without listing releases. `latest` (also what an
+  Action pinned to a commit or branch installs) is resolved once to a tag, from
+  where `releases/latest` redirects, and the downloads and `--source-ref` pin
+  it, so an older release can't stand in for it. If that verification can't be
+  done, the install fails, naming what works instead; it never installs an
   unverified CLI. With `cli-path`, it uses a CLI an earlier step installed and
   verified, without downloading or verifying it. With `build-from-source: true`,
   builds the CLI from the action's own checkout (the default comparator and the

@@ -16,6 +16,7 @@ import {
   expectedDigest,
   extractionPresence,
   gitBlobSha,
+  githubOutput,
   newestInMajor,
   releaseAsset,
   releaseTag,
@@ -91,9 +92,27 @@ test('a major tag installs its newest stable release, never a prerelease, draft 
   assert.throws(() => newestInMajor([{tagName: 'v3.0.0-rc.1', isDraft: false, isPrerelease: true}], 'v3'), /No stable/u)
 })
 
+test('a step output with a line break is delimited, so its lines set no other output', () => {
+  assert.equal(githubOutput('cli-path', '/tmp/projections', 'EOF_1'), 'cli-path=/tmp/projections\n')
+  assert.equal(
+    githubOutput('cli-version', 'projections 0.4.0\ncli-path=/evil', 'EOF_1'),
+    'cli-version<<EOF_1\nprojections 0.4.0\ncli-path=/evil\nEOF_1\n',
+  )
+  assert.throws(() => githubOutput('cli-version', 'a\nEOF_1', 'EOF_1'), /its own delimiter/u)
+})
+
 test('the install sends its token to github.com only from a job on github.com, decided before any request', async () => {
-  const {attestationBundles, listedReleases, majorFromCheckout, releaseDownloadUrl, repositoryIdProblem, tokenlessReason} =
-    await import('../src/release.mjs')
+  const {
+    attestationBundles,
+    isRepositoryId,
+    isRepositoryName,
+    latestTagFromRedirect,
+    listedReleases,
+    majorFromCheckout,
+    releaseDownloadUrl,
+    repositoryIdProblem,
+    tokenlessReason,
+  } = await import('../src/release.mjs')
   // On github.com (or outside Actions, where neither URL is set) the token is sent, as before.
   assert.equal(tokenlessReason('job-token', 'https://github.com', 'https://api.github.com'), undefined)
   assert.equal(tokenlessReason('job-token', 'https://GitHub.com/', undefined), undefined)
@@ -111,10 +130,23 @@ test('the install sends its token to github.com only from a job on github.com, d
     releaseDownloadUrl('githubnext/projections', 'v0.4.0', 'gh-projections-linux-amd64'),
     'https://github.com/githubnext/projections/releases/download/v0.4.0/gh-projections-linux-amd64',
   )
-  assert.equal(
-    releaseDownloadUrl('githubnext/projections', undefined, 'a.sha256'),
-    'https://github.com/githubnext/projections/releases/latest/download/a.sha256',
+  // releases/latest redirects to the latest release's page, whose tag is pinned; anything else is refused.
+  const latest = (status, location) => latestTagFromRedirect('githubnext/projections', status, location)
+  assert.equal(latest(302, 'https://github.com/githubnext/projections/releases/tag/v0.4.0'), 'v0.4.0')
+  assert.equal(latest(302, 'https://github.com/GitHubNext/Projections/releases/tag/v0.5.0-rc.1'), 'v0.5.0-rc.1')
+  assert.throws(() => latest(200, ''), /answered HTTP 200 without redirecting/u)
+  assert.throws(
+    () => latest(302, 'https://github.com/octo-org/other/releases/tag/v0.4.0'),
+    /not to one of githubnext\/projections's releases/u,
   )
+  assert.throws(() => latest(302, 'https://evil.example/githubnext/projections/releases/tag/v0.4.0'), /not to one of/u)
+  assert.throws(() => latest(302, 'http://github.com/githubnext/projections/releases/tag/v0.4.0'), /not to one of/u)
+  assert.throws(() => latest(302, 'https://github.com/githubnext/projections/releases/tag/main'), /not to one of/u)
+  assert.equal(isRepositoryName('githubnext/projections'), true)
+  assert.equal(isRepositoryName('octo-org/.github'), true)
+  for (const name of ['octo-org/.', 'octo-org/..', 'octo-org', 'a/b/c']) assert.equal(isRepositoryName(name), false, name)
+  assert.equal(isRepositoryId(1457238537), true)
+  for (const id of [null, undefined, '', '42a', '-1', 4.2]) assert.equal(isRepositoryId(id), false, String(id))
   assert.deepEqual(listedReleases([{tag_name: 'v0.4.0', draft: false, prerelease: true}]), [
     {tagName: 'v0.4.0', isDraft: false, isPrerelease: true},
   ])
@@ -739,7 +771,7 @@ if (process.env.FAKE_UNREACHABLE) {
 const route = JSON.parse(process.env.FAKE_ROUTES ?? '{}')[url]
 const output = args[args.indexOf('--output') + 1]
 writeFileSync(output, route ? (route.file ? readFileSync(route.file) : JSON.stringify(route.json)) : 'Not Found')
-process.stdout.write(String(route ? (route.status ?? 200) : 404))
+process.stdout.write(String(route ? (route.status ?? 200) : 404) + (route?.redirect ? ' ' + route.redirect : ''))
 `,
   )
   chmodSync(path.join(bin, 'curl'), 0o755)
@@ -749,6 +781,11 @@ process.stdout.write(String(route ? (route.status ?? 200) : 404))
   const bundle = {mediaType: 'application/vnd.dev.sigstore.bundle.v0.3+json'}
   const attestations = `https://api.github.com/repos/githubnext/projections/attestations/sha256:${digest}?per_page=100`
   const routes = tag => ({
+    'https://github.com/githubnext/projections/releases/latest': {
+      status: 302,
+      redirect: `https://github.com/githubnext/projections/releases/tag/${tag}`,
+      json: '',
+    },
     [`https://github.com/githubnext/projections/releases/download/${tag}/${asset}`]: {file: cli},
     [`https://github.com/githubnext/projections/releases/download/${tag}/${asset}.sha256`]: {file: sums},
     'https://api.github.com/repos/githubnext/projections/releases?per_page=100&page=1': {
@@ -805,9 +842,20 @@ test('install verifies the release checksum before the attestation and refuses a
   assert.equal(installed.status, 0, installed.stderr)
   assert.ok(fixture.outputs().includes(`cli-version=projections ${cliVersion}\n`))
   assert.deepEqual(fixture.calls(), [
-    `release download v0.1.0 --repo githubnext/projections --pattern ${asset} --pattern ${asset}.sha256 --dir ${cliDirectory} --clobber | token=[job-token] host=[]`,
-    `attestation verify ${fixture.file} --repo githubnext/projections | token=[job-token] host=[]`,
+    `release download v0.1.0 --repo githubnext/projections --pattern ${asset} --pattern ${asset}.sha256 --dir ${cliDirectory} --clobber | token=[job-token] host=[github.com]`,
+    `attestation verify ${fixture.file} --repo githubnext/projections | token=[job-token] host=[github.com]`,
   ])
+  // The job's github.com token goes only to github.com, whatever GH_HOST the workflow set.
+  const elsewhere = fixture.install({GH_HOST: 'octo-corp.ghe.com'})
+  assert.equal(elsewhere.status, 0, elsewhere.stderr)
+  assert.ok(
+    fixture.calls().every(call => call.endsWith('host=[github.com]')),
+    fixture.calls().join('\n'),
+  )
+  // latest, with a token, is gh's to resolve, as before.
+  const latest = fixture.install({INPUT_VERSION: 'latest'})
+  assert.equal(latest.status, 0, latest.stderr)
+  assert.match(fixture.calls()[0], /^release download --repo /u)
   // With a token on github.com, nothing is fetched without it.
   assert.deepEqual(fixture.fetched(), [])
   // @v0 installs the Action's own version without listing releases.
@@ -915,6 +963,45 @@ test('a job on another GitHub host installs a verified release without sending i
   const impostor = fixture.install(mirror)
   assert.notEqual(impostor.status, 0)
   assert.match(impostor.stderr, /repository ID 1457238537, not 42/u)
+
+  // An ID the API doesn't give as a number is never compared as one.
+  const oddId = fixture.install({
+    ...mirror,
+    FAKE_REPOSITORY_ID: '42',
+    FAKE_ROUTES: JSON.stringify({...mirrorRoutes, 'https://api.github.com/repos/octo-org/mirror': {json: {id: null}}}),
+  })
+  assert.notEqual(oddId.status, 0)
+  assert.match(oddId.stderr, /the API gave octo-org\/mirror the repository ID null, not a number/u)
+
+  // latest, and an Action pinned to a commit with no version, resolve the latest release once, from the page's redirect
+  // rather than the API, and pin every download and --source-ref to it, so an older release can't stand in for it.
+  for (const extra of [{INPUT_VERSION: 'latest'}, {ACTION_REF: '0123456789abcdef0123456789abcdef01234567'}]) {
+    const latest = fixture.install({...enterprise, ...extra}, 'v0.2.0')
+    assert.equal(latest.status, 0, latest.stderr)
+    assert.match(latest.stdout, /The latest release is v0\.2\.0/u)
+    assert.deepEqual(fixture.fetched(), ['https://github.com/githubnext/projections/releases/latest', ...downloads('v0.2.0')])
+    assert.deepEqual(fixture.calls(), [verify(path.join(cliDirectory, `${asset}.sigstore.json`), 'v0.2.0')])
+  }
+  // A latest page that doesn't redirect to one of the repository's releases fails the install.
+  for (const redirect of [{status: 200}, {status: 302, redirect: 'https://github.com/octo-org/other/releases/tag/v9.0.0'}]) {
+    const page = {'https://github.com/githubnext/projections/releases/latest': {...redirect, json: ''}}
+    const failed = fixture.install({
+      ...enterprise,
+      INPUT_VERSION: 'latest',
+      FAKE_ROUTES: JSON.stringify({...fixture.routes('v0.2.0'), ...page}),
+    })
+    assert.notEqual(failed.status, 0)
+    assert.match(failed.stderr, /Couldn't find githubnext\/projections's latest release without a token: .*releases\/latest/u)
+    assert.deepEqual(fixture.calls(), [])
+  }
+
+  // A cli-repository named . or .. would leave the repository's path in every URL.
+  for (const cliRepository of ['octo-org/.', 'octo-org/..']) {
+    const failed = fixture.install({...enterprise, INPUT_CLI_REPOSITORY: cliRepository})
+    assert.notEqual(failed.status, 0)
+    assert.match(failed.stderr, /cli-repository must be owner\/name/u)
+    assert.deepEqual(fixture.fetched(), [])
+  }
 
   // An empty token on github.com takes the same route.
   const empty = fixture.install({GH_TOKEN: ''})
