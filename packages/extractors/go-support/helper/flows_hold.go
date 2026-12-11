@@ -68,7 +68,19 @@ func (r *routes) holdReturn(results []ast.Expr) {
 		lit := r.currentLit
 		at = func(i int) holder { return holder{lit: lit, result: i} }
 	}
-	if signature == nil || signature.Results().Len() != len(results) {
+	if signature == nil {
+		return
+	}
+	// `return newReceiver(cfg)`: one call whose results are the function's.
+	if call, ok := forwarded(results, signature.Results().Len()); ok {
+		for i := 0; i < signature.Results().Len(); i++ {
+			if heldResult(signature.Results().At(i).Type()) {
+				r.f.held[at(i)] = append(r.f.held[at(i)], heldValue{handler: r.callResult(call, i)})
+			}
+		}
+		return
+	}
+	if signature.Results().Len() != len(results) {
 		return
 	}
 	for i, result := range results {

@@ -392,7 +392,8 @@ fn native_go_request_flows_an_inline_handlers_helper_and_flags_are_drawn_once() 
 
 /// A wrapper given its middleware and handler as parameters serves with what each call passes, and a call through a
 /// function-typed field serves with what the function stored there returns; a handler built through a local function
-/// variable is what every constructor assigned to it returns.
+/// variable is what every constructor assigned to it returns, and one a function returns by forwarding a constructor's
+/// results (`return reports.NewReceiver(db)`) is what that constructor's concrete result serves with.
 #[test]
 fn native_go_request_flows_handlers_passed_as_parameters_and_local_constructors_resolve() {
     if !enabled() {
@@ -405,6 +406,7 @@ fn native_go_request_flows_handlers_passed_as_parameters_and_local_constructors_
             "ANY /mcp <- inline []",
             "GET /preview <- inline []",
             "GET /reports <- cached.ServeHTTP | handler.ServeHTTP []",
+            "POST /receive <- Receiver.ServeHTTP []",
         ]
     );
     for id in [
@@ -417,10 +419,11 @@ fn native_go_request_flows_handlers_passed_as_parameters_and_local_constructors_
         "calls:route:GET /reports->func:(*example.com/wrapped/reports.handler).ServeHTTP",
         "calls:route:GET /reports->func:(*example.com/wrapped/reports.cached).ServeHTTP",
         "calls:route:GET /preview->func:(*example.com/wrapped/reports.cached).ServeHTTP",
+        "calls:route:POST /receive->func:(*example.com/wrapped/reports.Receiver).ServeHTTP",
     ] {
         assert!(find(&extraction, "relationships", id).is_some(), "{id}");
     }
-    for route in ["ANY /mcp", "GET /preview", "GET /reports"] {
+    for route in ["ANY /mcp", "GET /preview", "GET /reports", "POST /receive"] {
         assert_eq!(
             extraction["metadata"]["reaches"][format!("route:{route}")],
             json!(["SQL database"]),
