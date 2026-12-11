@@ -26,6 +26,35 @@ func loopback(host string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
+// named is what a client call reaches: the hosts (or services) the function's own strings name, else the one its
+// package's strings name, else the generic system. A loopback host is drawn as the generic system: a function whose
+// only URLs are on this machine reaches a sidecar, not the outside host another function in its package names.
+func (f *flows) named(own []string, pkg map[string]bool, generic string) []string {
+	if len(own) > 0 {
+		return outside(unique(own), generic)
+	}
+	if len(pkg) == 1 {
+		for only := range pkg {
+			return outside([]string{only}, generic)
+		}
+	}
+	return []string{generic}
+}
+
+// outside is names without loopback hosts, or the generic system when only loopback hosts are left.
+func outside(names []string, generic string) []string {
+	kept := []string{}
+	for _, name := range names {
+		if !loopback(name) {
+			kept = append(kept, name)
+		}
+	}
+	if len(kept) == 0 {
+		return []string{generic}
+	}
+	return kept
+}
+
 // limitScope sets which packages an interface call may resolve into: the packages the main packages serving the routes
 // import, directly or not, and those main packages. A module with no main package that reaches a package registering
 // routes (a library) isn't limited. An implementation the service never links isn't one a request can take.

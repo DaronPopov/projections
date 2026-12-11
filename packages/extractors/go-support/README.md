@@ -69,9 +69,9 @@ with `go list -export -compiled -deps`, which also builds export data for their
 dependencies, then type-checks the matched packages (and any dependency that
 imports one) from source with `go/types`, importing everything else from that
 export data, so each package has one type identity (`helper/load_export.go`
-reads that export data). Build tags, GOOS, GOARCH and
-toolchain selection affect the effective program. Load and type errors fail
-rather than producing a partial program.
+reads that export data). Build tags, GOOS, GOARCH and toolchain selection affect
+the effective program. Load and type errors fail rather than producing a partial
+program.
 
 `helper/main.go` dispatches on the first argument, a mode, which turns the
 loaded program into one JSON document on stdout. Add a mode by adding an entry
