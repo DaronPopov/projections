@@ -5,6 +5,7 @@ import {wrapCut, wrapText} from '../wrap.js'
 import {diffCardMetrics, type DiffCardLine, type DiffCardSpan} from './metrics.js'
 import {markOf, shownFields} from './of.js'
 import {transitionArrow, transitionOnOneLine} from './transition.js'
+import {summarySpans} from './summary.js'
 
 /** A diff card's text as it is laid out, line by line: each line's baseline follows the one before. */
 export interface CardLines {
@@ -170,7 +171,7 @@ export function writeFields(card: CardLines, fields: readonly FieldLine[]): void
         y: nextLine(card, index === 0 ? m.fieldsGap : m.fieldGap),
         className: 'node-field-key',
         identifier: false,
-        spans: [{text: field.key, tone: 'note'}],
+        spans: summarySpans(field),
       })
       return
     }

@@ -94,7 +94,11 @@ export function DiffCardLines({card, top, left}: {card: DiffCardText; top: numbe
                 {span.text}
               </tspan>
             ) : (
-              <tspan key={at} {...(line.className === 'node-kind' ? kindAttributes : {})}>
+              <tspan
+                key={at}
+                {...(line.className === 'node-kind' ? kindAttributes : {})}
+                {...(span.font === 'code' && !line.identifier ? identifier : {})}
+              >
                 {span.text}
               </tspan>
             ),

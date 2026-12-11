@@ -9,23 +9,13 @@ const isRecord = (value: unknown) => typeof value === 'object' && value !== null
 /** Bulky fields a card names (`capability modules changed`) before it only counts the rest. */
 const namedBulky = 2
 
-/** A data field's name shaped like an identifier: letters and digits, words joined by case, `_` or `-`. */
-const identifierShaped = /^[A-Za-z][\w-]*$/u
-
 /**
- * A data field's name in plain words: an identifier-shaped name (`testTokens`, `test_tokens`) reads `test tokens`. Any
- * other name is already written for people or names something (`payload in Payment.API`), so it reads as written: its
- * case is never changed.
+ * How a card names a data field: by its key exactly as written (`testTokens`, `payload in Payment.API`), in the code
+ * font, never lowercased or split into words, since a renderer doesn't guess from a key's shape what it is. A line with
+ * values draws its key as code already; a line that only says the field changed names it in code before its words
+ * (`payload` `changed`, see `FieldLine.field`).
  */
-export function fieldWords(field: string): string {
-  if (!identifierShaped.test(field)) return field
-  return field
-    .replaceAll(/([a-z0-9])([A-Z])/gu, '$1 $2')
-    .replaceAll(/([A-Z]+)([A-Z][a-z])/gu, '$1 $2')
-    .replaceAll(/[_-]+/gu, ' ')
-    .trim()
-    .toLowerCase()
-}
+const fieldSummary = (field: string, words: string): FieldLine => ({key: words, field, before: '', after: '', summary: true})
 
 /** A JSON Pointer's segments, unescaped: `/data/methods/add~1x/basis` is `data`, `methods`, `add/x`, `basis`. */
 const pointerSegments = (pointer: string) =>
@@ -58,7 +48,7 @@ function placePath(segments: readonly string[], sides: readonly unknown[]): stri
 /**
  * Where a modified row's generated values keep their basis (`summaryBasis`, `methods.add.basis`, as the extractions'
  * `volatile` declarations say, wildcards bound), as `leafChanges` paths: a basis's parts are hashes of the inputs, so the
- * card only names one that changed (`summary basis changed`), since the generated value's own change says why it was
+ * card only names one that changed (`summaryBasis changed`), since the generated value's own change says why it was
  * regenerated.
  */
 export function basisFields(model: Pick<ComparisonModel, 'before' | 'after'>, row: EntityChange<Entity>): string[] {
@@ -74,11 +64,11 @@ export function basisFields(model: Pick<ComparisonModel, 'before' | 'after'>, ro
 const holdsBasis = (key: string, bases: readonly string[]) =>
   bases.some(basis => basis.startsWith(`${key}.`) || basis.startsWith(`${key}[`))
 
-/** A named place's change in words: `methods.add added` when only After has it, `removed` when only Before does. */
-function placeWords(change: {key: string; before: unknown; after: unknown}): string {
-  if (change.before === undefined) return `${change.key} added`
-  if (change.after === undefined) return `${change.key} removed`
-  return `${change.key} changed`
+/** A named place's change (`fieldSummary`): `methods.add` `added` when only After has it, `removed` when only Before does. */
+function placeSummary(change: {key: string; before: unknown; after: unknown}): FieldLine {
+  if (change.before === undefined) return fieldSummary(change.key, 'added')
+  if (change.after === undefined) return fieldSummary(change.key, 'removed')
+  return fieldSummary(change.key, 'changed')
 }
 
 /** The basis in `bases` a place lies in (`methods.add.basis` holds `methods.add.basis.input`), if any. */
@@ -87,15 +77,15 @@ const basisOf = (key: string, bases: readonly string[]) =>
 
 /**
  * A modified card's data changes in the diff, leaving out the fields in `shown`, which the card draws and marks itself
- * (its size, `40K → 48K`, and its badges, labels, highlights and tags, gained and lost). Each field is named in plain
- * words (`test tokens`), and numbers of a thousand or more read compactly in `locale` (`12K → 14K`), as precisely as it
- * takes to tell the two apart (`1.8T → 1.83T`). A list of strings, numbers or booleans shows the members it gained and
- * lost; another list, or an object, that changed in one or two places shows each place by its path with its old and new
- * values (`payload[5].type: string → number`, `payload.Payment.API: int OrderId`). An object that changed in more
- * places is too bulky for a card: the first two such fields are named (`capability modules changed`), any more counted
- * in one line after them (`2 more fields changed`), and the host's details show them. A generated value's basis in
- * `bases` (see `basisFields`) is only named however few of its places changed: a field that is one (`summary basis
- * changed`), or one place for a basis inside a field (`methods.add.basis changed`).
+ * (its size, `40K → 48K`, and its badges, labels, highlights and tags, gained and lost). Each field is named by its key
+ * as written, in code (`testTokens`, see `fieldSummary`), and numbers of a thousand or more read compactly in `locale`
+ * (`12K → 14K`), as precisely as it takes to tell the two apart (`1.8T → 1.83T`). A list of strings, numbers or booleans
+ * shows the members it gained and lost; another list, or an object, that changed in one or two places shows each place
+ * by its path with its old and new values (`payload[5].type: string → number`, `payload.Payment.API: int OrderId`). An
+ * object that changed in more places is too bulky for a card: the first two such fields are named (`capabilityModules
+ * changed`), any more counted in one line after them (`2 more fields changed`), and the host's details show them. A
+ * generated value's basis in `bases` (see `basisFields`) is only named however few of its places changed: a field that
+ * is one (`summaryBasis changed`), or one place for a basis inside a field (`methods.add.basis changed`).
  */
 export function cardChanges(
   row: EntityChange<Entity>,
@@ -125,16 +115,14 @@ export function cardChanges(
     const holding = found.filter(change => basisOf(change.key, bases) === undefined && holdsBasis(change.key, bases))
     const own = found.filter(change => basisOf(change.key, bases) === undefined && !holdsBasis(change.key, bases))
     const named = [
-      ...new Set([
-        ...found.flatMap(change => basisOf(change.key, bases) ?? []).map(basis => `${basis} changed`),
-        ...holding.map(placeWords),
-      ]),
+      ...[...new Set(found.flatMap(change => basisOf(change.key, bases) ?? []))].map(basis => fieldSummary(basis, 'changed')),
+      ...holding.map(placeSummary),
     ]
     // A place whose two values read the same (`"1"` and `1`) would hide its change, so the whole list shows instead.
     const legible = own.every(change => change.key !== line.key && formatValue(change.before) !== formatValue(change.after))
     const count = own.length + named.length
     if (count === 0 || count > namedBulky || !legible) return undefined
-    return [...own.map(change => fieldLine(change.key, change.before, change.after)), ...named.map(words => summary(words))]
+    return [...own.map(change => fieldLine(change.key, change.before, change.after)), ...named]
   }
   // An object changed in one or two places shows them, as a list does; one changed in more is only named.
   const placed = new Map(lines.map(line => [line, places(line)]))
@@ -143,14 +131,14 @@ export function cardChanges(
     .flatMap((line): FieldLine[] => {
       const changed = placed.get(line)
       if (changed !== undefined) return changed
-      return [{...line, key: fieldWords(line.key), ...numbers(line), prose: true}]
+      return [{...line, ...numbers(line)}]
     })
   const objects = lines.filter(line => bulky(line) && placed.get(line) === undefined)
   const named = objects.slice(0, objects.length > namedBulky ? namedBulky - 1 : namedBulky)
   const rest = objects.length - named.length
   return [
     ...plain,
-    ...named.map(line => summary(`${fieldWords(line.key)} changed`)),
+    ...named.map(line => fieldSummary(line.key, 'changed')),
     ...(rest ? [summary(`${rest} ${plain.length || named.length ? 'more ' : ''}${rest === 1 ? 'field' : 'fields'} changed`)] : []),
   ]
 }

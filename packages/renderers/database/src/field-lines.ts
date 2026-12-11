@@ -20,22 +20,20 @@ function fieldValue(value: unknown): string {
 export const rowShows = (line: ChangeLine, shows: (value: string) => boolean) =>
   line.after !== undefined && !line.list && !line.key.startsWith('field-') && shows(line.after)
 
-/** A data field's name in words: `primaryKey` is `Primary key`. */
-function fieldWords(key: string): string {
-  const words = key
-    .replaceAll(/([a-z0-9])([A-Z])/gu, '$1 $2')
-    .replaceAll(/[_-]+/gu, ' ')
-    .toLowerCase()
-  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`
-}
-
-/** How a field's line words its change (`Default added`), by the kit's field presence rule (`fieldStatus`). */
+/** How a field's line words its change after the field (`default` `added`), by the field presence rule (`fieldStatus`). */
 const fieldChangeWords: Readonly<Record<FieldStatus, string>> = {added: 'added', removed: 'removed', modified: 'changed'}
 
 /**
- * Changed `data` fields other than those already said, each a line by name: a field both versions have with its old
- * and new values (`Default changed`), and one only one version has (`fieldStatus`) as added or removed with its one
- * value (`Default added`), never a change from or to `null`.
+ * How a line names a data field: by its key exactly as written (`maxLength`, `db_index`), in the code font
+ * (`ChangeLine.field`), never capitalized or split into words, since a renderer doesn't guess from a key's shape what it
+ * is.
+ */
+const fieldLine = (key: string, status: FieldStatus) => ({key: `field-${key}`, field: key, word: fieldChangeWords[status]})
+
+/**
+ * Changed `data` fields other than those already said, each a line by its key (`fieldLine`): a field both versions have
+ * with its old and new values (`default` `changed`), and one only one version has (`fieldStatus`) as added or removed
+ * with its one value (`default` `added`), never a change from or to `null`.
  */
 export function otherFields(before: Entity, after: Entity, said: readonly string[]): ChangeLine[] {
   return (
@@ -43,7 +41,7 @@ export function otherFields(before: Entity, after: Entity, said: readonly string
       // The entity's own label, kind and confidence aren't fields here; a `data` field of one of those names is.
       .filter(change => change.source === 'data' && !said.includes(change.key))
       .map(change => {
-        const line = {key: `field-${change.key}`, word: `${fieldWords(change.key)} ${fieldChangeWords[change.status]}`}
+        const line = fieldLine(change.key, change.status)
         if (change.status === 'added') return {...line, after: fieldValue(change.after)}
         if (change.status === 'removed') return {...line, before: fieldValue(change.before)}
         // Values that read alike though they differ (`null` and `"null"`) are told apart as JSON.

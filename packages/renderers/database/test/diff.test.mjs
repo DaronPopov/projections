@@ -14,7 +14,7 @@ import {
 } from '@githubnext/projections-renderer-kit'
 import {summaryCountText} from '@githubnext/projections-renderer-sdk/presentation'
 // `npm test` compiles src/ (without the browser entry) to this cache directory first.
-import {columnChanges, keyChanges, referentialAction, rowShows} from '../node_modules/.cache/test/change-lines.js'
+import {columnChanges, keyChanges, markerChanges, referentialAction, rowShows} from '../node_modules/.cache/test/change-lines.js'
 import {createDatabaseDiff} from '../node_modules/.cache/test/diff.js'
 import {databaseFacts} from '../node_modules/.cache/test/facts.js'
 import {analyse, mergeValues} from '../node_modules/.cache/test/diff-states.js'
@@ -81,7 +81,7 @@ test('each fact filters to the rows it names and carries its icon', async () => 
 test("only what the row draws is left to it: another field's value that reads the same is still shown", () => {
   const shows = value => value === 'plan'
   assert.equal(rowShows({key: 'label', word: 'Renamed', before: 'tier', after: 'plan'}, shows), true)
-  assert.equal(rowShows({key: 'field-default', word: 'Default changed', before: 'free', after: 'plan'}, shows), false)
+  assert.equal(rowShows({key: 'field-default', field: 'default', word: 'changed', before: 'free', after: 'plan'}, shows), false)
 })
 
 test('column changes are stated only where the data supports them', async () => {
@@ -95,7 +95,7 @@ test('column changes are stated only where the data supports them', async () => 
     {key: 'label', word: 'Renamed', before: 'a', after: 'b'},
     {key: 'type', word: 'Type changed', before: 'Int', after: 'BigInt'},
   ])
-  // A declared type behind an unchanged native type still reads as a type change; other fields are named verbatim.
+  // A declared type behind an unchanged native type still reads as a type change; other fields are named by their keys as written.
   assert.deepEqual(
     columnChanges(
       change(column({type: 'CharField', databaseType: 'varchar(50)'}), column({type: 'SlugField', databaseType: 'varchar(50)'})),
@@ -103,7 +103,15 @@ test('column changes are stated only where the data supports them', async () => 
     [{key: 'type', word: 'Type changed', before: 'CharField', after: 'SlugField'}],
   )
   assert.deepEqual(columnChanges(change(column({type: 'Int', check: null}), column({type: 'Int', check: 'x > 0'}))), [
-    {key: 'field-check', word: 'Check changed', before: 'null', after: 'x > 0'},
+    {key: 'field-check', field: 'check', word: 'changed', before: 'null', after: 'x > 0'},
+  ])
+  assert.deepEqual(columnChanges(change(column({type: 'Int', db_index: false}), column({type: 'Int', db_index: true}))), [
+    {key: 'field-db_index', field: 'db_index', word: 'changed', before: 'false', after: 'true'},
+  ])
+  // Under a column's marker, a key's field keeps its key as written after the key's title.
+  const fk = deferrable => ({id: 'k', kind: 'foreign-key', label: 'fk', data: {columns: ['a'], deferrable}})
+  assert.deepEqual(markerChanges(change(fk(false), fk(true)), 'Foreign key'), [
+    {key: 'key-field-deferrable', field: 'deferrable', word: 'changed', lead: 'Foreign key', before: 'false', after: 'true'},
   ])
   assert.deepEqual(columnChanges({id: 'c', status: 'added', after: column({type: 'Int'})}), [])
   // A list is part of the type, never a `List changed` field.
@@ -112,14 +120,14 @@ test('column changes are stated only where the data supports them', async () => 
   ])
   // A field only one version has is added or removed, with its one value: never a change from or to `null`.
   assert.deepEqual(columnChanges(change(column({type: 'Int'}), column({type: 'Int', default: 0}))), [
-    {key: 'field-default', word: 'Default added', after: '0'},
+    {key: 'field-default', field: 'default', word: 'added', after: '0'},
   ])
   assert.deepEqual(columnChanges(change(column({type: 'Int', check: 'x > 0'}), column({type: 'Int'}))), [
-    {key: 'field-check', word: 'Check removed', before: 'x > 0'},
+    {key: 'field-check', field: 'check', word: 'removed', before: 'x > 0'},
   ])
   // Values that read alike though they differ are told apart as JSON.
   assert.deepEqual(columnChanges(change(column({type: 'String', default: null}), column({type: 'String', default: 'null'}))), [
-    {key: 'field-default', word: 'Default changed', before: 'null', after: '"null"'},
+    {key: 'field-default', field: 'default', word: 'changed', before: 'null', after: '"null"'},
   ])
 
   const cleanup = await modelOf('cleanup')

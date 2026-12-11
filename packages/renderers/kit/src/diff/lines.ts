@@ -24,6 +24,11 @@ export interface FieldLine {
    * changes too bulky for a card, which the host's details show.
    */
   summary?: true
+  /**
+   * The field a summary line names, as written (`payload`, `methods.add.basis`): drawn in the code font before the
+   * line's words in `key` (`changed`), so the line reads `payload changed`.
+   */
+  field?: string
   /** `key` is in plain words (`test tokens`), drawn as human text rather than as the field's identifier. */
   prose?: true
   /**
@@ -71,10 +76,10 @@ export function fieldLineValues(line: Pick<FieldLine, 'before' | 'after'>): Fiel
 
 /**
  * A line's change in words, for an accessible name: `version 1.6 to 1.7`, `aliases localLink added` or
- * `indirect true removed`; a summary line is its words alone.
+ * `indirect true removed`; a summary line is its words alone, after the field it names (`payload changed`).
  */
 export function fieldLineWords(line: FieldLine): string {
-  if (line.summary) return line.key
+  if (line.summary) return line.field === undefined ? line.key : `${line.field} ${line.key}`
   const values = fieldLineValues(line)
   if (values.status === 'modified') return `${line.key} ${values.before} to ${values.after}`
   return `${line.key} ${values.value} ${values.status}`

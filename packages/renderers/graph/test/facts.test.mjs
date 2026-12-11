@@ -15,7 +15,6 @@ import {
   fieldPointer,
   basisFields,
   cardChanges,
-  fieldWords,
   parallelKinds,
   pointerField,
   unknownIconFacts,
@@ -230,7 +229,7 @@ test('highlights come first and tags last, each in its own tone', () => {
   ])
 })
 
-test("a modified card names the data changes it doesn't mark itself in plain words, and counts bulky ones", async () => {
+test("a modified card names the data changes it doesn't mark itself by their keys as written, and counts bulky ones", async () => {
   const unit = data => ({id: 'u', kind: 'crate', label: 'u', data})
   // Objects that changed in more places than a card shows (three each).
   const three = value => ({a: value, b: value, c: value})
@@ -242,15 +241,15 @@ test("a modified card names the data changes it doesn't mark itself in plain wor
   // The size and the tags are drawn on the card (`4K → 5K`, a gained tag); a number reads compactly; of three objects,
   // one is named and the others counted.
   assert.deepEqual(cardChanges(row, ['tokens', 'runs'], 'en'), [
-    {key: 'test tokens', before: '12K', after: '14K', prose: true},
-    {key: 'capability modules changed', before: '', after: '', summary: true},
+    {key: 'testTokens', before: '12K', after: '14K'},
+    {key: 'changed', field: 'capabilityModules', before: '', after: '', summary: true},
     {key: '2 more fields changed', before: '', after: '', summary: true},
   ])
   // One or two objects are named.
   const twoObjects = extraction([unit({tokens: 5000, runs: ['cli'], testTokens: 12000, ...objects, more: three(2), other: three(2)})], [])
   const named = comparisonModel(twoObjects, unitAfter, await engine.compare(twoObjects, unitAfter)).entities[0]
   assert.deepEqual(cardChanges(named, ['tokens', 'runs', 'testTokens'], 'en'), [
-    {key: 'capability modules changed', before: '', after: '', summary: true},
+    {key: 'changed', field: 'capabilityModules', before: '', after: '', summary: true},
   ])
   // A list of objects that changed in one place shows that place; a list of strings shows the members it gained and
   // lost, wherever they are, rather than both lists whole.
@@ -266,13 +265,12 @@ test("a modified card names the data changes it doesn't mark itself in plain wor
   )
   const listed = comparisonModel(listBefore, listAfter, await engine.compare(listBefore, listAfter)).entities[0]
   assert.deepEqual(cardChanges(listed, [], 'en'), [
-    {key: 'args', before: '["a","b"]', after: '["c","d","e"]', prose: true, members: {added: ['c', 'd', 'e'], removed: ['a', 'b']}},
+    {key: 'args', before: '["a","b"]', after: '["c","d","e"]', members: {added: ['c', 'd', 'e'], removed: ['a', 'b']}},
     {key: 'payload[1].type', before: 'string', after: 'number'},
     {
       key: 'suggests',
       before: JSON.stringify(suggests),
       after: JSON.stringify(suggests.toSpliced(1, 0, 'illuminate/image')),
-      prose: true,
       members: {added: ['illuminate/image'], removed: []},
     },
   ])
@@ -280,7 +278,7 @@ test("a modified card names the data changes it doesn't mark itself in plain wor
   const typedBefore = extraction([unit({payload: ['1']})], [])
   const typedAfter = extraction([unit({payload: [1]})], [])
   const typed = comparisonModel(typedBefore, typedAfter, await engine.compare(typedBefore, typedAfter)).entities[0]
-  assert.deepEqual(cardChanges(typed, [], 'en'), [{key: 'payload', before: '["1"]', after: '[1]', prose: true}])
+  assert.deepEqual(cardChanges(typed, [], 'en'), [{key: 'payload', before: '["1"]', after: '[1]'}])
   // An object that changed in one or two places shows each place with its old and new values, as a list does.
   const eventBefore = extraction([unit({payload: {'Ordering.API': '', 'Payment.API': ''}, owner: {team: 'a', site: 'x'}})], [])
   const eventAfter = extraction([unit({payload: {'Ordering.API': '', 'Payment.API': 'int OrderId'}, owner: {team: 'b'}})], [])
@@ -300,8 +298,11 @@ test("a modified card names the data changes it doesn't mark itself in plain wor
   const summarized = comparisonModel(summaryBefore, summaryAfter, await engine.compare(summaryBefore, summaryAfter))
   assert.deepEqual(basisFields(summarized, summarized.entities[0]), ['summaryBasis'])
   assert.deepEqual(
-    cardChanges(summarized.entities[0], [], 'en', basisFields(summarized, summarized.entities[0])).map(line => line.key),
-    ['summary', 'summary basis changed'],
+    cardChanges(summarized.entities[0], [], 'en', basisFields(summarized, summarized.entities[0])).map(line => [line.key, line.field]),
+    [
+      ['summary', undefined],
+      ['changed', 'summaryBasis'],
+    ],
   )
   // A basis inside a field (a wildcard declaration's, bound per method) is one place, only named.
   const methods = (summary, input) => ({add: {summary, basis: basis(input)}, remove: {summary: 'r', basis: basis('9')}})
@@ -314,27 +315,29 @@ test("a modified card names the data changes it doesn't mark itself in plain wor
   assert.deepEqual(basisFields(nested, nested.entities[0]).toSorted(), ['methods.add.basis', 'methods.remove.basis'])
   assert.deepEqual(cardChanges(nested.entities[0], [], 'en', basisFields(nested, nested.entities[0])), [
     {key: 'methods.add.summary', before: 'a', after: 'b'},
-    {key: 'methods.add.basis changed', before: '', after: '', summary: true},
+    {key: 'changed', field: 'methods.add.basis', before: '', after: '', summary: true},
   ])
   // A method added or removed whole holds its basis: it is named, never its hashes.
   const withMethods = declared => ({...nestedBefore, entities: [unit({methods: declared})]})
   const single = {add: {summary: 'a', basis: basis('1')}}
   const both = {...single, remove: {summary: 'r', basis: basis('9')}}
   for (const [from, to, words] of [
-    [single, both, 'methods.remove added'],
-    [both, single, 'methods.remove removed'],
+    [single, both, 'added'],
+    [both, single, 'removed'],
   ]) {
     const [b, a] = [withMethods(from), withMethods(to)]
     const methodModel = comparisonModel(b, a, await engine.compare(b, a))
     const lines = cardChanges(methodModel.entities[0], [], 'en', basisFields(methodModel, methodModel.entities[0]))
-    assert.deepEqual(lines, [{key: words, before: '', after: '', summary: true}])
+    assert.deepEqual(lines, [{key: words, field: 'methods.remove', before: '', after: '', summary: true}])
   }
-  assert.equal(fieldWords('provedFunctions'), 'proved functions')
-  assert.equal(fieldWords('max_retry-count'), 'max retry count')
-  assert.equal(fieldWords('HTTPStatus'), 'http status')
-  // A name that isn't an identifier is already words, or names something: it keeps its case.
-  assert.equal(fieldWords('payload in Payment.API'), 'payload in Payment.API')
-  assert.equal(fieldWords('Payment.API'), 'Payment.API')
+  // A key is named as written, never lowercased or split into words, whatever its shape.
+  const keyed = extraction([unit({provedFunctions: 1, 'max_retry-count': 1, HTTPStatus: 1, 'payload in Payment.API': 1})], [])
+  const rekeyed = extraction([unit({provedFunctions: 2, 'max_retry-count': 2, HTTPStatus: 2, 'payload in Payment.API': 2})], [])
+  const keyModel = comparisonModel(keyed, rekeyed, await engine.compare(keyed, rekeyed))
+  assert.deepEqual(
+    cardChanges(keyModel.entities[0], [], 'en').map(line => line.key),
+    ['HTTPStatus', 'max_retry-count', 'payload in Payment.API', 'provedFunctions'],
+  )
 })
 
 test('a changed large number reads as precisely as it takes to differ, never `1.8T → 1.8T`', async () => {
@@ -351,9 +354,9 @@ test('a changed large number reads as precisely as it takes to differ, never `1.
       'en',
     ),
     [
-      {key: 'bytes', before: '1.8T', after: '1.83T', prose: true},
-      {key: 'near', before: '1,800,000,000,000', after: '1,800,000,000,001', prose: true},
-      {key: 'total', before: '1,234,567', after: '1,234,568', prose: true},
+      {key: 'bytes', before: '1.8T', after: '1.83T'},
+      {key: 'near', before: '1,800,000,000,000', after: '1,800,000,000,001'},
+      {key: 'total', before: '1,234,567', after: '1,234,568'},
     ],
   )
   // The size on the card does too, in both revisions, while an unchanged one stays as compact as ever.

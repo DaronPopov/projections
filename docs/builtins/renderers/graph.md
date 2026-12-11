@@ -324,12 +324,12 @@ shown inline (size, badges, labels, highlights, and tags display their own
 diffs). A list or object that changed in one or two places shows each place by
 its path with its old and new values (`payload[5].type: string → number`,
 `payload.Payment.API: → int OrderId`); one that changed in more places, or a
-generated value's basis, is named (`capability modules changed`), and beyond two
+generated value's basis, is named (`capabilityModules changed`), and beyond two
 such fields the rest are counted in one line (`2 more fields changed`), with
-full details in the host's details panel. A field named like an identifier reads
-as plain words (`testTokens` reads `test tokens`); any other name
-(`payload in Payment.API`) reads as written, its case kept. A value too long for
-the card shows only the part that changed, with `…` for the rest.
+full details in the host's details panel. A field is named by its key exactly as
+written, in the code font (`testTokens`, `payload in Payment.API`): never
+lowercased or split into words. A value too long for the card shows only the
+part that changed, with `…` for the rest.
 
 - **Color by** adds a colored accent stripe along each card's leading edge based
   on its kind or a field value (booleans show the field name or `not <field>`).

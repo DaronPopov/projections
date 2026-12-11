@@ -60,6 +60,11 @@ export interface DiffCardSpan {
   text: string
   /** `was` (struck, removed hue), `now` (added hue), `arrow` or `note` (muted sans). */
   tone?: 'was' | 'now' | 'arrow' | 'note'
+  /**
+   * `code` sets this run in the code font on a line that isn't (a data key a summary line names, see
+   * `FieldLine.field`): one line of text and code runs.
+   */
+  font?: 'code'
   /** A note that describes the view around the card rather than the card (see `KindLineText.context`). */
   context?: boolean
 }

@@ -83,6 +83,8 @@ export type RowText =
   | {
       kind: 'change'
       word: string
+      /** The data field the line is about, drawn in code before its word (`maxLength` `changed`). */
+      field?: string | undefined
       before?: string | undefined
       after?: string | undefined
       /** A list's change as the text it is drawn as (`listChangeText`), in place of the two values as pills. */
@@ -158,9 +160,11 @@ export function createTextSizer(
     if (row.kind === 'value') return width('value', row.text)
     // A change line has no key marker or glyph cell.
     const cells = chrome.marker + 2 * chrome.rowGap + chrome.glyph
-    if (row.list !== undefined) return width('kind', row.word) + chrome.rowGap + width('type', row.list) - cells
+    // The field a line is about is code, a space before its word.
+    const words = width('kind', row.word) + (row.field === undefined ? 0 : width('type', row.field) + width('kind', ' '))
+    if (row.list !== undefined) return words + chrome.rowGap + width('type', row.list) - cells
     return (
-      width('kind', row.word) +
+      words +
       (row.before !== undefined || row.after !== undefined ? chrome.rowGap : 0) +
       (row.before !== undefined ? pill(row.before) : 0) +
       (row.before !== undefined && row.after !== undefined ? arrow() : 0) +

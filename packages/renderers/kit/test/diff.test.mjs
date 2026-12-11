@@ -211,6 +211,28 @@ test('a diff card draws an added field as its new value and a removed one as its
   assert.ok(!card.lines.some(line => line.spans.some(span => span.text === 'null' || span.tone === 'arrow')))
 })
 
+test('a summary line names its field as written, in the code font, before its words', () => {
+  const row = {before: {id: 'r', kind: 'resource', label: 'r'}, after: {id: 'r', kind: 'resource', label: 'r'}}
+  const named = {key: 'changed', field: 'summaryBasis', before: '', after: '', summary: true}
+  const counted = {key: '2 more fields changed', before: '', after: '', summary: true}
+  const card = diffCardText({...row, fields: [named, counted]})
+  assert.deepEqual(
+    card.lines.filter(line => line.className === 'node-field-key').map(line => [line.identifier, line.spans]),
+    [
+      [
+        false,
+        [
+          {text: 'summaryBasis', font: 'code'},
+          {text: ' changed', tone: 'note'},
+        ],
+      ],
+      [false, [{text: '2 more fields changed', tone: 'note'}]],
+    ],
+  )
+  assert.equal(fieldLineWords(named), 'summaryBasis changed')
+  assert.equal(fieldLineWords(counted), '2 more fields changed')
+})
+
 test("a data field named like the entity's own is kept apart from it", () => {
   // A card whose title stays while its `data.label` changes, and one whose title changes while `data.label` stays.
   const card = (label, data) => ({id: 'e', kind: 'item', label, data})

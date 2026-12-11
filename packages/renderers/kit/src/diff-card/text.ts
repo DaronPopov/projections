@@ -9,6 +9,7 @@ import {fieldValueLength} from './field-presence.js'
 import {diffCardMetrics, type DiffCardInput, type DiffCardText} from './metrics.js'
 import type {FieldLine} from '../diff/lines.js'
 import {markOf, shownFields} from './of.js'
+import {summarySpans} from './summary.js'
 import {transitionText} from './transition.js'
 
 interface Label {
@@ -37,6 +38,10 @@ function kindLine(input: DiffCardInput): KindLine {
   }
 }
 
+/** A summary line's width: the field it names in code, then its words in sans (see `summarySpans`); none for another line. */
+const summaryLength = (field: FieldLine, mono: number, prose: number): number | undefined =>
+  field.summary ? summarySpans(field).reduce((sum, span) => sum + span.text.length * (span.font === 'code' ? mono : prose), 0) : undefined
+
 /**
  * The width a card's text needs on one line, its inset included: the kind line (with its note and detail), the
  * labels (with `labelLines`, a long one's widest wrapped line on lines of `room` characters, see `labelRoomOn`), the
@@ -62,7 +67,7 @@ function naturalWidth(input: DiffCardInput, kind: KindLine | undefined, labels: 
     ...shownFields(input.fields ?? [], m.fieldLineLimit)
       .flatMap(entry => ('field' in entry ? [entry.field] : []))
       .flatMap(field => [
-        field.key.length * (field.prose || field.summary ? prose : mono),
+        summaryLength(field, mono, prose) ?? field.key.length * (field.prose ? prose : mono),
         field.members
           ? (2 + Math.max(0, ...[...field.members.added, ...field.members.removed].map(member => member.length))) * mono
           : fieldValueLength(field) * mono,

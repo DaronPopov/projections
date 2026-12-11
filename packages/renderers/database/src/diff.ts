@@ -57,7 +57,8 @@ function addChangeSlots({rows, union, lines}: Analysis) {
         found.forEach((line, index) => {
           union.texts.rows.set(lineSlot(id, index), {
             kind: 'change',
-            word: line.word,
+            word: line.lead === undefined ? line.word : `${line.lead} ${line.word}`,
+            ...(line.field === undefined ? {} : {field: line.field}),
             before: line.before,
             after: rowShows(line, value => shown.includes(value)) ? undefined : line.after,
             ...(line.list ? {list: listChangeText(line.list).text} : {}),
