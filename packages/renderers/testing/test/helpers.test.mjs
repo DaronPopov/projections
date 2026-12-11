@@ -1028,6 +1028,10 @@ test("wrap-before-cut's break opportunities are the kit's, and a middle cut is r
   assert.deepEqual(breakOpportunities('IClock'), [])
   assert.deepEqual(breakOpportunities("'3.11'"), [])
   assert.deepEqual(breakOpportunities('f(a_)'), [1])
+  // None inside an opaque hash, though it mixes cases (the kit's hash rule); a short run is a camelCase word.
+  assert.deepEqual(breakOpportunities('aAbB'.repeat(16)), [])
+  assert.deepEqual(breakOpportunities(`digest: ${'aAbB'.repeat(16)}`), [8])
+  assert.deepEqual(breakOpportunities('aAbB'), [1, 3])
   // A middle cut (`cutKeepingEnd`) could wrap where its end could, though its start is one word.
   assert.equal(couldWrap('Refresh…missing episodes'), true)
   assert.equal(couldWrap('Supercalifragilistic…'), false)

@@ -1,5 +1,6 @@
 // What the `textCuts` measures share: the text held to one line by design, density cuts, break opportunities and cut
 // marks.
+import {hashMinLength} from '../../constants.js'
 
 // The SDK's `wrapAttribute`, `kindAttribute` and `kindNoteAttribute`, spelled out: the probe imports nothing from the SDK.
 export const wrapAttribute = 'data-projections-wrap'
@@ -73,12 +74,36 @@ function startsCamelWord(text: string, index: number): boolean {
   return upper.test(text.charAt(index)) && (lowerLetter.test(previous) || ((digit.test(previous) || acronym) && wordFollows))
 }
 
+const hexDigit = /[0-9a-f]/iu
+const wordCharacter = /[\p{L}\p{N}]/u
+
+/**
+ * The opaque hashes in `text`, as `[start, end)` ranges, as the kit's `hashRuns` finds them: each whole run of
+ * `hashMinLength` or more hexadecimal digits with no letter or digit either side, which breaks nowhere inside, so a
+ * hash in mixed case (`aAbB…`) is not a camelCase name.
+ */
+function hashRuns(text: string): [number, number][] {
+  const runs: [number, number][] = []
+  let index = 0
+  while (index < text.length) {
+    if (!hexDigit.test(text.charAt(index))) {
+      index++
+      continue
+    }
+    const start = index
+    while (index < text.length && hexDigit.test(text.charAt(index))) index++
+    const whole = !wordCharacter.test(text.charAt(start - 1)) && !wordCharacter.test(text.charAt(index))
+    if (whole && index - start >= hashMinLength) runs.push([start, index])
+  }
+  return runs
+}
+
 /**
  * Where `text` may break across lines, exactly as the kit's `textBreaks` finds them (the probe imports nothing from the
  * kit, so the rules are spelled out here, and a test holds the two to each other): after a space, after a run of
  * `, . _ / - :` (never before a closing bracket, nor after the dot inside a number or version, `3.11`), before a capital
  * starting a word in a camelCase name (`HTTP|Server`, `Base64|Encoder`), and before a bracket opening an argument list
- * after a name.
+ * after a name, but nowhere inside an opaque hash (`hashRuns`).
  */
 export function breakOpportunities(text: string): number[] {
   const found: number[] = []
@@ -94,7 +119,8 @@ export function breakOpportunities(text: string): number[] {
     const opens = opening.test(current) && opened.test(previous)
     if (afterSeparator || afterSpace || opens || startsCamelWord(text, index)) found.push(index)
   }
-  return found
+  const hashes = hashRuns(text)
+  return found.filter(index => !hashes.some(([start, end]) => index > start && index < end))
 }
 
 /**

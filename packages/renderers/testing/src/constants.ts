@@ -192,3 +192,9 @@ export const revealWait = 100
  * fitting it (`columnEnd` in measure/stage-insets.ts): tracks resolve to fractions of a pixel.
  */
 export const gridTrackSlack = 0.5
+
+/**
+ * The fewest hexadecimal digits a run is that the probe reads as an opaque hash, which breaks nowhere inside: the kit's
+ * `hashMinLength` (an MD5 is 32, a Git commit 40 and a SHA-256 digest 64).
+ */
+export const hashMinLength = 32
