@@ -11,6 +11,7 @@
     "src/dependencies/**/*.ts",
     "src/dependencies/**/*.tsx",
     "src/architecture/collapse.ts",
+    "src/architecture/conditions.ts",
     "src/infrastructure/**/*.ts",
     "src/nouns.ts",
     "src/facts.ts",

@@ -180,11 +180,19 @@ branch adds, and the relationships its calls make (including a
 `.WithReference(cache)` between `#if` and `#endif` in a chain), are marked
 `data.conditional`, and a resource has its branch's condition in
 `data.condition` (`!UsePostgreSQL && UseSqlServer` for an `#elif UseSqlServer`
-after `#if UsePostgreSQL`). Branches don't merge: when several add a resource of
-the same name (`#if UsePostgreSQL … #elif UseSqlServer … #else … #endif`, each
-adding the database), each is its own resource, labelled and identified by its
-name and condition (`AppDb [UsePostgreSQL]`), so a change in any branch shows. A
-resource only one branch adds keeps its plain name.
+after `#if UsePostgreSQL`), which its card shows as `when …`. A resource a
+branch adds is that branch's, labelled and identified by its name and the
+branch's own test: `AppDb [UsePostgreSQL]` for `#if UsePostgreSQL`,
+`AppDb [UseSqlServer]` for `#elif UseSqlServer`, `AppDb [else]` for `#else`,
+with an enclosing branch's test first for a nested `#if`
+(`cache [Cloud / UseRedis]`). Branches don't merge: when several add a resource
+of the same name, each is its own resource, so a change in any branch shows. A
+resource gets its branch's test even when no other branch adds its name, and a
+sibling's test is never part of it, so deleting or adding a branch leaves the
+others' IDs alone: their full conditions change, so they read as modified.
+Wrapping an existing resource in a new `#if` gives it a new ID, since it is now
+that branch's. In the diff, a card whose condition changed lists
+`condition old → new` instead of `when …`.
 
 Anything the source can't resolve without running it is listed in
 `metadata.unresolved` with its file and line, rather than guessed: a resource

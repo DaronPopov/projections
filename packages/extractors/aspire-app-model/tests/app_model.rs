@@ -374,10 +374,11 @@ fn names_from_a_referenced_shared_project() {
         .map(|e| e["label"].as_str().unwrap())
         .collect();
     // Each `#if` branch's database is its own.
-    let (postgres, sqlite) = ("LayeredDb [UsePostgreSQL]", "LayeredDb [!UsePostgreSQL]");
+    let (postgres, sqlite) = ("LayeredDb [UsePostgreSQL]", "LayeredDb [else]");
+    let dbserver = "dbserver [UsePostgreSQL]";
     assert_eq!(
         names,
-        [sqlite, postgres, "aca-env", "dbserver", "layered-cache", "webapi", "webfrontend"]
+        [postgres, sqlite, "aca-env", dbserver, "layered-cache", "webapi", "webfrontend"]
     );
     assert_eq!(entity(&extraction, &id("webapi"))["data"]["project"], "src/Web/Web.csproj");
     for (from, to) in [
@@ -392,9 +393,10 @@ fn names_from_a_referenced_shared_project() {
         );
     }
     assert!(relationship(&extraction, "waits-for", &id("webapi"), &id(sqlite)).is_some());
-    assert!(relationship(&extraction, "parent", &id(postgres), &id("dbserver")).is_some());
-    assert!(relationship(&extraction, "parent", &id(sqlite), &id("dbserver")).is_none());
-    assert_eq!(entity(&extraction, &id("dbserver"))["data"]["condition"], "UsePostgreSQL");
+    assert!(relationship(&extraction, "parent", &id(postgres), &id(dbserver)).is_some());
+    assert!(relationship(&extraction, "parent", &id(sqlite), &id(dbserver)).is_none());
+    // A branch's resource carries its branch's test though no other branch adds its name.
+    assert_eq!(entity(&extraction, &id(dbserver))["data"]["condition"], "UsePostgreSQL");
     assert_eq!(entity(&extraction, &id("webfrontend"))["data"]["conditional"], true);
 }
 
@@ -418,21 +420,22 @@ fn conditional_compilation_branches_are_each_their_own() {
     };
     // Each branch's database is its own, under its own server; neither is the first branch's.
     let postgres = "TemplateDb [UsePostgres]";
-    let sql = "TemplateDb [!UsePostgres && UseSqlServer]";
-    let sqlite = "TemplateDb [!UsePostgres && !UseSqlServer]";
+    let sql = "TemplateDb [UseSqlServer]";
+    let sqlite = "TemplateDb [else]";
+    let (cache, frontend, profiler) = ("cache [UseRedis]", "frontend [!UseApiOnly]", "profiler [Optimized]");
     assert_eq!(
         labels(&head),
         [
-            sqlite,
-            sql,
             postgres,
+            sql,
+            sqlite,
             "api",
-            "cache",
+            cache,
             "collector",
-            "dbserver [!UsePostgres && UseSqlServer]",
             "dbserver [UsePostgres]",
-            "frontend",
-            "profiler"
+            "dbserver [UseSqlServer]",
+            frontend,
+            profiler
         ]
     );
     let database = entity(&head, &id(sql));
@@ -449,27 +452,58 @@ fn conditional_compilation_branches_are_each_their_own() {
         }
     }
     // A call between `#if` and `#endif` in a chain is conditional; what isn't in a branch isn't.
-    assert_eq!(entity(&head, &id("cache"))["data"]["condition"], "UseRedis");
+    assert_eq!(entity(&head, &id(cache))["data"]["condition"], "UseRedis");
     assert_eq!(
-        relationship(&head, "references", &id("api"), &id("cache")).unwrap()["data"]["conditional"],
+        relationship(&head, "references", &id("api"), &id(cache)).unwrap()["data"]["conditional"],
         true
     );
     assert!(entity(&head, &id("api"))["data"].get("conditional").is_none());
     // Symbols the project defines decide their branches; one only a conditioned property group defines doesn't.
     assert!(entity(&head, &id("collector"))["data"].get("conditional").is_none());
-    assert_eq!(entity(&head, &id("profiler"))["data"]["condition"], "Optimized");
+    assert_eq!(entity(&head, &id(profiler))["data"]["condition"], "Optimized");
     assert_eq!(head["metadata"]["unresolved"], json!([]));
 
-    // The comparison: the SQLite branch's database arrives, and the frontend becomes conditional.
+    // The comparison: the SQLite branch's database arrives without re-keying its siblings, and wrapping the frontend
+    // in a new `#if` makes it that branch's.
     let comparison = projections_comparator_default::compare(&base, &head, &json!({})).unwrap();
     let entity_status = |name: &str| status(&comparison, "entities", |item| item == &json!(id(name)));
     assert_eq!(entity_status(sqlite), "added");
-    assert_eq!(entity_status("frontend"), "modified");
-    for unchanged in [postgres, sql, "api", "cache", "collector"] {
+    assert_eq!(entity_status("frontend"), "removed");
+    assert_eq!(entity_status(frontend), "added");
+    for unchanged in [postgres, sql, "api", cache, "collector"] {
         assert_eq!(entity_status(unchanged), "unchanged", "{unchanged}");
     }
     let edge = relationship(&head, "references", &id("api"), &id(sqlite)).unwrap()["id"].clone();
     assert_eq!(status(&comparison, "relationships", |item| item == &edge), "added");
+}
+
+/// `branches` is a template's AppHost whose `#if`/`#elif`/`#else` chain picks its database, before and after a change
+/// that deletes its PostgreSQL branch. Each branch's resources are keyed by the branch's own test, so the surviving
+/// branches keep their IDs (dbserver too, though no other branch adds one now) and are modified: their full
+/// conditions changed. Its extractions are the graph renderer's Aspire branches scenario.
+#[test]
+fn deleting_a_branch_leaves_its_siblings_identities() {
+    let base = extract("branches/before");
+    let head = extract("branches/after");
+    let scenario = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../renderers/graph/fixtures");
+    golden(&scenario.join("aspire-branches-before.json"), &base);
+    golden(&scenario.join("aspire-branches-after.json"), &head);
+    let id = |name: &str| format!("src/AppHost:{name}");
+    let comparison = projections_comparator_default::compare(&base, &head, &json!({})).unwrap();
+    let entity_status = |name: &str| status(&comparison, "entities", |item| item == &json!(id(name)));
+    for removed in ["AppDb [UsePostgreSQL]", "dbserver [UsePostgreSQL]"] {
+        assert_eq!(entity_status(removed), "removed", "{removed}");
+    }
+    for survivor in ["AppDb [UseSqlServer]", "AppDb [else]", "dbserver [UseSqlServer]"] {
+        assert_eq!(entity_status(survivor), "modified", "{survivor}");
+    }
+    assert_eq!(
+        entity(&base, &id("dbserver [UseSqlServer]"))["data"]["condition"],
+        "!UsePostgreSQL && UseSqlServer"
+    );
+    assert_eq!(entity(&head, &id("dbserver [UseSqlServer]"))["data"]["condition"], "UseSqlServer");
+    assert_eq!(entity(&head, &id("AppDb [else]"))["data"]["condition"], "!UseSqlServer");
+    assert!(relationship(&head, "parent", &id("AppDb [UseSqlServer]"), &id("dbserver [UseSqlServer]")).is_some());
 }
 
 /// `catalogs` is an AppHost before and after a refactor that moves its resources into helpers: an enum of services

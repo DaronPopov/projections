@@ -4,6 +4,13 @@ use super::{CONDITIONS, Evaluator, Value};
 use crate::lexer::Token;
 use crate::parse::{self, Item};
 
+/// What [`Evaluator::enter`] entered: how many conditions, and how many branch tests.
+#[derive(Clone, Copy, Default)]
+pub(super) struct Entered {
+    clauses: usize,
+    tests: usize,
+}
+
 impl Evaluator<'_, '_> {
     /// Reads statements in order; a `return` ends them with its value.
     pub(super) fn items(&mut self, items: &[Item]) -> Option<Value> {
@@ -43,27 +50,39 @@ impl Evaluator<'_, '_> {
     }
 
     /// Enters the conditional compilation branches enclosing `line` of the file being read that the known symbols
-    /// don't decide, beyond those already entered: what is read there is conditional. How many it entered, for
+    /// don't decide, beyond those already entered: what is read there is conditional. What it entered, for
     /// [`Self::leave`].
-    pub(super) fn enter(&mut self, line: usize) -> usize {
+    pub(super) fn enter(&mut self, line: usize) -> Entered {
         let Some(conditions) = self.conditions.get(self.file) else {
-            return 0;
+            return Entered::default();
         };
-        let new: Vec<String> = conditions
+        let clauses: Vec<String> = conditions
             .at(line)
             .iter()
             .filter(|clause| !self.directives.contains(clause))
             .cloned()
             .collect();
-        self.directives.extend(new.iter().cloned());
-        self.conditional += usize::from(!new.is_empty());
-        self.compiled += usize::from(!new.is_empty());
-        new.len()
+        let tests: Vec<_> = conditions
+            .branches(line)
+            .iter()
+            .zip(conditions.tests(line))
+            .map(|((group, branch), test)| ((self.file.to_owned(), *group, *branch), test.clone()))
+            .filter(|(branch, _)| !self.tests.iter().any(|(entered, _)| entered == branch))
+            .collect();
+        self.directives.extend(clauses.iter().cloned());
+        self.tests.extend(tests.iter().cloned());
+        self.conditional += usize::from(!clauses.is_empty());
+        self.compiled += usize::from(!clauses.is_empty());
+        Entered {
+            clauses: clauses.len(),
+            tests: tests.len(),
+        }
     }
 
-    pub(super) fn leave(&mut self, entered: usize) {
-        if entered > 0 {
-            self.directives.truncate(self.directives.len() - entered);
+    pub(super) fn leave(&mut self, entered: Entered) {
+        self.tests.truncate(self.tests.len() - entered.tests);
+        if entered.clauses > 0 {
+            self.directives.truncate(self.directives.len() - entered.clauses);
             self.conditional -= 1;
             self.compiled -= 1;
         }

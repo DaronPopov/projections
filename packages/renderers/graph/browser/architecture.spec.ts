@@ -15,6 +15,8 @@ scrubSuite([
   capabilityUnits(),
   // aspire-app-model's goldens: an AppHost boundary that gains ordering, with references and waits across it.
   {name: 'aspire app model', renderer: 'architecture', before: fixture('aspire-before'), after: fixture('aspire-after')},
+  // A template's #if branch is deleted: its siblings keep their IDs and are modified.
+  {name: 'aspire branches', renderer: 'architecture', before: fixture('aspire-branches-before'), after: fixture('aspire-branches-after')},
 ])
 selectionSuite(architectureModules(), 'worker')
 statusSuite(architectureModules())
@@ -365,4 +367,26 @@ test("in a view where nothing can be selected, hovering a card leaves its accent
   expect((await renderer.measure<string[]>('hoverPaint')).join('\n')).toMatch(
     /graph-node.*node-accent-rim from "\w+ visible .* to "\w+ hidden /u,
   )
+})
+
+test('an Aspire resource from an #if branch says when it applies; one from no branch says nothing', async ({page}) => {
+  const before = fixture('aspire-branches-before'),
+    after = fixture('aspire-branches-after')
+  const renderer = await openRenderer(page, {renderer: 'architecture', before, after, progress: 1})
+  const subtitle = (id: string) => renderer.frame.locator(`.graph-node[data-entity-id="${id}"] .node-subtitle`)
+  // dbserver no longer shares its name with another branch's, and still says its condition.
+  await expect(subtitle('src/AppHost:dbserver [UseSqlServer]')).toHaveText('when UseSqlServer')
+  await expect(subtitle('src/AppHost:AppDb [else]')).toHaveText('when !UseSqlServer')
+  await expect(subtitle('src/AppHost:web')).toHaveCount(0)
+})
+
+test('in the diff, an Aspire card whose condition changed lists it once, not again as when it applies', async ({page}) => {
+  const before = fixture('aspire-branches-before'),
+    after = fixture('aspire-branches-after')
+  const renderer = await openRenderer(page, {renderer: 'architecture', before, after, comparisonMode: 'diff'})
+  const card = (id: string) => renderer.frame.locator(`.graph-node[data-entity-id="${id}"]`)
+  await expect(card('src/AppHost:dbserver [UseSqlServer]')).toContainText('UseSqlServer')
+  await expect(card('src/AppHost:dbserver [UseSqlServer]').locator('.node-subtitle')).toHaveCount(0)
+  // A removed resource's condition is listed nowhere else.
+  await expect(card('src/AppHost:dbserver [UsePostgreSQL]').locator('.node-subtitle')).toHaveText('when UsePostgreSQL')
 })

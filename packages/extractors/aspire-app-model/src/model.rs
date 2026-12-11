@@ -57,7 +57,6 @@ impl AppHost {
 
 #[derive(Debug)]
 pub(crate) struct Resource {
-    pub name: String,
     /// The condition of the conditional compilation branch (`#if`) that adds it, when the known symbols don't decide
     /// it: a resource of the same name in another branch is another resource.
     pub condition: Option<String>,
@@ -201,6 +200,7 @@ pub(crate) fn evaluate_with(app: &mut AppHost, file: &str, source: &str, others:
         compiled: 0,
         conditions,
         directives: Vec::new(),
+        tests: Vec::new(),
         enums,
         line: 0,
     };
@@ -352,10 +352,16 @@ struct Evaluator<'a, 'm> {
     /// The conditions of those that enclose what is being read (and the calls that led to it), each an operand of
     /// `&&`.
     directives: Vec<String>,
+    /// The own tests of those branches, outermost first (`UseSqlServer`, `else`), each with its file, group and branch:
+    /// what a resource added there is keyed by.
+    tests: Vec<(Branch, String)>,
     /// The members of each enum the AppHost's project declares, by the enum's name.
     enums: HashMap<String, catalogs::Declared>,
     /// The line of the statement being read, in `file`.
     line: usize,
 }
+
+/// A conditional compilation branch: its file, its `#if` group's ID in the file and its index in the group.
+type Branch = (String, usize, usize);
 
 const CONDITIONS: [&str; 7] = ["if", "else", "while", "for", "foreach", "switch", "catch"];

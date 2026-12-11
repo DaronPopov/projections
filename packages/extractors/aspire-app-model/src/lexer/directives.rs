@@ -108,6 +108,11 @@ impl Node {
         if own < precedence { format!("({text})") } else { text }
     }
 
+    /// The condition as C# writes it on its own (`UsePostgreSQL`, `A || B`).
+    pub(super) fn test(&self) -> String {
+        self.text(0)
+    }
+
     /// The conjuncts of a branch's condition, each as C# writes it as an operand of `&&`.
     pub(super) fn clauses(&self) -> Vec<String> {
         match self {

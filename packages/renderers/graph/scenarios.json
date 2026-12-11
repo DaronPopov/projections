@@ -1860,6 +1860,14 @@
       "after": "fixtures/aspire-after.json"
     },
     {
+      "renderer": "architecture",
+      "id": "aspire-branches",
+      "title": "Aspire: a template's #if branch is deleted",
+      "description": "What aspire-app-model reads from a template's AppHost whose #if, #elif and #else chain picks its database, when the PostgreSQL branch is deleted. Each branch's resources are named by the branch's own test, so only the deleted branch's database and server are removed; the SQL Server and SQLite branches keep their names and are modified, because their full conditions changed, and every conditional card says when it applies.",
+      "before": "fixtures/aspire-branches-before.json",
+      "after": "fixtures/aspire-branches-after.json"
+    },
+    {
       "renderer": "infrastructure",
       "id": "terraform-database-replacement",
       "title": "Terraform: the database is replaced",

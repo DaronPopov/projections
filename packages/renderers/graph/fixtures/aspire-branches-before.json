@@ -1,0 +1,307 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "directory": "src/AppHost",
+        "files": [
+          "src/AppHost/Program.cs"
+        ],
+        "project": "src/AppHost/AppHost.csproj"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "src/AppHost/Program.cs"
+        }
+      ],
+      "id": "app-host:src/AppHost",
+      "kind": "app-host",
+      "label": "AppHost"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "condition": "UsePostgreSQL",
+        "conditional": true,
+        "method": "AddDatabase"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 5
+          },
+          "source": "src/AppHost/Program.cs"
+        }
+      ],
+      "id": "src/AppHost:AppDb [UsePostgreSQL]",
+      "kind": "database",
+      "label": "AppDb [UsePostgreSQL]"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "condition": "!UsePostgreSQL && UseSqlServer",
+        "conditional": true,
+        "method": "AddDatabase"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 8
+          },
+          "source": "src/AppHost/Program.cs"
+        }
+      ],
+      "id": "src/AppHost:AppDb [UseSqlServer]",
+      "kind": "database",
+      "label": "AppDb [UseSqlServer]"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "condition": "!UsePostgreSQL && !UseSqlServer",
+        "conditional": true,
+        "method": "AddSqlite"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 10
+          },
+          "source": "src/AppHost/Program.cs"
+        }
+      ],
+      "id": "src/AppHost:AppDb [else]",
+      "kind": "database",
+      "label": "AppDb [else]"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "condition": "UsePostgreSQL",
+        "conditional": true,
+        "method": "AddAzurePostgresFlexibleServer"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 4
+          },
+          "source": "src/AppHost/Program.cs"
+        }
+      ],
+      "id": "src/AppHost:dbserver [UsePostgreSQL]",
+      "kind": "database-server",
+      "label": "dbserver [UsePostgreSQL]"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "condition": "!UsePostgreSQL && UseSqlServer",
+        "conditional": true,
+        "method": "AddAzureSqlServer"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 7
+          },
+          "source": "src/AppHost/Program.cs"
+        }
+      ],
+      "id": "src/AppHost:dbserver [UseSqlServer]",
+      "kind": "database-server",
+      "label": "dbserver [UseSqlServer]"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "method": "AddProject",
+        "project": "src/Web/Web.csproj"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 13
+          },
+          "source": "src/AppHost/Program.cs"
+        }
+      ],
+      "id": "src/AppHost:web",
+      "kind": "project",
+      "label": "web"
+    }
+  ],
+  "metadata": {
+    "appHosts": 1,
+    "limitations": [
+      "The app model is read from the AppHost's C# source without building or running it: resources whose names are computed at run time, resources a helper in a package or another project adds, and calls on values the source doesn't trace to a resource are listed in metadata.unresolved rather than guessed.",
+      "Helper methods (extension methods, including C# 14 extension blocks', and local functions) are followed when the AppHost's project declares them; calls into packages or other projects are read as the integration methods they name.",
+      "Enum members, extension properties, switch expressions on constants and LINQ's Select, ToDictionary and ForEach over known collections are evaluated; any other lambda is read once, conditionally, with its parameters unknown.",
+      "Conditions and loops aren't evaluated: what they add is included and marked conditional, a value a condition chooses (a variable assigned in a branch, a conditional expression, a helper's returns) is each alternative, conditionally, and a loop's resources are only found when their names are constant.",
+      "#if, #elif and #else are evaluated against the symbols the project defines (DefineConstants) and the file's #define and #undef. Any other symbol (DEBUG, a template's options) is unknown: each branch it decides is conditional, with its full condition in data.condition, and each resource it adds is that branch's, named with its own test (db [UseSqlServer], db [else]).",
+      "Kinds come from the Add method's name: an integration Projections doesn't know is a resource, with its method in data.method. Default images, ports and companion containers that integrations add (WithPgAdmin, WithRedisInsight) aren't modeled; their calls are listed in data.calls.",
+      "Parameter and connection-string values are never read, only whether a parameter is secret."
+    ],
+    "source": "Aspire AppHost C# source, read statically by Projections",
+    "unresolved": []
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "from": "app-host:src/AppHost",
+      "id": "contains:app-host%3Asrc%2FAppHost:src%2FAppHost%3AAppDb%20%5BUsePostgreSQL%5D",
+      "kind": "contains",
+      "to": "src/AppHost:AppDb [UsePostgreSQL]"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "app-host:src/AppHost",
+      "id": "contains:app-host%3Asrc%2FAppHost:src%2FAppHost%3AAppDb%20%5BUseSqlServer%5D",
+      "kind": "contains",
+      "to": "src/AppHost:AppDb [UseSqlServer]"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "app-host:src/AppHost",
+      "id": "contains:app-host%3Asrc%2FAppHost:src%2FAppHost%3AAppDb%20%5Belse%5D",
+      "kind": "contains",
+      "to": "src/AppHost:AppDb [else]"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "app-host:src/AppHost",
+      "id": "contains:app-host%3Asrc%2FAppHost:src%2FAppHost%3Adbserver%20%5BUsePostgreSQL%5D",
+      "kind": "contains",
+      "to": "src/AppHost:dbserver [UsePostgreSQL]"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "app-host:src/AppHost",
+      "id": "contains:app-host%3Asrc%2FAppHost:src%2FAppHost%3Adbserver%20%5BUseSqlServer%5D",
+      "kind": "contains",
+      "to": "src/AppHost:dbserver [UseSqlServer]"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "app-host:src/AppHost",
+      "id": "contains:app-host%3Asrc%2FAppHost:src%2FAppHost%3Aweb",
+      "kind": "contains",
+      "to": "src/AppHost:web"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditional": true,
+        "via": [
+          "AddDatabase"
+        ]
+      },
+      "from": "src/AppHost:AppDb [UsePostgreSQL]",
+      "id": "parent:src%2FAppHost%3AAppDb%20%5BUsePostgreSQL%5D:src%2FAppHost%3Adbserver%20%5BUsePostgreSQL%5D",
+      "kind": "parent",
+      "to": "src/AppHost:dbserver [UsePostgreSQL]"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditional": true,
+        "via": [
+          "AddDatabase"
+        ]
+      },
+      "from": "src/AppHost:AppDb [UseSqlServer]",
+      "id": "parent:src%2FAppHost%3AAppDb%20%5BUseSqlServer%5D:src%2FAppHost%3Adbserver%20%5BUseSqlServer%5D",
+      "kind": "parent",
+      "to": "src/AppHost:dbserver [UseSqlServer]"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditional": true,
+        "via": [
+          "WithReference"
+        ]
+      },
+      "from": "src/AppHost:web",
+      "id": "references:src%2FAppHost%3Aweb:src%2FAppHost%3AAppDb%20%5BUsePostgreSQL%5D",
+      "kind": "references",
+      "to": "src/AppHost:AppDb [UsePostgreSQL]"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditional": true,
+        "via": [
+          "WithReference"
+        ]
+      },
+      "from": "src/AppHost:web",
+      "id": "references:src%2FAppHost%3Aweb:src%2FAppHost%3AAppDb%20%5BUseSqlServer%5D",
+      "kind": "references",
+      "to": "src/AppHost:AppDb [UseSqlServer]"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditional": true,
+        "via": [
+          "WithReference"
+        ]
+      },
+      "from": "src/AppHost:web",
+      "id": "references:src%2FAppHost%3Aweb:src%2FAppHost%3AAppDb%20%5Belse%5D",
+      "kind": "references",
+      "to": "src/AppHost:AppDb [else]"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditional": true,
+        "via": [
+          "WaitFor"
+        ]
+      },
+      "from": "src/AppHost:web",
+      "id": "waits-for:src%2FAppHost%3Aweb:src%2FAppHost%3AAppDb%20%5BUsePostgreSQL%5D",
+      "kind": "waits-for",
+      "to": "src/AppHost:AppDb [UsePostgreSQL]"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditional": true,
+        "via": [
+          "WaitFor"
+        ]
+      },
+      "from": "src/AppHost:web",
+      "id": "waits-for:src%2FAppHost%3Aweb:src%2FAppHost%3AAppDb%20%5BUseSqlServer%5D",
+      "kind": "waits-for",
+      "to": "src/AppHost:AppDb [UseSqlServer]"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditional": true,
+        "via": [
+          "WaitFor"
+        ]
+      },
+      "from": "src/AppHost:web",
+      "id": "waits-for:src%2FAppHost%3Aweb:src%2FAppHost%3AAppDb%20%5Belse%5D",
+      "kind": "waits-for",
+      "to": "src/AppHost:AppDb [else]"
+    }
+  ],
+  "schema": "architecture/v0"
+}
