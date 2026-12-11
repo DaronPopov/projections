@@ -13,3 +13,6 @@ export const TS_NO_EXPORTED_MEMBER = 2305
 export const TS_NO_EXPORTED_MEMBER_DEFAULT = 2614
 /** TypeScript's "Module '{0}' has no exported member named '{1}'. Did you mean '{2}'?" */
 export const TS_NO_EXPORTED_MEMBER_NAMED = 2724
+
+/** The most warnings a helper reports beside an extraction, as the extractor protocol keeps (docs/contracts/extractors.md). */
+export const MAX_WARNINGS = 20

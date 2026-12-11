@@ -1,7 +1,9 @@
 import ts from 'typescript'
 
-function effectFile(node: ts.Node, module: string): boolean {
+/** Whether `node` is declared by Effect itself: its `module` (`Layer`, `Context`), or any module when none is given. */
+export function effectFile(node: ts.Node, module?: string): boolean {
   const name = node.getSourceFile().fileName.replaceAll('\\', '/')
+  if (module === undefined) return /\/node_modules\/effect\/(?:dist\/dts|src)\//u.test(name)
   return name.endsWith(`/node_modules/effect/dist/dts/${module}.d.ts`) || name.endsWith(`/node_modules/effect/src/${module}.ts`)
 }
 
@@ -15,9 +17,21 @@ export function operation(checker: ts.TypeChecker, expression: ts.Expression, mo
   return symbol?.declarations?.some(node => effectFile(node, module)) ? symbol.getName() : undefined
 }
 
-function members(type: ts.Type | undefined): ts.Type[] {
-  if (!type || type.flags & (ts.TypeFlags.Never | ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.TypeParameter)) return []
-  return type.isUnion() ? type.types.flatMap(members) : [type]
+/** A type the compiler couldn't pin down: `any`, `unknown` or a type parameter only a caller resolves. */
+const unresolvedType = (type: ts.Type): boolean =>
+  Boolean(type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.TypeParameter))
+
+/**
+ * The services a Layer type argument names. `never` names none; a type that didn't resolve names an unknown set, so it
+ * is collected in `unresolved` to be reported rather than read as none.
+ */
+function members(type: ts.Type | undefined, unresolved: ts.Type[]): ts.Type[] {
+  if (!type || type.flags & ts.TypeFlags.Never) return []
+  if (unresolvedType(type)) {
+    unresolved.push(type)
+    return []
+  }
+  return type.isUnion() ? type.types.flatMap(member => members(member, unresolved)) : [type]
 }
 
 function isTypeReference(type: ts.Type): type is ts.TypeReference {
@@ -29,12 +43,67 @@ function isTypeReference(type: ts.Type): type is ts.TypeReference {
   )
 }
 
-/** Verify the declaration comes from Effect, then read the resolved Layer type arguments. */
-export function layerTypes(checker: ts.TypeChecker, expression: ts.Expression) {
-  const reference = checker.getTypeAtLocation(expression)
+export interface LayerTypes {
+  outputs: ts.Type[]
+  requirements: ts.Type[]
+  /** Output or requirement types that didn't resolve. */
+  unresolved: ts.Type[]
+}
+
+/** Verify the type is Effect's Layer, then read its resolved type arguments. */
+export function layerTypesOf(checker: ts.TypeChecker, reference: ts.Type): LayerTypes | undefined {
   if (!isTypeReference(reference)) return undefined
   const symbol = reference.target.getSymbol()
   if (symbol?.getName() !== 'Layer' || !symbol.declarations?.some(node => effectFile(node, 'Layer'))) return undefined
   const [output, , input] = checker.getTypeArguments(reference)
-  return {outputs: members(output), requirements: members(input)}
+  const unresolved: ts.Type[] = []
+  return {
+    outputs: members(output, unresolved),
+    requirements: members(input, unresolved),
+    unresolved,
+  }
+}
+
+export function layerTypes(checker: ts.TypeChecker, expression: ts.Expression): LayerTypes | undefined {
+  return layerTypesOf(checker, checker.getTypeAtLocation(expression))
+}
+
+/** Whether an expression's type didn't resolve at all, as an expression naming a missing import's value is `any`. */
+export function unresolvedValue(checker: ts.TypeChecker, expression: ts.Expression): boolean {
+  return Boolean(checker.getTypeAtLocation(expression).flags & ts.TypeFlags.Any)
+}
+
+const stringArgument = (call: ts.CallExpression): string | undefined => {
+  const [first] = call.arguments
+  return first && ts.isStringLiteralLike(first) ? first.text : undefined
+}
+
+/**
+ * The identifier Effect keys a class's service by: the literal a `Context.Tag`, `Effect.Tag`, `Context.Reference` or
+ * `Effect.Service` class declares, as typed on its static `key`.
+ */
+export function classKey(checker: ts.TypeChecker, service: ts.Type): string | undefined {
+  const symbol = service.getSymbol()
+  const declaration = symbol?.valueDeclaration
+  if (!symbol || !declaration || !(symbol.flags & ts.SymbolFlags.Class)) return undefined
+  const key = checker.getPropertyOfType(checker.getTypeOfSymbolAtLocation(symbol, declaration), 'key')
+  if (!key?.declarations?.some(node => effectFile(node))) return undefined
+  const type = checker.getTypeOfSymbolAtLocation(key, declaration)
+  return type.isStringLiteral() ? type.value : undefined
+}
+
+/** A tag declared on its own, as a class or a `Context.GenericTag` value: the service type it stands for and its key. */
+export function declaredTag(checker: ts.TypeChecker, node: ts.Node): {service: ts.Type; key: string; node: ts.Node} | undefined {
+  if (ts.isClassDeclaration(node) && node.name) {
+    const symbol = checker.getSymbolAtLocation(node.name)
+    const service = symbol && checker.getDeclaredTypeOfSymbol(symbol)
+    const key = service && classKey(checker, service)
+    return service && key !== undefined ? {service, key, node} : undefined
+  }
+  if (!ts.isVariableDeclaration(node) || !node.initializer || !ts.isCallExpression(node.initializer)) return undefined
+  const call = node.initializer
+  const [identifier] = call.typeArguments ?? []
+  const key = stringArgument(call)
+  if (!identifier || key === undefined || operation(checker, call.expression, 'Context') !== 'GenericTag') return undefined
+  return {service: checker.getTypeFromTypeNode(identifier), key, node}
 }

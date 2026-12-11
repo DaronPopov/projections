@@ -34,21 +34,45 @@ under analysis.
 
 ## What it reads
 
-- Layer output types identify services, including classes declared with
-  `Context.Tag` and `Effect.Service`. Input types become dependency edges.
+- Layer output types identify services. A service is keyed by its tag's
+  identifier (`Context.Tag('orders/Database')` is `orders/Database`), from
+  `Context.Tag`, `Effect.Tag`, `Context.Reference`, `Effect.Service` and
+  `Context.GenericTag`. A tag the project declares is a service even when no
+  Layer provides it. Input types become dependency edges.
 - `Layer.merge`, `mergeAll`, `provide`, and `provideMerge` reveal the
   participating Layers and retain their individual requirements after
-  composition.
+  composition. Layers held in variables and class properties are followed. An
+  `Effect.Service` class's `Default` is named for its class (`Orders.Default`)
+  and brings the `dependencies` the class lists.
 - Explicit `Effect.provide` calls identify provision sites. Separate sites get
-  separate registrations even when they reuse the same Layer.
-- `Layer.fresh` marks a transient registration. `Layer.scoped` and local
-  provision sites are shown as scoped. Other Layers are shown as singleton
-  within their composed graph, where Effect memoizes Layer construction.
+  separate registrations even when they reuse the same Layer. A registration is
+  identified by its site and service, not its implementation, so providing a
+  different Layer at the same site reads as the same registration with a new
+  implementation.
+- Within a site, Effect builds a Layer once however often the composition
+  reaches it (`Orders.Default` twice is one Layer). `Layer.fresh` builds what it
+  wraps in a memo map of its own, so its Layers are transient and shared only
+  with each other.
+
+The lifetime comes from where and how a Layer is provided. A provision at module
+top level runs once, as does one in a function the project only calls directly
+from such code (a `main` bootstrap), so its Layers are singletons. A provision
+in any other function, such as a request handler passed to a server, an exported
+function the project never calls itself, or a method, runs on every call, so its
+Layers are scoped to that call. A Layer that acquires a resource with a
+finalizer (`Layer.scoped`, an `Effect.Service` with `scoped`) keeps its
+lifetime, and the registration records the constructor as `resourceScope`.
 
 The graph describes statically visible wiring. Where a factory or an expression
 hides the internal graph, the extractor shows its typed Layer boundary. Runtime
 branches and calls that construct Layers dynamically may add wiring outside what
-the compiler can resolve.
+the compiler can resolve. A program that an HTTP router runs per request reads
+as provided once when its provision is outside any function.
+
+When a Layer's services don't resolve (`any`, `unknown` or a type parameter only
+its callers resolve, for example because a tag's import is missing), or a value
+given to `Effect.provide` doesn't resolve at all, the extraction warns at the
+first TypeScript error that explains it rather than leaving it out silently.
 
 ## Inputs
 

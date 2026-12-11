@@ -93,6 +93,11 @@ function moduleAt(diagnostic: ts.Diagnostic): string | undefined {
 }
 
 /** Whether a specifier names a file by its path (`./generated/types`), which no install supplies. */
+/** The module an unresolved-module error (TS2307, TS2792) names, read from the source rather than the message. */
+export function unresolvedModule(diagnostic: ts.Diagnostic): string | undefined {
+  return UNRESOLVED_MODULE.has(diagnostic.code) ? moduleAt(diagnostic) : undefined
+}
+
 const byPath = (specifier: string): boolean => /^\.{1,2}(?:\/|$)/u.test(specifier) || specifier.startsWith('/')
 
 /**

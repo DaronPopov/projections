@@ -257,19 +257,27 @@ wants to know: one instance, one per scope, or a fresh one every time. Each
 container's native term lives alongside it in `scope`, and the renderer displays
 it whenever it adds useful detail:
 
-| Container | Scope                                | `lifetime`                           |
-| --------- | ------------------------------------ | ------------------------------------ |
-| .NET      | `Singleton` / `Scoped` / `Transient` | the same                             |
-| NestJS    | `DEFAULT` / `REQUEST` / `TRANSIENT`  | `singleton` / `scoped` / `transient` |
-| Spring    | `singleton` / `application`          | `singleton`                          |
-| Spring    | `prototype`                          | `transient`                          |
-| Spring    | `request` / `session` / custom       | `scoped`                             |
+| Container | Scope                                                  | `lifetime`                           |
+| --------- | ------------------------------------------------------ | ------------------------------------ |
+| .NET      | `Singleton` / `Scoped` / `Transient`                   | the same                             |
+| NestJS    | `DEFAULT` / `REQUEST` / `TRANSIENT`                    | `singleton` / `scoped` / `transient` |
+| Spring    | `singleton` / `application`                            | `singleton`                          |
+| Spring    | `prototype`                                            | `transient`                          |
+| Spring    | `request` / `session` / custom                         | `scoped`                             |
+| Effect    | `memoized Layer` / `provided per call` / `Layer.fresh` | `singleton` / `scoped` / `transient` |
 
 Spring's `prototype` and .NET/Nest's transient mean the same thing ("a new
 instance per injection"), so they share `transient` while keeping their native
 names. `request` and `session` are both "one per scope" with different scopes,
 so they map to `scoped` and preserve their names. `application` (one per servlet
 context) maps cleanly to `singleton`.
+
+Effect builds a provision's Layers once each time the program it provides runs,
+so an Effect registration's lifetime follows where the Layer is provided: once
+at startup (`singleton`), in a function run per call (`scoped`), or inside
+`Layer.fresh` (`transient`). A Layer that acquires a resource with a finalizer
+(`Layer.scoped`) keeps that lifetime; the constructor is recorded apart from it,
+as `resourceScope`.
 
 ### When the container changes the lifetime
 

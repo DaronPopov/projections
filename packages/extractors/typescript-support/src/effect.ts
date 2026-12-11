@@ -1,40 +1,67 @@
 import path from 'node:path'
 import ts from 'typescript'
 import {selectTypeScript} from './compiler.js'
-import {layerBindings, provision, type LayerBinding} from './effect/layers.js'
-import {layerTypes} from './effect/types.js'
+import {requireEffect, unresolvedWarnings, type Unresolved} from './effect/diagnostics.js'
+import {layerBindings, type LayerBinding} from './effect/layers.js'
+import {provision} from './effect/provision.js'
+import {enclosingName} from './effect/names.js'
+import {Sites, type Provision} from './effect/sites.js'
+import {classKey, declaredTag, layerTypes} from './effect/types.js'
+import type {Warned} from './report.js'
 import {extraction, type ExtractorContext} from './shared.js'
 import {loadTypeScript, startDirectory} from './toolchain.js'
 import type {Entity, Extraction, Relationship} from './types.js'
-import {child, evidence, id, inputs, slash, sort, type Project} from './typescript/model.js'
+import {child, code, evidence, id, inputs, slash, sort, type Project} from './typescript/model.js'
 import {projectFor} from './typescript/project.js'
 
-const vocabulary = 'dependency-injection/v0'
+const vocabulary = 'dependency-injection/v0' as const
+
+interface Root {
+  node: ts.Node
+  checker: ts.TypeChecker
+  bindings: LayerBinding[]
+}
 
 /** Read the project's Layer types and recognizable composition sites without loading its application. */
-export async function collectEffect(context: ExtractorContext): Promise<Extraction> {
+export async function collectEffect(context: ExtractorContext): Promise<Warned<Extraction>> {
   const config = inputs(context).tsconfig
   const start = startDirectory(context.toolchain, typeof config === 'string' ? path.dirname(config) : undefined)
   selectTypeScript(loadTypeScript(context.toolchain, start, context.extractor).ts)
   const project = await projectFor(context)
-  const unresolvedEffect = project.errors.some(error => {
-    const message = ts.flattenDiagnosticMessageText(error.messageText, '\n')
-    return message.startsWith("Cannot find module 'effect'") || message.startsWith("Cannot find module 'effect/")
-  })
-  if (unresolvedEffect) throw new Error("effect-di could not resolve Effect's declarations. Install the project's dependencies first.")
+  requireEffect(project)
   const graph = new EffectGraph(project)
-  const declarations: {node: ts.VariableDeclaration; initializer: ts.Expression; checker: ts.TypeChecker}[] = []
+  const sites = new Sites()
+  const declarations: {
+    node: ts.VariableDeclaration | ts.PropertyDeclaration
+    initializer: ts.Expression
+    checker: ts.TypeChecker
+  }[] = []
   const supplied = new Set<ts.Node>()
-  const roots: {node: ts.Node; bindings: LayerBinding[]}[] = []
+  const roots: Root[] = []
+  const unresolved: Unresolved[] = []
   for (const {source, checker} of project.sources) {
     if (source.isDeclarationFile) continue
     const visit = (node: ts.Node): void => {
-      if (ts.isVariableDeclaration(node) && node.initializer && layerTypes(checker, node.initializer)) {
+      if (ts.isIdentifier(node)) sites.note(node, checker)
+      const tag = declaredTag(checker, node)
+      if (tag) graph.declare(checker, tag)
+      if ((ts.isVariableDeclaration(node) || ts.isPropertyDeclaration(node)) && node.initializer && layerTypes(checker, node.initializer)) {
         declarations.push({node, initializer: node.initializer, checker})
       }
       if (ts.isCallExpression(node)) {
-        for (const {site, layers} of provision(checker, node)) {
-          roots.push({node: site, bindings: layers.flatMap(layer => layerBindings(checker, layer, supplied))})
+        for (const {site, layers, unresolved: values} of provision(checker, node)) {
+          roots.push({
+            node: site,
+            checker,
+            bindings: layerBindings(checker, layers, supplied),
+          })
+          for (const value of values) {
+            unresolved.push({
+              node: value,
+              subject: `the value ${code(value.getText())} it provides`,
+              types: [],
+            })
+          }
         }
       }
       ts.forEachChild(node, visit)
@@ -44,47 +71,58 @@ export async function collectEffect(context: ExtractorContext): Promise<Extracti
   // A named Layer can also be an entry point, even when this project never calls Effect.provide on it.
   const groups = declarations.map(({node, initializer, checker}) => {
     const references = new Set<ts.Node>()
-    const bindings = layerBindings(checker, initializer, references)
-    return {node, bindings, references}
+    const bindings = layerBindings(checker, [initializer], references)
+    return {node, checker, bindings, references}
   })
   const referenced = new Set(groups.flatMap(group => [...group.references]))
   for (const group of groups) {
     if (!supplied.has(group.node) && !referenced.has(group.node)) roots.push(group)
   }
-  for (const {node, bindings} of roots) graph.add(node, bindings)
-  return {
+  for (const {node, checker, bindings} of roots) {
+    graph.add(node, bindings, sites.runs(node, checker))
+    for (const binding of bindings) {
+      if (!binding.unresolved.length) continue
+      const types = binding.unresolved.map(type => binding.checker.typeToString(type))
+      unresolved.push({
+        node: binding.node,
+        subject: `the Layer ${code(binding.label)}`,
+        types,
+      })
+    }
+  }
+  const result: Extraction = {
     ...extraction('architecture/v0', sort([...graph.entities.values()]), sort(graph.relationships), {ecosystem: 'effect'}),
     vocabularies: [vocabulary],
   }
+  const warnings = unresolvedWarnings(project, unresolved)
+  return warnings.length ? {...result, warnings} : result
 }
 
-function nameOf(node: ts.Node): string {
-  for (let current = node; !ts.isSourceFile(current); current = current.parent) {
-    if (ts.isVariableDeclaration(current) || ts.isFunctionDeclaration(current) || ts.isMethodDeclaration(current)) {
-      if (current.name && ts.isIdentifier(current.name)) return current.name.text
-    }
-  }
-  return 'Layer'
-}
+/** Where a provision is written: its module, the declaration it is in, and which of that declaration's provisions. */
+type Site = readonly [module: string, name: string, index: string]
 
-function insideFunction(node: ts.Node): boolean {
-  for (let current = node.parent; !ts.isSourceFile(current); current = current.parent) {
-    if (ts.isFunctionLike(current)) return true
-  }
-  return false
-}
-
-function lifetimeOf(site: ts.Node, binding: LayerBinding) {
-  if (binding.fresh) return {lifetime: 'transient', scope: 'Layer.fresh'}
-  if (binding.scoped) return {lifetime: 'scoped', scope: 'Layer.scoped'}
-  if (insideFunction(site)) return {lifetime: 'scoped', scope: 'local provision'}
+/**
+ * A registration's lifetime, from where and how its Layer is provided. Effect builds a provision's Layers once per run
+ * of the program it provides, sharing each in that build's memo map. So a Layer in a `Layer.fresh` memo map is built
+ * apart from the rest of the provision (transient), one provided in a function that runs per call lives for that call
+ * (scoped), and one provided once at startup is shared app-wide (singleton). What the Layer acquires with a finalizer
+ * (`Layer.scoped`) is recorded as its `resourceScope`, apart from this.
+ */
+function lifetimeOf(binding: LayerBinding, runs: Provision) {
+  if (binding.boundary) return {lifetime: 'transient', scope: 'Layer.fresh'}
+  if (runs === 'call') return {lifetime: 'scoped', scope: 'provided per call'}
   return {lifetime: 'singleton', scope: 'memoized Layer'}
 }
+
+/** A registration's label: where it is provided, numbered when that provision registers the service more than once. */
+const registrationLabel = (name: string, ordinal: number): string => (ordinal > 1 ? `${name} #${ordinal}` : name)
 
 class EffectGraph {
   readonly entities = new Map<string, Entity>()
   readonly relationships: Relationship[] = []
   private readonly sites = new Map<string, number>()
+  /** The keys of tags declared apart from their service type (`Context.GenericTag`), by that type's symbol. */
+  private readonly keys = new Map<ts.Symbol, string>()
 
   private readonly project: Project
 
@@ -96,78 +134,122 @@ class EffectGraph {
     return slash(path.relative(this.project.root, node.getSourceFile().fileName))
   }
 
+  /** A tag declared in the project, a service whether or not any Layer provides it. */
+  declare(checker: ts.TypeChecker, tag: {service: ts.Type; key: string; node: ts.Node}): void {
+    const symbol = tag.service.aliasSymbol ?? tag.service.getSymbol()
+    if (symbol && classKey(checker, tag.service) === undefined) this.keys.set(symbol, tag.key)
+    this.service(checker, tag.service, tag.node)
+  }
+
+  /** A service, keyed by its tag's identifier where that resolves, else by the type and the module declaring it. */
   private service(checker: ts.TypeChecker, type: ts.Type, site: ts.Node): string {
     const symbol = type.aliasSymbol ?? type.getSymbol()
     const declaration = symbol?.declarations?.[0]
     const label = symbol?.getName() ?? checker.typeToString(type)
+    const key = classKey(checker, type) ?? (symbol && this.keys.get(symbol))
     const file = declaration ? this.file(declaration) : this.file(site)
-    const installed = file.split('/node_modules/').at(-1) ?? file
     const external = file.startsWith('../') || path.isAbsolute(file) || file.split('/').includes('node_modules')
-    const origin = installed.startsWith('../') || path.isAbsolute(installed) ? path.basename(installed) : installed
-    const service = id('service', origin, label)
+    const service = key === undefined ? id('service', origin(file), label) : id('service', key)
     if (!this.entities.has(service)) {
       this.entities.set(service, {
         id: service,
         kind: 'service',
         label,
-        data: {type: label, token: label, tokenKind: 'effect-tag'},
+        data: {
+          type: label,
+          token: key ?? label,
+          tokenKind: key === undefined ? 'type' : 'effect-tag',
+        },
         evidence: evidence(this.project, external ? site : (declaration ?? site)),
       })
     }
     return service
   }
 
-  add(site: ts.Node, bindings: LayerBinding[]): void {
-    const module = this.file(site)
-    const siteName = nameOf(site)
-    const siteKey = id(module, siteName)
-    const siteIndex = (this.sites.get(siteKey) ?? 0) + 1
-    this.sites.set(siteKey, siteIndex)
-    const shared = new Set<ts.Node>()
+  add(node: ts.Node, bindings: LayerBinding[], runs: Provision): void {
+    const module = this.file(node)
+    const name = enclosingName(node)
+    const key = `${module}\0${name}`
+    const index = (this.sites.get(key) ?? 0) + 1
+    this.sites.set(key, index)
+    const site: Site = [module, name, String(index)]
+    const built = new Set<string>()
+    const ordinals = new Map<string, number>()
     const occurrences = new Map<string, number>()
     for (const binding of bindings) {
-      if (!binding.fresh && shared.has(binding.node)) continue
-      if (!binding.fresh) shared.add(binding.node)
-      this.addBinding(site, binding, siteKey, siteIndex, occurrences)
+      // Effect builds a Layer once per memo map, however many times the composition reaches it.
+      const memo = `${binding.boundary}\0${binding.identity}`
+      if (built.has(memo)) continue
+      built.add(memo)
+      this.addBinding(node, site, binding, runs, ordinals, occurrences)
     }
   }
 
-  private addBinding(site: ts.Node, binding: LayerBinding, siteKey: string, siteIndex: number, occurrences: Map<string, number>): void {
-    const {checker, node, outputs, requirements} = binding
-    const module = this.file(site)
-    const layer = nameOf(node)
-    const implementation = id('implementation', this.file(node), layer)
-    const edgeKey = child(siteKey, String(siteIndex), implementation)
-    const ordinal = (occurrences.get(edgeKey) ?? 0) + 1
-    occurrences.set(edgeKey, ordinal)
-    // Depending on the provision site a Layer may be built again, even when its definition is shared.
-    const factory = child(implementation, siteKey, String(siteIndex), String(ordinal))
-    this.entities.set(factory, {
-      id: factory,
+  private addBinding(
+    node: ts.Node,
+    site: Site,
+    binding: LayerBinding,
+    runs: Provision,
+    ordinals: Map<string, number>,
+    occurrences: Map<string, number>,
+  ): void {
+    const {checker, declaration, label, outputs, requirements, resource} = binding
+    // Each provision builds its own instance of a Layer, so its implementation is per provision too.
+    const written = `${this.file(declaration)}\0${label}`
+    const occurrence = (occurrences.get(written) ?? 0) + 1
+    occurrences.set(written, occurrence)
+    const implementation = id('implementation', this.file(declaration), label, ...site, String(occurrence))
+    this.entities.set(implementation, {
+      id: implementation,
       kind: 'implementation',
-      label: layer,
-      data: {factory: layer},
-      evidence: evidence(this.project, node),
+      label,
+      data: {factory: label},
+      evidence: evidence(this.project, declaration),
     })
-    const {lifetime, scope} = lifetimeOf(site, binding)
+    const {lifetime, scope} = lifetimeOf(binding, runs)
+    const [module, name] = site
     for (const type of outputs) {
-      const service = this.service(checker, type, site)
-      const registration = id('registration', factory, service)
+      const service = this.service(checker, type, node)
+      const ordinal = (ordinals.get(service) ?? 0) + 1
+      ordinals.set(service, ordinal)
+      // Where it is provided, not what implements it: swapping the implementation keeps the registration.
+      const registration = child(service, 'registration', ...site, String(ordinal))
       this.entities.set(registration, {
         id: registration,
         kind: 'registration',
-        label: layer,
-        data: {lifetime, scope, module, ordinal, registrationKind: 'factory', implementation: layer},
-        evidence: evidence(this.project, site),
+        label: registrationLabel(name, ordinal),
+        data: {
+          lifetime,
+          scope,
+          module,
+          ordinal,
+          registrationKind: 'factory',
+          implementation: label,
+          ...(resource ? {resourceScope: resource} : {}),
+        },
+        evidence: evidence(this.project, node),
       })
-      this.link('registration', service, registration)
-      this.link('implements', registration, factory)
+      this.link('registration', service, registration, `${registration}:binds`)
+      this.link('implements', registration, implementation, `${registration}:implements`)
     }
-    const dependencies = new Set(requirements.map(type => this.service(checker, type, site)))
-    for (const dependency of dependencies) this.link('dependsOn', factory, dependency)
+    const dependencies = new Set(requirements.map(type => this.service(checker, type, node)))
+    for (const dependency of dependencies) this.link('dependsOn', implementation, dependency, `${implementation}:dependsOn:${dependency}`)
   }
 
-  private link(kind: string, from: string, to: string): void {
-    this.relationships.push({id: id(kind, from, to), kind, from, to, confidence: 'derived'})
+  /** A relationship, its ID composed from IDs already encoded, so nothing in it is encoded twice. */
+  private link(kind: string, from: string, to: string, identifier: string): void {
+    this.relationships.push({
+      id: identifier,
+      kind,
+      from,
+      to,
+      confidence: 'derived',
+    })
   }
+}
+
+/** The module a service type is declared in, an installed package's by its path inside the package. */
+function origin(file: string): string {
+  const installed = file.split('/node_modules/').at(-1) ?? file
+  return installed.startsWith('../') || path.isAbsolute(installed) ? path.basename(installed) : installed
 }

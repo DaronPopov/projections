@@ -74,8 +74,8 @@
     },
     {
       "id": "effect-orders",
-      "title": "Effect: an order service with a scoped database",
-      "description": "The Orders Layer depends on the Database tag. Its provision supplies the scoped database without hiding the original requirement.",
+      "title": "Effect: an order service over a database with a finalizer",
+      "description": "The Orders Layer depends on the Database tag. Its provision at startup supplies the database, whose Layer acquires a scoped resource yet is built once and shared, without hiding the original requirement.",
       "extraction": "test/fixtures/effect-orders.json"
     },
     {
