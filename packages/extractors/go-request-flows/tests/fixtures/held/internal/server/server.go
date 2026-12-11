@@ -8,6 +8,7 @@ import "net/http"
 type Routes struct {
 	Hosted            http.Handler
 	Health            http.HandlerFunc
+	Ready             http.HandlerFunc
 	AuthenticateToken func(http.Handler) http.Handler
 }
 
@@ -20,6 +21,7 @@ func Mux(routes Routes) *http.ServeMux {
 	mux.Handle("/hosted/", routes.Hosted)
 	mux.Handle("/private/", routes.AuthenticateToken(routes.Hosted))
 	mux.Handle("GET /health", routes.Health)
+	mux.Handle("GET /ready", routes.Ready)
 	mux.Handle("/legacy", Legacy)
 	return mux
 }

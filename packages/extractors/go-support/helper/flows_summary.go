@@ -81,6 +81,7 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 		}
 		return argument{param: -1}
 	}
+	served := f.heldResults(info, body)
 	var calls []sinkCall
 	var hosts, services []string
 	text := func(value constant.Value) {
@@ -104,7 +105,7 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 				}
 			}
 		case *ast.CallExpr:
-			for _, h := range f.heldCalls(info, node) {
+			for _, h := range f.heldCalls(info, node, served) {
 				facts.held[h] = true
 			}
 			callee := staticCallee(info, node)

@@ -423,6 +423,7 @@ fn native_go_request_flows_handlers_held_in_fields_variables_and_results_resolve
             "ANY /legacy <- wiring.gone []",
             "ANY /private/ <- Gateway.ServeHTTP [audit.Authenticate]",
             "GET /health <- inline []",
+            "GET /ready <- inline []",
         ]
     );
     let gateway = "func:(*example.com/held/internal/gateway.Gateway).ServeHTTP";
@@ -458,6 +459,8 @@ fn native_go_request_flows_handlers_held_in_fields_variables_and_results_resolve
         ("ANY /hosted/", json!(["Outbound HTTP", "SQL database"])),
         ("ANY /private/", json!(["Outbound HTTP", "SQL database"])),
         ("GET /health", json!(["SQL database"])),
+        // Building a handler only to check its constructor's error serves nothing with it.
+        ("GET /ready", json!([])),
     ] {
         assert_eq!(extraction["metadata"]["reaches"][format!("route:{route}")], reaches, "{route}");
     }

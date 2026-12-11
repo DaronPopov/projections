@@ -29,6 +29,12 @@ func Serve() error {
 			}
 			h.ServeHTTP(w, r)
 		},
+		// Building the status handler only to check it can start serves nothing: its writes aren't this route's.
+		Ready: func(w http.ResponseWriter, r *http.Request) {
+			if _, err := reports.NewChecked(db); err != nil {
+				http.Error(w, err.Error(), http.StatusServiceUnavailable)
+			}
+		},
 		AuthenticateToken: audit.Authenticate,
 	}
 	return http.ListenAndServe(":8080", server.Mux(routes))
