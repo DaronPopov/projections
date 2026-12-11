@@ -8,7 +8,7 @@ use super::{
     Cache, Cell, Change, Request,
     cache::Uses,
     reuse::{Plan, Swept, digest, pure},
-    timeouts::{Timeouts, either},
+    stops::{Stops, either},
     versions::{attributes, version_only},
 };
 use crate::{
@@ -37,10 +37,12 @@ use std::{
 /// versions ([`super::versions`]), `bot` one a bot made ([`super::bots`]) and `outsideHints` one its projection sampled
 /// though it touched none of its relevance hints ([`super::sample::Sampling::mark`]). A cell
 /// `request.reuse` still holds is reported first, and its revisions are extracted only for the projections and changes
-/// that need them. With `stop_on_timeouts`, a projection that timed out on
+/// that need them. With `stop_early`, a projection that timed out on
 /// [`CONSECUTIVE_TIMEOUTS`](super::CONSECUTIVE_TIMEOUTS) consecutive revisions has the rest skipped (their cells
 /// `failed` and `skipped`) and its row reported again once the sweep ends:
-/// `{projection, status: "timedOut", timeouts, skipped, error}`.
+/// `{projection, status: "timedOut", timeouts, skipped, error}`; one that failed the same way on
+/// [`CONSECUTIVE_FAILURES`](super::CONSECUTIVE_FAILURES) consecutive revisions has the rest skipped too, and the
+/// sweep's notes say so.
 pub fn run(runner: &Runner, request: Request<'_>, on_row: &(dyn Fn(Value) + Sync), on_cell: &(dyn Fn(Cell) + Sync)) -> Result<Swept> {
     let sampling = request.sampling;
     // Each cell says whether its change touched none of its projection's relevance hints, a kept one as this sweep sampled it.
@@ -70,7 +72,7 @@ pub fn run(runner: &Runner, request: Request<'_>, on_row: &(dyn Fn(Value) + Sync
         return Ok(swept);
     }
     let commits = revisions(&changes);
-    // Each projection's own revisions in order, so timeouts are consecutive among those it extracts, not the sweep's.
+    // Each projection's own revisions in order, so failures are consecutive among those it extracts, not the sweep's.
     let ordinals = (0..prepared.len())
         .map(|projection| {
             commits
@@ -108,7 +110,7 @@ pub fn run(runner: &Runner, request: Request<'_>, on_row: &(dyn Fn(Value) + Sync
         trees,
         uses,
         failures: Mutex::new(HashMap::new()),
-        timeouts: Timeouts::new(request.stop_on_timeouts),
+        stops: Stops::new(request.stop_early),
         done: Mutex::new(BTreeSet::new()),
         emitted: Mutex::new(BTreeSet::new()),
         next: AtomicUsize::new(0),
@@ -122,9 +124,10 @@ pub fn run(runner: &Runner, request: Request<'_>, on_row: &(dyn Fn(Value) + Sync
         Ok(())
     })
     .context("The sweep failed")?;
-    sweep.timeouts.report(&sweep.prepared, on_row);
+    sweep.stops.report(&sweep.prepared, on_row);
+    swept.notes = sweep.stops.notes(&sweep.prepared);
     // Said once for the whole sweep, however many revisions couldn't install their packages.
-    swept.notes = crate::runtime::install_notices(&runner.take_install_failures());
+    swept.notes.extend(crate::runtime::install_notices(&runner.take_install_failures()));
     Ok(swept)
 }
 
@@ -146,7 +149,7 @@ pub(super) fn comparison_with(runner: &Runner, projection: &str, change: &Change
             changes: vec![change.clone()],
             cache,
             concurrency: super::DEFAULT_CONCURRENCY,
-            stop_on_timeouts: false,
+            stop_early: false,
             reuse: None,
             sampling: None,
         },
@@ -229,8 +232,8 @@ struct Sweep<'a> {
     uses: Uses,
     /// Failures by (projection, commit), for this sweep only: `{error, stderr?, skipped?}`.
     failures: Mutex<HashMap<(String, String), Value>>,
-    /// Each projection's timeouts, skipping the rest of one that keeps timing out.
-    timeouts: Timeouts,
+    /// Each projection's failures, skipping the rest of one that keeps failing.
+    stops: Stops,
     /// Revisions each projection has finished, by its index in `prepared`.
     done: Mutex<BTreeSet<(usize, String)>>,
     /// Cells reported, by projection index and change index.
@@ -271,7 +274,7 @@ impl Sweep<'_> {
 
     /// Extracts `commit`, the `index`th revision, for every projection that
     /// needs it and the cache lacks it for, recording failures and skipping
-    /// projections that stopped on timeouts, and finishes each projection's
+    /// projections that stopped, and finishes each projection's
     /// revision as soon as it's done. Stops when the sweep is cancelled.
     fn extract(&self, index: usize, commit: &str) {
         let (cached, missing): (Vec<usize>, Vec<usize>) = (0..self.prepared.len())
@@ -298,7 +301,7 @@ impl Sweep<'_> {
                 return;
             }
         };
-        // A projection can stop on timeouts while this revision is extracted for the ones before it.
+        // A projection can stop while this revision is extracted for the ones before it.
         for projection in missing {
             if self.cancelled() {
                 return;
@@ -310,7 +313,7 @@ impl Sweep<'_> {
                     Err(error) => {
                         let failure = failure(&error);
                         let ordinal = self.ordinals[projection].get(commit).copied().unwrap_or(index);
-                        self.timeouts.failed(id, ordinal, &error, &failure);
+                        self.stops.failed(id, ordinal, &error, &failure);
                         self.fail(id, commit, failure);
                     }
                 }
@@ -323,9 +326,9 @@ impl Sweep<'_> {
         }
     }
 
-    /// Whether `id` stopped on timeouts, recording `commit` as skipped for it if so.
+    /// Whether `id` stopped, recording `commit` as skipped for it if so.
     fn skipped(&self, id: &str, commit: &str) -> bool {
-        let Some(failure) = self.timeouts.skip(id, commit) else {
+        let Some(failure) = self.stops.skip(id, commit) else {
             return false;
         };
         self.fail(id, commit, failure);
@@ -476,7 +479,7 @@ pub(super) fn drawn(comparison: &Value) -> usize {
 const BOTH: usize = 2;
 
 /// A failed cell: `error`, `reason` and `stderr` when the extractor wrote
-/// some, `skipped` when its projection stopped on timeouts before
+/// some, `skipped` when its projection stopped (see [`Stops`]) before
 /// extracting it, and how many of its revisions `extracted`, so a projection
 /// whose every extraction failed is told from one whose comparisons did
 /// ([`super::signal::Tally::every_extraction_failed`]).

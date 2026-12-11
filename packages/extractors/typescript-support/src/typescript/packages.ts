@@ -35,14 +35,14 @@ function manifests(files: SourceFiles): Manifest[] {
  * error is the one reported, as when the programs are built.
  */
 export function declaresApi(files: SourceFiles): boolean {
-  return manifests(files).some(({text}) => {
-    let manifest: unknown
+  return manifests(files).some(({file, text}) => {
+    let manifest: Record<string, unknown>
     try {
-      manifest = JSON.parse(text)
+      manifest = record(JSON.parse(text), file)
     } catch {
       return true
     }
-    return !manifest || typeof manifest !== 'object' || Array.isArray(manifest) || mappings(manifest as Record<string, unknown>).length > 0
+    return mappings(manifest).length > 0
   })
 }
 

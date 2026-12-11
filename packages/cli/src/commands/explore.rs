@@ -107,13 +107,29 @@ pub struct Adopt {
     pub json: bool,
 }
 
-pub fn adopt(directory: &Path, args: Adopt) -> Result<()> {
+pub fn adopt(directory: &Path, mut args: Adopt) -> Result<()> {
     use crate::{explore, onboard, sweep};
     let runner = Runner::at_checkout(directory.to_path_buf(), args.trust);
     install_cancellation(&runner)?;
     let root = runner.repository_root()?;
     let candidates = explore::adoptable(&runner, &root, &args.projections)?;
-    // Fails early on an unknown or adopted ID, before any sweep.
+    // A candidate a need explore reported blocks can't extract as proposed: left out, saying why, as one the latest sweep
+    // found blocked is, so the others are still adopted and it isn't swept only to fail. Named alone, adopting fails.
+    let unready: Vec<String> = args
+        .projections
+        .iter()
+        .filter_map(|id| onboard::blocked(&root, &candidates, id))
+        .collect();
+    let ready: Vec<String> = args
+        .projections
+        .iter()
+        .filter(|id| onboard::blocked(&root, &candidates, id).is_none())
+        .cloned()
+        .collect();
+    if !ready.is_empty() {
+        args.projections = ready;
+    }
+    // Fails early on an unknown or adopted ID, or on only blocked ones, before any sweep.
     onboard::adopt(&root, &candidates, &args.projections, &[], None, true)?;
     let mut highlights = Vec::new();
     let mut skipped = Vec::new();
@@ -164,15 +180,35 @@ pub fn adopt(directory: &Path, args: Adopt) -> Result<()> {
             let cells = std::sync::Mutex::new(Vec::new());
             let cache = sweep::Cache::for_one_sweep();
             let results = sweep::results::latest(&runner);
+            // One the latest sweep found blocked, in the definition and environment it has now, would only fail the same
+            // way again: its verdict stands, unswept.
+            let settled: Vec<String> = blocked
+                .iter()
+                .map(|(id, _)| id)
+                .filter(|id| {
+                    results.as_ref().is_some_and(|results| {
+                        sweep::blocked::fingerprint(&trial, id, &candidates)
+                            .is_some_and(|fingerprint| results.still_blocked(id, &fingerprint).is_some())
+                    })
+                })
+                .cloned()
+                .collect();
+            for id in &settled {
+                let note = sweep::blocked::settled(id);
+                eprintln!("projections: note: {note}");
+                if args.json {
+                    notes.push(note);
+                }
+            }
             let progress = SweepProgress::new(&changes, Some(&adopting.sampling));
             let swept = sweep::run(
                 &trial,
                 sweep::Request {
-                    projections: args.projections.clone(),
+                    projections: args.projections.iter().filter(|id| !settled.contains(id)).cloned().collect(),
                     changes: changes.clone(),
                     cache: &cache,
                     concurrency: sweep::DEFAULT_CONCURRENCY,
-                    stop_on_timeouts: false,
+                    stop_early: false,
                     reuse: results.as_ref(),
                     sampling: Some(&adopting.sampling),
                 },
@@ -197,7 +233,7 @@ pub fn adopt(directory: &Path, args: Adopt) -> Result<()> {
             let cells = cells.into_inner().unwrap();
             // What adopt swept itself is kept beside the sweep's results, so running it again (after --dry-run,
             // say) reuses it.
-            let kept = sweep::Results::new(&swept.digests, &cells);
+            let kept = sweep::Results::new(&swept.digests, &cells).fingerprinted(|id| sweep::blocked::fingerprint(&trial, id, &candidates));
             let kept = results.clone().map_or(kept.clone(), |results| results.with(kept));
             if let Err(error) = sweep::results::keep(&runner, &kept) {
                 eprintln!("projections: warning: {error:#}");
@@ -248,6 +284,7 @@ pub fn adopt(directory: &Path, args: Adopt) -> Result<()> {
         return Err(crate::signals::Interrupted::new("Interrupted, so nothing was adopted or bookmarked").into());
     }
     notes.extend(blocked.iter().map(|(id, error)| sweep::blocked::not_adopted(id, error)));
+    notes.extend(unready);
     let adopted: Vec<String> = args
         .projections
         .iter()
@@ -386,7 +423,7 @@ fn explore_sweep(root: &Path, args: Explore, candidates: Vec<Value>, not_propose
             cache: &cache,
             concurrency: usize::from(args.concurrency),
             reuse: None,
-            stop_on_timeouts: true,
+            stop_early: true,
             sampling: Some(&sampling),
         },
         &|row| {
@@ -430,7 +467,8 @@ fn explore_sweep(root: &Path, args: Explore, candidates: Vec<Value>, not_propose
     notes.extend(swept.notes.iter().cloned());
     // For `adopt`, which reuses the cells that still match rather than sweeping them again: beside the earlier sweeps'
     // results for the projections this one didn't sweep.
-    let kept = sweep::Results::new(&swept.digests, &cells);
+    // Each candidate it found blocked is kept by what it was found in, so `adopt` takes the verdict while that holds.
+    let kept = sweep::Results::new(&swept.digests, &cells).fingerprinted(|id| sweep::blocked::fingerprint(&runner, id, &candidates));
     let kept = sweep::results::latest(&runner).map_or(kept.clone(), |results| results.with(kept));
     if let Err(error) = sweep::results::keep(&runner, &kept) {
         eprintln!("projections: warning: {error:#}");

@@ -69,7 +69,9 @@ pub(super) fn candidates(
                 .collect::<Vec<_>>(),
         });
         let mut proposal = candidate(descriptor, EXTRACTOR, basis, adopted(authored), descriptor["template"].clone());
-        let mut needs = vec![json!({"kind": "configuration", "message":
+        // Blocking: without a declared API or `inputs.entrypoints`, every extraction fails ("Cannot identify the public
+        // API"), so a sweep reports it blocked rather than extracting it on every change ([`crate::sweep::needs`]).
+        let mut needs = vec![json!({"kind": "configuration", "blocking": true, "message":
             "no package declares its public API (exports, types or typings) beside a tsconfig.json: set inputs.tsconfig, or inputs.entrypoints"})];
         needs.extend(installed(&project, "", committed));
         proposal["needs"] = json!(needs);

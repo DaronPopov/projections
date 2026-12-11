@@ -341,6 +341,19 @@ impl Runner {
         Ok(format!("sha256:{:x}", hasher.finalize()))
     }
 
+    /// The environment a sweep's verdict on `definition` (that every extraction of it failed) holds in, as a
+    /// `sha256:` fingerprint: the one its extractor runs in ([`Self::fingerprint`]) and the working tree's lockfiles,
+    /// which the persistent cache keys an environmental extraction by as well.
+    pub fn verdict_environment(&self, definition: &Value) -> Result<String> {
+        let root = self.repository_root()?;
+        let lockfiles = self.working_lockfiles()?;
+        let contents = crate::environment::contents(self, &root, &lockfiles.iter().collect::<Vec<_>>())?;
+        let mut hasher = Sha256::new();
+        hasher.update(self.fingerprint(definition)?.as_bytes());
+        hasher.update(json!(contents).to_string().as_bytes());
+        Ok(format!("sha256:{:x}", hasher.finalize()))
+    }
+
     /// The cached extraction under `key`, revalidated and given this run's
     /// revision and definition (which may differ in presentation only).
     pub(super) fn cached(&self, key: &str, examined: &Revision, definition: &Value, digest: &str) -> Option<Value> {

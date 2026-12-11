@@ -41,7 +41,7 @@ mod reuse;
 mod run;
 pub mod sample;
 pub mod signal;
-mod timeouts;
+mod stops;
 mod titles;
 mod versions;
 mod window;
@@ -58,7 +58,7 @@ pub use reason::failure_reason;
 pub use results::Results;
 pub use reuse::Swept;
 pub use run::{comparison, run};
-pub use timeouts::{keep_row, warn_timed_out};
+pub use stops::{keep_row, warn_timed_out};
 pub use window::{Window, partial_note, shallow_note, shallow_window_note, since, spread, window_note};
 
 /// Changes swept by default.
@@ -68,8 +68,13 @@ pub const MAX_LAST: usize = 100;
 /// Extractor processes running at once, by default.
 pub const DEFAULT_CONCURRENCY: usize = 2;
 /// Consecutive revisions a projection's extraction may time out on before a
-/// sweep that stops on timeouts skips its remaining revisions.
+/// sweep that stops early skips its remaining revisions ([`stops`]).
 pub const CONSECUTIVE_TIMEOUTS: usize = 3;
+/// Consecutive revisions a projection's extraction may fail on the same way (for the same reason) before a sweep
+/// that stops early skips its remaining revisions ([`stops`]): the same failure three times running is what the
+/// projection does here (a public API no package declares, a missing tool), not something about one change, and each
+/// further extraction would only fail again.
+pub const CONSECUTIVE_FAILURES: usize = 3;
 
 /// One change to sweep: a revision compared with the one before it.
 #[derive(Clone, Debug)]
@@ -156,10 +161,10 @@ pub struct Request<'a> {
     pub changes: Vec<Change>,
     pub cache: &'a Cache,
     pub concurrency: usize,
-    /// Skip a projection's remaining revisions once its extraction has timed
-    /// out on [`CONSECUTIVE_TIMEOUTS`] consecutive ones, and report its row
-    /// again, as `timedOut`, when the sweep ends.
-    pub stop_on_timeouts: bool,
+    /// Skip a projection's remaining revisions once it keeps failing ([`stops`]): its extraction timed out on
+    /// [`CONSECUTIVE_TIMEOUTS`] consecutive ones, when its row is reported again, as `timedOut`, when the sweep ends; or
+    /// failed the same way on [`CONSECUTIVE_FAILURES`] consecutive ones, which the sweep's notes say.
+    pub stop_early: bool,
     /// The latest sweep's kept results, to reuse the cells that still match instead of extracting them again.
     pub reuse: Option<&'a Results>,
     /// Each projection's own sample of `changes`; without one, a projection sweeps every change.

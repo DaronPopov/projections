@@ -145,6 +145,34 @@ pub fn adopt(
 }
 
 /// The new definition file for the candidate `id`, from its template.
+/// Why `id`, one of `candidates` (not adopted), isn't adopted when a need explore reported blocks it: as proposed, its
+/// definition can't extract, so writing it would only fail later. `None` when none blocks it.
+pub fn blocked(root: &Path, candidates: &[Value], id: &str) -> Option<String> {
+    let candidate = candidates
+        .iter()
+        .find(|candidate| candidate["id"] == id && candidate["adopted"].is_null())?;
+    blocking_needs_text(candidate, &crate::layout::folder_definition(&definitions_directory(root), id))
+}
+
+/// [`blocked`]'s words for `candidate`, whose definition would be written to `path`.
+fn blocking_needs_text(candidate: &Value, path: &str) -> Option<String> {
+    let id = candidate["id"].as_str().unwrap_or_default();
+    let blocking: Vec<&str> = candidate["needs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|need| need["blocking"] == true)
+        .filter_map(|need| need["message"].as_str())
+        .collect();
+    (!blocking.is_empty()).then(|| {
+        format!(
+            "{id} isn't adopted: as explore proposes it, it can't extract, because {}. Meet {} and adopt it again, or write {path} yourself",
+            blocking.join("; and "),
+            if blocking.len() == 1 { "that need" } else { "those needs" }
+        )
+    })
+}
+
 fn definition_change(root: &Path, directory: &str, candidates: &[Value], id: &str) -> Result<Change> {
     let Some(candidate) = candidates.iter().find(|candidate| candidate["id"] == id) else {
         let proposed: Vec<&str> = candidates.iter().filter_map(|candidate| candidate["id"].as_str()).collect();
@@ -161,20 +189,9 @@ fn definition_change(root: &Path, directory: &str, candidates: &[Value], id: &st
         bail!("{id} is already adopted: the repository defines it as {adopted}");
     }
     let path = crate::layout::folder_definition(directory, id);
-    // A need that blocks leaves the definition unable to extract as proposed: writing it would only fail later.
-    let blocking: Vec<&str> = candidate["needs"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|need| need["blocking"] == true)
-        .filter_map(|need| need["message"].as_str())
-        .collect();
-    ensure!(
-        blocking.is_empty(),
-        "{id} isn't adopted: as explore proposes it, it can't extract, because {}. Meet {} and adopt it again, or write {path} yourself",
-        blocking.join("; and "),
-        if blocking.len() == 1 { "that need" } else { "those needs" }
-    );
+    if let Some(blocked) = blocking_needs_text(candidate, &path) {
+        bail!("{blocked}");
+    }
     let definition = artifact::validate_definition(&candidate["definition"]).with_context(|| format!("{id}'s template is invalid"))?;
     ensure!(
         current(root, &path)?.is_none(),

@@ -2051,6 +2051,89 @@ fn adopt_counts_failed_changes_as_failures_not_as_no_change() {
     assert!(!notes.contains("showed no change in"), "{notes}");
 }
 
+/// A candidate the latest sweep found blocked isn't swept again by adopt while its definition and environment are the
+/// ones it was found in: it would only fail the same way. Once its environment changes, it is.
+#[test]
+fn adopt_takes_the_latest_sweeps_blocked_verdict_while_its_environment_holds() {
+    let repo = repository(None);
+    let root = repo.path();
+    fs::create_dir_all(root.join("src")).unwrap();
+    fs::write(root.join("src/lib.rs"), "").unwrap();
+    // Cargo can't read the manifest on any revision.
+    for number in 0..=3 {
+        fs::write(root.join("Cargo.toml"), format!("[package\n# {number}\n")).unwrap();
+        git(root, &["add", "-A"]);
+        git(root, &["commit", "--quiet", "-m", &format!("Change (#{number})")]);
+    }
+    let cargo = std::path::PathBuf::from(std::env::var("CARGO").unwrap());
+    let path = |extra: &[&Path]| {
+        std::env::join_paths(
+            extra
+                .iter()
+                .map(|path| path.to_path_buf())
+                .chain(std::iter::once(cargo.parent().unwrap().to_path_buf()))
+                .chain(std::env::split_paths(&std::env::var("PATH").unwrap())),
+        )
+        .unwrap()
+    };
+    let cache = tempfile::tempdir().unwrap();
+    let run = |path: &std::ffi::OsStr, args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_projections"))
+            .args(args)
+            .current_dir(root)
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("PROJECTIONS_CACHE_DIR", cache.path())
+            .env("PATH", path)
+            .output()
+            .unwrap()
+    };
+    let here = path(&[]);
+    let output = run(&here, &["explore", "--sweep", "--trust", "--json", "-p", "cargo-dependencies"]);
+    let swept: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(swept["projections"][0]["status"], "blocked", "{swept}");
+    let adopt = ["adopt", "cargo-dependencies", "--trust", "--dry-run"];
+    let settled = "Every extraction of cargo-dependencies the latest sweep made failed, and its definition and environment haven't changed since, so it wasn't swept again";
+    let stderr = fail(run(&here, &adopt));
+    assert!(stderr.contains(settled), "{stderr}");
+    assert!(
+        stderr.contains("cargo-dependencies isn't adopted: every extraction of it the latest sweep made failed"),
+        "{stderr}"
+    );
+    // Run again, the verdict it kept still stands.
+    assert!(fail(run(&here, &adopt)).contains(settled));
+    // Another PATH is another environment, where it may extract: swept again.
+    let elsewhere = tempfile::tempdir().unwrap();
+    let stderr = fail(run(&path(&[elsewhere.path()]), &adopt));
+    assert!(!stderr.contains(settled), "{stderr}");
+    assert!(stderr.contains("cargo-dependencies isn't adopted: every extraction"), "{stderr}");
+}
+
+/// A candidate a need explore reported blocks is left out of adopting, saying why, rather than swept only to fail, and
+/// the others are adopted; named alone, adopting it fails saying why.
+#[test]
+fn adopt_leaves_out_a_candidate_a_need_blocks_and_adopts_the_others() {
+    let repo = repository(None);
+    let root = repo.path();
+    fs::write(root.join("package.json"), r#"{"name": "app", "version": "1.0.0"}"#).unwrap();
+    fs::write(root.join("tsconfig.json"), "{}").unwrap();
+    fs::write(root.join("index.ts"), "export const x = 1;\n").unwrap();
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "--quiet", "-m", "Start"]);
+    let blocked =
+        "typescript-public-api isn't adopted: as explore proposes it, it can't extract, because no package declares its public API";
+    let adopt = ["adopt", "workspace-dependencies", "typescript-public-api", "--dry-run", "--json"];
+    let output = cli(root, &adopt);
+    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    let adopted: Value = serde_json::from_str(&succeed(output)).unwrap();
+    assert_eq!(adopted["adopted"], json!(["workspace-dependencies"]), "{adopted}");
+    assert!(adopted["notes"].to_string().contains(blocked), "{adopted}");
+    assert!(
+        !stderr.contains("typescript-public-api depends on the environment"),
+        "not swept: {stderr}"
+    );
+    assert!(fail(cli(root, &["adopt", "typescript-public-api", "--dry-run"])).contains(blocked));
+}
+
 #[test]
 #[cfg(unix)]
 fn adopt_after_a_sweep_extracts_an_environmental_projection_from_the_cache() {
@@ -2709,6 +2792,69 @@ fn a_sweep_keeps_extracting_a_projection_whose_timeouts_are_not_consecutive() {
     assert!(cells.iter().all(|cell| cell.get("skipped").is_none()), "{cells:?}");
     assert_eq!(cells.iter().filter(|cell| cell["status"] == "unchanged").count(), 1, "{cells:?}");
     assert!(!stderr.contains("timed out on 3 consecutive"), "{stderr}");
+}
+
+/// A projection whose extraction fails the same way on three consecutive revisions has the rest skipped, saying why,
+/// rather than extracted only to fail again; the others sweep as before.
+#[test]
+#[cfg(unix)]
+fn a_sweep_skips_the_rest_of_a_projection_that_fails_the_same_way_three_times_running() {
+    let (repo, _listed) = timing_out_repository([false; 7]);
+    let root = repo.path();
+    fs::write(
+        root.join(".github/projections/broken.json"),
+        serde_json::to_vec(&json!({"id": "broken", "renderer": "graph",
+            "extractor": {"command": ["/bin/sh", "-c", "cat >/dev/null; echo 'error: no API to read here' >&2; exit 1"]}}))
+        .unwrap(),
+    )
+    .unwrap();
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "--quiet", "-m", "Add broken"]);
+    let sweep = [
+        "explore",
+        "--sweep",
+        "--trust",
+        "--concurrency",
+        "1",
+        "--last",
+        "6",
+        "-p",
+        "broken",
+        "-p",
+        "fast",
+    ];
+    let output = cli(root, &[&sweep[..], &["--json"]].concat());
+    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    let swept: Value = serde_json::from_str(&String::from_utf8_lossy(&output.stdout)).unwrap();
+    let cells: Vec<&Value> = swept["cells"].as_array().unwrap().iter().collect();
+    let mine: Vec<&&Value> = cells.iter().filter(|cell| cell["projection"] == "broken").collect();
+    assert_eq!(mine.len(), 6);
+    assert!(mine.iter().all(|cell| cell["status"] == "failed"), "{mine:?}");
+    // Its 3 newest revisions failed, so the other 4 of its 7 were skipped, each saying why.
+    let skipped: Vec<&&&Value> = mine.iter().filter(|cell| cell["skipped"] == true).collect();
+    assert_eq!(skipped.len(), 4, "{mine:?}");
+    let error = skipped[0]["error"].as_str().unwrap();
+    assert!(
+        error.starts_with("Skipped: it failed the same way on 3 consecutive revisions before this one: ")
+            && error.contains("no API to read here"),
+        "{error}"
+    );
+    assert!(
+        stderr.contains("projections: note: broken failed the same way on 3 consecutive revisions, so the sweep skipped its other 4: "),
+        "{stderr}"
+    );
+    // Its row says what it failed on, not that it was skipped.
+    let row = swept["projections"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["projection"] == "broken")
+        .unwrap();
+    assert!(row["error"].as_str().unwrap().contains("no API to read here"), "{row}");
+    // A projection that never fails sweeps as it would alone.
+    let theirs: Vec<&&Value> = cells.iter().filter(|cell| cell["projection"] == "fast").collect();
+    assert_eq!(theirs.len(), 6);
+    assert!(theirs.iter().all(|cell| cell["status"] == "unchanged"), "{theirs:?}");
 }
 
 /// Without a browser to draw a change, adopt can't ask what its picture draws, so it judges the change by the items it

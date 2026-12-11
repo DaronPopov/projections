@@ -100,6 +100,8 @@ fn a_package_that_declares_its_api_beside_a_tsconfig_is_proposed_with_it() {
     assert_eq!(found[0]["id"], EXTRACTOR);
     let kinds: Vec<&Value> = found[0]["needs"].as_array().unwrap().iter().map(|need| &need["kind"]).collect();
     assert_eq!(kinds, [&json!("configuration"), &json!("install")]);
+    // Its extractions can't identify a public API, so a sweep leaves it out as blocked.
+    assert_eq!(found[0]["needs"][0]["blocking"], true);
 }
 
 /// A repository of `files` (path and text) in a temporary directory, with TypeScript installed.

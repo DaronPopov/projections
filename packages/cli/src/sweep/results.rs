@@ -52,6 +52,10 @@ pub struct Results {
     /// until a sweep of that project finds otherwise. The file is the repository's, so another project's ID is another
     /// candidate.
     pub blocked: BTreeMap<String, BTreeMap<String, String>>,
+    /// What each of `blocked` was found blocked in, by project and ID: its definition and environment
+    /// ([`super::blocked::fingerprint`]). While they are the same, `adopt` takes the verdict rather than sweeping it
+    /// again only to fail the same way ([`Results::still_blocked`]). Files that have none for one (older ones) sweep it.
+    pub fingerprints: BTreeMap<String, BTreeMap<String, String>>,
     /// The projections the sweep these were just made from tried, whose `blocked` entries replace older ones. Never
     /// written to the file.
     pub swept: std::collections::BTreeSet<String>,
@@ -60,7 +64,8 @@ pub struct Results {
 /// Results are the same when what the file keeps is: which projections a sweep just tried isn't kept.
 impl PartialEq for Results {
     fn eq(&self, other: &Self) -> bool {
-        (&self.cli_version, &self.projections, &self.blocked) == (&other.cli_version, &other.projections, &other.blocked)
+        (&self.cli_version, &self.projections, &self.blocked, &self.fingerprints)
+            == (&other.cli_version, &other.projections, &other.blocked, &other.fingerprints)
     }
 }
 
@@ -148,8 +153,34 @@ impl Results {
                 crate::project::prefix().to_owned(),
                 super::blocked::of(&ids, cells).into_iter().collect(),
             )]),
+            fingerprints: BTreeMap::new(),
             swept,
         }
+    }
+
+    /// These results with each candidate of this project they found blocked kept by its `fingerprint`, when it has one.
+    pub fn fingerprinted(mut self, fingerprint: impl Fn(&str) -> Option<String>) -> Self {
+        let found: BTreeMap<String, String> = self
+            .blocked_here()
+            .into_keys()
+            .filter_map(|id| Some((id.clone(), fingerprint(&id)?)))
+            .collect();
+        if !found.is_empty() {
+            self.fingerprints.insert(crate::project::prefix().to_owned(), found);
+        }
+        self
+    }
+
+    /// The first error of `id`, a candidate of this project, when these results found it blocked with the very
+    /// `fingerprint` it has now: its definition and environment haven't changed since, so sweeping it again would only
+    /// fail the same way.
+    pub fn still_blocked(&self, id: &str, fingerprint: &str) -> Option<&String> {
+        let project = crate::project::prefix();
+        self.fingerprints
+            .get(project)
+            .and_then(|fingerprints| fingerprints.get(id))
+            .filter(|kept| *kept == fingerprint)?;
+        self.blocked.get(project)?.get(id)
     }
 
     /// These results with `newer`'s added: a projection `newer` swept with another definition, or any projection when
@@ -172,11 +203,20 @@ impl Results {
             self.projections.insert(id, kept);
         }
         for (project, blocked) in newer.blocked {
-            let mine = self.blocked.entry(project).or_default();
+            let mine = self.blocked.entry(project.clone()).or_default();
             mine.retain(|id, _| !newer.swept.contains(id));
             mine.extend(blocked);
+            // A fingerprint goes with its verdict: one newer swept again has newer's, if any.
+            let fingerprints = self.fingerprints.entry(project.clone()).or_default();
+            fingerprints.retain(|id, _| !newer.swept.contains(id));
+            fingerprints.extend(newer.fingerprints.get(&project).cloned().unwrap_or_default());
         }
         self.blocked.retain(|_, blocked| !blocked.is_empty());
+        let blocked = &self.blocked;
+        self.fingerprints.retain(|project, fingerprints| {
+            fingerprints.retain(|id, _| blocked.get(project).is_some_and(|blocked| blocked.contains_key(id)));
+            !fingerprints.is_empty()
+        });
         self
     }
 
@@ -210,7 +250,8 @@ impl Results {
                 )
             })
             .collect();
-        json!({"format": FORMAT, "version": 0, "cliVersion": self.cli_version, "projections": projections, "blocked": self.blocked})
+        json!({"format": FORMAT, "version": 0, "cliVersion": self.cli_version, "projections": projections, "blocked": self.blocked,
+            "fingerprints": self.fingerprints})
     }
 
     fn from_json(value: &Value) -> Option<Self> {
@@ -233,24 +274,25 @@ impl Results {
             );
         }
         // Older files have none.
-        let blocked = value["blocked"]
-            .as_object()
-            .into_iter()
-            .flatten()
-            .map(|(project, blocked)| {
-                let blocked = blocked.as_object().into_iter().flatten();
-                (
-                    project.clone(),
-                    blocked
-                        .filter_map(|(id, error)| Some((id.clone(), error.as_str()?.to_owned())))
-                        .collect(),
-                )
-            })
-            .collect();
+        let by_project = |key: &str| -> BTreeMap<String, BTreeMap<String, String>> {
+            value[key]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .map(|(project, ids)| {
+                    let ids = ids.as_object().into_iter().flatten();
+                    (
+                        project.clone(),
+                        ids.filter_map(|(id, text)| Some((id.clone(), text.as_str()?.to_owned()))).collect(),
+                    )
+                })
+                .collect()
+        };
         Some(Self {
             cli_version: value["cliVersion"].as_str()?.to_owned(),
             projections,
-            blocked,
+            blocked: by_project("blocked"),
+            fingerprints: by_project("fingerprints"),
             swept: std::collections::BTreeSet::new(),
         })
     }

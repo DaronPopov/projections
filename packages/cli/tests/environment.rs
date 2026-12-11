@@ -320,7 +320,7 @@ fn sweep_proposal(root: &Path, cache: &Path, trust: bool, projections: &[&str]) 
             changes,
             cache: &projections_cli::sweep::Cache::default(),
             concurrency: 1,
-            stop_on_timeouts: false,
+            stop_early: false,
             reuse: None,
             sampling: None,
         },
