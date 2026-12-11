@@ -51,9 +51,10 @@ body {
    * The body of a modified item that holds changes (nesting.css), under the red and green of what changed in it, so it
    * stands apart from the unchanged items beside it. `--pk-modified-body` is laid over a raised surface (a graph node,
    * a database row, an API declaration); `--pk-modified-body-on-canvas` over a kit card, whose surface is `--canvas`.
-   * Variant A: the faintest amber, half the light amber of a status band (`--amber-soft`), in both themes.
+   * Variant A: the faintest amber, halfway from the light amber of a status band (`--amber-soft`) to a raised surface,
+   * so it is lighter than the band in both themes and paints the same wherever it is drawn.
    */
-  --amber-faint: color-mix(in srgb, var(--amber-soft) 50%, transparent);
+  --amber-faint: color-mix(in srgb, var(--amber-soft) 50%, var(--raised));
   --pk-modified-body: var(--amber-faint);
   --pk-modified-body-on-canvas: var(--amber-faint);
   /*

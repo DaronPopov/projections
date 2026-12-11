@@ -154,8 +154,11 @@
 .pk-holds-changes > .di-part[data-change='modified'] > .di-part-change {
   fill: color-mix(in srgb, var(--recessed) calc(var(--emphasis, 1) * 100%), transparent);
 }
-/* A modified card that shows its values takes the kit's modified body (`--pk-modified-body`) under them. */
-.pk .di-card.pk-holds-changes[data-change='modified']:not(.pk-mixed-change) > .di-card-surface {
+/*
+ * A modified card that shows its values (its fill is `modified`, but it holds changes, so it draws no slices) takes the
+ * kit's modified body (`--pk-modified-body`) under them.
+ */
+.pk .di-card.pk-holds-changes:not(.pk-mixed-change):has(> .di-card-fill[data-change='modified']) > .di-card-surface {
   fill: color-mix(in srgb, var(--pk-modified-body) calc(var(--emphasis, 1) * 100%), var(--raised));
 }
 .di-dependencies {
