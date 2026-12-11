@@ -618,5 +618,8 @@
       "to": "src/Shop.AppHost:messaging"
     }
   ],
-  "schema": "architecture/v0"
+  "schema": "architecture/v0",
+  "vocabularies": [
+    "aspire/v0"
+  ]
 }

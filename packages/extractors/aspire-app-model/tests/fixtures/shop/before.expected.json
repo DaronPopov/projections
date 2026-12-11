@@ -324,5 +324,8 @@
       "to": "src/Shop.AppHost:catalogdb"
     }
   ],
-  "schema": "architecture/v0"
+  "schema": "architecture/v0",
+  "vocabularies": [
+    "aspire/v0"
+  ]
 }

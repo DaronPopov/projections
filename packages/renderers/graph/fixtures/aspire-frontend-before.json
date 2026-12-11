@@ -207,5 +207,8 @@
       "to": "src/Todo.AppHost:webapi"
     }
   ],
-  "schema": "architecture/v0"
+  "schema": "architecture/v0",
+  "vocabularies": [
+    "aspire/v0"
+  ]
 }
