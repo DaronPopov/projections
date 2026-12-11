@@ -49,6 +49,8 @@ type flows struct {
 	dispatched      []dispatch
 	orphans         []orphan
 	aliases         []*alias
+	// literals are the route and middleware literals, once holders are resolved (see resolveHeld).
+	literals []*fnFacts
 	// held is every value the module stores in each holder (see flows_held.go).
 	held map[holder][]heldValue
 	// flagChecks are the module's own flag-check functions inputs.flagChecks names (see markFlagChecks).

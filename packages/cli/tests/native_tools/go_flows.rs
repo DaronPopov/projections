@@ -321,6 +321,47 @@ fn native_go_request_flows_a_shared_helpers_new_write_is_one_changed_relationshi
     }
 }
 
+/// An inline handler and a named handler share a helper, which gains a write: the helper is drawn once, called by
+/// both, so the write is one changed relationship; and the inline handler is gated by the flag it names through the
+/// module's own check.
+#[test]
+fn native_go_request_flows_an_inline_handlers_helper_and_flags_are_drawn_once() {
+    if !enabled() {
+        return;
+    }
+    let inputs = json!({"flagChecks": ["features.Enabled"]});
+    let before = extract_with("inline/before", inputs.clone());
+    let after = extract_with("inline/after", inputs);
+    let archive = "func:(*example.com/inline/files.Handler).archive";
+    for id in [
+        format!("calls:route:POST /files/purge->{archive}"),
+        format!("calls:func:(*example.com/inline/files.Handler).remove->{archive}"),
+        "gated-by:route:POST /files/purge->flag:bulk-purge".to_owned(),
+    ] {
+        assert!(find(&before, "relationships", &id).is_some(), "{id}");
+    }
+    let changes: Vec<(String, String, Vec<Value>)> = compare(&before, &after)["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|change| {
+            (
+                change["collection"].as_str().unwrap().to_owned(),
+                change["status"].as_str().unwrap().to_owned(),
+                change["after"].as_array().unwrap().clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        changes,
+        [(
+            "relationships".to_owned(),
+            "added".to_owned(),
+            vec![json!(format!("writes:{archive}->sink:database:sql-database"))]
+        )]
+    );
+}
+
 /// A handler that checks a feature flag through the module's own wrapper is gated by the flag the call names.
 #[test]
 fn native_go_request_flows_flag_checks_gate_the_function_that_names_the_flag() {

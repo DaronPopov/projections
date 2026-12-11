@@ -88,12 +88,17 @@ func flagCheckName(fn *types.Func, module string) string {
 }
 
 // propagateFlags makes a call that passes a constant key to a module function's flag-key parameter check that flag,
-// and one that passes its own parameter there pass it on, until nothing changes.
+// and one that passes its own parameter there pass it on, until nothing changes. Route and middleware literals check
+// the flags their calls name too.
 func (f *flows) propagateFlags() {
+	summaries := make([]*fnFacts, 0, len(f.order)+len(f.literals))
+	for _, fn := range f.order {
+		summaries = append(summaries, f.funcs[fn])
+	}
+	summaries = append(summaries, f.literals...)
 	for changed := true; changed; {
 		changed = false
-		for _, fn := range f.order {
-			facts := f.funcs[fn]
+		for _, facts := range summaries {
 			for _, call := range facts.args {
 				callee := f.funcs[call.callee]
 				if callee == nil {

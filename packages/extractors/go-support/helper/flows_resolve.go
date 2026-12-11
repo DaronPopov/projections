@@ -113,6 +113,7 @@ func (f *flows) resolveHeld() {
 	for _, literal := range literals {
 		f.mergeHeld(literal, merged)
 	}
+	f.literals = literals
 }
 
 // concreteMiddleware is m, or for an interface method one middleware per implementation, each keeping m's name.
@@ -187,6 +188,16 @@ func (facts *fnFacts) absorb(other *fnFacts) {
 	}
 	for key, provider := range other.flags {
 		facts.flags[key] = provider
+	}
+	// Its calls' constant arguments, so a flag key it passes to a wrapper gates facts (see propagateFlags); a
+	// parameter of other's isn't one of facts'.
+	for _, call := range other.args {
+		absorbed := callArgs{callee: call.callee}
+		for _, arg := range call.args {
+			arg.param = -1
+			absorbed.args = append(absorbed.args, arg)
+		}
+		facts.args = append(facts.args, absorbed)
 	}
 }
 

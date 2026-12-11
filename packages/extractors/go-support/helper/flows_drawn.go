@@ -9,8 +9,9 @@ import "go/types"
 const maxFoldedCallees = 8
 
 // drawn decides which functions are components of their own: of the functions the routes reach, those that serve
-// a route, are called from another package, or are called from more than one function (or none, as one only a
-// route's literal calls), and the callees of a function that would fold in more than maxFoldedCallees. Any other
+// a route, are called from another package, are called from more than one function (or none), or are called by a
+// route's or a middleware's literal, and the callees of a function that would fold in more than maxFoldedCallees. A
+// literal is drawn as its route, so a function it calls folded into another caller would have its calls drawn twice. Any other
 // function has one caller, in its own package, and is folded into it, so its calls are drawn from that caller. The
 // rule never depends on what a function reaches, so a function that gains a call changes one relationship, not the
 // drawing of every route that reaches it.
@@ -37,8 +38,10 @@ func (f *flows) drawn(roles map[*types.Func]string, literals []*fnFacts) map[*ty
 			visit(fn)
 		}
 	}
+	calledByLiteral := map[*types.Func]bool{}
 	for _, literal := range literals {
 		for _, callee := range f.callees(literal) {
+			calledByLiteral[callee] = true
 			visit(callee)
 		}
 	}
@@ -53,7 +56,7 @@ func (f *flows) drawn(roles map[*types.Func]string, literals []*fnFacts) map[*ty
 	into := map[*types.Func]*types.Func{}
 	folds := map[*types.Func]int{}
 	for fn := range reachable {
-		if caller := soleCaller(fn, callers[fn]); caller != nil && roles[fn] == "" {
+		if caller := soleCaller(fn, callers[fn]); caller != nil && roles[fn] == "" && !calledByLiteral[fn] {
 			into[fn] = caller
 			folds[caller]++
 		}
