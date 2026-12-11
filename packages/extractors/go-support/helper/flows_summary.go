@@ -84,6 +84,7 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 		return argument{param: -1}
 	}
 	served := f.heldResults(info, body)
+	requests := urlCalls(info, body)
 	var calls []clientCall
 	var hosts, services []string
 	text := func(value constant.Value) {
@@ -110,12 +111,7 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 			}
 		case *ast.CallExpr:
 			if fun := calledIdent(node); fun != nil {
-				var found stringNames
-				for _, arg := range node.Args {
-					found.hosts = append(found.hosts, argumentStrings(info, arg, urlHost)...)
-					found.services = append(found.services, argumentStrings(info, arg, grpcService)...)
-				}
-				argumentNames[fun] = found
+				argumentNames[fun] = callNames(info, node, requests)
 			}
 			for _, h := range f.heldCalls(info, node, served) {
 				facts.held[h] = true

@@ -460,6 +460,10 @@ fn native_go_request_flows_each_client_call_names_its_own_host() {
         extraction["metadata"]["reaches"]["route:POST /sync"],
         json!(["Outbound HTTP", "inventory.example.com"])
     );
+    // Only a call's URL argument names its host, not a URL in the form it posts; a request it sends names the host of
+    // the URL it was built with, not one a header names.
+    assert_eq!(extraction["metadata"]["reaches"]["route:POST /hooks"], json!(["hooks.example.com"]));
+    assert_eq!(extraction["metadata"]["reaches"]["route:GET /prices"], json!(["pricing.example.com"]));
 }
 
 /// A handler that checks a feature flag through the module's own wrapper is gated by the flag the call names.

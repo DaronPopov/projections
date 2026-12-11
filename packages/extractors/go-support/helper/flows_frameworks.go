@@ -182,7 +182,6 @@ func isDigits(text string) bool {
 	return true
 }
 
-
 // namedOf is a type's named type, through aliases and one pointer.
 func namedOf(t types.Type) *types.Named {
 	if t == nil {
