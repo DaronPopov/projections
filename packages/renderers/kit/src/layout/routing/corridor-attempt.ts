@@ -90,7 +90,8 @@ export function corridorAttempt(ctx: RoutingContext, segment: Segment, own: read
         Math.min(run.high, Math.max(from, to)) - Math.max(run.low, Math.min(from, to)) > 2,
     ).length
   // An attempt that can't score below `beat` (the best so far) is dropped as soon as that is certain: crossings only add,
-  // so counting stops at the first one too many.
+  // so counting stops at the first one too many. One the polish budget runs out on (`RoutingContext.polishing`) is
+  // dropped too: around a hub it would test hundreds of routes more.
   const route = (value: number, jog: number, turn: number, beat?: Score): Attempt | undefined => {
     if (turn - jog < 2 * routeRadius) return undefined
     const course = [start, at(jog, across(start)), at(jog, value), at(turn, value), at(turn, across(end)), end]
@@ -105,7 +106,7 @@ export function corridorAttempt(ctx: RoutingContext, segment: Segment, own: read
     let crossings = 0,
       alikeCrossings = 0
     for (let index = 0; index < others.length; index++) {
-      if (loses(crossings, alikeCrossings)) return undefined
+      if (loses(crossings, alikeCrossings) || !ctx.polishing()) return undefined
       const other = others[index]
       if (!other) continue
       const fromHere = other.segment.from === segment.from

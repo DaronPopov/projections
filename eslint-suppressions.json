@@ -4191,10 +4191,10 @@
   },
   "packages/renderers/kit/src/layout/routing/bundles.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 18
+      "count": 14
     },
     "constants/no-bare-numbers": {
-      "count": 10
+      "count": 4
     }
   },
   "packages/renderers/kit/src/layout/routing/clearance.ts": {

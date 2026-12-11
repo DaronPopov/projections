@@ -111,9 +111,12 @@ function unbend(segment: Segment): void {
   delete segment.track
 }
 
-/** Routes `segment` through a corridor between cards (see `corridorRoute`), if one is clear; whether it did. */
+/**
+ * Routes `segment` through a corridor between cards (see `corridorRoute`), if one is clear and the pass may still
+ * polish (`RoutingContext.polishing`); whether it did.
+ */
 function corridor(ctx: RoutingContext, segment: Segment, own: readonly string[]): boolean {
-  if (!ctx.cards.has(segment.to)) return false
+  if (!ctx.cards.has(segment.to) || !ctx.polishing()) return false
   const end = segment.end!
   // The corridor for the same ports is found once (its choice weighs other routes only to break ties).
   const memo = `${segment.start.x},${segment.start.y},${end.x},${end.y},${segment.late ?? ''}`

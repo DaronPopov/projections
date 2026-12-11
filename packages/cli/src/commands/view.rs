@@ -387,10 +387,12 @@ async fn view_tool(root: &Path, command: ViewCommand) -> Result<()> {
         outcome.text = crate::view::theme::relink(&outcome.text, &shown, seed);
         outcome.structured["url"] = json!(crate::view::theme::link(&shown, seed));
     }
-    if let (ViewCommand::Screenshot { out, .. }, Some(png)) = (&command, &outcome.image) {
-        crate::create_file(out, png)?;
-        eprintln!("Wrote {}", out.display());
-    }
+    // A screenshot the renderer ran out of time on is saved, said to be incomplete, and fails the command once its
+    // document is out (see `snapshot::Snapshot::incomplete`).
+    let drawn = match (&command, &outcome.image) {
+        (ViewCommand::Screenshot { out, .. }, Some(png)) => super::image::save(out, png, outcome.structured["complete"] != json!(false))?,
+        _ => super::image::Drawn::Complete,
+    };
     if json_output {
         // A result is a projections.view or projections.screenshot document; a refusal stays `{"error": …}`.
         let structured = if outcome.error {
@@ -419,7 +421,7 @@ async fn view_tool(root: &Path, command: ViewCommand) -> Result<()> {
         open_browser(outcome.structured["url"].as_str().unwrap_or(&url))?;
     }
     ensure!(!outcome.error, "{name} failed");
-    Ok(())
+    drawn.outcome()
 }
 
 /// `view`: serves the viewer page until interrupted, or reuses the one running for this repository.

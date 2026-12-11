@@ -30,15 +30,18 @@ export function runAt(ctx: RoutingContext, segment: Segment): number {
 /**
  * Moves a route's run to `position` (along the axis) if it can turn there clear of cards, crossing no more routes than
  * before (with `alike`, no more routes drawn alike in either mode: crossing one drawn differently in both still leaves
- * both in sight); otherwise leaves it.
+ * both in sight); otherwise leaves it. Past the polish budget (`RoutingContext.polishing`) crossings aren't counted: a
+ * run moves wherever it turns clear of cards, so trunks still turn together and runs still keep off each other.
  */
 export function moveRun(ctx: RoutingContext, segment: Segment, position: number, {alike = false}: {alike?: boolean} = {}): boolean {
   const saved = segment.run
   const counted = alike ? (other: Segment) => drawnAlikeSomewhere(other, segment) : undefined
-  const before = ctx.crossingsOf(segment, counted)
+  const counting = ctx.polishing()
+  const before = counting ? ctx.crossingsOf(segment, counted) : 0
   segment.run = position - ctx.along(segment.start)
   build(ctx, segment)
-  if (segment.band && Math.abs(runAt(ctx, segment) - position) < 0.05 && ctx.crossingsOf(segment, counted) <= before) return true
+  const crossesNoMore = () => !counting || ctx.crossingsOf(segment, counted) <= before
+  if (segment.band && Math.abs(runAt(ctx, segment) - position) < 0.05 && crossesNoMore()) return true
   if (saved === undefined) delete segment.run
   else segment.run = saved
   build(ctx, segment)
