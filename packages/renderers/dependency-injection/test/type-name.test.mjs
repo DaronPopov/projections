@@ -51,3 +51,43 @@ test("a closed generic service's card names it whole", () => {
   const unit = model.units.find(item => item.id === 'service:options')
   assert.equal(unit.implementation, 'IOptions<InventoryOptions>')
 })
+
+test('anonymous Effect service cards show readable names from their tags', () => {
+  const model = buildDiModel({
+    entities: [
+      {
+        id: 'service:health',
+        kind: 'service',
+        label: '__type',
+        data: {type: '__type', token: 'adobe-mcp/BridgeHealth', tokenKind: 'effect-tag'},
+      },
+      {
+        id: 'service:bridge',
+        kind: 'service',
+        label: '__object',
+        data: {type: '__object', token: 'example.com/adobe/PremiereBridge', tokenKind: 'effect-tag'},
+      },
+      {
+        id: 'service:named',
+        kind: 'service',
+        label: 'Named',
+        data: {type: 'Example.Named', token: 'example.com/Named', tokenKind: 'effect-tag'},
+      },
+      {id: 'service:no-tag', kind: 'service', label: '__type', data: {type: '__type', tokenKind: 'effect-tag'}},
+      {id: 'registration:health', kind: 'registration', label: 'health', data: {implementation: 'HealthLive'}},
+      {id: 'registration:bridge', kind: 'registration', label: 'bridge', data: {}},
+    ],
+    relationships: [
+      {id: 'list:health', kind: 'registration', from: 'service:health', to: 'registration:health'},
+      {id: 'list:bridge', kind: 'registration', from: 'service:bridge', to: 'registration:bridge'},
+    ],
+  })
+  const [bridge, health, named, noTag] = model.units
+  assert.equal(bridge.id, 'service:bridge')
+  assert.equal(bridge.implementation, 'PremiereBridge')
+  assert.equal(bridge.entries[0].implementation, 'PremiereBridge')
+  assert.equal(health.contract, 'BridgeHealth')
+  assert.equal(health.implementation, 'HealthLive')
+  assert.equal(named.service, 'Named')
+  assert.equal(noTag.service, '__type')
+})

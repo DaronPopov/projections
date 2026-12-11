@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../../packages/schemas/schemas/comparator-tests/v0.json
 #
-# What agent-tools.comparator.yaml is for, as cases: `projections check -p agent-tools` runs them. The fixtures are one
+# What comparator.yaml is for, as cases: `projections check -p agent-tools` runs them. The fixtures are one
 # small catalog before and after a change that touches every rule, with rows shaped as extract.mjs writes them.
 format: projections.comparator-tests
 version: 0

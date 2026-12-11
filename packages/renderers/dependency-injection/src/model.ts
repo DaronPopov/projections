@@ -1,4 +1,4 @@
-import {isKind, type DependencyInjectionExtraction} from '@githubnext/projections-schemas'
+import {isKind, type DependencyInjectionExtraction, type Entity} from '@githubnext/projections-schemas'
 import {compareIds} from '@githubnext/projections-renderer-kit'
 import {
   conventionalName,
@@ -11,6 +11,16 @@ import {
   text,
   typeOf,
 } from './composition.js'
+
+/** For an anonymous Effect service, show the last part of its tag, as cards do for named types. */
+function shownType(entity: Entity | undefined, fallback: string): string {
+  const type = typeOf(entity)
+  if (entity?.kind === 'service' && entity.data?.tokenKind === 'effect-tag' && (type === '__type' || type === '__object')) {
+    const token = text(entity.data.token)
+    if (token) return text(token.split('/').at(-1)) ?? token
+  }
+  return shortName(type ?? fallback)
+}
 
 export type Lifetime = 'singleton' | 'scoped' | 'transient' | 'unknown'
 
@@ -127,9 +137,10 @@ export function buildDiModel(state: Pick<DependencyInjectionExtraction, 'entitie
     const implementationId = registration ? implementations.get(registration.id) : undefined
     const implementation = implementationId ? nodes.get(implementationId) : undefined
     const alias = registration ? aliases.get(registration.id) : undefined
-    const aliasOf = alias ? shortName(typeOf(nodes.get(alias.to)) ?? alias.to) : undefined
+    const aliasOf = alias ? shownType(nodes.get(alias.to), alias.to) : undefined
     const implementationType = typeOf(implementation) ?? registration?.data.implementation
     const contractType = typeOf(service)
+    const serviceName = shownType(service, service.label)
     const selfRegistered = !implementationType || implementationType === contractType
     const parts = [service.id]
     for (const id of registrationIds) {
@@ -158,6 +169,7 @@ export function buildDiModel(state: Pick<DependencyInjectionExtraction, 'entitie
       if (!entry) return []
       const entryImplementationId = implementations.get(id)
       const entryAlias = aliases.get(id)
+      const entryAliasOf = entryAlias ? shownType(nodes.get(entryAlias.to), entryAlias.to) : undefined
       const entryLifetime = lifetimeOf(entry.data.lifetime)
       const entryDeclared = entry.data.declaredLifetime === undefined ? undefined : lifetimeOf(entry.data.declaredLifetime)
       const entryType = typeOf(entryImplementationId ? nodes.get(entryImplementationId) : undefined) ?? entry.data.implementation
@@ -166,28 +178,26 @@ export function buildDiModel(state: Pick<DependencyInjectionExtraction, 'entitie
           id,
           link: listedBy.get(id),
           implementationId: entryImplementationId,
-          implementation: entryAlias
-            ? shortName(typeOf(nodes.get(entryAlias.to)) ?? entryAlias.to)
-            : shortName(entryType ?? contractType ?? service.label),
+          implementation: entryAliasOf ?? (entryType === undefined ? serviceName : shortName(entryType)),
           lifetime: entryLifetime,
           scope: scopeOf(entry.data.scope, entryLifetime),
           declaredLifetime: entryDeclared !== entryLifetime ? entryDeclared : undefined,
-          aliasOf: entryAlias ? shortName(typeOf(nodes.get(entryAlias.to)) ?? entryAlias.to) : undefined,
+          aliasOf: entryAliasOf,
           resolved: index === registrationIds.length - 1,
         },
       ]
     })
     const entries = listed.map((entry, position): DiRegistration => ({...entry, position, count: listed.length}))
     const name = text(service.data.name)
-    const shownContract = selfRegistered ? undefined : shortName(contractType ?? service.label)
-    const shownImplementation = aliasOf ?? shortName(implementationType ?? contractType ?? service.label)
+    const shownContract = selfRegistered ? undefined : serviceName
+    const shownImplementation = aliasOf ?? (implementationType === undefined ? serviceName : shortName(implementationType))
     units.push({
       id: service.id,
       serviceId: service.id,
       registrationId: registration?.id,
       implementationId,
-      contract: aliasOf ? shortName(contractType ?? service.label) : shownContract,
-      service: shortName(contractType ?? service.label),
+      contract: aliasOf ? serviceName : shownContract,
+      service: serviceName,
       implementation: shownImplementation,
       lifetime,
       scope: scopeOf(registration?.data.scope, lifetime),

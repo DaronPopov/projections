@@ -11,7 +11,7 @@
     ]
   },
   "comparator": {
-    "file": ".github/projections/self-topology/self-topology.comparator.yaml",
+    "file": ".github/projections/self-topology/comparator.yaml",
     "options": {
       "engineJsonBoundary": ["src/main", "src/parse", "src/wasm"],
       "pureRendererCapabilities": ["fs", "network", "process"],
