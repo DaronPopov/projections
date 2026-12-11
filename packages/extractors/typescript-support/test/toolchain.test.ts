@@ -130,7 +130,9 @@ test('a tsconfig beside the definition includes sources elsewhere in the reposit
 
 test('entry points limit the program to what they reach, leaving out tests whose dependencies are not installed', async t => {
   const revision = await checkout(t, {
-    'package.json': JSON.stringify({name: '@example/app'}),
+    // A declared API, so the program is built (without one, the extraction fails before it is), whose entry point the
+    // program lacks: the compiler's errors explain that.
+    'package.json': JSON.stringify({name: '@example/app', types: 'src/missing.d.ts'}),
     'tsconfig.json': JSON.stringify({compilerOptions: {strict: true, noEmit: true, types: []}, include: ['src']}),
     'src/index.ts': source['index.ts'],
     'src/index.test.ts': "import {it} from '@effect/vitest'\nit('greets', () => {})\n",
