@@ -2,7 +2,16 @@ import ts from 'typescript'
 import {layerName} from './names.js'
 import {argumentsAsLayers, pipe, unwrapped} from './provision.js'
 import {property, serviceOptions} from './services.js'
-import {layerTypes, layerTypesOf, operation, symbolAt, type LayerTypes} from './types.js'
+import {
+  effectOperation,
+  layerTypes,
+  layerTypesOf,
+  operation,
+  requiresScope,
+  symbolAt,
+  type EffectOperation,
+  type LayerTypes,
+} from './types.js'
 
 export interface LayerBinding extends LayerTypes {
   /** The Layer expression. */
@@ -27,7 +36,6 @@ export interface LayerBinding extends LayerTypes {
 }
 
 const groupOperations = new Set(['merge', 'mergeAll', 'provide', 'provideMerge'])
-const scopedOperations = new Set(['scoped', 'scopedDiscard', 'scopedContext'])
 
 /** A declaration whose initializer a reference to it stands for: a variable or a class property. */
 type Initialized = (ts.VariableDeclaration | ts.PropertyDeclaration) & {initializer: ts.Expression}
@@ -142,14 +150,26 @@ class LayerReader {
       return bindings.length ? bindings : leaf()
     }
     const applied = ts.isCallExpression(node.expression) ? node.expression : undefined
-    const method = operation(this.checker, applied?.expression ?? node.expression, 'Layer')
+    const constructor = effectOperation(this.checker, applied?.expression ?? node.expression, 'Layer')
+    const method = constructor?.name
     const args = applied ? [...node.arguments, ...applied.arguments] : node.arguments
     if (method === 'fresh' || (method && groupOperations.has(method))) {
       const children = this.children(args, method === 'fresh' ? fresh(boundary, this.identity(node)) : boundary)
       if (children.length) return children
     }
     // For an opaque factory, only the Layer's typed boundary is known.
-    return leaf(method !== undefined && scopedOperations.has(method) ? `Layer.${method}` : undefined)
+    return leaf(constructor && this.resource(constructor, args))
+  }
+
+  /**
+   * The resource scope a Layer constructor ties what it acquires to: a scoped constructor by its name (`Layer.scoped`,
+   * Effect 3), or one that closes its effect's scope (`Layer.effect`, Effect 4) given an effect that requires `Scope`.
+   */
+  private resource(constructor: EffectOperation, args: readonly ts.Expression[]): string | undefined {
+    const {name, release} = constructor
+    if (release.scopedConstructors.has(name)) return `Layer.${name}`
+    if (release.scopeClosing.has(name) && args.some(arg => requiresScope(this.checker, arg))) return `Layer.${name} scoped`
+    return undefined
   }
 
   /**

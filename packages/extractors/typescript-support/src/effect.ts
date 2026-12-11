@@ -4,6 +4,7 @@ import {selectTypeScript} from './compiler.js'
 import {requireEffect, unresolvedWarnings, type Unresolved} from './effect/diagnostics.js'
 import {layerBindings, type LayerBinding} from './effect/layers.js'
 import {provision} from './effect/provision.js'
+import {detectReleases} from './effect/release.js'
 import {enclosingName} from './effect/names.js'
 import {Sites, type Provision} from './effect/sites.js'
 import {classKey, declaredTag, layerTypes} from './effect/types.js'
@@ -20,6 +21,8 @@ interface Root {
   node: ts.Node
   checker: ts.TypeChecker
   bindings: LayerBinding[]
+  /** Whether the provision builds its Layers apart from any its program already built (`{local: true}`). */
+  local: boolean
 }
 
 /** Read the project's Layer types and recognizable composition sites without loading its application. */
@@ -29,6 +32,7 @@ export async function collectEffect(context: ExtractorContext): Promise<Warned<E
   selectTypeScript(loadTypeScript(context.toolchain, start, context.extractor).ts)
   const project = await projectFor(context)
   requireEffect(project)
+  detectReleases(project)
   const graph = new EffectGraph(project)
   const sites = new Sites()
   const declarations: {
@@ -49,11 +53,12 @@ export async function collectEffect(context: ExtractorContext): Promise<Warned<E
         declarations.push({node, initializer: node.initializer, checker})
       }
       if (ts.isCallExpression(node)) {
-        for (const {site, layers, unresolved: values} of provision(checker, node)) {
+        for (const {site, layers, unresolved: values, local} of provision(checker, node)) {
           roots.push({
             node: site,
             checker,
             bindings: layerBindings(checker, layers, supplied),
+            local,
           })
           for (const value of values) {
             unresolved.push({
@@ -72,14 +77,14 @@ export async function collectEffect(context: ExtractorContext): Promise<Warned<E
   const groups = declarations.map(({node, initializer, checker}) => {
     const references = new Set<ts.Node>()
     const bindings = layerBindings(checker, [initializer], references)
-    return {node, checker, bindings, references}
+    return {node, checker, bindings, references, local: false}
   })
   const referenced = new Set(groups.flatMap(group => [...group.references]))
   for (const group of groups) {
     if (!supplied.has(group.node) && !referenced.has(group.node)) roots.push(group)
   }
-  for (const {node, checker, bindings} of roots) {
-    graph.add(node, bindings, sites.runs(node, checker))
+  for (const {node, checker, bindings, local} of roots) {
+    graph.add(node, bindings, sites.runs(node, checker), local)
     for (const binding of bindings) {
       if (!binding.unresolved.length) continue
       const types = binding.unresolved.map(type => binding.checker.typeToString(type))
@@ -105,11 +110,14 @@ type Site = readonly [module: string, name: string, index: string]
  * A registration's lifetime, from where and how its Layer is provided. Effect builds a provision's Layers once per run
  * of the program it provides, sharing each in that build's memo map. So a Layer in a `Layer.fresh` memo map is built
  * apart from the rest of the provision (transient), one provided in a function that runs per call lives for that call
- * (scoped), and one provided once at startup is shared app-wide (singleton). What the Layer acquires with a finalizer
- * (`Layer.scoped`) is recorded as its `resourceScope`, apart from this.
+ * (scoped), and one provided once at startup is shared app-wide (singleton). A provision that builds its Layers locally
+ * (Effect 4's `Effect.provide(…, {local: true})`) builds them apart from any its program already built, as `Layer.fresh`
+ * does (transient). What the Layer acquires with a finalizer (`Layer.scoped`, or a `Layer.effect` whose effect requires
+ * `Scope`) is recorded as its `resourceScope`, apart from this.
  */
-function lifetimeOf(binding: LayerBinding, runs: Provision) {
+function lifetimeOf(binding: LayerBinding, runs: Provision, local: boolean) {
   if (binding.boundary) return {lifetime: 'transient', scope: 'Layer.fresh'}
+  if (local) return {lifetime: 'transient', scope: 'Effect.provide local'}
   if (runs === 'call') return {lifetime: 'scoped', scope: 'provided per call'}
   return {lifetime: 'singleton', scope: 'memoized Layer'}
 }
@@ -166,7 +174,7 @@ class EffectGraph {
     return service
   }
 
-  add(node: ts.Node, bindings: LayerBinding[], runs: Provision): void {
+  add(node: ts.Node, bindings: LayerBinding[], runs: Provision, local: boolean): void {
     const module = this.file(node)
     const name = enclosingName(node)
     const key = `${module}\0${name}`
@@ -181,7 +189,7 @@ class EffectGraph {
       const memo = `${binding.boundary}\0${binding.identity}`
       if (built.has(memo)) continue
       built.add(memo)
-      this.addBinding(node, site, binding, runs, ordinals, occurrences)
+      this.addBinding(node, site, binding, {runs, local}, ordinals, occurrences)
     }
   }
 
@@ -189,7 +197,7 @@ class EffectGraph {
     node: ts.Node,
     site: Site,
     binding: LayerBinding,
-    runs: Provision,
+    {runs, local}: {runs: Provision; local: boolean},
     ordinals: Map<string, number>,
     occurrences: Map<string, number>,
   ): void {
@@ -206,7 +214,7 @@ class EffectGraph {
       data: {factory: label},
       evidence: evidence(this.project, declaration),
     })
-    const {lifetime, scope} = lifetimeOf(binding, runs)
+    const {lifetime, scope} = lifetimeOf(binding, runs, local)
     const [module, name] = site
     for (const type of outputs) {
       const service = this.service(checker, type, node)

@@ -1,10 +1,10 @@
 import ts from 'typescript'
+import {effectModule, releaseOf, type Release} from './release.js'
 
 /** Whether `node` is declared by Effect itself: its `module` (`Layer`, `Context`), or any module when none is given. */
 export function effectFile(node: ts.Node, module?: string): boolean {
-  const name = node.getSourceFile().fileName.replaceAll('\\', '/')
-  if (module === undefined) return /\/node_modules\/effect\/(?:dist\/dts|src)\//u.test(name)
-  return name.endsWith(`/node_modules/effect/dist/dts/${module}.d.ts`) || name.endsWith(`/node_modules/effect/src/${module}.ts`)
+  const declared = effectModule(node)
+  return declared !== undefined && (module === undefined || declared.module === module)
 }
 
 export function symbolAt(checker: ts.TypeChecker, expression: ts.Expression): ts.Symbol | undefined {
@@ -13,8 +13,21 @@ export function symbolAt(checker: ts.TypeChecker, expression: ts.Expression): ts
 }
 
 export function operation(checker: ts.TypeChecker, expression: ts.Expression, module: string): string | undefined {
+  return effectOperation(checker, expression, module)?.name
+}
+
+/** An Effect function (`Layer.effect`) and the release that declares it. */
+export interface EffectOperation {
+  name: string
+  release: Release
+}
+
+/** The Effect function `expression` names in `module`, with the release that declares it. */
+export function effectOperation(checker: ts.TypeChecker, expression: ts.Expression, module: string): EffectOperation | undefined {
   const symbol = symbolAt(checker, expression)
-  return symbol?.declarations?.some(node => effectFile(node, module)) ? symbol.getName() : undefined
+  const declaration = symbol?.declarations?.find(node => effectFile(node, module))
+  const release = declaration && releaseOf(declaration)
+  return symbol && release ? {name: symbol.getName(), release} : undefined
 }
 
 /** A type the compiler couldn't pin down: `any`, `unknown` or a type parameter only a caller resolves. */
@@ -43,6 +56,24 @@ function isTypeReference(type: ts.Type): type is ts.TypeReference {
   )
 }
 
+/** Whether a type is a reference to Effect's own `name` type (`Layer`, `Effect`), as declared in its module. */
+function effectReference(type: ts.Type, name: string): type is ts.TypeReference {
+  if (!isTypeReference(type)) return false
+  const symbol = type.target.getSymbol()
+  return symbol?.getName() === name && (symbol.declarations?.some(node => effectFile(node, name)) ?? false)
+}
+
+/** Whether `expression` is an effect that requires Effect's `Scope`: one that acquires a resource with a finalizer. */
+export function requiresScope(checker: ts.TypeChecker, expression: ts.Expression): boolean {
+  const type = checker.getTypeAtLocation(expression)
+  if (!effectReference(type, 'Effect')) return false
+  const [, , requirements] = checker.getTypeArguments(type)
+  return members(requirements, []).some(member => {
+    const symbol = member.aliasSymbol ?? member.getSymbol()
+    return symbol?.getName() === 'Scope' && (symbol.declarations?.some(node => effectFile(node, 'Scope')) ?? false)
+  })
+}
+
 export interface LayerTypes {
   outputs: ts.Type[]
   requirements: ts.Type[]
@@ -52,9 +83,7 @@ export interface LayerTypes {
 
 /** Verify the type is Effect's Layer, then read its resolved type arguments. */
 export function layerTypesOf(checker: ts.TypeChecker, reference: ts.Type): LayerTypes | undefined {
-  if (!isTypeReference(reference)) return undefined
-  const symbol = reference.target.getSymbol()
-  if (symbol?.getName() !== 'Layer' || !symbol.declarations?.some(node => effectFile(node, 'Layer'))) return undefined
+  if (!effectReference(reference, 'Layer')) return undefined
   const [output, , input] = checker.getTypeArguments(reference)
   const unresolved: ts.Type[] = []
   return {
@@ -80,7 +109,7 @@ const stringArgument = (call: ts.CallExpression): string | undefined => {
 
 /**
  * The identifier Effect keys a class's service by: the literal a `Context.Tag`, `Effect.Tag`, `Context.Reference` or
- * `Effect.Service` class declares, as typed on its static `key`.
+ * `Effect.Service` class (Effect 3) or a `Context.Service` class (Effect 4) declares, as typed on its static `key`.
  */
 export function classKey(checker: ts.TypeChecker, service: ts.Type): string | undefined {
   const symbol = service.getSymbol()
@@ -92,7 +121,7 @@ export function classKey(checker: ts.TypeChecker, service: ts.Type): string | un
   return type.isStringLiteral() ? type.value : undefined
 }
 
-/** A tag declared on its own, as a class or a `Context.GenericTag` value: the service type it stands for and its key. */
+/** A tag declared on its own, as a class or a value (`Context.GenericTag` in Effect 3, `Context.Service` in 4): the service type it stands for and its key. */
 export function declaredTag(checker: ts.TypeChecker, node: ts.Node): {service: ts.Type; key: string; node: ts.Node} | undefined {
   if (ts.isClassDeclaration(node) && node.name) {
     const symbol = checker.getSymbolAtLocation(node.name)
@@ -104,6 +133,7 @@ export function declaredTag(checker: ts.TypeChecker, node: ts.Node): {service: t
   const call = node.initializer
   const [identifier] = call.typeArguments ?? []
   const key = stringArgument(call)
-  if (!identifier || key === undefined || operation(checker, call.expression, 'Context') !== 'GenericTag') return undefined
+  const constructor = effectOperation(checker, call.expression, 'Context')
+  if (!identifier || key === undefined || !constructor?.release.valueTags.has(constructor.name)) return undefined
   return {service: checker.getTypeFromTypeNode(identifier), key, node}
 }
