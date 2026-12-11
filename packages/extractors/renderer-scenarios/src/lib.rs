@@ -6,7 +6,8 @@
 
 use anyhow::{Context as _, Result, bail, ensure};
 use projections_extractor_sdk::{
-    ComparisonRequest, Context, Descriptor, Trust, extraction, glob, globs, key, normalize_extraction, object, relationship, review,
+    ComparisonRequest, Context, Descriptor, LabelFormat, Trust, extraction, glob, globs, key, label_format, normalize_extraction, object,
+    relationship, review,
 };
 use regex::Regex;
 use serde_json::{Map, Value, json};
@@ -155,10 +156,16 @@ impl Document<'_> {
             data["renderer"] = json!(renderer.name);
         }
         let document_index = entities.len();
-        entities.push(json!({
+        let document = json!({
             "id": id, "kind": "scenarios", "label": title.unwrap_or(path), "data": data,
             "confidence": "authoritative", "evidence": [{"kind": "projections-scenarios", "source": path}]
-        }));
+        });
+        // A document is named by its title, in words, else by its path, code as undeclared.
+        entities.push(if title.is_some() {
+            label_format(document, LabelFormat::Text)
+        } else {
+            document
+        });
         let mut order = vec![];
         let mut seen = std::collections::BTreeSet::new();
         for (index, scenario) in scenarios.iter().enumerate() {

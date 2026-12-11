@@ -705,6 +705,8 @@ export interface CraftReport {
     unit: string
     text: string
     shape?: 'path' | 'handler' | 'flag' | 'identifier' | 'expression' | 'version'
+    /** The format the run's label declares, when the run is part of an item's label (`labelRunAttribute`). */
+    declared?: 'code' | 'text'
   }[]
 }
 

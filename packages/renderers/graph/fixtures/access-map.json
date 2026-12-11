@@ -5,32 +5,38 @@
     {
       "id": "caller:window",
       "kind": "user",
-      "label": "You, in a window"
+      "label": "You, in a window",
+      "labelFormat": "text"
     },
     {
       "id": "caller:browser",
       "kind": "user",
-      "label": "You, in a paired browser or phone"
+      "label": "You, in a paired browser or phone",
+      "labelFormat": "text"
     },
     {
       "id": "caller:terminal",
       "kind": "user",
-      "label": "You, in your terminal"
+      "label": "You, in your terminal",
+      "labelFormat": "text"
     },
     {
       "id": "caller:agent-shell",
       "kind": "agent",
-      "label": "An agent's shell"
+      "label": "An agent's shell",
+      "labelFormat": "text"
     },
     {
       "id": "caller:outside",
       "kind": "agent",
-      "label": "An outside agent (MCP)"
+      "label": "An outside agent (MCP)",
+      "labelFormat": "text"
     },
     {
       "id": "caller:extension",
       "kind": "agent",
-      "label": "An extension's dispatch"
+      "label": "An extension's dispatch",
+      "labelFormat": "text"
     },
     {
       "id": "owner:package:daemon",

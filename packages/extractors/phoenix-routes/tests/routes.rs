@@ -180,6 +180,12 @@ fn reads_a_router_into_its_routes_pipelines_and_what_it_cannot_expand() {
     );
     assert_eq!(entity("route:/admin/gift_cards GET #2")["data"]["action"], ":disabled");
     assert_eq!(entity("forward:/dev/mailbox")["label"], "/dev/mailbox");
+    // A route's verb is words and its path code; a forward is its path, code as undeclared.
+    assert!(entity("forward:/dev/mailbox").get("labelParts").is_none());
+    assert_eq!(
+        entity("route:/admin/gift_cards GET #2")["labelParts"],
+        serde_json::json!([{"text": "GET ", "format": "text"}, {"text": "/admin/gift_cards", "format": "code"}])
+    );
     let unresolved: Vec<(&str, &str)> = extraction["entities"]
         .as_array()
         .unwrap()

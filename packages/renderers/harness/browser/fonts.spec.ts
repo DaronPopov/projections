@@ -8,7 +8,8 @@ import {scenarios} from './scenarios.js'
  * The probe behind `code-font`: text in the UI font that holds code (a route, a handler, an expression), and words set
  * in monospace (even split into spans), are found; code in monospace, words in sans, text quoted as written (`pre`,
  * `pre-wrap`, though not `pre-line`), text in a font its renderer declared (`data-projections-font`, a kit
- * component's `font`) and text only assistive technology hears are not.
+ * component's `font`) and text only assistive technology hears are not. A run of an item's label
+ * (`data-projections-label-run`) is judged on its own, its finding naming the format its label declares.
  */
 test('the craft probe finds code set in sans and words set in monospace, and only those', async ({page}, info) => {
   test.skip(info.project.name !== 'chromium-desktop', 'One engine shows the probe works; the check runs in every one.')
@@ -35,7 +36,10 @@ test('the craft probe finds code set in sans and words set in monospace, and onl
       <p class="spaced" data-projections-unit="">${words}</p>
       <p class="declared" data-projections-unit=""><span data-projections-font="text">The output.You is deprecated since v0.32.0</span></p>
       <p class="declared-code" data-projections-unit=""><code data-projections-font="code" style="${mono}">Handles the payload for embeds</code></p>
-      <p class="declared-between" data-projections-unit="">The output.<span data-projections-font="text"> Done. </span>You can continue.</p>`
+      <p class="declared-between" data-projections-unit="">The output.<span data-projections-font="text"> Done. </span>You can continue.</p>
+      <p class="label-mixed" data-projections-unit=""><span data-projections-label-run="text">Run </span><span data-projections-label-run="code" style="${mono}">user.id</span></p>
+      <p class="label-text" data-projections-unit=""><span data-projections-label-run="text">Run user.id nightly</span></p>
+      <p class="label-code" data-projections-unit=""><span data-projections-label-run="code" style="${mono}">Handles the payload for embeds</span></p>`
     fixture.style.cssText = 'position:absolute;top:0;left:0;z-index:10;background:#fff;font:13px var(--projections-font-family)'
     body.append(fixture)
   })
@@ -47,6 +51,9 @@ test('the craft probe finds code set in sans and words set in monospace, and onl
     {kind: 'prose', unit: 'p.described', text: 'Handles the payload for embeds'},
     {kind: 'code', unit: 'p.lined', text: 'src/app/main.ts', shape: 'path'},
     {kind: 'prose', unit: 'p.spaced', text: 'Handles the payload for all embeds'},
+    // A label's runs are judged one by one, and name the format the label declares.
+    {kind: 'code', unit: 'p.label-text', text: 'user.id', shape: 'identifier', declared: 'text'},
+    {kind: 'prose', unit: 'p.label-code', text: 'Handles the payload for embeds', declared: 'code'},
   ])
 })
 

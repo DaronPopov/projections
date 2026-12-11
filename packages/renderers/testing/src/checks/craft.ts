@@ -131,16 +131,22 @@ export const craftChecks: Pick<
   async 'code-font'(driver, subject, settings) {
     const found: {key: string; line: string}[] = []
     for (const {where, report} of await reports(driver, subject, settings, false)) {
-      for (const {kind, unit, text, shape} of report.fonts) {
+      for (const {kind, unit, text, shape, declared} of report.fonts) {
         found.push(
           kind === 'code'
             ? {
                 key: `${where}|code|${unitName(unit)}|${shape}`,
-                line: `${where}, "${text}" in ${unit} is code (${shapeNames[shape ?? 'identifier']}) set in the UI font: set what a person would type or search for in monospace (the kit's \`Code\`, \`Identifier\` or \`Text variant="code"\`, or a component's \`font="code"\`)`,
+                line:
+                  declared === 'text'
+                    ? `${where}, "${text}" in ${unit} is code (${shapeNames[shape ?? 'identifier']}) in a label run declared text: declare that part of the label \`code\` (the item's \`labelParts\`, or \`labelFormat\`)`
+                    : `${where}, "${text}" in ${unit} is code (${shapeNames[shape ?? 'identifier']}) set in the UI font: set what a person would type or search for in monospace (the kit's \`Code\`, \`Identifier\` or \`Text variant="code"\`, or a component's \`font="code"\`)`,
               }
             : {
                 key: `${where}|prose|${unitName(unit)}`,
-                line: `${where}, "${text}" in ${unit} is words set in the monospace font: keep labels, prose, counts and descriptions in the UI font, and monospace for code`,
+                line:
+                  declared === 'code'
+                    ? `${where}, "${text}" in ${unit} is words in a label run that is code (declared, or undeclared and so code): declare the label \`text\` (the item's \`labelFormat\`, \`labelParts\`, or its kind's in a vocabulary)`
+                    : `${where}, "${text}" in ${unit} is words set in the monospace font: keep labels, prose, counts and descriptions in the UI font, and monospace for code`,
               },
         )
       }

@@ -3,6 +3,7 @@
 //! the routes inside it, whose constraints are recorded there, not on each route.
 
 use crate::mapper::{Route, Scope, Unresolved};
+use projections_extractor_sdk::{LabelFormat, label_parts};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -77,14 +78,10 @@ pub fn entities(app: &str, routes: &[Route], unresolved: &[Unresolved], scopes: 
     }
     for route in routes {
         let verbs = route.verbs.join("|");
-        let (kind, label) = if route.mount {
-            ("mount", route.path.clone())
-        } else {
-            ("route", format!("{verbs} {}", route.path))
-        };
+        let kind = if route.mount { "mount" } else { "route" };
         let identity = unique(id(kind, app, &route.path, if route.mount { "" } else { &verbs }));
-        entities.push(json!({
-            "id": identity, "kind": kind, "label": label, "confidence": "authoritative",
+        let entity = json!({
+            "id": identity, "kind": kind, "label": route.path, "confidence": "authoritative",
             "data": {
                 "signature": signature(route), "verbs": route.verbs, "path": route.path, "pattern": route.pattern,
                 "controller": route.controller, "action": route.action, "endpoint": route.endpoint, "name": route.name,
@@ -92,7 +89,16 @@ pub fn entities(app: &str, routes: &[Route], unresolved: &[Unresolved], scopes: 
                 "scope": route.scope.as_ref().map(|scope| &ids[&scope.index]),
             },
             "evidence": evidence(&route.source, route.line),
-        }));
+        });
+        // A route's label is its verbs in words, then its path in code; a mount's is its path, code as undeclared.
+        entities.push(if route.mount {
+            entity
+        } else {
+            label_parts(
+                entity,
+                &[(LabelFormat::Text, &format!("{verbs} ")), (LabelFormat::Code, &route.path)],
+            )
+        });
     }
     for item in unresolved {
         let first = item.text.lines().next().unwrap_or_default().trim();

@@ -44,6 +44,17 @@ impl Terms {
     pub fn display(&self) -> String {
         self.0.iter().map(|(token, _)| token.as_str()).collect()
     }
+    /// An item labelled with this text, run by run: the connecting English as text and the code spans as code, the
+    /// item's `labelParts`.
+    pub fn label(&self, item: serde_json::Value) -> serde_json::Value {
+        use projections_extractor_sdk::{LabelFormat, label_parts};
+        let parts: Vec<(LabelFormat, &str)> = self
+            .0
+            .iter()
+            .map(|(token, code)| (if *code { LabelFormat::Code } else { LabelFormat::Text }, token.as_str()))
+            .collect();
+        label_parts(item, &parts)
+    }
     /// The text with inline code: code in backticks, backticks and backslashes escaped.
     pub fn prose(&self) -> String {
         self.0

@@ -1,0 +1,99 @@
+{
+  "protocolVersion": 0,
+  "schema": "graph/v0",
+  "entities": [
+    {
+      "id": "task:clean-logs",
+      "kind": "task",
+      "label": "Clean Log Directory",
+      "labelFormat": "text"
+    },
+    {
+      "id": "task:refresh-episodes",
+      "kind": "task",
+      "label": "Refresh upcoming and missing episodes",
+      "labelFormat": "text"
+    },
+    {
+      "id": "task:chapter-images",
+      "kind": "task",
+      "label": "Extract Chapter Images",
+      "labelFormat": "text"
+    },
+    {
+      "id": "trigger:interval",
+      "kind": "trigger",
+      "label": "Every 6 h",
+      "labelFormat": "text"
+    },
+    {
+      "id": "trigger:daily",
+      "kind": "trigger",
+      "label": "Daily at 03:00",
+      "labelFormat": "text"
+    },
+    {
+      "id": "class:ChapterImagesTask",
+      "kind": "implementation",
+      "label": "ChapterImagesTask"
+    },
+    {
+      "id": "class:DeleteLogFileTask",
+      "kind": "implementation",
+      "label": "DeleteLogFileTask"
+    },
+    {
+      "id": "endpoint:list",
+      "kind": "endpoint",
+      "label": "GET /ScheduledTasks",
+      "labelParts": [
+        {
+          "text": "GET ",
+          "format": "text"
+        },
+        {
+          "text": "/ScheduledTasks",
+          "format": "code"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "triggers:trigger:interval->task:clean-logs",
+      "kind": "triggers",
+      "from": "trigger:interval",
+      "to": "task:clean-logs"
+    },
+    {
+      "id": "triggers:trigger:daily->task:refresh-episodes",
+      "kind": "triggers",
+      "from": "trigger:daily",
+      "to": "task:refresh-episodes"
+    },
+    {
+      "id": "triggers:trigger:daily->task:chapter-images",
+      "kind": "triggers",
+      "from": "trigger:daily",
+      "to": "task:chapter-images"
+    },
+    {
+      "id": "runs:task:chapter-images->class:ChapterImagesTask",
+      "kind": "runs",
+      "from": "task:chapter-images",
+      "to": "class:ChapterImagesTask"
+    },
+    {
+      "id": "runs:task:clean-logs->class:DeleteLogFileTask",
+      "kind": "runs",
+      "from": "task:clean-logs",
+      "to": "class:DeleteLogFileTask"
+    },
+    {
+      "id": "lists:endpoint:list->task:clean-logs",
+      "kind": "lists",
+      "from": "endpoint:list",
+      "to": "task:clean-logs"
+    }
+  ]
+}

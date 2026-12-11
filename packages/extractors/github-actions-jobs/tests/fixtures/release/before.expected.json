@@ -308,7 +308,8 @@
       ],
       "id": "job:build-release",
       "kind": "job",
-      "label": "build-release"
+      "label": "build-release",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",

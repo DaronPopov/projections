@@ -2,7 +2,7 @@
 
 use crate::configuration::{Configuration, Declaration, Kind, Module};
 use crate::references::{Linker, edge};
-use projections_extractor_sdk::{extraction, relationship};
+use projections_extractor_sdk::{LabelFormat, extraction, label_format, relationship};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
@@ -76,7 +76,13 @@ fn module_entity(module: &Module) -> Value {
     if !module.settings.is_empty() {
         data["values"] = json!(module.settings);
     }
-    json!({"id": module_id(directory), "kind": "module", "label": label, "data": data, "confidence": "authoritative"})
+    let entity = json!({"id": module_id(directory), "kind": "module", "label": label, "data": data, "confidence": "authoritative"});
+    // The root module is named in words; another by its directory, code as the vocabulary declares modules.
+    if directory == "." {
+        label_format(entity, LabelFormat::Text)
+    } else {
+        entity
+    }
 }
 
 fn entity(module: &Module, declaration: &Declaration) -> Value {

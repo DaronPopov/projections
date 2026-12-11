@@ -522,7 +522,8 @@
       },
       "id": "module:.",
       "kind": "module",
-      "label": "root module"
+      "label": "root module",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",

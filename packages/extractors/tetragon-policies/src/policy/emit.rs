@@ -5,7 +5,7 @@ use super::fields::{MAX_SELECTORS, SELECTOR_FIELDS};
 use super::values::{evidence, list, locate, object, rest, unmodelled, yaml_value};
 use super::{Model, Policy, Probe, Site, Summary};
 use anyhow::{Result, ensure};
-use projections_extractor_sdk::percent;
+use projections_extractor_sdk::{LabelFormat, label_format, percent};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 
@@ -105,10 +105,17 @@ impl Policy<'_> {
                 label.map(str::to_owned).unwrap_or_else(|| format!("selector {}", index + 1))
             };
             let line = label.and_then(|label| locate(self.document, &format!(r#"^\s*-?\s*label:\s*["']?{}["']?\s*$"#, yaml_value(label))));
-            model.entities.push(json!({
+            let entity = json!({
                 "id":id,"kind":"selector","label":display,"confidence":"authoritative","data":data,
                 "evidence":evidence(self.document, line),
-            }));
+            });
+            // A selector the policy labels is named by that label, code as the vocabulary declares selectors; one it
+            // doesn't is named in words (`selector 2`, `every call`).
+            model.entities.push(if is_implicit || label.is_none() {
+                label_format(entity, LabelFormat::Text)
+            } else {
+                entity
+            });
             model.relationships.push(json!({
                 "id":format!("filters:{id}"),"kind":"filters","from":probe_id,"to":id,
                 "data":{"ordinal":index + 1},"confidence":"authoritative"

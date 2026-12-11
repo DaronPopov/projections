@@ -10,7 +10,7 @@ use crate::inline::{Members, has_members};
 use crate::messages::{body, parameters, responses};
 use crate::types::quoted;
 use crate::{attributes, headers, id_part, security};
-use projections_extractor_sdk::json_pointer;
+use projections_extractor_sdk::{LabelFormat, json_pointer, label_parts};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -47,13 +47,15 @@ impl Operation<'_> {
         }
     }
 
-    fn label(&self) -> String {
+    /// The operation's label as runs: its method in words, its path (or a webhook's name) in code, and that a webhook
+    /// is one, in words.
+    fn label(&self) -> Vec<(LabelFormat, String)> {
         let method = self.method.to_uppercase();
+        let mut parts = vec![(LabelFormat::Text, format!("{method} ")), (LabelFormat::Code, self.key.to_owned())];
         if self.webhook {
-            format!("{method} {} (webhook)", self.key)
-        } else {
-            format!("{method} {}", self.key)
+            parts.push((LabelFormat::Text, " (webhook)".to_owned()));
         }
+        parts
     }
 }
 
@@ -189,14 +191,18 @@ fn entity(document: &Document, operation: &Operation, id: String, source: &str) 
         &mut data,
         attributes::attributes(security, headers, document.extensions(operation.operation), details),
     );
-    json!({
+    let entity = json!({
         "id": id,
         "kind": if operation.webhook { "webhook" } else { "operation" },
-        "label": operation.label(),
         "confidence": "authoritative",
         "data": data,
         "evidence": document.evidence(source, &json_pointer(&[operation.container, operation.key, operation.method])),
-    })
+    });
+    let parts = operation.label();
+    label_parts(
+        entity,
+        &parts.iter().map(|(format, text)| (*format, text.as_str())).collect::<Vec<_>>(),
+    )
 }
 
 /// `deprecated listPets(petId, limit) → 200: Pet, 404: NotFound`: its parameters by name, shared request bodies and

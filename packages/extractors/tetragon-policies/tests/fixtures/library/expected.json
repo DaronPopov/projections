@@ -225,7 +225,8 @@
       ],
       "id": "selector:tetragon:TracingPolicy:module-loading/kprobe:do_init_module/%231",
       "kind": "selector",
-      "label": "selector 1"
+      "label": "selector 1",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -261,7 +262,8 @@
       ],
       "id": "selector:tetragon:TracingPolicy:module-loading/kprobe:do_init_module/%232",
       "kind": "selector",
-      "label": "selector 2"
+      "label": "selector 2",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -302,7 +304,8 @@
       ],
       "id": "selector:tetragon:TracingPolicy:module-loading/tracepoint:module%2Fmodule_load/*",
       "kind": "selector",
-      "label": "every call"
+      "label": "every call",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -357,7 +360,8 @@
       ],
       "id": "selector:tetragon:TracingPolicy:module-loading/lsm:kernel_module_request/%231",
       "kind": "selector",
-      "label": "selector 1"
+      "label": "selector 1",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -438,7 +442,8 @@
       ],
       "id": "selector:tetragon:TracingPolicyNamespaced:security:shell-history/uprobe:%2Fbin%2Fbash%3Areadline/*",
       "kind": "selector",
-      "label": "every call"
+      "label": "every call",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -479,7 +484,8 @@
       ],
       "id": "selector:tetragon:TracingPolicyNamespaced:security:shell-history/usdt:%2Fusr%2Flib%2Flibssl.so%3Assl%3Ahandshake/*",
       "kind": "selector",
-      "label": "every call"
+      "label": "every call",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -564,7 +570,8 @@
       ],
       "id": "selector:tetragon:TracingPolicy:all-syscalls/kprobe:generated%3Agenerated_syscalls/%231",
       "kind": "selector",
-      "label": "selector 1"
+      "label": "selector 1",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -662,7 +669,8 @@
       ],
       "id": "selector:tetragon:TracingPolicyNamespaced:checkout:egress/fentry:tcp_connect/%231",
       "kind": "selector",
-      "label": "selector 1"
+      "label": "selector 1",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -836,7 +844,8 @@
       },
       "id": "subject:workloads:all%20host%20and%20pod%20workloads",
       "kind": "subject",
-      "label": "all host and pod workloads"
+      "label": "all host and pod workloads",
+      "labelFormat": "text"
     },
     {
       "data": {
@@ -859,7 +868,25 @@
       },
       "id": "subject:workloads:containers%20where%20name%20in%20(api%2C%20web)%20in%20pods%20in%20namespace%20security",
       "kind": "subject",
-      "label": "containers where name in (api, web) in pods in namespace security"
+      "label": "containers where name in (api, web) in pods in namespace security",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "containers where "
+        },
+        {
+          "format": "code",
+          "text": "name in (api, web)"
+        },
+        {
+          "format": "text",
+          "text": " in pods in namespace "
+        },
+        {
+          "format": "code",
+          "text": "security"
+        }
+      ]
     },
     {
       "data": {
@@ -873,7 +900,8 @@
       },
       "id": "subject:workloads:host%20workloads",
       "kind": "subject",
-      "label": "host workloads"
+      "label": "host workloads",
+      "labelFormat": "text"
     },
     {
       "data": {
@@ -887,7 +915,17 @@
       },
       "id": "subject:workloads:pods%20in%20namespace%20checkout",
       "kind": "subject",
-      "label": "pods in namespace checkout"
+      "label": "pods in namespace checkout",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "pods in namespace "
+        },
+        {
+          "format": "code",
+          "text": "checkout"
+        }
+      ]
     },
     {
       "data": {
@@ -909,7 +947,17 @@
       },
       "id": "subject:workloads:pods%20where%20k8s%3Aio.kubernetes.pod.namespace%3Dkube-system",
       "kind": "subject",
-      "label": "pods where k8s:io.kubernetes.pod.namespace=kube-system"
+      "label": "pods where k8s:io.kubernetes.pod.namespace=kube-system",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "pods where "
+        },
+        {
+          "format": "code",
+          "text": "k8s:io.kubernetes.pod.namespace=kube-system"
+        }
+      ]
     }
   ],
   "metadata": {

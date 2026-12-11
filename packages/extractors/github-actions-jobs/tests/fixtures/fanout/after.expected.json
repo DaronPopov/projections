@@ -100,7 +100,8 @@
       ],
       "id": "job:bench-on-pr",
       "kind": "job",
-      "label": "Request benchmark on pull request"
+      "label": "Request benchmark on pull request",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -149,7 +150,8 @@
       ],
       "id": "job:bun",
       "kind": "job",
-      "label": "Bun"
+      "label": "Bun",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -193,7 +195,8 @@
       ],
       "id": "job:bun-windows",
       "kind": "job",
-      "label": "Bun on Windows"
+      "label": "Bun on Windows",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -232,7 +235,8 @@
       ],
       "id": "job:coverage",
       "kind": "job",
-      "label": "Coverage"
+      "label": "Coverage",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -271,7 +275,8 @@
       ],
       "id": "job:deno",
       "kind": "job",
-      "label": "Deno"
+      "label": "Deno",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -315,7 +320,8 @@
       ],
       "id": "job:edge-compute",
       "kind": "job",
-      "label": "Edge compute"
+      "label": "Edge compute",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -359,7 +365,8 @@
       ],
       "id": "job:isolates",
       "kind": "job",
-      "label": "Isolates"
+      "label": "Isolates",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -436,7 +443,8 @@
       ],
       "id": "job:node",
       "kind": "job",
-      "label": "node"
+      "label": "node",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -485,7 +493,8 @@
       ],
       "id": "job:primary",
       "kind": "job",
-      "label": "Primary"
+      "label": "Primary",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -534,7 +543,8 @@
       ],
       "id": "job:registry-dry-run",
       "kind": "job",
-      "label": "Registry dry run"
+      "label": "Registry dry run",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -564,7 +574,8 @@
       ],
       "id": "job:size-on-main",
       "kind": "job",
-      "label": "Bundle size on main"
+      "label": "Bundle size on main",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -594,7 +605,8 @@
       ],
       "id": "job:size-on-pr",
       "kind": "job",
-      "label": "Bundle size on pull request"
+      "label": "Bundle size on pull request",
+      "labelFormat": "text"
     }
   ],
   "metadata": {

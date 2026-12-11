@@ -65,7 +65,8 @@
       ],
       "id": "selector:tetragon:TracingPolicy:protect-shadow/kprobe:security_file_permission/%231",
       "kind": "selector",
-      "label": "selector 1"
+      "label": "selector 1",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -138,7 +139,8 @@
       ],
       "id": "selector:tetragon:TracingPolicy:module-loading/kprobe:do_init_module/*",
       "kind": "selector",
-      "label": "every call"
+      "label": "every call",
+      "labelFormat": "text"
     },
     {
       "confidence": "authoritative",
@@ -207,7 +209,8 @@
       },
       "id": "subject:workloads:all%20host%20and%20pod%20workloads",
       "kind": "subject",
-      "label": "all host and pod workloads"
+      "label": "all host and pod workloads",
+      "labelFormat": "text"
     }
   ],
   "metadata": {

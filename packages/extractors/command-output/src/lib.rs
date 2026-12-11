@@ -1,7 +1,7 @@
 //! Captured stdout from named CLI commands.
 
 use anyhow::{Context as _, Result, ensure};
-use projections_extractor_sdk::{Context, Descriptor, Trust, array, execute, extraction, object, text};
+use projections_extractor_sdk::{Context, Descriptor, LabelFormat, Trust, array, execute, extraction, label_format, object, text};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -101,8 +101,12 @@ pub fn collect(cx: &Context) -> Result<Value> {
             }),
             "Output for \"{id}\" contains non-text control characters"
         );
-        nodes.push(json!({"id":format!("output:{id}"),"kind":"output","label":label,
-            "data":{"text":output,"presentation":presentation},"confidence":"authoritative"}));
+        // The definition names each command for people to read.
+        nodes.push(label_format(
+            json!({"id":format!("output:{id}"),"kind":"output","label":label,
+                "data":{"text":output,"presentation":presentation},"confidence":"authoritative"}),
+            LabelFormat::Text,
+        ));
     }
     let mut extraction = extraction(
         "graph/v0",

@@ -46,10 +46,7 @@ impl Policy<'_> {
                 self.namespace.clone(),
             )?;
             let subject = key(&["subject", "workloads", &workloads.text()]);
-            model
-                .subjects
-                .entry(subject.clone())
-                .or_insert_with(|| json!({"id":subject,"kind":"subject","label":workloads.text(),"data":workloads.data()}));
+            model.subjects.entry(subject.clone()).or_insert_with(|| workloads.subject(&subject));
             model.relationships.push(json!({
                 "id":format!("applies-to:{id}"),"kind":"applies-to","from":id,"to":subject,
                 "confidence":"authoritative"

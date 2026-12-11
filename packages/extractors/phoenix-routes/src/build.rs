@@ -4,6 +4,7 @@
 //! pipelines and live session it goes through.
 
 use crate::router::{Route, Router, Target};
+use projections_extractor_sdk::{LabelFormat, label_parts};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -131,7 +132,7 @@ pub fn entities(app: &str, router: &Router) -> Vec<Value> {
             Target::Live => "live",
             Target::Forward => "forward",
         };
-        entities.push(json!({
+        let entity = json!({
             "id": unique(identity), "kind": kind, "label": label, "confidence": "authoritative",
             "data": {
                 "signature": signature(route), "verbs": [route.verb], "path": route.path, "target": target,
@@ -140,7 +141,15 @@ pub fn entities(app: &str, router: &Router) -> Vec<Value> {
                 "conditions": route.conditions, "router": router.module,
             },
             "evidence": evidence(&route.source, route.line),
-        }));
+        });
+        // A route's label is its verb in words, then its path in code; a forward's is its path, code as undeclared.
+        entities.push(match route.target {
+            Target::Forward => entity,
+            _ => label_parts(
+                entity,
+                &[(LabelFormat::Text, &format!("{} ", route.verb)), (LabelFormat::Code, &route.path)],
+            ),
+        });
     }
     for item in &router.unresolved {
         let first = item.text.lines().next().unwrap_or_default().trim();

@@ -748,7 +748,8 @@
       },
       "id": "subject:workloads:host%20workloads",
       "kind": "subject",
-      "label": "host workloads"
+      "label": "host workloads",
+      "labelFormat": "text"
     },
     {
       "data": {
@@ -762,7 +763,17 @@
       },
       "id": "subject:workloads:pods%20in%20namespace%20checkout",
       "kind": "subject",
-      "label": "pods in namespace checkout"
+      "label": "pods in namespace checkout",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "pods in namespace "
+        },
+        {
+          "format": "code",
+          "text": "checkout"
+        }
+      ]
     },
     {
       "data": {
@@ -784,7 +795,17 @@
       },
       "id": "subject:workloads:pods%20where%20app.kubernetes.io%2Fpart-of%3Dpayments",
       "kind": "subject",
-      "label": "pods where app.kubernetes.io/part-of=payments"
+      "label": "pods where app.kubernetes.io/part-of=payments",
+      "labelParts": [
+        {
+          "format": "text",
+          "text": "pods where "
+        },
+        {
+          "format": "code",
+          "text": "app.kubernetes.io/part-of=payments"
+        }
+      ]
     }
   ],
   "metadata": {

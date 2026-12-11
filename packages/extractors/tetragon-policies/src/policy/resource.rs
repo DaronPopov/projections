@@ -119,10 +119,7 @@ pub fn add(model: &mut Model, document: &Document, default_namespace: Option<&st
     }
 
     let subject = key(&["subject", "workloads", &workloads.text()]);
-    model
-        .subjects
-        .entry(subject.clone())
-        .or_insert_with(|| json!({"id":subject,"kind":"subject","label":workloads.text(),"data":workloads.data()}));
+    model.subjects.entry(subject.clone()).or_insert_with(|| workloads.subject(&subject));
     model.relationships.push(json!({
         "id":format!("applies-to:{policy}"),"kind":"applies-to","from":policy,"to":subject,
         "confidence":"authoritative"

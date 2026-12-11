@@ -224,6 +224,12 @@ fn lists_routes_by_path_with_their_endpoints_as_signatures() {
         ]
     );
     assert_eq!(entities[0]["evidence"][0]["location"]["line"], 2);
+    // A route's verb is words and its path code; a mount is its path, code as undeclared.
+    assert_eq!(
+        entities[0]["labelParts"],
+        serde_json::json!([{"text": "GET ", "format": "text"}, {"text": "/photos", "format": "code"}])
+    );
+    assert!(entities[3].get("labelParts").is_none() && entities[3].get("labelFormat").is_none());
 }
 
 #[test]

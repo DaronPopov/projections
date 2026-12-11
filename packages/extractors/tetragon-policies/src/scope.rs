@@ -239,6 +239,11 @@ impl Workloads {
         self.terms().display()
     }
 
+    /// The subject entity the workloads are: labelled in words with their selectors in code (`Terms::label`).
+    pub fn subject(&self, id: &str) -> Value {
+        self.terms().label(json!({"id":id,"kind":"subject","data":self.data()}))
+    }
+
     pub fn data(&self) -> Value {
         json!({
             "subjectKind":"workloads","all":self.all,"host":self.host,

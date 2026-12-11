@@ -2,7 +2,7 @@
 // check). What counts as code and as words is `codeIn` and `readsAsProse`.
 import {canvasContext, describe} from '../paint.js'
 import {codeIn, readsAsProse, type CodeShape} from './code-text.js'
-import {declaredFontAttribute} from '@githubnext/projections-renderer-sdk/presentation'
+import {declaredFontAttribute, labelRunAttribute} from '@githubnext/projections-renderer-sdk/presentation'
 import {shown} from './shared.js'
 
 /** One run of text in the wrong font: where it is, what it says, and what kind of code it looks like. */
@@ -14,9 +14,22 @@ export interface FontFinding {
   /** The code found (`code`), or the run's text, cut at 80 characters (`prose`). */
   text: string
   shape?: CodeShape
+  /**
+   * The format the run's label declares (`labelRunAttribute`), when it is a run of an item's label: the label's format
+   * (its extractor's `labelFormat` or `labelParts`, or its kind's) is what to correct, not the renderer.
+   */
+  declared?: 'code' | 'text'
 }
 
 const unitSelector = '[data-projections-unit], [data-entity-id]'
+
+/** The format a label run's element declares (`labelRunAttribute`), as a finding's `declared`; none outside a label. */
+function declaredOf(label: Element | null): Pick<FontFinding, 'declared'> {
+  const format = label?.getAttribute(labelRunAttribute)
+  if (format === 'code') return {declared: 'code'}
+  if (format === 'text') return {declared: 'text'}
+  return {}
+}
 
 /** Whether each computed font is monospace: narrow and wide glyphs measure the same in it (see `identifierFonts`). */
 function monospaceTest(): (style: CSSStyleDeclaration) => boolean {
@@ -81,7 +94,7 @@ function verbatim(element: Element, container: Element): boolean {
  */
 export function codeFonts(root: Element = document.body): FontFinding[] {
   const monospace = monospaceTest()
-  const runs: {container: Element; mono: boolean; quoted: boolean; text: string}[] = []
+  const runs: {container: Element; mono: boolean; quoted: boolean; text: string; label: Element | null}[] = []
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const parent = node.parentElement
@@ -91,7 +104,7 @@ export function codeFonts(root: Element = document.body): FontFinding[] {
     // A font the renderer declared says what its text is: a message in words that quotes `v0.32.0` is still words.
     // It ends the run before it, as quoted text does, so the text on either side never joins into a token across it.
     if (parent.closest(`[${declaredFontAttribute}]`)) {
-      runs.push({container, mono: false, quoted: true, text: ''})
+      runs.push({container, mono: false, quoted: true, text: '', label: null})
       continue
     }
     if (!shown(parent)) continue
@@ -103,20 +116,23 @@ export function codeFonts(root: Element = document.body): FontFinding[] {
     }
     const mono = monospace(getComputedStyle(parent))
     const quoted = verbatim(parent, container)
-    if (last?.container === container && last.mono === mono && last.quoted === quoted) last.text += text
-    else runs.push({container, mono, quoted, text})
+    // A run of an item's label is judged on its own: it never joins the text of a neighbouring run.
+    const label = parent.closest(`[${labelRunAttribute}]`)
+    if (last?.container === container && last.mono === mono && last.quoted === quoted && last.label === label) last.text += text
+    else runs.push({container, mono, quoted, text, label})
   }
   const found = new Map<string, FontFinding>()
-  for (const {container, mono, quoted, text} of runs) {
+  for (const {container, mono, quoted, text, label} of runs) {
     if (quoted) continue
     const unit = describe(container.closest(unitSelector) ?? container)
+    const declared = declaredOf(label)
     if (mono) {
       if (!readsAsProse(text)) continue
       const words = text.replaceAll(/\s+/gu, ' ').trim()
-      found.set(`prose|${unit}|${words}`, {kind: 'prose', unit, text: words.length > 80 ? `${words.slice(0, 79)}…` : words})
+      found.set(`prose|${unit}|${words}`, {kind: 'prose', unit, text: words.length > 80 ? `${words.slice(0, 79)}…` : words, ...declared})
     } else {
       const code = codeIn(text)
-      if (code) found.set(`code|${unit}|${code.text}`, {kind: 'code', unit, text: code.text, shape: code.shape})
+      if (code) found.set(`code|${unit}|${code.text}`, {kind: 'code', unit, text: code.text, shape: code.shape, ...declared})
     }
   }
   return [...found.values()]

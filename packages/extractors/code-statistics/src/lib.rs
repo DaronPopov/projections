@@ -2,7 +2,7 @@
 //! language definitions and line counter.
 
 use anyhow::{Result, bail, ensure};
-use projections_extractor_sdk::{Context, Descriptor, Trust, array, extraction, glob, globs, object, text};
+use projections_extractor_sdk::{Context, Descriptor, LabelFormat, Trust, array, extraction, glob, globs, label_format, object, text};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -220,7 +220,8 @@ fn statistics(cx: &Context, files: &[String], definition: &Value) -> Result<Valu
     let entities = tallies
         .into_iter()
         .map(|(language, t)| {
-            json!({
+            // A language is named in words (`TypeScript`, `Visual Basic`).
+            let entity = json!({
                 "id":format!("language:{language}"),"kind":"language","label":language,
                 "data":{"language":language,"files":t.all.files,"code":t.all.code,"comment":t.all.comment,
                     "blank":t.all.blank,"lines":t.all.lines(),"bytes":t.bytes,
@@ -228,7 +229,8 @@ fn statistics(cx: &Context, files: &[String], definition: &Value) -> Result<Valu
                     "testBlank":t.tests.blank,"testLines":t.tests.lines(),
                     "value":t.all.code,"unit":"lines of code"},
                 "confidence":"derived","evidence":t.evidence,
-            })
+            });
+            label_format(entity, LabelFormat::Text)
         })
         .collect();
     Ok(extraction(

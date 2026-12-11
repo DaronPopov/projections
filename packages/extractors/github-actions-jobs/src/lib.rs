@@ -6,7 +6,9 @@ mod job;
 mod matrix;
 
 use anyhow::{Result, bail, ensure};
-use projections_extractor_sdk::{Context, Descriptor, Trust, extraction, input, key, object, parse_yaml, relationship, strings};
+use projections_extractor_sdk::{
+    Context, Descriptor, LabelFormat, Trust, extraction, input, key, label_format, object, parse_yaml, relationship, strings,
+};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -100,12 +102,17 @@ pub fn collect(cx: &Context) -> Result<Value> {
     for (id, job) in jobs {
         let job = job.as_object().unwrap();
         // A name that only a run can spell (`Build on ${{ matrix.os }}`) leaves the job's key as its label, as Actions does.
-        let label = match job.get("name").and_then(Value::as_str) {
-            Some(name) if !expression::has_expression(name) => name,
-            _ => id,
-        };
+        let name = job
+            .get("name")
+            .and_then(Value::as_str)
+            .filter(|name| !expression::has_expression(name));
         let data = job::details(job);
-        let mut entity = json!({"id":key(&["job",id]),"kind":"job","label":label,"confidence":"authoritative","evidence":evidence});
+        let mut entity =
+            json!({"id":key(&["job",id]),"kind":"job","label":name.unwrap_or(id),"confidence":"authoritative","evidence":evidence});
+        // A name is words its author wrote; a job's key is code, as undeclared.
+        if name.is_some() {
+            entity = label_format(entity, LabelFormat::Text);
+        }
         if !data.is_empty() {
             entity["data"] = Value::Object(data);
         }
