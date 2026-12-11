@@ -21,6 +21,9 @@ import {useAnchoredScroll} from './anchored-scroll.js'
 import {useSelectable} from '../shell/frame.js'
 import {useDrawnPart} from '../drawn-report.js'
 import {changedEnds, drawnSize} from '../../drawn.js'
+import {edgeLabelStudy} from '../../graph-canvas/edge-labels.js'
+import {drawnKinds, labelLinks} from './labelled-links.js'
+import {EdgeLabelKeyNote, EdgeLabelLayer} from './edge-labels.js'
 
 export function LaidOutGraph(props: LaidOutGraphProps) {
   const {progress, onSelect, comparing, transition, orientation, cap} = props
@@ -102,7 +105,21 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
   const draw = drawing(props, diff, emphasisInset(borders), borders.normal, selectable)
   const caption = props.focus ? props.focus.label : ''
   const blockOf = new Map(frame.blocks.flatMap(block => block.members.map(id => [id, block] as const)))
-  const links = drawnLinks(edges, nodeById, draw, labelsIn, borders, blockOf)
+  // Edge labels (design study): parallel relationships may be merged into one route, and labels placed on the routes.
+  const study = props.edgeLabels ?? edgeLabelStudy()
+  const kinds = useMemo(() => drawnKinds(transition.diff), [transition])
+  const labelled = labelLinks(drawnLinks(edges, nodeById, draw, labelsIn, borders, blockOf), study, {
+    props,
+    model: props.model,
+    kinds,
+    nodes,
+    nodeById,
+    blocks: frame.blocks,
+    blockOf,
+    borders,
+  })
+  const links = labelled.links
+  const linkByKey = new Map(links.map(link => [link.edge.key, link]))
   const hot = new Set([pointed, focused].filter(key => key !== null))
   // Sets a key while it is entered and clears it when the same one is left.
   const track = (set: typeof setPointed, key: string) => (entered: boolean) =>
@@ -188,10 +205,12 @@ export function LaidOutGraph(props: LaidOutGraphProps) {
                 receded: linkRecedes(link, draw),
               }))}
             />
+            <EdgeLabelLayer placed={labelled.placed} opacityOf={key => linkByKey.get(key)?.edge.opacity ?? 0} />
           </svg>
         )}
       </div>
       {/* Under the drawing, which starts at the frame's top as every renderer's content does. */}
+      <EdgeLabelKeyNote placed={labelled.placed} hidden={labelled.hidden} keys={labelled.keys} fallback={study.fallback} />
       <Notice shown={cap.include.size} total={cap.total} noun="entities">
         {leftOut(cap)}
       </Notice>

@@ -538,3 +538,34 @@ export const viewCentre = 0.5
 
 /** The least opacity at which a card is an obstacle that routes keep clear of: drawn more than half in. */
 export const obstacleOpacity = 0.5
+
+/**
+ * Edge labels (`placeEdgeLabels`, design study): a pill on a relationship's longest straight run, in card units. The
+ * pill's text is sans at the theme's extra-small size, so its advance is the kit's prose advance at that size.
+ */
+export const edgeLabelMetrics = {
+  /** Advance of a character of the pill's text. */
+  advance: 6.6,
+  /** The pill's height: one line of text and its padding. */
+  height: 18,
+  /** Space between the pill's sides and its text. */
+  inset: 6,
+  /** Space a pill keeps from every card and from every other pill. */
+  gap: 4,
+  /** Space a pill keeps from the ends of the run it sits on, so it never sits on a card's face or an arrowhead. */
+  endClearance: 10,
+  /** How far a pill slides along its run between the places tried, from the run's middle outward. */
+  slide: 8,
+  /** Most characters of a pill's text; longer text ends in an ellipsis (the relationship's tooltip has it whole). */
+  maxCharacters: 44,
+  /** The side of a fallback marker's square chip (`EdgeLabelStudy.fallback` `marker`). */
+  marker: 16,
+  /** How far a cubic's handles may stray from its chord, as a share of the stroke, for it to count as straight. */
+  straightTolerance: 0.75,
+  /** The cosine above which two consecutive straight segments run the same way, and so form one run. */
+  sameDirection: 0.999,
+  /** Spacing of the points a route is sampled at, to tell a pill that would sit on another relationship's line. */
+  sampleSpacing: 4,
+  /** The baseline of the pill's text below its centre. */
+  baseline: 4,
+} as const

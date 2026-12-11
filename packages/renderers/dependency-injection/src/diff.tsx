@@ -12,12 +12,18 @@ import {
   svgStatusWidth,
   contentStart,
   textPill,
+  edgeLabelStudy,
+  labelRoutes,
+  pathSpline,
+  relationshipLines,
   type ChangeClassification,
+  type RoutedEdge,
   type StatusPart,
 } from '@githubnext/projections-renderer-kit'
 import {
   CardChangeMarks,
   cardCornerRadius,
+  EdgeLabelLayer,
   EdgeOrigins,
   useBorderWidths,
   useCoveredPadding,
@@ -55,6 +61,7 @@ import {
 import {DependencyLine, DiLine, partsShown} from './diff-lines.js'
 import {LifetimePill, useTextAdvances} from './lifetime-pill.js'
 import {diffDrawn} from './drawn.js'
+import type {DiLinkFrame} from './transition.js'
 import {keyed} from '@githubnext/projections-renderer-sdk/presentation'
 import {listingWords, type RegistrationRow} from './registrations.js'
 import {ListingDiffCard} from './listing-card.js'
@@ -417,6 +424,41 @@ function DiffCard(props: Parameters<typeof OneRegistrationDiffCard>[0]) {
   )
 }
 
+/** A link's kind in words, for edge labels, read along its arrow. */
+function linkKind(link: {alias: boolean; resolution: boolean}): string {
+  if (link.alias) return 'alias of'
+  return link.resolution ? 'resolves at runtime' : 'depends on'
+}
+
+/** Edge labels (design study, the kit's `labelRoutes`) for the links as routed. */
+function linkLabels(
+  links: readonly DiLinkFrame[],
+  routes: ReadonlyMap<string, {d: string}>,
+  boxes: ReadonlyMap<string, {x: number; y: number; width: number; height: number}>,
+  model: RendererProps<typeof accepts>['model'],
+) {
+  const rows = new Map(model.relationships.map(row => [row.id, row]))
+  const edges: RoutedEdge[] = links.flatMap(link => {
+    const route = pathSpline(routes.get(link.key)?.d ?? '')
+    if (!route) return []
+    const row = rows.get(link.id)
+    const change = link.status === 'modified' || link.status === 'added' || link.status === 'removed' ? link.status : 'unchanged'
+    return [
+      {
+        key: link.key,
+        fromId: link.fromId,
+        toId: link.toId,
+        kind: linkKind(link),
+        kinds: [linkKind(link)],
+        change,
+        fields: change === 'modified' && row ? relationshipLines(row) : undefined,
+        route,
+      },
+    ]
+  })
+  return labelRoutes(edges, edgeLabelStudy(), [...boxes.values()], {comparing: true, nameOf: kind => kind})
+}
+
 /**
  * Diff mode: both revisions at once in the composition's own form, laid out
  * once (`createDiDiff`); the host's summary bar counts what changed. Added cards are
@@ -533,6 +575,10 @@ export function DiffView({model, emphasis, selectedId, hoveredId, onSelect, repo
             diff
           />
           <EdgeOrigins edges={linkOrigins(links, routes, link => emphasis(link, link.id))} />
+          <EdgeLabelLayer
+            placed={linkLabels(links, routes, boxes, model).placed}
+            opacityOf={key => links.find(link => link.key === key)?.opacity ?? 1}
+          />
         </svg>
       </div>
     </div>
