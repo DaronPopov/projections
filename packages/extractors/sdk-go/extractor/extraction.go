@@ -46,6 +46,12 @@ type Entity struct {
 	Kind string `json:"kind"`
 	// Label is the entity's name as people read it.
 	Label string `json:"label"`
+	// LabelFormat says what the whole label is, [Code] or [Text]; empty is the default its kind has in a declared
+	// vocabulary, else code.
+	LabelFormat LabelFormat `json:"labelFormat,omitempty"`
+	// LabelParts is the label as runs of code and text, for a label that mixes them; their texts joined must equal
+	// Label. [Parts] builds both.
+	LabelParts []LabelPart `json:"labelParts,omitempty"`
 	// Data is what the renderer shows, as JSON.
 	Data map[string]any `json:"data,omitempty"`
 	// PreviousIDs are IDs the entity had in earlier revisions, so a rename isn't a removal and an addition.
@@ -68,6 +74,10 @@ type Relationship struct {
 	To string `json:"to"`
 	// Label is the link's name as people read it, if it has one.
 	Label string `json:"label,omitempty"`
+	// LabelFormat says what the whole label is, as an entity's does.
+	LabelFormat LabelFormat `json:"labelFormat,omitempty"`
+	// LabelParts is the label as runs, as an entity's is; only with a Label.
+	LabelParts []LabelPart `json:"labelParts,omitempty"`
 	// Data is what the renderer shows, as JSON.
 	Data map[string]any `json:"data,omitempty"`
 	// PreviousIDs are IDs the relationship had in earlier revisions.
@@ -94,6 +104,46 @@ type Location struct {
 	Line int `json:"line"`
 	// Column is the 1-based column, or 0 for none.
 	Column int `json:"column,omitempty"`
+}
+
+// LabelFormat is what a label, or a run of one, is.
+type LabelFormat string
+
+// The formats a label or a run may have.
+const (
+	// Code is an identifier, a path, a route or a package ID, set in the code font. A label that declares no format
+	// is code.
+	Code LabelFormat = "code"
+	// Text is words people wrote, such as a display name, a task name or a schedule, set in the UI font.
+	Text LabelFormat = "text"
+)
+
+// LabelPart is one run of a label in one format.
+type LabelPart struct {
+	// Text is the run's text; never empty.
+	Text string `json:"text"`
+	// Format is what the run is.
+	Format LabelFormat `json:"format"`
+}
+
+// Parts joins runs of code and text into a label and its parts: empty runs are dropped and neighbours in one format
+// joined. A label of one format comes back as that format with no parts, and an empty one as neither.
+func Parts(runs ...LabelPart) (label string, format LabelFormat, parts []LabelPart) {
+	for _, run := range runs {
+		if run.Text == "" {
+			continue
+		}
+		label += run.Text
+		if last := len(parts) - 1; last >= 0 && parts[last].Format == run.Format {
+			parts[last].Text += run.Text
+		} else {
+			parts = append(parts, run)
+		}
+	}
+	if len(parts) == 1 {
+		return label, parts[0].Format, nil
+	}
+	return label, "", parts
 }
 
 // Confidence is how an item is known.

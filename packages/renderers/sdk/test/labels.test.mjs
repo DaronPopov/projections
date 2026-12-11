@@ -33,3 +33,34 @@ test("relationship names always name the ends and kind, then the relationship's 
   assert.equal(relationshipName({from: 'crate:api', to: 'crate:serde', kind: 'depends'}, labels), 'api → serde (depends)')
   assert.equal(relationshipName({from: 'x', to: 'y', kind: 'edge', label: '443'}), 'x → y, 443')
 })
+
+test('label runs follow the declaration: parts, then the whole label, then the kind, then code', async () => {
+  const {labelRuns, runsFormat} = await import('../dist/presentation.js')
+  const route = {kind: 'route', label: 'GET /users'}
+  const parts = [
+    {text: 'GET', format: 'text'},
+    {text: ' ', format: 'text'},
+    {text: '/users', format: 'code'},
+  ]
+  const mixed = [
+    {text: 'GET ', format: 'text'},
+    {text: '/users', format: 'code'},
+  ]
+  assert.deepEqual(labelRuns({...route, labelParts: parts, labelFormat: 'code'}), mixed)
+  assert.equal(runsFormat(mixed), 'mixed')
+  assert.deepEqual(labelRuns({...route, labelFormat: 'text'}), [{text: 'GET /users', format: 'text'}])
+  assert.deepEqual(labelRuns(route), [{text: 'GET /users', format: 'code'}])
+  // Parts that don't join to the label give way to the whole label.
+  assert.deepEqual(labelRuns({...route, labelFormat: 'text', labelParts: [{text: 'GET', format: 'code'}]}), [
+    {text: 'GET /users', format: 'text'},
+  ])
+  assert.deepEqual(labelRuns({kind: 'route', label: ''}), [])
+  assert.equal(runsFormat([]), 'code')
+
+  const scenarios = {vocabularies: ['scenarios/v0']}
+  assert.deepEqual(labelRuns({kind: 'scenario', label: 'Renamed service'}, scenarios), [{text: 'Renamed service', format: 'text'}])
+  assert.deepEqual(labelRuns({kind: 'scenario', label: 'x', labelFormat: 'code'}, scenarios), [{text: 'x', format: 'code'}])
+  // A vocabulary declares entity kinds apart from relationship kinds.
+  assert.deepEqual(labelRuns({kind: 'scenario', label: 'x', from: 'a', to: 'b'}, scenarios), [{text: 'x', format: 'code'}])
+  assert.deepEqual(labelRuns({kind: 'scenario', label: 'x'}), [{text: 'x', format: 'code'}])
+})

@@ -36,7 +36,7 @@ pub use projections_tokens::{
 pub use report::{Diagnostic, Failed, MAX_WARNINGS, fail, failure_report, read_failure_report, take_warnings};
 pub use source::{FileEntry, within};
 pub use values::{
-    array, database_extraction, exported, extraction, input, key, normalize_extraction, object, parse_json, percent, pre_exported_schema,
-    relationship, review, stable, strings, text, unique_relationships,
+    LabelFormat, array, database_extraction, exported, extraction, input, key, label_format, label_parts, normalize_extraction, object,
+    parse_json, percent, pre_exported_schema, relationship, review, stable, strings, text, unique_relationships,
 };
 pub use yaml::{parse_yaml, parse_yaml_documents};
