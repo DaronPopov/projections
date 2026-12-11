@@ -1911,6 +1911,24 @@ visibleHierarchy(frame: PresentationFrame, collapsed: ReadonlySet<string>): Set<
 The IDs of `frame.nodes` still shown when the items in `collapsed` are collapsed: every node except the descendants
 of a collapsed one, following edges from `from` to `to` (cycles are safe). Collapsed nodes themselves stay visible.
 
+### `wholeText`
+
+```ts
+wholeText(shown: string, whole: string): Record<string, string>
+```
+
+The attribute that marks text drawn as `shown` with its `whole` text (`wholeTextAttribute`), or none when it shows whole.
+
+### `wholeTextAttribute`
+
+```ts
+wholeTextAttribute: "data-projections-whole-text"
+```
+
+Marks an element that draws text cut short (ending in an ellipsis) with its whole text, which its renderer read to
+choose its font: the `code-font` check judges the whole text, not the part that shows, so a label of words that ends
+in code (`Refresh upcoming and missing episodes (The MovieDb)`), set in monospace, isn't read as words from its start.
+
 ### `wordDiff`
 
 ```ts
