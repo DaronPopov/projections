@@ -105,6 +105,27 @@ export function mountViewer(element: HTMLElement, options: MountViewerOptions = 
   const viewer: ViewerPage = {id: page, state: undefined, handle: null, shown: undefined, applied: unapplied(-1)}
   // Before the agent shows anything, the page is only the status line.
   const waiting = mountWaiting(element, store, host)
+  const notes = document.createElement('aside')
+  notes.setAttribute('aria-label', 'Canvas annotations')
+  notes.style.cssText = 'position:fixed; right:1rem; bottom:1rem; z-index:10; max-width:22rem; max-height:25vh; overflow:auto; padding:.6rem; background:Canvas; color:CanvasText; border:1px solid GrayText; white-space:pre-wrap'
+  notes.hidden = true
+  element.after(notes)
+  let noteRevision: string | undefined
+
+  function renderNotes(state: ViewerState) {
+    const canvas = state.canvas
+    const revision = canvas ? `${canvas.structuralGeneration}:${canvas.revision}` : undefined
+    if (revision === noteRevision) return
+    noteRevision = revision
+    notes.replaceChildren()
+    for (const note of canvas?.notes ?? []) {
+      const line = document.createElement('p')
+      line.textContent = `${note.author}: ${note.text}${note.resolved ? '' : ' (unresolved target)'}`
+      notes.append(line)
+    }
+    notes.hidden = !canvas?.notes.length
+  }
+
 
   // The connection to the server (lifecycle.ts): the long poll, stopping and resuming, a replacing server, and the
   // reports, one at a time.
@@ -122,6 +143,7 @@ export function mountViewer(element: HTMLElement, options: MountViewerOptions = 
     effects: {
       show: ({state: next, mount}) => {
         viewer.state = next
+        renderNotes(next)
         store.set({
           state: next,
           status: statusText(next, viewer.handle?.summary(), buildPhase(), buildBundled()),
@@ -289,6 +311,7 @@ export function mountViewer(element: HTMLElement, options: MountViewerOptions = 
   connection.start()
   return {
     unmount() {
+      notes.remove()
       abort.abort()
       connection.send({type: 'unmounted'})
       connection.stop()

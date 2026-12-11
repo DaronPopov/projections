@@ -61,6 +61,7 @@ pub struct ViewState {
     /// The saved document it shows instead of the repository's revisions: the key its page reads it under
     /// (`TOKEN/documents/KEY/`), new each time it is opened.
     pub document: Option<String>,
+    pub canvas: Option<Value>,
 }
 
 /// What `open_projection` asks the viewer to show, resolved to revisions and words.
@@ -106,6 +107,7 @@ impl ViewState {
             "chosenBy": self.projection.as_ref().map(|_| self.chosen_by.name()),
             "reportedBy": self.reported_by,
             "document": self.document,
+            "canvas": self.canvas,
         })
     }
 

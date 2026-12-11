@@ -35,6 +35,11 @@ export interface ViewerState {
    * (`documents/KEY/`), new each time the server opens it.
    */
   document?: string | null
+  canvas?: {
+    readonly revision: number
+    readonly structuralGeneration: number
+    readonly notes: readonly {readonly text: string; readonly author: string; readonly resolved: boolean}[]
+  } | null
 }
 
 /** The options of `mountViewer`: where the viewer is and how to reach it, and what the embedding host offers. */

@@ -578,3 +578,18 @@ own bundle under the same policy.
 
 - The page never shows file paths, CLI commands, or raw error stacks; full
   diagnostics go strictly to the agent.
+
+## Ferrite managed canvas
+
+The managed viewer's inherited JSON-lines pipe accepts `canvas` and `inspect`
+operations in addition to document publication. A canvas request addresses an
+existing viewer and carries independent canvas and structural revisions, an
+optional selected entity, and up to eight short annotations. It updates the
+page's existing long poll and selection interface without opening a new
+document. The Inspector displays annotations as text.
+
+An inspect request reports whether the current selection came from a
+same-origin browser update and identifies the structural generation displayed.
+Ferrite reads and validates that outcome when clients request or edit the
+shared canvas. Browser requests retain the managed viewer's existing origin
+and route checks, and the browser cannot access the parent pipe.

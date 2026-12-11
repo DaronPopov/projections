@@ -220,6 +220,10 @@ async fn endpoint(shared: &Arc<Shared>, request: Request, method: &Method, path:
         }
         (Method::POST, "/view/report") => {
             let body = body(request).await?;
+            if shared.managed && !body["selection"].is_null() && !body["selection"].as_str().is_some_and(|selection| selection.len() <= 256)
+            {
+                return Err(refused("Invalid managed viewer selection".to_owned()));
+            }
             let view = shared.view(&body).map_err(refused)?;
             report(shared, &view, body);
             json_response(StatusCode::OK, &json!({"ok": true}))
