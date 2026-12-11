@@ -17,6 +17,7 @@ package main
 // are grouped in a boundary of their own.
 
 import (
+	"flag"
 	"go/ast"
 	"go/types"
 	"strings"
@@ -50,6 +51,8 @@ type flows struct {
 	aliases         []*alias
 	// held is every value the module stores in each holder (see flows_held.go).
 	held map[holder][]heldValue
+	// flagChecks are the module's own flag-check functions inputs.flagChecks names (see markFlagChecks).
+	flagChecks names
 }
 
 func flowsMode() mode {
@@ -66,6 +69,9 @@ func flowsMode() mode {
 		run: func(program *loaded) (any, error) {
 			f.program = program
 			return f.output()
+		},
+		options: func(set *flag.FlagSet) {
+			set.Var(&f.flagChecks, "flag-check", "a module function whose first string parameter is a feature flag's key (repeatable)")
 		},
 	}
 }

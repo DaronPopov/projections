@@ -52,6 +52,7 @@ func (f *flows) output() (any, error) {
 	}
 	f.resolveHeld()
 	f.resolveSQL()
+	f.markFlagChecks()
 	f.propagateFlags()
 	f.reach()
 	f.settle()

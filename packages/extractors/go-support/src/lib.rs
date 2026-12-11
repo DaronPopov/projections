@@ -65,6 +65,11 @@ pub fn module(definition: &Value) -> Result<Option<String>> {
 /// `GOTMPDIR` in the temporary directory and `GOTOOLCHAIN=local`, plus any `GOPATH`, `GOMODCACHE`,
 /// `GOTOOLCHAIN` and `GOFLAGS` granted through `execution.environment`.
 pub fn run_helper(cx: &Context, mode: &str, patterns: Vec<String>) -> Result<Value> {
+    run_helper_with(cx, mode, vec![], patterns)
+}
+
+/// [`run_helper`] with the mode's own options (`-flag-check=<name>`), given before the patterns.
+pub fn run_helper_with(cx: &Context, mode: &str, options: Vec<String>, patterns: Vec<String>) -> Result<Value> {
     cx.require_trust()?;
     let (root, d) = (cx.root(), cx.definition());
     let extractor = cx.extractor();
@@ -75,6 +80,7 @@ pub fn run_helper(cx: &Context, mode: &str, patterns: Vec<String>) -> Result<Val
         None => root.to_path_buf(),
     };
     let mut args = vec![mode.to_owned(), "-dir".into(), directory.to_string_lossy().into_owned()];
+    args.extend(options);
     args.extend(patterns);
     if d["inputs"].get("goHelperPath").is_some() {
         let executable = input(d, "goHelperPath", None)?;

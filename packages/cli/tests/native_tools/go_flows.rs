@@ -14,16 +14,18 @@ fn enabled() -> bool {
 /// The extraction of the fixture module at `module` (below `tests/fixtures`), copied with the stand-in modules its
 /// `go.mod` replaces the router and client libraries with, so it loads offline.
 fn extract(module: &str) -> Value {
+    extract_with(module, json!({}))
+}
+
+/// [`extract`] with more inputs.
+fn extract_with(module: &str, inputs: Value) -> Value {
     let scratch = Scratch::new();
     copy(&fixtures("go-request-flows"), &scratch.0.join("fixtures"), &[]);
     let root = scratch.0.join("fixtures").join(module);
+    let mut inputs = inputs;
+    inputs["goPath"] = json!(tool("PROJECTIONS_GO", "go"));
     let execution = json!({"timeoutMs": 300000, "environment": ["HOME", "GOCACHE", "GOMODCACHE"], "network": false});
-    collect(
-        &root,
-        &definition("go-request-flows", json!({"goPath": tool("PROJECTIONS_GO", "go")}), execution),
-        true,
-    )
-    .unwrap()
+    collect(&root, &definition("go-request-flows", inputs, execution), true).unwrap()
 }
 
 /// Each route as `METHOD path <- handler [middleware]`.
@@ -373,4 +375,32 @@ fn native_go_request_flows_handlers_held_in_fields_variables_and_results_resolve
             "{route}"
         );
     }
+}
+
+/// The module's own flag checks, named in inputs.flagChecks: a flag type's method, and a method that asks a rollout
+/// function it was given. The first string parameter is the key, also when a context comes first.
+#[test]
+fn native_go_request_flows_in_house_flag_checks_gate_the_callers_that_name_a_flag() {
+    if !enabled() {
+        return;
+    }
+    let checks = json!(["rollout.(*Flags).Enabled", "auth.(*Service).rolloutEnabled"]);
+    let extraction = extract_with("flags", json!({"flagChecks": checks}));
+    let gates: Vec<&str> = items(&extraction, "relationships")
+        .iter()
+        .filter(|relationship| relationship["kind"] == "gated-by")
+        .map(|relationship| relationship["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        gates,
+        [
+            "gated-by:func:(*example.com/flags/auth.Service).Passkeys->flag:passkeys",
+            "gated-by:func:example.com/flags/checkout.checkout->flag:express-checkout",
+            "gated-by:func:example.com/flags/checkout.login->flag:receipts-v2",
+        ]
+    );
+    assert_eq!(
+        find(&extraction, "entities", "flag:receipts-v2").unwrap()["data"]["provider"],
+        "Flags.Enabled"
+    );
 }

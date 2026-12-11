@@ -58,7 +58,9 @@ changed relationship, however many routes reach that function.
 - **Flags** (`flag`, `flag:<key>`): the feature flags code checks through
   LaunchDarkly, OpenFeature, Unleash, GrowthBook, Split, ConfigCat, Flagsmith or
   PostHog, with `data.provider`, named by a constant key, also one passed
-  through the module's own wrapper.
+  through the module's own wrapper; and through the module's own checks that
+  `inputs.flagChecks` names (the helper's `-flag-check` option), each with its
+  first string parameter as the key and itself as the provider.
 - **Relationships**: `calls` (route to handler or middleware, with `data.role`,
   and function to function); `reads` and `writes` from a function to a storage
   sink, by the client method it calls (`QueryContext` reads, `ExecContext`

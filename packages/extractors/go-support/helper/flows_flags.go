@@ -5,6 +5,7 @@ package main
 import (
 	"go/ast"
 	"go/types"
+	"strings"
 )
 
 // staticCallee is the function a call calls, statically, or nil.
@@ -34,6 +35,56 @@ func staticCallee(info *types.Info, call *ast.CallExpr) *types.Func {
 func isString(t types.Type) bool {
 	basic, ok := t.Underlying().(*types.Basic)
 	return ok && basic.Info()&types.IsString != 0
+}
+
+// markFlagChecks makes each module function inputs.flagChecks names a flag check, for a module's own flag system: its
+// first string parameter is the flag's key, so a caller passing a constant there is gated by that flag (through the
+// module's own wrappers too, see propagateFlags), with the function as the flag's provider. A function is named as
+// `flagCheckName` spells it, or by its full name.
+func (f *flows) markFlagChecks() {
+	named := map[string]bool{}
+	for _, name := range f.flagChecks {
+		named[name] = true
+	}
+	for _, fn := range f.order {
+		if !named[flagCheckName(fn, f.program.Module)] && !named[fn.FullName()] {
+			continue
+		}
+		params := fn.Type().(*types.Signature).Params()
+		for i := 0; i < params.Len(); i++ {
+			if isString(params.At(i).Type()) {
+				f.funcs[fn].flagParams[i] = displayName(fn)
+				break
+			}
+		}
+	}
+}
+
+// flagCheckName is a function's name relative to its module: `internal/flags.(*Flags).Enabled` for a method with a
+// pointer receiver, `internal/flags.Flags.Enabled` for one with a value receiver, and `internal/flags.Enabled` for a
+// function. A function of the module's root package keeps its full import path.
+func flagCheckName(fn *types.Func, module string) string {
+	path := fn.Pkg().Path()
+	if module != "" && strings.HasPrefix(path, module+"/") {
+		path = path[len(module)+1:]
+	}
+	recv := fn.Type().(*types.Signature).Recv()
+	if recv == nil {
+		return path + "." + fn.Name()
+	}
+	t := recv.Type()
+	pointer := ""
+	if p, ok := t.(*types.Pointer); ok {
+		t, pointer = p.Elem(), "*"
+	}
+	named := namedOf(t)
+	if named == nil {
+		return path + "." + fn.Name()
+	}
+	if pointer != "" {
+		return path + ".(*" + named.Obj().Name() + ")." + fn.Name()
+	}
+	return path + "." + named.Obj().Name() + "." + fn.Name()
 }
 
 // propagateFlags makes a call that passes a constant key to a module function's flag-key parameter check that flag,

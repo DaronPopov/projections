@@ -15,7 +15,7 @@
 mod detail;
 
 use anyhow::{Result, bail};
-use projections_extractor_go_support::{module, package_sources, patterns, run_helper};
+use projections_extractor_go_support::{module, package_sources, patterns, run_helper_with};
 use projections_extractor_sdk::{Context, Descriptor, Trust, array, exported, extraction, object};
 use serde_json::{Value, json};
 
@@ -39,6 +39,7 @@ pub fn descriptor() -> Descriptor {
             "module": "Module directory (holding go.mod), relative to the repository root; default the root",
             "patterns": "Go package patterns, relative to the module; default [\"./...\"]. Flows are followed only through the packages they match",
             "detail": "auto (the default), functions or packages: draw each package's entry functions, or only its packages; auto draws packages past 400 functions",
+            "flagChecks": "The module's own feature-flag checks, by name relative to the module (`internal/flags.(*Flags).Enabled`, `internal/flags.Enabled`): each function's first string parameter is the flag's key, so a call passing a constant there, also through the module's own wrappers, is gated by that flag",
             "goHelperPath": "Optional compatible helper executable",
             "goPath": "Go executable"
         }),
@@ -119,6 +120,23 @@ const LIMITATIONS: [&str; 5] = [
     "A function with one caller in its own package is folded into that caller; a call reads or writes a store by its client method's name (an unrecognized method only calls), and a feature flag is named only by a constant key; a package-level variable's initializer isn't followed.",
 ];
 
+/// `inputs.flagChecks`: the module's own flag-check functions, by name.
+fn flag_checks(inputs: &Value) -> Result<Vec<String>> {
+    let Some(value) = inputs.get("flagChecks").filter(|value| !value.is_null()) else {
+        return Ok(vec![]);
+    };
+    let names: Option<Vec<String>> = value.as_array().and_then(|items| {
+        items
+            .iter()
+            .map(|item| item.as_str().filter(|name| !name.trim().is_empty()).map(str::to_owned))
+            .collect()
+    });
+    match names {
+        Some(names) => Ok(names),
+        None => bail!("inputs.flagChecks must be a list of function names, such as [\"internal/flags.(*Flags).Enabled\"]"),
+    }
+}
+
 pub fn collect(cx: &Context) -> Result<Value> {
     let d = cx.definition();
     let detail = detail::Detail::read(&d["inputs"])?;
@@ -158,7 +176,11 @@ pub fn collect(cx: &Context) -> Result<Value> {
         absent["presence"] = json!("absent");
         return Ok(absent);
     }
-    let model = exported(run_helper(cx, "flows", present)?, "architecture/v0")?;
+    let options = flag_checks(&d["inputs"])?
+        .into_iter()
+        .map(|name| format!("-flag-check={name}"))
+        .collect();
+    let model = exported(run_helper_with(cx, "flows", options, present)?, "architecture/v0")?;
     let mut entities = array(&model["entities"], "entities")?.clone();
     let mut relationships = array(&model["relationships"], "relationships")?.clone();
     let mut metadata = object(&model["metadata"], "Go helper metadata")?.clone();
@@ -292,6 +314,25 @@ mod tests {
         let extraction = collect_with(&root, json!({"module": "services/billing"})).unwrap();
         assert_eq!(extraction["entities"], json!([]));
         assert_eq!(extraction["presence"], "absent");
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn flag_checks_reach_the_helper_as_options_before_the_patterns() {
+        let root = scratch();
+        let definition = json!({"id": ID, "extractor": ID, "inputs": {
+            "goHelperPath": "/opt/go-helper", "flagChecks": ["internal/flags.(*Flags).Enabled"]}});
+        let cx = testing::trusted(&root, definition).with_tools(move |call| {
+            assert_eq!(call.argv[4..], ["-flag-check=internal/flags.(*Flags).Enabled", "./..."]);
+            Ok(Output {
+                stdout: model().to_string(),
+                stderr: String::new(),
+            })
+        });
+        collect(&cx).unwrap();
+        for invalid in [json!("internal/flags.Enabled"), json!([""]), json!([3])] {
+            assert!(collect_with(&root, json!({"flagChecks": invalid})).is_err());
+        }
         fs::remove_dir_all(&root).unwrap();
     }
 

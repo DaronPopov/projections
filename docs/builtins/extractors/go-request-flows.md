@@ -97,6 +97,28 @@ through LaunchDarkly, OpenFeature, Unleash, GrowthBook, Split, ConfigCat,
 Flagsmith or PostHog are `flag` cards, with a `gated-by` arrow from the function
 whose call names the flag's key, also through the module's own wrapper.
 
+A module with a flag system of its own names its checks in `flagChecks`, each by
+its name relative to the module: `internal/flags.(*Flags).Enabled` for a method
+with a pointer receiver, `internal/flags.Flags.Enabled` for a value receiver and
+`internal/flags.Enabled` for a function (a function in the module's root package
+keeps its full import path). The first string parameter of each is the flag's
+key, after any context, so a call that passes a constant there is gated by that
+flag, as is a call through a wrapper that passes its own parameter on. The
+check's body doesn't matter, so a method that asks a function it was given
+(`rollout func(ctx context.Context, flag string, user int64) bool`) works as
+well as one that reads a map:
+
+```json
+{
+  "inputs": {
+    "flagChecks": [
+      "internal/featureflags.(*Flags).Enabled",
+      "internal/auth.(*Service).rolloutEnabled"
+    ]
+  }
+}
+```
+
 A route lists its method, path, router library, handler and middleware. What
 each route reaches is derived from the arrows into `metadata.reaches`, a fact
 rather than a change of its own. With `detail` at `auto`, a module of more than
