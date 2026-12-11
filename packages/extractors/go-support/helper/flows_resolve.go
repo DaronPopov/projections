@@ -106,6 +106,10 @@ func (f *flows) resolveHeld() {
 		r.parentMW = f.resolveMiddleware(r.parentMW, map[holder]bool{})
 		literals = append(literals, middlewareLiterals(r.parentMW)...)
 	}
+	for i := range f.mounts {
+		f.mounts[i].middleware = f.resolveMiddleware(f.mounts[i].middleware, map[holder]bool{})
+		literals = append(literals, middlewareLiterals(f.mounts[i].middleware)...)
+	}
 	merged := map[*fnFacts]bool{}
 	for _, fn := range f.order {
 		f.mergeHeld(f.funcs[fn], merged)

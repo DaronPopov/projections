@@ -97,7 +97,7 @@ func (f *flows) settle() {
 		for _, parent := range sortedRouters(m.parent.points, f.routers) {
 			for _, child := range sortedRouters(m.child.points, f.routers) {
 				if parent != child {
-					child.links = append(child.links, routerLink{parent, m.prefix, nil})
+					child.links = append(child.links, routerLink{parent, m.prefix, m.middleware})
 				}
 			}
 		}

@@ -109,9 +109,9 @@ func (r *routes) gorilla(call *ast.CallExpr) *gorillaBuilder {
 		if built.path == "" && built.prefix != "" {
 			route = built.prefix
 		}
-		sub, strip := r.mounted(args[handlerIndex])
+		sub, strip, wrappers := r.mounted(args[handlerIndex])
 		if sub != nil {
-			r.f.mounts = append(r.f.mounts, mount{built.router, sub, strip})
+			r.f.mounts = append(r.f.mounts, mount{built.router, sub, strip, wrappers})
 		}
 		methods := built.methods
 		if len(methods) == 0 {

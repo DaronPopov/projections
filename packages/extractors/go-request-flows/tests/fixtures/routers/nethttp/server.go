@@ -14,6 +14,10 @@ func Serve() {
 	v2 := http.NewServeMux()
 	v2.HandleFunc("GET /status", status)
 	mux.Handle("/v2/", http.StripPrefix("/v2", v2))
+	// Middleware wrapped round a mounted mux runs before each of its routes.
+	admin := http.NewServeMux()
+	admin.HandleFunc("GET /users", adminUsers)
+	mux.Handle("/admin/", requireAdmin(http.StripPrefix("/admin", admin)))
 	// A method value of an interface handles with the module types that implement it.
 	var service itemService = items{}
 	mux.HandleFunc("GET /items", service.List)
@@ -38,6 +42,9 @@ type files struct{}
 
 func (files) ServeHTTP(http.ResponseWriter, *http.Request) {}
 
+func requireAdmin(next http.Handler) http.Handler { return next }
+
+func adminUsers(http.ResponseWriter, *http.Request) {}
 func legacy(http.ResponseWriter, *http.Request)     {}
 func status(http.ResponseWriter, *http.Request)     {}
 func getUser(http.ResponseWriter, *http.Request)    {}

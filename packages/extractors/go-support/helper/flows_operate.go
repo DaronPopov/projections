@@ -26,7 +26,7 @@ func (r *routes) operate(call *ast.CallExpr, receiver *alias, fw *framework, op 
 			if text, ok := r.text(arg); ok {
 				prefix = text
 			} else if sub := r.eval(arg); sub != nil {
-				r.f.mounts = append(r.f.mounts, mount{receiver, sub, prefix})
+				r.f.mounts = append(r.f.mounts, mount{receiver, sub, prefix, nil})
 			} else {
 				middleware = append(middleware, arg)
 			}
@@ -53,9 +53,9 @@ func (r *routes) operate(call *ast.CallExpr, receiver *alias, fw *framework, op 
 			return nil
 		}
 		prefix := r.path(call.Args[op.pathArg])
-		sub, _ := r.mounted(call.Args[op.first])
+		sub, _, wrappers := r.mounted(call.Args[op.first])
 		if sub != nil {
-			r.f.mounts = append(r.f.mounts, mount{receiver, sub, prefix})
+			r.f.mounts = append(r.f.mounts, mount{receiver, sub, prefix, wrappers})
 		}
 		// A handler mounted at a prefix answers everything below it, unless it is a router, whose routes are drawn.
 		file, line := r.position(call)
@@ -115,8 +115,9 @@ func (r *routes) register(call *ast.CallExpr, receiver *alias, fw *framework, op
 	var sub *alias
 	if op.first < len(call.Args) && style == handlerOnly {
 		var strip string
-		if sub, strip = r.mounted(call.Args[op.first]); sub != nil {
-			r.f.mounts = append(r.f.mounts, mount{receiver, sub, strip})
+		var wrappers []mwRef
+		if sub, strip, wrappers = r.mounted(call.Args[op.first]); sub != nil {
+			r.f.mounts = append(r.f.mounts, mount{receiver, sub, strip, wrappers})
 		}
 	}
 	handler, middleware := r.handlerArgs(call.Args, op.first, style)

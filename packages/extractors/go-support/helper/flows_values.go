@@ -70,10 +70,11 @@ type registration struct {
 	unless *alias
 }
 
-// mount records a router mounted below the routers of an alias.
+// mount records a router mounted below the routers of an alias, at a prefix and with the middleware wrapped round it.
 type mount struct {
 	parent, child *alias
 	prefix        string
+	middleware    []mwRef
 }
 
 // use records middleware added to the routers of an alias.
