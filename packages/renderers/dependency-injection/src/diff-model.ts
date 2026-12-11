@@ -71,6 +71,15 @@ export interface DiListing {
   layout: RegistrationsText
 }
 
+/** A card's changed links in reading order: removed before added, then by name, then by key. */
+const changeOrder = {removed: 0, added: 1} as const
+function compareChanges(
+  x: {change: keyof typeof changeOrder; name: string; key: string},
+  y: {change: keyof typeof changeOrder; name: string; key: string},
+): number {
+  return changeOrder[x.change] - changeOrder[y.change] || compareIds(x.name, y.name) || compareIds(x.key, y.key)
+}
+
 /**
  * A diff row's pill: its lifetime, or the old one struck through then the new one when its label changed. A row modified
  * otherwise (only the lifetime the registration asked for, say) shows its one label, never `Singleton → Singleton`.
@@ -187,9 +196,7 @@ export function createDiDiff(
               to: item.link.to,
               name: shownName(item.link.to),
             }))
-            .toSorted((x, y) =>
-              x.change === y.change ? compareIds(x.name, y.name) || compareIds(x.key, y.key) : x.change === 'removed' ? -1 : 1,
-            )
+            .toSorted(compareChanges)
         : []
     const unit = (b ?? a)!
     const lifetimeFacet = facets.find(facet => facet.facet === 'lifetime')

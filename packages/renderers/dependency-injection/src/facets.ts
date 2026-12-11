@@ -66,5 +66,8 @@ export function unitFacets(before: DiUnit, after: DiUnit): DiFacetChange[] {
 
 /** The kind of link, as the legend and summary name it. */
 export type DiLinkKind = 'dependency' | 'runtime resolution' | 'alias'
-export const linkKind = (link: Pick<DiLink, 'alias' | 'resolution'>): DiLinkKind =>
-  link.alias ? 'alias' : link.resolution ? 'runtime resolution' : 'dependency'
+export function linkKind(link: Pick<DiLink, 'alias' | 'resolution'>): DiLinkKind {
+  if (link.alias) return 'alias'
+  if (link.resolution) return 'runtime resolution'
+  return 'dependency'
+}
