@@ -117,6 +117,6 @@ another through fields, a package variable and constructor results, with a cache
 interface implemented by test support, a tool the server never links, a loopback
 sidecar whose package also calls an outside host and a route that only checks a
 constructor's error (`held`), a handler calling two hosts (`hosts`), and a
-dispatcher and a handler that gains a private helper (`dispatch`). The fixtures `replace` the
-router and client modules with synthetic stand-ins in `tests/fixtures/stubs`, so
-they load offline with an empty module cache.
+dispatcher and a handler that gains a private helper (`dispatch`). The fixtures
+`replace` the router and client modules with synthetic stand-ins in
+`tests/fixtures/stubs`, so they load offline with an empty module cache.
