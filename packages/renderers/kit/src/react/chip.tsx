@@ -1,14 +1,14 @@
 // A chip: one small item as a pill (a category dot, a label, trailing content), its change painted, signed or said in a
 // status tab under it.
 import {Children, use, type ReactNode} from 'react'
-import {identifier as identifierAttributes} from '@githubnext/projections-renderer-sdk/presentation'
+import {declaredFont, identifier as identifierAttributes} from '@githubnext/projections-renderer-sdk/presentation'
 import {memberMark} from './changed-value.js'
 import {classifyChange, describeChange, paneChange, paneShows, statusLabels, type ChangeClassification} from '../emphasis.js'
 import type {StatusChange} from '../svg-status.js'
 import {toneAttributes, type Tone} from '../tone.js'
 import {StatusTab} from './status-tab.js'
 import {useHeldPane, useSelectable} from './shell/frame.js'
-import {ChipsContext} from './chips-context.js'
+import {ChipsContext, DeclaredChipFontContext} from './chips-context.js'
 import {useGrowSlack} from './grow-slack.js'
 import {signGrowth} from './step-sign.js'
 import {surfaceMark} from '../surfaces.js'
@@ -126,6 +126,7 @@ export function Chip({
   const signed = sign !== false && changed && signs[change] !== undefined
   const growth = signed && typeof sign === 'number' ? signGrowth(sign) : undefined
   const listed = use(ChipsContext)
+  const declared = use(DeclaredChipFontContext)
   const slack = useGrowSlack(growth !== undefined)
   // What assistive technology hears: the status tab's words when there is one (it is hidden from it), else the change.
   const said =
@@ -173,7 +174,12 @@ export function Chip({
           </span>
         )}
         {said && <span className="sr-only">{said}: </span>}
-        <span className="pk-chip-label pk-label" {...(font === 'code' ? identifierAttributes : {})} {...toneAttributes(tone)}>
+        <span
+          className="pk-chip-label pk-label"
+          {...(font === 'code' ? identifierAttributes : {})}
+          {...declaredFont(declared)}
+          {...toneAttributes(tone)}
+        >
           {chipLabel(label)}
         </span>
         {Children.toArray(children).some(child => child !== '') && <span className="pk-chip-trailing pk-label">{children}</span>}
