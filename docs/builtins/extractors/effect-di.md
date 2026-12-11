@@ -38,10 +38,12 @@ under analysis.
   identifier (`Context.Tag('orders/Database')` is `orders/Database`), from
   `Context.Tag`, `Effect.Tag`, `Context.Reference`, `Effect.Service` and
   `Context.GenericTag`. A tag the project declares is a service even when no
-  Layer provides it. Input types become dependency edges.
+  Layer provides it, and two tags for one type are two services. Input types
+  become dependency edges.
 - `Layer.merge`, `mergeAll`, `provide`, and `provideMerge` reveal the
   participating Layers and retain their individual requirements after
-  composition. Layers held in variables and class properties are followed. An
+  composition. Layers held in variables and static class properties are
+  followed; an instance property is a Layer of its own for each instance. An
   `Effect.Service` class's `Default` is named for its class (`Orders.Default`)
   and brings the `dependencies` the class lists.
 - Explicit `Effect.provide` calls identify provision sites. Separate sites get
@@ -51,16 +53,16 @@ under analysis.
   implementation.
 - Within a site, Effect builds a Layer once however often the composition
   reaches it (`Orders.Default` twice is one Layer). `Layer.fresh` builds what it
-  wraps in a memo map of its own, so its Layers are transient and shared only
-  with each other.
+  wraps in a memo map of its own each time it is reached, so its Layers are
+  transient and shared only with each other within that build.
 
 The lifetime comes from where and how a Layer is provided. A provision at module
-top level runs once, as does one in a function the project only calls directly
-from such code (a `main` bootstrap), so its Layers are singletons. A provision
-in any other function, such as a request handler passed to a server, an exported
-function the project never calls itself, or a method, runs on every call, so its
-Layers are scoped to that call. A Layer that acquires a resource with a
-finalizer (`Layer.scoped`, an `Effect.Service` with `scoped`) keeps its
+top level runs once, as does one in a function the project calls exactly once,
+directly from such code (a `main` bootstrap), so its Layers are singletons. A
+provision in any other function, such as a request handler passed to a server,
+an exported function the project never calls itself, or a method, runs on every
+call, so its Layers are scoped to that call. A Layer that acquires a resource
+with a finalizer (`Layer.scoped`, an `Effect.Service` with `scoped`) keeps its
 lifetime, and the registration records the constructor as `resourceScope`.
 
 The graph describes statically visible wiring. Where a factory or an expression
@@ -71,8 +73,9 @@ as provided once when its provision is outside any function.
 
 When a Layer's services don't resolve (`any`, `unknown` or a type parameter only
 its callers resolve, for example because a tag's import is missing), or a value
-given to `Effect.provide` doesn't resolve at all, the extraction warns at the
-first TypeScript error that explains it rather than leaving it out silently.
+given to `Effect.provide` or composed into a Layer doesn't resolve at all, the
+extraction warns at the first TypeScript error that explains it rather than
+leaving it out silently.
 
 ## Inputs
 

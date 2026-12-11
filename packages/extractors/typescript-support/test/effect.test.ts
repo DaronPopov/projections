@@ -156,3 +156,41 @@ test('A Layer whose tag did not resolve is reported where TypeScript says why, n
     },
   ])
 })
+
+test('Effect registrations follow tag and Layer identity as Effect builds them', async () => {
+  const extraction = await extract('effect-identity', ['app.ts'])
+  assert.equal(extraction.warnings, undefined)
+  assert.deepEqual(wiring(extraction).registrations, [
+    // A bootstrap called twice runs its provision on each call.
+    'bootstrap: orders/Database <- DatabaseLive (scoped)',
+    // The fresh Layer inside `Composed` is built once with it; the Layer beside it is the provision's own.
+    'composedTwice: config/Host <- HostLive (singleton)',
+    'composedTwice: orders/Database <- DatabaseLive (transient)',
+    // A fresh Layer reached twice is built twice.
+    'freshTwice #2: orders/Database <- DatabaseLive (transient)',
+    'freshTwice: orders/Database <- DatabaseLive (transient)',
+    // Instances of one class hold Layers of their own.
+    'instances #2: orders/Database <- second.live (singleton)',
+    'instances: orders/Database <- first.live (singleton)',
+    // Each tag keys its own service, though two share a type and one names a primitive.
+    'mail: config/Host <- HostLive (singleton)',
+    'mail: mail/Primary <- PrimaryLive (singleton)',
+    'mail: mail/Secondary <- SecondaryLive (singleton)',
+    'pipedTwice #2: orders/Database <- DatabaseLive (transient)',
+    'pipedTwice: orders/Database <- DatabaseLive (transient)',
+  ])
+})
+
+test('A value composed into a Layer that did not resolve is reported beside what did', async () => {
+  const extraction = await extract('effect-unresolved-composition', ['app.ts'])
+  assert.deepEqual(wiring(extraction).registrations, ['serve: orders/Database <- DatabaseLive (singleton)'])
+  assert.deepEqual(extraction.warnings, [
+    {
+      path: 'app.ts',
+      line: 13,
+      code: 'TS2304',
+      message:
+        "The services of the value `MissingLayer` composed into a Layer didn't resolve, so the graph leaves out what it provides or requires. First: Cannot find name 'MissingLayer'.",
+    },
+  ])
+})

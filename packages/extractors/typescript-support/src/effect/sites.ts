@@ -13,8 +13,8 @@ interface Reference {
 }
 
 /**
- * Where provisions run. A provision at module top level runs once. So does one in a function the project only ever
- * calls directly from such code, as a `main` bootstrap is. Any other function (a handler passed to a server, an
+ * Where provisions run. A provision at module top level runs once. So does one in a function the project calls exactly
+ * once, directly from such code, as a `main` bootstrap is. Any other function (a handler passed to a server, an
  * exported function the project never calls itself, a method) may run many times, and its provision with it. A
  * function passed to Effect (`Effect.gen`, `Layer.effect`) is part of the program it builds, so it runs when that does.
  */
@@ -48,7 +48,8 @@ export class Sites {
     if (visiting.has(node)) return 'call'
     visiting.add(node)
     const calls = this.callsOf(node, checker)
-    const once = calls !== undefined && calls.length > 0 && calls.every(call => this.context(call, checker, visiting) === 'startup')
+    // Each call builds the function's provisions again, so only a single call site runs them once.
+    const once = calls?.length === 1 && calls.every(call => this.context(call, checker, visiting) === 'startup')
     const provision: Provision = once ? 'startup' : 'call'
     this.known.set(node, provision)
     return provision
