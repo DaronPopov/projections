@@ -68,7 +68,8 @@ helper fails and asks for `GOMODCACHE`.
 with `go list -export -compiled -deps`, which also builds export data for their
 dependencies, then type-checks the matched packages (and any dependency that
 imports one) from source with `go/types`, importing everything else from that
-export data, so each package has one type identity. Build tags, GOOS, GOARCH and
+export data, so each package has one type identity (`helper/load_export.go`
+reads that export data). Build tags, GOOS, GOARCH and
 toolchain selection affect the effective program. Load and type errors fail
 rather than producing a partial program.
 
