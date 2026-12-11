@@ -2742,6 +2742,13 @@ fn a_blocked_verdict_holds_only_in_the_trust_and_prepare_steps_it_was_found_in()
     let prepared = environment(true);
     step("fetch-again");
     assert_ne!(prepared, environment(true));
+    // Reinstalling the packages a lockfile pins, which an untrusted extraction borrows, makes another too.
+    std::fs::write(root.join("package-lock.json"), r#"{"lockfileVersion": 3}"#).unwrap();
+    git(&["add", "."]);
+    git(&["commit", "-q", "-m", "Lock"]);
+    let locked = environment(false);
+    std::fs::create_dir(root.join("node_modules")).unwrap();
+    assert_ne!(locked, environment(false));
 }
 
 #[test]
@@ -2750,7 +2757,12 @@ fn kept_results_remember_blocked_candidates_until_a_sweep_tries_them_again() {
     let ran = |id: &str| json!({"projection": id, "before": "b", "after": "a", "status": "unchanged"});
     // Environmental projections have no digests, so no cells are kept; whether they were blocked is.
     // Each kept by what it was found blocked in, when that is known.
-    let cells = [failed("nuxt"), failed("kafka")];
+    // A change it was skipped on once it stopped was never tried, so it isn't one its verdict covers.
+    let mut skipped = failed("nuxt");
+    skipped["before"] = json!("a");
+    skipped["after"] = json!("c");
+    skipped["skipped"] = json!(true);
+    let cells = [failed("nuxt"), failed("kafka"), skipped];
     let first = super::Results::new(&[], &cells).fingerprinted(&cells, |id| (id == "nuxt").then(|| "sha256:nuxt".to_owned()));
     assert_eq!(first.blocked_here().keys().collect::<Vec<_>>(), ["kafka", "nuxt"]);
     // Kept by project: the file is the repository's, and another project's `nuxt` is another candidate.
@@ -2782,7 +2794,7 @@ fn kept_results_remember_blocked_candidates_until_a_sweep_tries_them_again() {
     );
     assert!(
         kept.still_blocked("nuxt", "sha256:nuxt", &[&swept, &newer]).is_none(),
-        "a change made since may succeed"
+        "a change it was skipped on, or made since, may succeed"
     );
     assert!(kept.still_blocked("nuxt", "sha256:elsewhere", &[&swept]).is_none());
     assert!(kept.still_blocked("kafka", "", &[&swept]).is_none());

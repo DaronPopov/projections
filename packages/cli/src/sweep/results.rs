@@ -70,7 +70,7 @@ impl PartialEq for Results {
 }
 
 /// What a projection was found blocked in: its definition and environment ([`super::blocked::fingerprint`]), and the
-/// changes (`<before>..<after>`) every extraction of it failed on.
+/// changes (`<before>..<after>`) every extraction of it failed on, not those it was skipped on.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Verdict {
     pub fingerprint: String,
@@ -173,9 +173,10 @@ impl Results {
             .blocked_here()
             .into_keys()
             .filter_map(|id| {
+                // A change it was skipped on, once it stopped ([`super::stops`]), was never tried.
                 let changes = cells
                     .iter()
-                    .filter(|cell| cell["projection"] == id.as_str())
+                    .filter(|cell| cell["projection"] == id.as_str() && cell["skipped"] != true)
                     .filter_map(|cell| Some(change_key(cell["before"].as_str()?, cell["after"].as_str()?)))
                     .collect();
                 let fingerprint = fingerprint(&id)?;

@@ -10,6 +10,11 @@ use sha2::{Digest, Sha256};
 use super::{Runner, determinism, document::Origin, effective_scope, placement::Placement, revision::Revision, utc_now};
 use crate::{artifact, extractors};
 
+/// The directories beside a lockfile its packages install into, which an extraction that isn't prepared borrows from
+/// the working tree: Node's and a Python virtual environment's. Other ecosystems install into shared caches that their
+/// lockfiles' contents already pin.
+const INSTALLED: [&str; 2] = ["node_modules", ".venv"];
+
 impl Runner {
     /// A parity check: projection `id` at the commit `reference` (with that
     /// commit's definition) extracted here, without the cache or artifacts, and
@@ -355,6 +360,20 @@ impl Runner {
         hasher.update(if self.trust { "trusted\0" } else { "untrusted\0" });
         hasher.update(self.fingerprint(definition)?.as_bytes());
         hasher.update(json!(contents).to_string().as_bytes());
+        // What each lockfile installed: reinstalling (`npm ci`) changes its directory though the lockfile is the same.
+        for lockfile in &lockfiles {
+            let directory = root
+                .join(lockfile)
+                .parent()
+                .map(std::path::Path::to_path_buf)
+                .unwrap_or_else(|| root.clone());
+            for installed in INSTALLED {
+                let modified = fs::metadata(directory.join(installed))
+                    .and_then(|metadata| metadata.modified())
+                    .ok();
+                hasher.update(format!("{lockfile}\0{installed}\0{modified:?}\0").as_bytes());
+            }
+        }
         if let Some(environment) = self.working_environment()? {
             for step in crate::environment::selected(definition, &environment.prepare) {
                 // Within one CLI version, which `fingerprint` hashes, a step reads the same way as long as it is the same.
