@@ -1307,6 +1307,16 @@ cutText(text: string, room: number): string
 
 `text` cut to at most `room` characters: whole when it fits, else its start and an ellipsis.
 
+### `declaredKindLabels`
+
+```ts
+declaredKindLabels(model: { after?: undefined | { vocabularies?: Array<string> | undefined }; before?: undefined | { vocabularies?: Array<string> | undefined } }): (kind: string) => string | undefined
+```
+
+A relationship kind's label as the vocabularies a comparison's extractions declare name it (`relationshipKinds` of
+`vocabularies` in `@githubnext/projections-schemas`), in plain words (`waits for`); `undefined` when none does. Never
+words made from the kind's identifier.
+
 ### `defaultBorderWidths`
 
 ```ts
@@ -1632,7 +1642,7 @@ out between `fade.from` and `fade.to` CSS px apart, before it is dense enough to
 ### `drawnEdge`
 
 ```ts
-drawnEdge(edge: Pick<TransitionEdge, "points">, from: TransitionNode, to: TransitionNode, outset?: number): { base: Point; d: string; direction: Point; head: string; start: Point; tip: Point }
+drawnEdge(edge: Pick<TransitionEdge, "points">, from: TransitionNode, to: TransitionNode, outset?: number): { base: Point; d: string; direction: Point; head: string; shaft: Spline; start: Point; tip: Point }
 ```
 
 A relationship as drawn: its route with each end on its card's face at the
@@ -1759,6 +1769,97 @@ edgeKind(edge: EntityChange<Relationship>): string
 
 A relationship row's kind: After's, or Before's for a removed relationship.
 
+### `EdgeLabel`
+
+```ts
+interface EdgeLabel
+```
+
+A label: the relationships it names, drawn as one, and its text.
+
+| Member | Signature | Description |
+|---|---|---|
+| `key` | `key: string` | The drawn relationship that carries it, and draws the others' route. |
+| `members` | `members: Array<string>` | Every relationship it names, the carrier first. |
+| `parts` | `parts: Array<EdgeLabelPart>` |  |
+
+### `EdgeLabelContext`
+
+```ts
+interface EdgeLabelContext
+```
+
+What `edgeLabels` knows of the drawing.
+
+| Member | Signature | Description |
+|---|---|---|
+| `comparing` | `comparing: boolean` | Whether the diff is drawn: only then does a kind's label take its relationship's change hue. |
+| `kindLabel` | `kindLabel: (kind: string) => string \| undefined` | A kind's declared label (`declaredKindLabels`). |
+| `kindsBetween` | `kindsBetween: (fromId: string, toId: string) => number` | How many kinds join two cards one way, as drawn. |
+
+### `EdgeLabelObstacles`
+
+```ts
+interface EdgeLabelObstacles
+```
+
+What a label must keep clear of (`placeEdgeLabels`).
+
+| Member | Signature | Description |
+|---|---|---|
+| `cards` | `cards: Array<LabelBox>` | Cards' boxes: a label keeps `edgeLabelMetrics.gap` from each. |
+| `hidden` | `hidden?: ReadonlySet<string>` | Labels, by key, left out throughout a transition (`endpointHidden`), so a label doesn't appear and vanish as room opens and closes while cards reflow. |
+| `lines` | `lines: ReadonlyMap<string, Spline>` | Every drawn relationship's route, by key: a label covers no line but its own. |
+| `measure` | `measure?: TextMeasure` | Measures the pill's text (`canvasTextMeasure`); the kit's estimate by default. |
+| `outlines` | `outlines?: Array<LabelBox>` | Boundaries' outlines: a label lies wholly inside or wholly outside each, never across its outline. |
+
+### `EdgeLabelPart`
+
+```ts
+interface EdgeLabelPart
+```
+
+A run of a label's text: one kind's label, or the separator between two.
+
+| Member | Signature | Description |
+|---|---|---|
+| `text` | `text: string` |  |
+| `tone` | `tone: EdgeLabelTone` |  |
+
+### `EdgeLabelRequest`
+
+```ts
+interface EdgeLabelRequest
+```
+
+What `placeEdgeLabels` places: a label and the route of the relationship that carries it.
+
+| Member | Signature | Description |
+|---|---|---|
+| `label` | `label: EdgeLabel` |  |
+| `route` | `route: Spline` |  |
+
+### `edgeLabels`
+
+```ts
+edgeLabels(edges: Array<LabelledEdge>, context: EdgeLabelContext): { labels: Array<EdgeLabel>; merged: ReadonlySet<string> }
+```
+
+The labels a drawing's relationships carry (`kindsAmbiguous`), and the relationships drawn by another's route: the
+relationships one card has to another, of more than one kind, that changed alike (all added, say, or all unchanged)
+are drawn as one route, the first's, whose one label names each kind once (`references · waits for`), in their
+change's tone. Those that changed differently keep a route each, each labelled with its own kinds, so an unchanged
+reference never looks removed beside a removed wait. A pair a kind of which no declared vocabulary names
+(`declaredKindLabels`) carries no label and keeps a route each, as a pair with nothing to say.
+
+### `EdgeLabelTone`
+
+```ts
+type EdgeLabelTone = "added" | "modified" | "muted" | "removed"
+```
+
+A stretch of a label's text in one tone: muted, or, in a comparison, its relationship's change hue.
+
 ### `edgeMarkerId`
 
 ```ts
@@ -1884,7 +1985,7 @@ Linear presence for renderers without staged timing: arrivals fade in, departure
 ### `Extraction`
 
 ```ts
-interface Extraction extends Omit<{ entities: { confidence?: "authoritative" | "derived" | "inferred"; data?: Record<string, Json>; evidence?: { kind: string; location?: { column?: number; line: number; }; source: string; }[]; id: string; kind: string; label: string; previousIds?: string[]; }[]; metadata?: Record<string, Json>; missingInputs?: string[]; presence?: "absent" | "present"; protocolVersion: 0; relationships: { confidence?: "authoritative" | "derived" | "inferred"; data?: Record<string, Json>; evidence?: { kind: string; location?: { column?: number; line: number; }; source: string; }[]; from: string; id: string; kind: string; label?: string; previousIds?: string[]; to: string; }[]; schema: "api/v0" | "architecture/v0" | "dag/v0" | "database/v0" | "graph/v0" | "metrics/v0" | "treemap/v0"; vocabularies?: ("agentic-workflows/v0" | "dependency-injection/v0" | "infrastructure/v0" | "runtime-policy/v0" | "scenarios/v0")[]; volatile?: { basis?: string; collection?: "entities" | "relationships"; generated?: true; kinds?: string[]; path: string; tolerance?: { absolute?: number; factor?: number; relative?: number; spread?: string; }; }[]; }, "entities" | "relationships">
+interface Extraction extends Omit<{ entities: { confidence?: "authoritative" | "derived" | "inferred"; data?: Record<string, Json>; evidence?: { kind: string; location?: { column?: number; line: number; }; source: string; }[]; id: string; kind: string; label: string; previousIds?: string[]; }[]; metadata?: Record<string, Json>; missingInputs?: string[]; presence?: "absent" | "present"; protocolVersion: 0; relationships: { confidence?: "authoritative" | "derived" | "inferred"; data?: Record<string, Json>; evidence?: { kind: string; location?: { column?: number; line: number; }; source: string; }[]; from: string; id: string; kind: string; label?: string; previousIds?: string[]; to: string; }[]; schema: "api/v0" | "architecture/v0" | "dag/v0" | "database/v0" | "graph/v0" | "metrics/v0" | "treemap/v0"; vocabularies?: ("agentic-workflows/v0" | "aspire/v0" | "dependency-injection/v0" | "infrastructure/v0" | "runtime-policy/v0" | "scenarios/v0")[]; volatile?: { basis?: string; collection?: "entities" | "relationships"; generated?: true; kinds?: string[]; path: string; tolerance?: { absolute?: number; factor?: number; relative?: number; spread?: string; }; }[]; }, "entities" | "relationships">
 ```
 
 One aspect of the code at one revision, as an extractor writes it to stdout.
@@ -1898,7 +1999,7 @@ One aspect of the code at one revision, as an extractor writes it to stdout.
 | `protocolVersion` | `protocolVersion: 0` |  |
 | `relationships` | `relationships: Array<Relationship>` |  |
 | `schema` | `schema: "api/v0" \| "architecture/v0" \| "dag/v0" \| "database/v0" \| "graph/v0" \| "metrics/v0" \| "treemap/v0"` |  |
-| `vocabularies` | `vocabularies?: Array<"agentic-workflows/v0" \| "dependency-injection/v0" \| "infrastructure/v0" \| "runtime-policy/v0" \| "scenarios/v0">` |  |
+| `vocabularies` | `vocabularies?: Array<"agentic-workflows/v0" \| "aspire/v0" \| "dependency-injection/v0" \| "infrastructure/v0" \| "runtime-policy/v0" \| "scenarios/v0">` |  |
 | `volatile` | `volatile?: Array<{ basis?: string; collection?: "entities" \| "relationships"; generated?: true; kinds?: string[]; path: string; tolerance?: { absolute?: number; factor?: number; relative?: number; spread?: string; }; }>` |  |
 
 ### `extractionModel`
@@ -2804,6 +2905,18 @@ kindNoun(kind: string, kinds?: RendererProjection["kinds"], nouns?: SummaryNouns
 A kind's words, as the summary bar words its count: the definition's noun (`presentation.kinds.<kind>.noun`), else
 the renderer's (`SummaryNouns`), else the host's (`humanizeKind`).
 
+### `kindsAmbiguous`
+
+```ts
+kindsAmbiguous(kindsBetween: number): boolean
+```
+
+The edge label rule: two cards' relationships are labelled only when relationships of more than one kind join them
+one way (an Aspire front end that both references and waits for its API), as drawn: in the diff, in either
+revision; animated, while both are drawn. Their arrows alone would say nothing of which is which; every other
+relationship's kind is implied by the drawing (its cards, its color, the one kind the drawing has), so it carries no
+label.
+
 ### `kindText`
 
 ```ts
@@ -2812,6 +2925,37 @@ kindText(text: string, room?: number): string
 
 A kind line cut to `room` characters: whole when it fits, else its start and an ellipsis (see `cutText`). A kind is
 read from its start, so it is never cut there; a card cuts its note before its kind (see `GraphCanvasProps.kindLine`).
+
+### `LabelBox`
+
+```ts
+interface LabelBox
+```
+
+A box in layout units.
+
+| Member | Signature | Description |
+|---|---|---|
+| `height` | `height: number` |  |
+| `width` | `width: number` |  |
+| `x` | `x: number` |  |
+| `y` | `y: number` |  |
+
+### `LabelledEdge`
+
+```ts
+interface LabelledEdge
+```
+
+What `edgeLabels` reads from a drawn relationship.
+
+| Member | Signature | Description |
+|---|---|---|
+| `change` | `change: string` | Its change as drawn. |
+| `fromId` | `fromId: string` | The cards it joins, as entity rows. |
+| `key` | `key: string` | Its drawn key (a rewired relationship draws two). |
+| `kind` | `kind: string` | Its kind as drawn (its After revision's, else its Before's). |
+| `toId` | `toId: string` |  |
 
 ### `LabelPart`
 
@@ -2833,6 +2977,14 @@ labelRoom(width: number, prose: boolean, textScale?: number, reserve?: number): 
 ```
 
 How many characters of a card's label fit on a line of a card `width` wide, with `reserve` kept free at its right.
+
+### `labelText`
+
+```ts
+labelText(label: Pick<EdgeLabel, "parts">): string
+```
+
+A label's text as one string, as its tooltip and its width read it.
 
 ### `languageCategory`
 
@@ -3542,6 +3694,14 @@ pill's top: Projector Sans's cap height is about 8.75 card units, which leaves a
 about 4 to their stems. Measured from rendered pixels with the renderer testing package's `opticalInsets`. See
 `textPill`.
 
+### `pillSize`
+
+```ts
+pillSize(label: Pick<EdgeLabel, "parts">, measure?: TextMeasure): { height: number; width: number }
+```
+
+A pill's size for its text: whole units, so its box's edges land on whole pixels at 1×.
+
 ### `placeBadges`
 
 ```ts
@@ -3558,6 +3718,33 @@ placedAttribute: "data-projections-placed"
 ```
 
 Marks a scroll container whose renderer places its own opening view (see `useScrollAnchor`): the shell leaves it.
+
+### `PlacedEdgeLabel`
+
+```ts
+interface PlacedEdgeLabel
+```
+
+A label placed on its route as a pill.
+
+| Member | Signature | Description |
+|---|---|---|
+| `box` | `box: LabelBox` |  |
+| `centre` | `centre: Point` | Where its text is centred: on its route. |
+| `label` | `label: EdgeLabel` |  |
+
+### `placeEdgeLabels`
+
+```ts
+placeEdgeLabels(requests: Array<EdgeLabelRequest>, obstacles: EdgeLabelObstacles): { hidden: Array<EdgeLabel>; placed: Array<PlacedEdgeLabel> }
+```
+
+Places each label on its route. A label is a pill centred on its route's longest straight run, sliding along it and
+then trying shorter runs (or, on a route with no straight run long enough, points along its curve from the middle
+out), at the first place where it keeps `edgeLabelMetrics.gap` from every card and every label already placed,
+covers no other relationship's line and crosses no boundary's outline. Labels are placed by key, so a frame places
+them the same way every time. A label with no such place is never shrunk: it is left out (`hidden`), and the drawing
+says so.
 
 ### `placingContext`
 
@@ -3828,14 +4015,15 @@ entity.
 ### `relationshipFieldLines`
 
 ```ts
-relationshipFieldLines(model: Pick<ComparisonModel, "entities" | "entityRow" | "relationships">, pick?: (row: EntityChange<Relationship>) => Array<FieldLine> | undefined): Map<string, Array<FieldLine>>
+relationshipFieldLines(model: Pick<ComparisonModel, "entities" | "entityRow" | "relationships"> & Partial<Pick<ComparisonModel, "after" | "before">>, pick?: (row: EntityChange<Relationship>) => Array<FieldLine> | undefined): Map<string, Array<FieldLine>>
 ```
 
 Each card's lines for the modified relationships into it, by the card's row: what changed in each relationship
 (`relationshipLines`, or `pick`'s lines), its key led by the card it comes from (`← checkout version`) and marked as
-the relationship's (`FieldLine.of`). When relationships of more than one kind join the same two cards (an Aspire
-resource that both `references` and `waits-for` another), the key names the kind too
-(`← webfrontend (waits-for) conditional`), so their lines tell them apart; a card one kind joins needs no kind. A
+the relationship's (`FieldLine.of`). Where the edge label rule names the kinds joining two cards (`kindsAmbiguous`:
+an Aspire resource that both references and waits for another), the key names the kind too, by its declared label
+(`declaredKindLabels`), else its identifier as written (`← webfrontend (waits for) conditional`), so their lines
+tell them apart; a card one kind joins needs no kind. A
 relationship whose ends moved to other rows is drawn as its old and new routes instead (an end renamed within its row
 hasn't moved), and one into a card the model doesn't draw has none.
 
@@ -4671,6 +4859,29 @@ How one scheduled step uses its window.
 | `rewire` | `rewire: Window` | Crossfade for relationships rewired between surviving entities. |
 | `step` | `step: ScheduledStep` | The scheduled step these windows divide. |
 
+### `StraightRun`
+
+```ts
+interface StraightRun
+```
+
+A straight stretch of a route: where it starts, which way it runs, and how long it is.
+
+| Member | Signature | Description |
+|---|---|---|
+| `direction` | `direction: Point` |  |
+| `from` | `from: Point` |  |
+| `length` | `length: number` |  |
+
+### `straightRuns`
+
+```ts
+straightRuns(route: Spline): Array<StraightRun>
+```
+
+A route's straight runs, longest first: each cubic whose handles lie on its chord is straight, and consecutive ones
+running the same way form one run.
+
 ### `sTurn`
 
 ```ts
@@ -4970,6 +5181,14 @@ before a closing `)` or `]`, and never after the `.` inside a number or version 
 `(`, `[` or `<` that opens an argument list, index or generic after a name (`categorize|(transactions)`,
 `List|<Order>`, `items|[0]`). Nowhere else: a line never breaks inside a word, and a bracket stays with what it
 holds. The kit's `BreakableText` breaks HTML text the same way (see `textSegments`).
+
+### `TextMeasure`
+
+```ts
+type TextMeasure = (text: string) => number
+```
+
+Measures the pill's text, in layout units.
 
 ### `textPill`
 
@@ -6059,7 +6278,7 @@ Everything but the renderer props is optional; the defaults draw every entity as
 | `anchor` | `anchor?: GraphAnchor \| undefined` | What the next view of the same document (`source`) keeps in place, when the person changed the view by activating a card, such as a summary card that expands its group: see `GraphAnchor`. Pass a new object for each activation. |
 | `badges` | `badges?: ((entity: Entity) => Array<CardBadge> \| undefined) \| undefined` | Short facts drawn as badges in rows under a card's text, such as a data field's values: the card grows a row for each row of badges either revision needs. They crossfade with the card's own step when they change; in the diff, badges a modified card gained or lost are marked added or removed. A badge is code, in monospace (`network`), or `{text, prose: true}` for human words, in sans (`property tests`). Pass a stable function: a new one lays out again. |
 | `changedFields` | `changedFields?: ((row: EntityChange<Entity>) => Array<FieldLine> \| undefined) \| undefined` | Diff mode's field changes of a modified entity, drawn inline on its card (the name, then the old value struck through and the new one), which grows to hold them: at most three, then a count of the rest. Values are shown verbatim and whole (see `diffCardText`). |
-| `changedRelationshipFields` | `changedRelationshipFields?: ((row: EntityChange<Relationship>) => Array<FieldLine> \| undefined) \| false \| undefined` | Diff mode's field changes of a modified relationship (a dependency's version range, a call's weight), drawn on the card it points to after that card's own, each led by the card it comes from (`← checkout version`), and by its kind when relationships of more than one kind join the two cards (`← web (waits-for) conditional`): by default every data field that changed (`relationshipLines`). A relationship whose ends changed is drawn as its old and new routes instead. `false` draws none, for a renderer that shows them another way. |
+| `changedRelationshipFields` | `changedRelationshipFields?: ((row: EntityChange<Relationship>) => Array<FieldLine> \| undefined) \| false \| undefined` | Diff mode's field changes of a modified relationship (a dependency's version range, a call's weight), drawn on the card it points to after that card's own, each led by the card it comes from (`← checkout version`), and by its kind when relationships of more than one kind join the two cards (`← web (waits for) conditional`): by default every data field that changed (`relationshipLines`). A relationship whose ends changed is drawn as its old and new routes instead. `false` draws none, for a renderer that shows them another way. |
 | `colorMode` | `colorMode: ColorMode` | The host theme's color mode, for colors a renderer computes itself (see `categoryPalette`). |
 | `comparing` | `comparing: boolean` | Whether this is a comparison (`init.mode === 'comparison'`). |
 | `comparisonMode` | `comparisonMode: "animated" \| "diff" \| "side-by-side" \| "swipe" \| undefined` | The comparison mode the host announced in `init`, if any. |
