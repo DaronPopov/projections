@@ -36,8 +36,19 @@ func Router() http.Handler {
 	}
 	status.With(noCache).Get("/live", live)
 	r.Mount("/status", status)
+	// A router an interface method returns is the one its implementation returns.
+	internalRouter := chi.NewRouter()
+	r.Mount("/internal", internalRouter)
+	var source routerSource = service{router: internalRouter}
+	source.Router().Get("/metrics", metrics)
 	return r
 }
+
+type routerSource interface{ Router() chi.Router }
+
+type service struct{ router chi.Router }
+
+func (s service) Router() chi.Router { return s.router }
 
 var private bool
 
@@ -59,3 +70,4 @@ func admin(http.ResponseWriter, *http.Request)    {}
 func daily(http.ResponseWriter, *http.Request)    {}
 func settings(http.ResponseWriter, *http.Request) {}
 func live(http.ResponseWriter, *http.Request)     {}
+func metrics(http.ResponseWriter, *http.Request)  {}

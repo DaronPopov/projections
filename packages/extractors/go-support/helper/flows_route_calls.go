@@ -43,10 +43,8 @@ func (r *routes) handle(call *ast.CallExpr) *alias {
 		return nil
 	}
 	r.pass(call, callee, signature)
+	// An interface method's result holds what its implementations' results do, once every type is known (see settle).
 	if r.f.program.Matched[path] && signature.Results().Len() > 0 && routerish(signature.Results().At(0).Type()) {
-		if signature.Recv() != nil && types.IsInterface(signature.Recv().Type()) {
-			return nil
-		}
 		return r.f.resultAlias(callee.Origin(), 0)
 	}
 	return nil

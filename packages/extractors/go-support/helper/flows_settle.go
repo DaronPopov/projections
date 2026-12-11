@@ -2,7 +2,10 @@ package main
 
 // Settling route discovery: which routers each alias holds, how each router is mounted, and the routes they serve.
 
-import "go/types"
+import (
+	"go/types"
+	"sort"
+)
 
 // settle solves the points-to analysis: every alias holds the routers that flow to it. Links are made in the order
 // routers were made, never a map's, so a route reached through several parents lists its middleware in one order.
@@ -13,6 +16,22 @@ func (f *flows) settle() {
 			if call.index < signature.Params().Len() {
 				flow(f.varAlias(signature.Params().At(call.index)), call.value)
 			}
+		}
+	}
+	// An interface method's result holds what its implementations' results hold.
+	var dispatchedResults []resultKey
+	for key := range f.results {
+		if signature := key.fn.Type().(*types.Signature); signature.Recv() != nil && types.IsInterface(signature.Recv().Type()) {
+			dispatchedResults = append(dispatchedResults, key)
+		}
+	}
+	sort.Slice(dispatchedResults, func(i, j int) bool {
+		a, b := dispatchedResults[i], dispatchedResults[j]
+		return a.fn.FullName() < b.fn.FullName() || a.fn.FullName() == b.fn.FullName() && a.index < b.index
+	})
+	for _, key := range dispatchedResults {
+		for _, fn := range f.implementations(key.fn) {
+			flow(f.results[key], f.resultAlias(fn, key.index))
 		}
 	}
 	var all []*alias

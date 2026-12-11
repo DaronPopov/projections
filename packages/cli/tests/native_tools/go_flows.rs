@@ -99,6 +99,8 @@ fn native_go_request_flows_chi_routes_groups_and_mounts() {
             "GET / <- chi.index [middleware.RequestID]",
             "GET /accounts <- chi.list [middleware.RequestID]",
             "GET /accounts/{id} <- chi.get [middleware.RequestID]",
+            // Registered on the router an interface method returns: its implementation's, mounted below /internal.
+            "GET /internal/metrics <- chi.metrics [middleware.RequestID]",
             // A router a function returns, mounted below a prefix.
             "GET /reports/daily <- chi.daily [middleware.RequestID]",
             // Reached through two routers, in the order they were made, extraction after extraction.
