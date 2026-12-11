@@ -156,6 +156,12 @@ test('the hash rule: a digest is one token, cut only past a whole line, at a sta
   // On narrower lines it is cut at its first 12 digits, whatever the width.
   assert.equal(wrapText(pinned, 40).at(-1), `${digest.slice(0, 12)}…`)
   assert.equal(wrapText(pinned, 30).at(-1), `${digest.slice(0, 12)}…`)
+  // A hash in mixed case is one hash too, recognised before camelCase breaks would split it at its capitals.
+  const mixed = 'aAbB'.repeat(16)
+  assert.deepEqual(textSegments(mixed), [mixed])
+  assert.deepEqual(wrapText(mixed, 30), [`${mixed.slice(0, 12)}…`])
+  // Only a whole run: the same digits after a letter are part of a name, and break as one.
+  assert.ok(textSegments(`x${mixed}`).length > 1)
 })
 
 test('the token rule: a line breaks between tokens where one fits, inside a token only where it alone is too long', () => {

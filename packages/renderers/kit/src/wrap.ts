@@ -1,5 +1,5 @@
 import {layoutEpsilon} from './constants.js'
-import {cutToken} from './hash.js'
+import {cutToken, outsideHashes} from './hash.js'
 
 export {isOpaqueHash} from './hash.js'
 
@@ -166,8 +166,8 @@ function insideNumber(text: string, index: number): boolean {
  * before a closing `)` or `]`, and never after the `.` inside a number or version such as `3.11`, `insideNumber`); before a capital that starts a word inside a camelCase or PascalCase identifier
  * (`order|Service`, `HTTP|Server`, `Base64|Encoder`, but `IClock` and a code such as `4C8P` whole), and before a
  * `(`, `[` or `<` that opens an argument list, index or generic after a name (`categorize|(transactions)`,
- * `List|<Order>`, `items|[0]`). Nowhere else: a line never breaks inside a word, and a bracket stays with what it
- * holds. The kit's `BreakableText` breaks HTML text the same way (see `textSegments`).
+ * `List|<Order>`, `items|[0]`). Nowhere else: a line never breaks inside a word or an opaque hash (`hashRuns`, so
+ * `aAbB…` is one hash, not a camelCase name), and a bracket stays with what it holds. The kit's `BreakableText` breaks HTML text the same way (see `textSegments`).
  */
 export function textBreaks(text: string): number[] {
   const breaks: number[] = []
@@ -187,7 +187,8 @@ export function textBreaks(text: string): number[] {
     const camel = startsCamelWord(text, index)
     if (afterSeparator || afterSpace || camel || opens) breaks.push(index)
   }
-  return breaks
+  // An opaque hash breaks nowhere inside (the hash rule).
+  return breaks.filter(outsideHashes(text))
 }
 
 /** `text` split at its break opportunities (`textBreaks`): joined, the segments are `text`. Empty text is no segments. */

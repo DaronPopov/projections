@@ -14,6 +14,48 @@ export function isOpaqueHash(segment: string): boolean {
   return hashRun.test(segment.trim())
 }
 
+const hexDigit = /[0-9a-f]/iu
+/** A letter or digit: next to a run of hexadecimal digits, part of the same word, so the run is not a hash. */
+const wordCharacter = /[\p{L}\p{N}]/u
+
+/**
+ * The opaque hashes in `text` (the hash rule), as `[start, end)` ranges in order: each whole run of `hashMinLength` or
+ * more hexadecimal digits, with no letter or digit either side. `textBreaks` breaks nowhere inside one, so a hash that
+ * mixes cases (`aAbB…`) is one segment that `isOpaqueHash` recognises, not a camelCase name split at its capitals.
+ */
+export function hashRuns(text: string): [number, number][] {
+  const runs: [number, number][] = []
+  let index = 0
+  while (index < text.length) {
+    if (!hexDigit.test(text.charAt(index))) {
+      index++
+      continue
+    }
+    const start = index
+    while (index < text.length && hexDigit.test(text.charAt(index))) index++
+    const whole = !wordCharacter.test(text.charAt(start - 1)) && !wordCharacter.test(text.charAt(index))
+    if (whole && index - start >= hashMinLength) runs.push([start, index])
+  }
+  return runs
+}
+
+/**
+ * Whether a line may break at an index of `text` as far as its hashes go (`hashRuns`): anywhere but inside one. Ask in
+ * increasing order of index, as `textBreaks` lists them: it resumes from the hash it last looked at.
+ */
+export function outsideHashes(text: string): (index: number) => boolean {
+  const runs = hashRuns(text)
+  let next = 0
+  return index => {
+    let run = runs[next]
+    while (run && run[1] <= index) {
+      next += 1
+      run = runs[next]
+    }
+    return !run || index <= run[0]
+  }
+}
+
 /** The first break opportunity after `start`, if any. */
 function nextBreak(breaks: readonly number[], start: number): number | undefined {
   return breaks.find(at => at > start)

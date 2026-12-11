@@ -374,6 +374,8 @@ test('code breaks only at its break opportunities, and a long word is cut withou
   assert.doesNotMatch(html(createElement(BreakableText, {text: 'the\n  ', next: 'team'})), /pk-wbr/u)
   // A short word is still in its element, which turns off breaking anywhere.
   assert.equal(html(createElement(BreakableText, {text: 'abcdefghij'})), '<span class="pk-breakable">abcdefghij</span>')
+  // A hash in mixed case is set whole as a hash, not split at its capitals.
+  assert.match(html(createElement(BreakableText, {text: 'aAbB'.repeat(16)})), /pk-hash/u)
 })
 
 test('the token rule: a token of several segments moves to the next line whole, breaking inside only alone', () => {
