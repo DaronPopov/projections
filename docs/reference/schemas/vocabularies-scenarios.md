@@ -30,3 +30,12 @@ The engine checks every typed field, and reports a violation at its path. Other 
 | `scenario` | `data.group` | string |  | The group it is shown under. |
 | `scenario` | `data.description` | string |  | What it shows. |
 | `scenario` | `data.presentation` | object |  | Its definition `presentation`: the renderer's settings and the host's. |
+
+## Label formats
+
+An item of these kinds that declares neither `labelFormat` nor `labelParts` has a label of this format
+([label formats](../../contracts/extractions.md#label-formats)).
+
+| Collection | Kinds | Format |
+|---|---|---|
+| entities | `scenario` | `text` |

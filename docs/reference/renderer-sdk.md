@@ -966,6 +966,72 @@ kindWords(kind: string): Array<string>
 
 A kind's words: camel case, kebab case and snake case split, capitalized words lowercased (`devDependencies` → `dev dependencies`).
 
+### `LabelledItem`
+
+```ts
+interface LabelledItem
+```
+
+What `labelRuns` reads of an item: its kind and label, how it declares the label's format, and its endpoints.
+
+| Member | Signature | Description |
+|---|---|---|
+| `from` | `from?: string \| undefined` | A relationship's endpoints: an item with both is a relationship, whose kinds a vocabulary declares apart. |
+| `kind` | `kind: string` | The item's kind, whose label format a declared vocabulary may give. |
+| `label` | `label?: string \| undefined` | The label; absent or empty, it has no runs. |
+| `labelFormat` | `labelFormat?: "code" \| "text" \| undefined` | What the whole label is, when the item declares it. |
+| `labelParts` | `labelParts?: Array<LabelPart> \| undefined` | The label as runs, when the item declares them; they take precedence over `labelFormat`. |
+| `to` | `to?: string \| undefined` | A relationship's target, with `from`. |
+
+### `labelRun`
+
+```ts
+labelRun(format: "code" | "text"): Record<string, string>
+```
+
+The attribute a label run's element carries (`labelRunAttribute`), with its format.
+
+### `LabelRun`
+
+```ts
+interface LabelRun
+```
+
+One run of a label in one format: `code` is set in the code font, `text` in the UI font.
+
+| Member | Signature | Description |
+|---|---|---|
+| `format` | `format: "code" \| "text"` | What the run is, which decides its font. |
+| `text` | `text: string` | The run's text: the runs of a label, in order, join to it. |
+
+### `labelRunAttribute`
+
+```ts
+labelRunAttribute: "data-projections-label-run"
+```
+
+Marks the element that draws one run of an item's label (`labelRuns`), with the run's declared format, `code` or
+`text`. The `code-font` check judges each run on its own, never joined with its neighbours: a run declared text that
+holds code, or one set as code that reads as words, is a mistake in the declaration or the drawing.
+
+### `labelRuns`
+
+```ts
+labelRuns(item: LabelledItem, source?: LabelSource): Array<LabelRun>
+```
+
+An item's label as runs of code and text, in order, normalised (`normalizedRuns`): its `labelParts` when it declares
+them, else the whole label in `wholeLabelFormat`. An empty or absent label has no runs. The runs always join to the
+label: parts that don't (the engine rejects them) give way to the whole label.
+
+### `LabelSource`
+
+```ts
+type LabelSource = { vocabularies?: ("agentic-workflows/v0" | "dependency-injection/v0" | "infrastructure/v0" | "runtime-policy/v0" | "scenarios/v0")[]; }
+```
+
+What `labelRuns` reads of the extraction an item comes from: the vocabularies it declares.
+
 ### `matchesFilter`
 
 ```ts
@@ -984,6 +1050,14 @@ motionWindow(step: Pick<ScheduledStep, "radius" | "time"> & Partial<Pick<Schedul
 
 The part of a step's window in which things move: all of it, less its
 reading lead and tail.
+
+### `normalizedRuns`
+
+```ts
+normalizedRuns(runs: Array<LabelRun>): Array<LabelRun>
+```
+
+Runs with no empty text, and neighbours in one format joined into one run.
 
 ### `openingFloorPx`
 
@@ -1376,6 +1450,14 @@ The context of each change row of a comparison: the comparison's own (`Change.co
 none, or, for a comparison saved without any context, the structural derivation the Engine's core context makes (a
 changed relationship's endpoints, and the items containing a changed or context entity, `isContainment`, with the
 containment relationships between them). Returns a function from a row to its context.
+
+### `runsFormat`
+
+```ts
+runsFormat(runs: Array<LabelRun>): "code" | "mixed" | "text"
+```
+
+The one format every run has, or `mixed` when they differ; `code` for no runs, as an undeclared label is.
 
 ### `ScheduledStep`
 
@@ -1910,6 +1992,15 @@ visibleHierarchy(frame: PresentationFrame, collapsed: ReadonlySet<string>): Set<
 
 The IDs of `frame.nodes` still shown when the items in `collapsed` are collapsed: every node except the descendants
 of a collapsed one, following edges from `from` to `to` (cycles are safe). Collapsed nodes themselves stay visible.
+
+### `wholeLabelFormat`
+
+```ts
+wholeLabelFormat(item: LabelledItem, source?: LabelSource): "code" | "text"
+```
+
+The format an item's whole label has when it declares no parts: its own `labelFormat`, else the format the
+vocabularies its extraction declares give its kind (`kindLabelFormat`), else code (`undeclaredLabelFormat`).
 
 ### `wordDiff`
 

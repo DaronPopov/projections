@@ -81,8 +81,8 @@ repeat `labelFormat` on each item. For example, `scenarios/v0` declares
 declares is `code`. Vocabularies that apply to one schema never disagree on a
 kind's format. `kindLabelFormat(vocabularies, collection, kind)` from
 `@githubnext/projections-schemas` reads the table, and each vocabulary's
-[reference](../reference/schemas/README.md) lists its kinds' formats as
-`labelFormat` defaults.
+[reference](../reference/schemas/README.md) lists its kinds' formats under
+“Label formats”.
 
 The machine-readable JSON Schema lives at
 [`packages/schemas/schemas/extraction/v0.json`](../../packages/schemas/schemas/extraction/v0.json)

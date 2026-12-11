@@ -34,3 +34,13 @@ The engine checks every typed field, and reports a violation at its path. Other 
 |---|---|---|---|---|
 | `matches`, `excludes` | `data.operator` | string |  | How the binary path matches, such as `In` or `Prefix`. |
 | `matches`, `excludes` | `data.parent` | boolean |  | Whether it filters on the parent binary. |
+
+## Label formats
+
+An item of these kinds that declares neither `labelFormat` nor `labelParts` has a label of this format
+([label formats](../../contracts/extractions.md#label-formats)).
+
+| Collection | Kinds | Format |
+|---|---|---|
+| entities | `policy`, `probe`, `hook`, `selector`, `subject`, `workload`, `kernel` | `code` |
+| entities | `agent` | `text` |

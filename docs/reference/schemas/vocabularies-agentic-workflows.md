@@ -23,3 +23,12 @@ The engine checks every typed field, and reports a violation at its path. Other 
 | `workflow` | `data.unrecognized` | array of string |  | Fields the extractor’s pinned schema doesn’t declare, as dotted paths; one an import declares is prefixed with its path and a colon. |
 | `workflow` | `data.strict` | boolean |  | Whether strict mode applies. |
 | `group` | `data.workflows` | array of string |  | The names of the workflows it groups. |
+
+## Label formats
+
+An item of these kinds that declares neither `labelFormat` nor `labelParts` has a label of this format
+([label formats](../../contracts/extractions.md#label-formats)).
+
+| Collection | Kinds | Format |
+|---|---|---|
+| entities | `workflow` | `code` |

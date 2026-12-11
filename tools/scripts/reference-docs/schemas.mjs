@@ -154,6 +154,25 @@ export async function schemas() {
         ? `The engine checks every typed field, and reports a violation at its path. Other \`data\` fields are open JSON.\n\n${sections.join('\n\n')}`
         : 'No typed `data` fields: every `data` field is open JSON.'
     }
+    // The label format a vocabulary declares for its kinds: `labelFormat` defaults under each kind's rule.
+    const labelFormats = refinement => {
+      const formatRows = ['entities', 'relationships'].flatMap(collection => {
+        const items = refinement.properties?.[collection]?.items
+        return (items?.allOf ?? (items ? [items] : [])).flatMap(rule => {
+          const format = rule.then?.properties?.labelFormat?.default
+          if (!rule.if || format === undefined) return []
+          return [[collection, rule.if.properties.kind.enum.map(kind => code(kind)).join(', '), code(format)]]
+        })
+      })
+      if (!formatRows.length) return ''
+      return `\n## Label formats
+
+An item of these kinds that declares neither \`labelFormat\` nor \`labelParts\` has a label of this format
+([label formats](${to('docs/contracts/extractions.md', `${outDir}/schemas`)}#label-formats)).
+
+${table(['Collection', 'Kinds', 'Format'], formatRows)}
+`
+    }
     if (schema.$defs?.refinement) {
       pages[`${outDir}/schemas/${name}.md`] = `${header([`${directory}/${file}`])}# ${title(schema)}
 
@@ -170,18 +189,18 @@ to it.`
 ## Typed data
 
 ${typedData(schema.$defs.refinement)}
-${(() => {
-  // The records typed fields refer to, such as api/v0's contract facts.
-  const records = Object.entries(schema.$defs).filter(([definition]) => definition !== 'refinement')
-  return records.length
-    ? `\n## Definitions\n\n${records
-        .map(
-          ([definition, value]) =>
-            `### ${code(definition)}\n\n${[sentence(value.description), describe(value)].filter(Boolean).join('\n\n')}`,
-        )
-        .join('\n\n')}\n`
-    : ''
-})()}`
+${labelFormats(schema.$defs.refinement)}${(() => {
+        // The records typed fields refer to, such as api/v0's contract facts.
+        const records = Object.entries(schema.$defs).filter(([definition]) => definition !== 'refinement')
+        return records.length
+          ? `\n## Definitions\n\n${records
+              .map(
+                ([definition, value]) =>
+                  `### ${code(definition)}\n\n${[sentence(value.description), describe(value)].filter(Boolean).join('\n\n')}`,
+              )
+              .join('\n\n')}\n`
+          : ''
+      })()}`
       continue
     }
     const definitions = Object.entries(schema.$defs ?? {})

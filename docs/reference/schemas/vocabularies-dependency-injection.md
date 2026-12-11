@@ -35,3 +35,12 @@ The engine checks every typed field, and reports a violation at its path. Other 
 | `dependsOn` | `data.parameter` | string |  | The parameter, property or field that receives the service. |
 | `dependsOn` | `data.optional` | boolean |  | Whether the dependency may be missing. |
 | `dependsOn` | `data.collection` | boolean |  | Whether every registration of the service is injected, as a collection. |
+
+## Label formats
+
+An item of these kinds that declares neither `labelFormat` nor `labelParts` has a label of this format
+([label formats](../../contracts/extractions.md#label-formats)).
+
+| Collection | Kinds | Format |
+|---|---|---|
+| entities | `service`, `registration`, `implementation`, `module` | `code` |

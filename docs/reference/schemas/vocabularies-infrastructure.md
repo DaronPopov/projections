@@ -19,3 +19,12 @@ The engine checks every typed field, and reports a violation at its path. Other 
 | Every kind | `data.provider` | string |  | Terraform's provider source address, or ARM's resource provider namespace. |
 | Every kind | `data.action` | string |  | The planned action: `create`, `update`, `replace`, `delete`, `read`, `import`, `forget` or `deploy`; absent when nothing happens. |
 | Every kind | `data.replaceOrder` | string |  | `destroy-before-create` or `create-before-destroy`. |
+
+## Label formats
+
+An item of these kinds that declares neither `labelFormat` nor `labelParts` has a label of this format
+([label formats](../../contracts/extractions.md#label-formats)).
+
+| Collection | Kinds | Format |
+|---|---|---|
+| entities | `resource`, `data-source`, `module`, `resource-group`, `variable`, `output`, `local` | `code` |
