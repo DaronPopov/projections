@@ -480,6 +480,8 @@ fn native_go_request_flows_flag_checks_gate_the_function_that_names_the_flag() {
         )
         .is_some()
     );
+    // A computed key names no flag, and the string fallback after it isn't one (`StringValue(ctx, key, "control", …)`).
+    assert!(find(&extraction, "entities", "flag:control").is_none());
     // The wrapper evaluates whatever key it is passed, so it is gated by none.
     assert_eq!(
         items(&extraction, "relationships")

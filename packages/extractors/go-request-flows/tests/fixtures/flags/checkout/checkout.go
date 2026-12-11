@@ -18,6 +18,7 @@ var (
 func Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /checkout", checkout)
 	mux.HandleFunc("POST /login", login)
+	mux.HandleFunc("GET /landing", landing)
 }
 
 func checkout(w http.ResponseWriter, r *http.Request) {
@@ -35,4 +36,9 @@ func login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusOK)
+}
+
+// landing serves the experiment's variant: its key is computed, so no flag is named.
+func landing(w http.ResponseWriter, r *http.Request) {
+	w.Write([]byte(features.Variant(r.Context(), r.URL.Path)))
 }

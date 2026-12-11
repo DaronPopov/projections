@@ -32,6 +32,19 @@ func staticCallee(info *types.Info, call *ast.CallExpr) *types.Func {
 	return nil
 }
 
+// flagKeyParam is the position of a flag SDK call's key: its first string parameter, as each SDK declares it
+// (OpenFeature's `flag`, LaunchDarkly's `key`, Split's `featureFlagName`), never a string fallback after it; -1 for
+// none. It is the rule inputs.flagChecks applies to the module's own checks (see markFlagChecks).
+func flagKeyParam(fn *types.Func) int {
+	params := fn.Type().(*types.Signature).Params()
+	for i := 0; i < params.Len(); i++ {
+		if isString(params.At(i).Type()) {
+			return i
+		}
+	}
+	return -1
+}
+
 func isString(t types.Type) bool {
 	basic, ok := t.Underlying().(*types.Basic)
 	return ok && basic.Info()&types.IsString != 0

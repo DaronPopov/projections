@@ -16,3 +16,8 @@ func NewClient(string) *Client { return &Client{} }
 func (*Client) BooleanValue(context.Context, string, bool, EvaluationContext) (bool, error) {
 	return false, nil
 }
+
+// StringValue evaluates a string flag, with a fallback value.
+func (*Client) StringValue(ctx context.Context, flag string, defaultValue string, evalCtx EvaluationContext) (string, error) {
+	return defaultValue, nil
+}

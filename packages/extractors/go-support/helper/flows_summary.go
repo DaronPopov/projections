@@ -131,13 +131,11 @@ func (f *flows) summarize(info *types.Info, body ast.Node, facts *fnFacts) {
 				}
 				facts.args = append(facts.args, described)
 			} else if provider, ok := flagCheck(callee); ok {
-				for _, arg := range node.Args {
-					if described := describe(arg); described.isText {
+				if key := flagKeyParam(callee); key >= 0 && key < len(node.Args) {
+					if described := describe(node.Args[key]); described.isText {
 						facts.flags[described.text] = provider
-						break
-					} else if described.param >= 0 && isString(info.TypeOf(arg)) {
+					} else if described.param >= 0 {
 						facts.flagParams[described.param] = provider
-						break
 					}
 				}
 			}
