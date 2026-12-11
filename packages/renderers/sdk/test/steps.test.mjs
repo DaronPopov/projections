@@ -242,3 +242,8 @@ test('code statistics count all files, tests or the rest, each language at its o
     ],
   )
 })
+
+test('a step whose radius is NaN moves at its time, as a step with no window does', () => {
+  assert.equal(stepProgress({time: 0.5, radius: Number.NaN}, 0.5), 1)
+  assert.equal(stepProgress({time: 0.5, radius: Number.NaN}, 0.25), 0)
+})

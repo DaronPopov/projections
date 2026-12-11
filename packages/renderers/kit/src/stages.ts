@@ -4,6 +4,7 @@ import type {ComparisonModel} from './model.js'
 import {type ScheduledStep, motionWindow, stepProgress} from './timeline.js'
 import {fadeIn, fadeOut, smootherstep, unitProgress} from './motion.js'
 import {fadeRadius, unscheduledWindow} from './constants.js'
+import {windowProgress} from '@githubnext/projections-renderer-sdk/timing'
 export {unscheduledWindow} from './constants.js'
 
 /** A span of progress, centred on `time` and reaching `radius` either side: `[time - radius, time + radius]`. */
@@ -216,7 +217,7 @@ export function createStagedTimeline(
       const entry = stepOf.get(id)
       if (!entry) return {size: opacity, opacity}
       const {time, radius} = entry.move
-      const moved = moveEasing(entry.easing, radius > 0 ? unitProgress(0.5 + (t - time) / (2 * radius)) : t < time ? 0 : 1)
+      const moved = moveEasing(entry.easing, windowProgress(t, time, radius))
       return {size: row.after ? moved : 1 - moved, opacity}
     },
     relationships(stage) {

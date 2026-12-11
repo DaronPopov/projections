@@ -4629,10 +4629,7 @@
       "count": 1
     },
     "constants/no-bare-numbers": {
-      "count": 15
-    },
-    "no-nested-ternary": {
-      "count": 1
+      "count": 14
     }
   },
   "packages/renderers/kit/src/summary.ts": {
@@ -4970,10 +4967,10 @@
       "count": 5
     },
     "constants/no-bare-numbers": {
-      "count": 6
+      "count": 5
     },
     "no-nested-ternary": {
-      "count": 2
+      "count": 1
     }
   },
   "packages/renderers/sdk/src/statistics.ts": {
