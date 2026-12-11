@@ -11,7 +11,8 @@ import (
 
 // resolveHandler is a handler with its holders replaced by what the module stores there, and the middleware stored
 // round those values. A constructor whose result holds something is replaced by it: the constructor runs before any
-// request does. seen stops a holder that holds itself.
+// request does. seen holds the holders being resolved, to stop one that holds itself; each is cleared once resolved, so
+// a holder named again elsewhere (one middleware used for two prefixes) resolves again.
 func (f *flows) resolveHandler(ref handlerRef, seen map[holder]bool) (handlerRef, []mwRef) {
 	out := handlerRef{name: ref.name, lits: append([]*fnFacts(nil), ref.lits...)}
 	var middleware []mwRef
@@ -35,6 +36,7 @@ func (f *flows) resolveHandler(ref handlerRef, seen map[holder]bool) (handlerRef
 			middleware = append(middleware, f.resolveMiddleware(value.middleware, seen)...)
 			middleware = append(middleware, wrapped...)
 		}
+		delete(seen, h)
 	}
 	// An interface method handles with its implementations; the handler keeps its name, even when none is found.
 	for _, fn := range ref.funcs {

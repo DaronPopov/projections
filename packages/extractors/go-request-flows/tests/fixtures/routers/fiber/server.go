@@ -10,6 +10,8 @@ func App() *fiber.App {
 	// Middleware for a prefix, or for each of several, runs only below it.
 	app.Use("/api", audit)
 	app.Use([]string{"/api/users", "/meta"}, trace)
+	// Middleware held in a field, for two prefixes: each gets it.
+	app.Use([]string{"/api/teams", "/meta"}, settings.Guard)
 	app.Get("/", root)
 	api := app.Group("/api", authenticate)
 	api.Get("/users", users)
@@ -40,3 +42,10 @@ func createProject(*fiber.Ctx) error { return nil }
 func audit(*fiber.Ctx) error         { return nil }
 func trace(*fiber.Ctx) error         { return nil }
 func status(*fiber.Ctx) error        { return nil }
+
+// config is the middleware the app is configured with.
+type config struct{ Guard fiber.Handler }
+
+var settings = config{Guard: guard}
+
+func guard(*fiber.Ctx) error { return nil }
