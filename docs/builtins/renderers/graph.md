@@ -325,7 +325,10 @@ diffs), summarizing nested object changes in one line (`2 more fields changed`)
 with full details in the host's details panel. A list that changed in one or two
 places shows each place by its path (`payload[5].type: string → number`), and a
 value too long for the card shows only the part that changed, with `…` for the
-rest.
+rest. A modified relationship's changes are listed on the card it points to, led
+by the card it comes from, and by its kind when relationships of more than one
+kind join the same two cards (`← webfrontend (waits-for) conditional`), so an
+Aspire resource's reference and wait for another read apart.
 
 - **Color by** adds a colored accent stripe along each card's leading edge based
   on its kind or a field value (booleans show the field name or `not <field>`).

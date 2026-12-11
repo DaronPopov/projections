@@ -202,6 +202,30 @@ fn an_app_host_is_its_resources_references_and_waits() {
     assert_eq!(edge("references", "storefront", "ordering-api"), "added");
 }
 
+/// `frontend/before` and `frontend/after`: a web front end that references and waits for its API, both of which become
+/// conditional when the front end moves under a configuration switch. The graph renderer's `aspire-frontend`
+/// scenario is this pair: two relationships of different kinds between the same two resources, modified together.
+#[test]
+fn a_front_end_added_under_a_switch_makes_its_references_and_waits_conditional() {
+    let base = extract("frontend/before");
+    let head = extract("frontend/after");
+    let scenario = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../renderers/graph/fixtures");
+    golden(&scenario.join("aspire-frontend-before.json"), &base);
+    golden(&scenario.join("aspire-frontend-after.json"), &head);
+    let (front, api) = ("src/Todo.AppHost:webfrontend", "src/Todo.AppHost:webapi");
+    for kind in ["references", "waits-for"] {
+        assert!(
+            relationship(&base, kind, front, api).unwrap()["data"].get("conditional").is_none(),
+            "{kind}"
+        );
+        assert_eq!(
+            relationship(&head, kind, front, api).unwrap()["data"]["conditional"],
+            true,
+            "{kind}"
+        );
+    }
+}
+
 #[test]
 fn a_file_based_app_host_and_its_project_directives() {
     let extraction = extract("file-based");

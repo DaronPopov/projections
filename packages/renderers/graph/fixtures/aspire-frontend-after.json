@@ -1,0 +1,214 @@
+{
+  "entities": [
+    {
+      "confidence": "authoritative",
+      "data": {
+        "directory": "src/Todo.AppHost",
+        "files": [
+          "src/Todo.AppHost/AppHost.cs"
+        ],
+        "project": "src/Todo.AppHost/Todo.AppHost.csproj"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "source": "src/Todo.AppHost/AppHost.cs"
+        }
+      ],
+      "id": "app-host:src/Todo.AppHost",
+      "kind": "app-host",
+      "label": "Todo.AppHost"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "method": "AddSqlServer"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 5
+          },
+          "source": "src/Todo.AppHost/AppHost.cs"
+        }
+      ],
+      "id": "src/Todo.AppHost:sql",
+      "kind": "database-server",
+      "label": "sql"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "method": "AddDatabase"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 6
+          },
+          "source": "src/Todo.AppHost/AppHost.cs"
+        }
+      ],
+      "id": "src/Todo.AppHost:tododb",
+      "kind": "database",
+      "label": "tododb"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "method": "AddProject",
+        "project": "src/Todo.Api/Todo.Api.csproj"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 8
+          },
+          "source": "src/Todo.AppHost/AppHost.cs"
+        }
+      ],
+      "id": "src/Todo.AppHost:webapi",
+      "kind": "project",
+      "label": "webapi"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "arguments": [
+          "../Todo.Web"
+        ],
+        "conditional": true,
+        "endpoints": {
+          "http": {
+            "scheme": "http"
+          }
+        },
+        "method": "AddNpmApp"
+      },
+      "evidence": [
+        {
+          "kind": "file",
+          "location": {
+            "line": 14
+          },
+          "source": "src/Todo.AppHost/AppHost.cs"
+        }
+      ],
+      "id": "src/Todo.AppHost:webfrontend",
+      "kind": "executable",
+      "label": "webfrontend"
+    }
+  ],
+  "metadata": {
+    "appHosts": 1,
+    "limitations": [
+      "The app model is read from the AppHost's C# source without building or running it: resources whose names are computed at run time, resources a helper in a package or another project adds, and calls on values the source doesn't trace to a resource are listed in metadata.unresolved rather than guessed.",
+      "Helper methods (extension methods, including C# 14 extension blocks', and local functions) are followed when the AppHost's project declares them; calls into packages or other projects are read as the integration methods they name.",
+      "Enum members, extension properties, switch expressions on constants and LINQ's Select, ToDictionary and ForEach over known collections are evaluated; any other lambda is read once, conditionally, with its parameters unknown.",
+      "Conditions and loops aren't evaluated: what they add is included and marked conditional, a value a condition chooses (a variable assigned in a branch, a conditional expression, a helper's returns) is each alternative, conditionally, and a loop's resources are only found when their names are constant.",
+      "#if, #elif and #else are evaluated against the symbols the project defines (DefineConstants) and the file's #define and #undef. Any other symbol (DEBUG, a template's options) is unknown: each branch it decides is conditional, with its condition in data.condition, and a name several branches add is one resource per branch.",
+      "Kinds come from the Add method's name: an integration Projections doesn't know is a resource, with its method in data.method. Default images, ports and companion containers that integrations add (WithPgAdmin, WithRedisInsight) aren't modeled; their calls are listed in data.calls.",
+      "Parameter and connection-string values are never read, only whether a parameter is secret."
+    ],
+    "source": "Aspire AppHost C# source, read statically by Projections",
+    "unresolved": []
+  },
+  "presence": "present",
+  "protocolVersion": 0,
+  "relationships": [
+    {
+      "confidence": "authoritative",
+      "from": "app-host:src/Todo.AppHost",
+      "id": "contains:app-host%3Asrc%2FTodo.AppHost:src%2FTodo.AppHost%3Asql",
+      "kind": "contains",
+      "to": "src/Todo.AppHost:sql"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "app-host:src/Todo.AppHost",
+      "id": "contains:app-host%3Asrc%2FTodo.AppHost:src%2FTodo.AppHost%3Atododb",
+      "kind": "contains",
+      "to": "src/Todo.AppHost:tododb"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "app-host:src/Todo.AppHost",
+      "id": "contains:app-host%3Asrc%2FTodo.AppHost:src%2FTodo.AppHost%3Awebapi",
+      "kind": "contains",
+      "to": "src/Todo.AppHost:webapi"
+    },
+    {
+      "confidence": "authoritative",
+      "from": "app-host:src/Todo.AppHost",
+      "id": "contains:app-host%3Asrc%2FTodo.AppHost:src%2FTodo.AppHost%3Awebfrontend",
+      "kind": "contains",
+      "to": "src/Todo.AppHost:webfrontend"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "via": [
+          "AddDatabase"
+        ]
+      },
+      "from": "src/Todo.AppHost:tododb",
+      "id": "parent:src%2FTodo.AppHost%3Atododb:src%2FTodo.AppHost%3Asql",
+      "kind": "parent",
+      "to": "src/Todo.AppHost:sql"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "via": [
+          "WithReference"
+        ]
+      },
+      "from": "src/Todo.AppHost:webapi",
+      "id": "references:src%2FTodo.AppHost%3Awebapi:src%2FTodo.AppHost%3Atododb",
+      "kind": "references",
+      "to": "src/Todo.AppHost:tododb"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditional": true,
+        "via": [
+          "WithReference"
+        ]
+      },
+      "from": "src/Todo.AppHost:webfrontend",
+      "id": "references:src%2FTodo.AppHost%3Awebfrontend:src%2FTodo.AppHost%3Awebapi",
+      "kind": "references",
+      "to": "src/Todo.AppHost:webapi"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "via": [
+          "WaitFor"
+        ]
+      },
+      "from": "src/Todo.AppHost:webapi",
+      "id": "waits-for:src%2FTodo.AppHost%3Awebapi:src%2FTodo.AppHost%3Atododb",
+      "kind": "waits-for",
+      "to": "src/Todo.AppHost:tododb"
+    },
+    {
+      "confidence": "authoritative",
+      "data": {
+        "conditional": true,
+        "via": [
+          "WaitFor"
+        ]
+      },
+      "from": "src/Todo.AppHost:webfrontend",
+      "id": "waits-for:src%2FTodo.AppHost%3Awebfrontend:src%2FTodo.AppHost%3Awebapi",
+      "kind": "waits-for",
+      "to": "src/Todo.AppHost:webapi"
+    }
+  ],
+  "schema": "architecture/v0"
+}
