@@ -32,10 +32,10 @@ Engine; wrapping or truncating text by measured width; where a line may break,
 when it comes from the kit's one break rule (`textBreaks`; flag a renderer's own
 break rule instead); comparing or validating IDs as opaque strings; choosing
 presentation from a declared field such as `entity.kind` or a column's `font`;
-and explicit markup the producer wrote, such as backtick code spans. Whether a
-check (such as `code-font`) may classify text is still the owner's call: don't
-flag existing checks, but flag a check's classifier being imported into
-rendering code. A custom renderer outside this repository may word things its
-own way; this rule is for what ships here. See the
+and explicit markup the producer wrote, such as backtick code spans; and a check
+(lint such as `code-font` or the CLI's churn lint) classifying text to decide
+what it reports, since it never changes rendering. Flag a check's classifier
+being imported into rendering code. A custom renderer outside this repository
+may word things its own way; this rule is for what ships here. See the
 [invariant](../../AGENTS.md#invariants) and the
 [audit](../../docs/design/text-heuristics-audit.md).

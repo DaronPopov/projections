@@ -79,8 +79,7 @@ macOS, fsevents' install script) isn't covered by `allowScripts` (run
 scripts: esbuild locates its platform binary (installed as an optional
 dependency) at run time, and its postinstall only verifies that binary and
 speeds up startup, while fsevents ships prebuilt. Builds and tests pass without
-them, so leave them unapproved—this repository intentionally configures no
-`allowScripts`.
+them, so leave them unapproved: this repository configures no `allowScripts`.
 
 Formatting uses [oxfmt](https://oxc.rs/docs/guide/usage/formatter)
 (`.oxfmtrc.json`). Run `npm run format` before committing; `npm run check` runs
@@ -125,12 +124,11 @@ When iterating, run the fastest checks first and widen gradually: start with
 of what changed), run `tools build <workspace>` if a test needs built output,
 run the narrowest test with `tools test <target> --filter <name>`, and only then
 run `tools check --affected`, `tools test --affected`, and full `npm run check`.
-Catching a compile error in `--fast` takes seconds instead of burning minutes—or
-waiting for a build slot on a shared machine—in a full build or test run. Keep
-strict error, cancellation, geometry, progress, and input-validation assertions
-intact. Treat every failure as evidence to diagnose, never as a reason to
-stretch a deadline, drop a frame, swap in a fixture for an enabled native test,
-or silently return an empty model.
+A compile error caught by `--fast` costs seconds, not minutes in a full build or
+test run. Keep strict error, cancellation, geometry, progress, and
+input-validation assertions intact. Treat every failure as evidence to diagnose,
+never as a reason to stretch a deadline, drop a frame, swap in a fixture for an
+enabled native test, or silently return an empty model.
 
 ### Faster local builds (optional)
 
@@ -352,10 +350,8 @@ Every change must uphold these rules (you can print them anytime with
   `.github/projections/workspace-dependencies/rules.yaml`).
 - First-party extractors, comparators, and renderers use the same public SDKs as
   third parties.
-- No text heuristics: renderers never infer meaning from the shape of display
-  text, guess fonts from it, or word it with word lists or language rules.
-  Extractors, vocabularies and definitions declare meaning, and an undeclared
-  value gets a fixed, documented default ([AGENTS.md](AGENTS.md#invariants)).
+- No text heuristics: meaning is declared upstream, never inferred from what
+  display text looks like ([AGENTS.md](AGENTS.md#invariants)).
 - Lifecycles in the hosts and integrations are modeled as explicit state
   machines (`packages/machine`), each backed by an `explore` test;
   `npm run check:machines` keeps implicit state from creeping back in.

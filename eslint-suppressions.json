@@ -3704,6 +3704,11 @@
       "count": 2
     }
   },
+  "packages/renderers/graph/src/dependencies/view.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
   "packages/renderers/graph/src/facts.ts": {
     "no-nested-ternary": {
       "count": 2
