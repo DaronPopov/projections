@@ -225,3 +225,15 @@ renderers.
     2026-11-10, and the 8 px opening floor was added the same day (see the kit
     guide's
     [filling the frame](../../docs/guides/renderer-kit.md#filling-the-frame)).
+11. Take meaning from declarations, never from the shape of text. Don't choose
+    a font, casing, wording, grouping, colour or break point by testing what a
+    label, kind, field name or value looks like (its casing, separators, word
+    count, suffixes or a word list): use what the extraction, vocabulary or
+    definition declares (a kind's `noun`, a label's format, a control group's
+    `label`), and when nothing is declared, one fixed, documented default:
+    the value as written, raw data keys and labels in the code font. Wrapping
+    and truncating by measured width is fine. The `code-font` check's
+    classifier is a check's, not a renderer's, and ESLint stops built-in
+    renderers importing it. See
+    [no text heuristics](../../AGENTS.md#invariants) and the
+    [audit](../../docs/design/text-heuristics-audit.md) of the ones still here.

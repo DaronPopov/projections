@@ -28,6 +28,14 @@ kit's [diff mode helpers](renderer-kit.md#diff-mode) (`diffModel`, `changeMark`,
 and `ValueChange`), then layer side-by-side and animated modes on top of the
 same view.
 
+**Take meaning from declarations, not from what text looks like.** Don't pick a
+label's font, a field name's casing, a kind's plural or a value's break points
+by testing its shape (camelCase, dots, word counts, suffixes or a word list).
+Use what the extraction and definition declare, such as a kind's `noun` or a
+field your extractor marks, and when nothing is declared, one fixed, documented
+default: the value as written, in one font. If the picture needs to know more,
+have the extractor say it (see [declared, never guessed](../../packages/renderers/README.md#writing-a-renderer)).
+
 ### Comparison modes
 
 Every mode speaks one vocabulary of change, drawn by the same kit primitives: a

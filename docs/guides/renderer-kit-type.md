@@ -84,7 +84,11 @@ The `code-font` check reports code set in sans and prose set in monospace
 ([renderer checks](../../packages/renderers/testing/README.md#craft-notes)). A
 font you give (`font`, or a list's `valueFont`) is declared: the check takes it
 at its word, so a `Field` set to `font="text"` for a message that quotes a
-version or a module path isn't flagged.
+version or a module path isn't flagged. The check's classifier belongs to the
+check: never pick a font, casing or wording in a renderer by testing what text
+looks like. Take it from what the extraction or definition declares, and when
+nothing is declared, use the fixed default (the component's, in the table
+above), not a guess (see [declared, never guessed](../../packages/renderers/README.md#writing-a-renderer)).
 
 ## Facts and value lists
 

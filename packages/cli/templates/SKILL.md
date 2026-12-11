@@ -972,6 +972,15 @@ tokens, but they can't tell whether it reads well:
     </Facts>
   </EntityCard>
   ```
+- **Declared, never guessed.** Don't decide a font, casing, wording, grouping,
+  colour or break point from what text looks like (its casing, separators,
+  word count, suffixes or a word list): `fieldWords`-style humanising,
+  suffix-rule plurals and "reads as prose" tests are wrong for someone's data
+  sooner or later. Take meaning from what the extraction and definition declare
+  (a kind's `noun`, a field your extractor names, a label your extractor marks
+  as code), and when nothing is declared, use one fixed default: show the value
+  as written, in one font (raw data keys and labels in the code font). If the
+  picture needs to know more, have the extractor say it.
 - **Chips are rare.** Use chips or pills for a few distinct items to pick out
   or select, such as tools, services or tags (about five in a card at most).
   Show values, settings and versions as key-value text, and lists as

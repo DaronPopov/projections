@@ -352,6 +352,10 @@ Every change must uphold these rules (you can print them anytime with
   `.github/projections/workspace-dependencies.rules.yaml`).
 - First-party extractors, comparators, and renderers use the same public SDKs as
   third parties.
+- No text heuristics: renderers never infer meaning from the shape of display
+  text. Extractors, vocabularies and definitions declare it, and an undeclared
+  value gets a fixed, documented default
+  ([AGENTS.md](AGENTS.md#invariants)).
 - Lifecycles in the hosts and integrations are modeled as explicit state
   machines (`packages/machine`), each backed by an `explore` test;
   `npm run check:machines` keeps implicit state from creeping back in.

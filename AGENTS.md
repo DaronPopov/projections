@@ -7,6 +7,33 @@ This repository must build and run from a fresh clone, without credentials,
 private repositories or files outside it; `npm run check:boundaries` enforces
 it.
 
+## Invariants
+
+All of them are in [CONTRIBUTING.md](CONTRIBUTING.md#invariants), and
+`tools context` prints them. This one shapes every display decision, so it's
+here too:
+
+**No text heuristics: renderers never infer meaning from text shape.**
+
+- Meaning is declared upstream. Extractors, vocabularies and definitions say
+  what a value is (a label's format and code runs, a kind's noun, a field's
+  display name), and renderers, the kit, the SDK and hosts apply it.
+- An undeclared value gets a fixed, documented default, never a guess: shown as
+  written, in one documented font (raw data keys and labels in the code font).
+- So no code decides a font, casing, wording, grouping, colour or break point
+  from what text looks like: its casing, separators, word count, suffixes or a
+  word list. Fitting text to measured width is geometry and is fine, and so is
+  parsing source code in an extractor.
+
+If a picture needs to know what text is, add the declaration (and its default)
+rather than a classifier.
+[The audit](docs/design/text-heuristics-audit.md) lists the heuristics still in
+the repository and what replaces each; don't add to it. ESLint stops renderer,
+kit and host code from importing the SDK's text classifiers
+([linting](docs/maintainers/linting.md#rules-of-our-own)).
+
+## Working here
+
 Ask the repository rather than this file: `tools` is its command line for
 agents. Here `tools` means `npm run tools --`, run from the repository root
 (`npx tools` works too). If `tools link` has put `projections-tools` on `PATH`,

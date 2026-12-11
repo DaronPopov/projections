@@ -50,6 +50,10 @@ guide. Read them, and the code they name in `packages/renderers/kit/src/`
   card moves. Keep card sizes fixed across progress.
 - Keep reduced motion, the host's playback settings and highlighting off
   working.
+- Take a label's font, casing and wording from what is declared, never from
+  what its text looks like, so a rename or crossfade never changes font because
+  the new text reads differently. See
+  [no text heuristics](../../../AGENTS.md#invariants).
 
 ## 3. Scrub and inspect real frames
 
