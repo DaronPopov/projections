@@ -14,7 +14,6 @@
     "src/infrastructure/**/*.ts",
     "src/nouns.ts",
     "src/facts.ts",
-    "src/label-font.ts",
     "src/facts/*.ts"
   ]
 }

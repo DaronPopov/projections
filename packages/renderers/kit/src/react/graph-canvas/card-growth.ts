@@ -1,7 +1,8 @@
 // How much taller cards grow for what they hold beyond a kind line and a one-line label.
 import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
-import {cardLabelLines, cardTextMetrics, labelRoom} from '../../card-text.js'
+import {cardTextMetrics, labelRunLines} from '../../card-text.js'
+import {cardLabelRuns} from '../../label-runs.js'
 import type {GraphCanvasProps} from './props.js'
 
 /**
@@ -11,20 +12,21 @@ import type {GraphCanvasProps} from './props.js'
  */
 export function labelGrowth(
   rows: readonly EntityChange<Entity>[],
-  props: Pick<GraphCanvasProps, 'labelLines' | 'prose'>,
+  props: Pick<GraphCanvasProps, 'labelLines' | 'prose' | 'labelRuns'>,
   widths: ReadonlyMap<string, number>,
   textScale: number,
   reserve: (row: EntityChange<Entity>) => number,
 ): Map<string, number> | undefined {
   if (props.labelLines === undefined || props.labelLines <= 1) return undefined
   const growth = new Map<string, number>()
+  const runsOf = cardLabelRuns(props)
   for (const row of rows) {
     const sides = [row.before, row.after].filter((side): side is Entity => side !== undefined && side.kind !== 'file')
     const lines = Math.max(
       1,
       ...sides.map(side => {
-        const room = labelRoom(widths.get(row.id) ?? 0, props.prose?.(side) ?? false, textScale, reserve(row))
-        return cardLabelLines(side.label, room, props.labelLines).length
+        const room = (widths.get(row.id) ?? 0) - 2 * cardTextMetrics.inset - reserve(row)
+        return labelRunLines(runsOf(side), room, props.labelLines, textScale).length
       }),
     )
     if (lines > 1) growth.set(row.id, (lines - 1) * cardTextMetrics.labelLine)

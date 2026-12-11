@@ -1,6 +1,6 @@
 // The graph canvas's props, controls, pace and entity limit.
 import type {Entity, Relationship} from '@githubnext/projections-schemas'
-import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
+import type {EntityChange, LabelRun} from '@githubnext/projections-renderer-sdk/presentation'
 import type {StatusPart} from '../../emphasis.js'
 import type {TransitionNode} from '../../graph-transition.js'
 import type {KindLineText} from '../../card-text.js'
@@ -58,8 +58,17 @@ export interface GraphCanvasProps extends RendererProps {
    * host's hover, selection, filter and annotations of them find it. The card still reports its own row's ID.
    */
   aliases?: ((id: string) => readonly string[] | undefined) | undefined
-  /** Cards whose label is human language rather than an identifier (for example a summary card), drawn in sans. */
+  /**
+   * Cards whose label is the renderer's own words rather than an extracted label (for example a summary card), drawn
+   * in sans whole. It takes precedence over `labelRuns`.
+   */
   prose?: ((entity: Entity) => boolean) | undefined
+  /**
+   * Each card's label as runs of code and text, each drawn, measured, wrapped and cut short in its own font. By default
+   * as the extraction declares them (`labelFormat`, `labelParts`, a vocabulary's kind default, else code), one font
+   * per run across a row's revisions (`rowLabelRuns`). The label's words are never read to choose a font.
+   */
+  labelRuns?: ((entity: Entity) => readonly LabelRun[]) | undefined
   /**
    * Presentation-only cards and links that stand for no extracted entity or
    * relationship, such as a summary of collapsed items: drawn and activated

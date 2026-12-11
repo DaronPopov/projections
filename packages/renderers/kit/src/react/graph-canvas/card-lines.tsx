@@ -1,9 +1,8 @@
 // A card's own text: its kind line with the detail at its right, then its label, each cut to fit.
-import {identifier, keyed, wrapAttribute} from '@githubnext/projections-renderer-sdk/presentation'
+import {identifier, keyed, labelRun, runsFormat, wrapAttribute, type LabelRun} from '@githubnext/projections-renderer-sdk/presentation'
 import type {Entity} from '@githubnext/projections-schemas'
 import type {TransitionNode} from '../../graph-transition.js'
 import {
-  cardLabelLines,
   cardTextMetrics,
   cardTextWidth,
   contextLength,
@@ -12,12 +11,21 @@ import {
   entityKindLine,
   kindNote,
   kindText,
+  labelRunLines,
   type KindLineText,
 } from '../../card-text.js'
+import {cardLabelRuns} from '../../label-runs.js'
 import {cardIconRoom, hasIcon} from '../../card-icons.js'
 import {KindLine} from './cards.js'
 import type {Drawing} from './drawing.js'
 import {relabelRise, minimumKind, minimumNote} from '../../constants.js'
+
+/** The text of a label's lines, joined. */
+const linesText = (lines: readonly (readonly LabelRun[])[]): string =>
+  lines
+    .flat()
+    .map(run => run.text)
+    .join('')
 
 /** What comes between a kind line and its note (see `KindLine`). */
 const noteSeparator = ' · '
@@ -33,10 +41,13 @@ export interface CardLinesLayout {
   kindLeft: number
   kindY: number
   labelY: number
+  /** The label's font when it has one (an identifier's, or none for words) and its run marker; none when mixed. */
   labelFont: object
-  /** The label on its lines (see `GraphCanvasProps.labelLines`), and each revision's, Before then After. */
-  shown: string[]
-  labels: string[][]
+  /** Whether the label mixes code and text, so each run sets its own font (`LineRuns`). */
+  mixed: boolean
+  /** The label's runs on its lines (see `GraphCanvasProps.labelLines`), and each revision's, Before then After. */
+  shown: LabelRun[][]
+  labels: LabelRun[][][]
   /** The baseline of the label's last line, in the revision with the most. */
   labelBottom: number
   /** Each revision's detail, and as drawn. */
@@ -68,8 +79,9 @@ export function cardLinesLayout(node: TransitionNode, entity: Entity, drawing: D
   const kindLeft = textLeft + (!fileNode && hasIcon(node, props.icon) ? cardIconRoom : 0)
   const kindY = top + cardTextMetrics.firstBaseline
   const labelY = top + (fileNode ? cardTextMetrics.firstBaseline : cardTextMetrics.labelBaseline)
-  const prose = props.prose?.(entity) ?? false
-  const labelFont = prose ? {} : identifier
+  const runsOf = cardLabelRuns(props)
+  const mixed = runsFormat(runsOf(entity)) === 'mixed'
+  const labelFont = runsFont(runsOf(entity))
   const details = [node.before, node.after].map(side => (side ? props.detail?.(side) : undefined))
   const shownDetails = details.map(text => (text ? detailText(text) : undefined))
   const kindLine = kindOf(entity) ?? entityKindLine(entity.kind)
@@ -99,10 +111,10 @@ export function cardLinesLayout(node: TransitionNode, entity: Entity, drawing: D
   // Text longer than the card holds ends in an ellipsis, and the card's tooltip has it whole. A file has no kind line,
   // so its detail sits at the right of its path, which leaves it room.
   const besideLabel = fileNode && detailWidth ? cardTextMetrics.detailGap + detailWidth : 0
-  const labelRoom = Math.floor((textRight - textLeft - besideLabel) / cardTextWidth('x', prose ? 'label' : 'mono', textScale))
+  const labelRoom = textRight - textLeft - besideLabel
   const lineLimit = fileNode ? 1 : props.labelLines
-  const shown = cardLabelLines(entity.label, labelRoom, lineLimit)
-  const labels = [node.before, node.after].map(side => (side ? cardLabelLines(side.label, labelRoom, lineLimit) : shown))
+  const shown = labelRunLines(runsOf(entity), labelRoom, lineLimit, textScale)
+  const labels = [node.before, node.after].map(side => (side ? labelRunLines(runsOf(side), labelRoom, lineLimit, textScale) : shown))
   const labelBottom = labelY + (Math.max(...labels.map(lines => lines.length)) - 1) * cardTextMetrics.labelLine
   const cutDetails = details.filter((text, index) => text !== undefined && fileDetails[index] !== shownDetails[index])
   const whole = [
@@ -110,7 +122,7 @@ export function cardLinesLayout(node: TransitionNode, entity: Entity, drawing: D
     // The note about the view stays out of the tooltip; the rest, cut short, is in it whole.
     !card && !fileNode && rest && note !== fullNote && note !== rest ? rest : undefined,
     ...(card ? [] : [...new Set(cutDetails)]),
-    !card && shown.join('') !== entity.label ? entity.label : undefined,
+    !card && linesText(shown) !== entity.label ? entity.label : undefined,
   ].filter(Boolean) as string[]
   return {
     entity,
@@ -122,6 +134,7 @@ export function cardLinesLayout(node: TransitionNode, entity: Entity, drawing: D
     kindY,
     labelY,
     labelFont,
+    mixed,
     shown,
     labels,
     labelBottom,
@@ -136,7 +149,7 @@ export function cardLinesLayout(node: TransitionNode, entity: Entity, drawing: D
 }
 
 export function CardLines({node, text}: {node: TransitionNode; text: CardLinesLayout}) {
-  const {fileNode, textLeft, kindLeft, kindY, labelY, labelFont, shown, labels, kindLine, kindShown, note, noteContext} = text
+  const {fileNode, textLeft, kindLeft, kindY, labelY, labelFont, mixed, shown, labels, kindLine, kindShown, note, noteContext} = text
   const relabeled = node.before && node.after && node.before.label !== node.after.label
   return (
     <>
@@ -153,24 +166,47 @@ export function CardLines({node, text}: {node: TransitionNode; text: CardLinesLa
             className={`node-label${fileNode ? ' file-path' : ''}`}
             opacity={index ? node.local : 1 - node.local}
           >
-            <LabelLines lines={labels[index] ?? []} x={textLeft} wrap={`label-${side}`} />
+            <LabelLines lines={labels[index] ?? []} x={textLeft} wrap={`label-${side}`} mixed={mixed} />
           </text>
         ))
       ) : (
         <text x={textLeft} y={labelY} {...labelFont} className={`node-label pk-diff-text${fileNode ? ' file-path' : ''}`}>
-          <LabelLines lines={shown} x={textLeft} wrap="label" />
+          <LabelLines lines={shown} x={textLeft} wrap="label" mixed={mixed} />
         </text>
       )}
     </>
   )
 }
 
-/** A label's lines: its text, or a line under the first for each line it wraps onto, each marked part of `wrap`. */
-function LabelLines({lines, x, wrap}: {lines: readonly string[]; x: number; wrap: string}) {
-  if (lines.length === 1) return lines[0]
-  return keyed(lines, line => line).map(([key, line], index) => (
+/**
+ * The font a label's `text` element sets: a label of one format is set in it whole (an identifier for code, the
+ * label's sans for text), marked as that run (`labelRun`); a mixed one sets none, and each run its own (`LineRuns`).
+ */
+function runsFont(runs: readonly LabelRun[]): object {
+  const format = runsFormat(runs)
+  if (format === 'mixed') return {}
+  return {...(format === 'code' ? identifier : {}), ...labelRun(format)}
+}
+
+/**
+ * A line's runs: its text, in the font its label's `text` sets, when the label has one format; else a `tspan` for each
+ * run, in its own font and marked as its run.
+ */
+function LineRuns({runs, mixed}: {runs: readonly LabelRun[]; mixed: boolean}) {
+  if (!mixed) return runs.map(run => run.text).join('')
+  return keyed(runs, run => `${run.format}:${run.text}`).map(([key, run]) => (
+    <tspan key={key} {...(run.format === 'code' ? identifier : {})} {...labelRun(run.format)}>
+      {run.text}
+    </tspan>
+  ))
+}
+
+/** A label's lines: its runs, or a line under the first for each line it wraps onto, each marked part of `wrap`. */
+function LabelLines({lines, x, wrap, mixed}: {lines: readonly (readonly LabelRun[])[]; x: number; wrap: string; mixed: boolean}) {
+  if (lines.length === 1) return <LineRuns runs={lines[0] ?? []} mixed={mixed} />
+  return keyed(lines, line => line.map(run => run.text).join('')).map(([key, line], index) => (
     <tspan key={key} x={x} dy={index ? cardTextMetrics.labelLine : 0} {...{[wrapAttribute]: wrap}}>
-      {line}
+      <LineRuns runs={line} mixed={mixed} />
     </tspan>
   ))
 }

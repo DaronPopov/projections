@@ -1,7 +1,7 @@
 // The graph canvas: lays out each comparison step, then draws the transition.
 import {useEffect, useMemo, useState} from 'react'
 import type {Entity} from '@githubnext/projections-schemas'
-import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
+import {runsFormat, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {statusParts} from '../../emphasis.js'
 import {createGraphTransition} from '../../graph-transition/create.js'
 import type {GraphTransition, TransitionNode} from '../../graph-transition.js'
@@ -23,6 +23,7 @@ import {subtitleGrowth} from './subtitle.js'
 import {labelGrowth, totalGrowth} from './card-growth.js'
 import {useMassFolds} from './mass-folds.js'
 import {isMassFold} from '../../mass-fold.js'
+import {cardLabelRuns, rowLabelRuns} from '../../label-runs.js'
 
 /**
  * The room a row's card keeps at the right of its kind line for its expander, when it has one (see `EntityCard`): on
@@ -71,7 +72,12 @@ interface Laid {
  * (`foldMassChanges`).
  */
 export function GraphCanvas(props: GraphCanvasProps) {
-  return <Canvas {...useMassFolds(props)} />
+  // Labels are drawn as the extraction declares them unless the renderer gives its own runs: across the whole document,
+  // so a card's font is the same in every view of it.
+  const document = props.scope?.all ?? props.model
+  const declared = useMemo(() => rowLabelRuns(document), [document])
+  const labelled = useMemo(() => (props.labelRuns ? props : {...props, labelRuns: declared}), [props, declared])
+  return <Canvas {...useMassFolds(labelled)} />
 }
 
 function Canvas(props: GraphCanvasProps) {
@@ -120,7 +126,8 @@ function Canvas(props: GraphCanvasProps) {
   const badgeWidth = useMemo(() => badgeCardWidth(model.entities, badges, textScale), [model, badges, textScale])
   const cards = useMemo(() => {
     if (!diff) return undefined
-    const {kindLine, detail, prose, describeStatus} = text.props
+    const {kindLine, detail, describeStatus} = text.props
+    const runsOf = cardLabelRuns(text.props)
     const card = (row: EntityChange<Entity>, width?: number) => {
       const entity = (row.after ?? row.before)!
       return diffCardText({
@@ -129,7 +136,8 @@ function Canvas(props: GraphCanvasProps) {
         kind: kindLine?.(entity) ?? entityKindLine(entity.kind),
         icon: hasIcon(row, icon),
         detail,
-        prose: prose?.(entity) ?? false,
+        // A diff card sets a label in one font: words when every run is text, else code.
+        prose: runsFormat(runsOf(entity)) === 'text',
         labelLines: text.props.labelLines,
         fields: fields?.get(row.id),
         status: describeStatus?.(statusNode(row)) ?? statusParts(row),
@@ -147,9 +155,9 @@ function Canvas(props: GraphCanvasProps) {
   const {subtitle} = props
   const widths = useMemo(() => {
     if (cards) return fanInWidths(model, new Map([...cards].map(([id, card]) => [id, card.width])), orientation)
-    const {kindLine, detail, prose, describeStatus} = text.props
+    const {kindLine, detail, prose, labelRuns, describeStatus} = text.props
     const status = describeStatus && ((row: EntityChange<Entity>) => describeStatus(statusNode(row)))
-    const rowText = {kindLine, detail, prose, icon, status, comparing, textScale, labelLines}
+    const rowText = {kindLine, detail, prose, labelRuns, icon, status, comparing, textScale, labelLines}
     const width = Math.max(
       badgeWidth,
       cardWidthRange.min,

@@ -1,9 +1,10 @@
 import type {Entity} from '@githubnext/projections-schemas'
-import {sentenceCase, type EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
+import {normalizedRuns, runsFormat, sentenceCase, type EntityChange, type LabelRun} from '@githubnext/projections-renderer-sdk/presentation'
 import {svgStatusWidth} from './svg-status.js'
 import {statusParts, type StatusPart} from './emphasis.js'
 import {cardIconRoom, hasIcon} from './card-icons.js'
-import {wrapCut, wrapText} from './wrap.js'
+import {wrapCut, wrapText, textSegments} from './wrap.js'
+import {cardLabelRuns, cutRuns, labelRunsWidth, runAdvance, runStyle, type LabelCut} from './label-runs.js'
 import {cardTextMetrics, cardWidthRange, subtitleMetrics, kindLineLength} from './constants.js'
 export {cardTextMetrics, cardWidthRange, subtitleMetrics, kindLineLength} from './constants.js'
 
@@ -196,8 +197,10 @@ export interface GraphCardText {
   kindLine?: ((entity: Entity) => KindLineText | undefined) | undefined
   /** A short code identifier right of the kind line, such as a version, cut to `cardTextMetrics.detailLength`. */
   detail?: ((entity: Entity) => string | undefined) | undefined
-  /** Whether an entity's label is human language, measured in semibold sans; otherwise it is measured as code. */
+  /** Whether an entity's label is human language, measured in semibold sans whole (`cardLabelRuns`). */
   prose?: ((entity: Entity) => boolean) | undefined
+  /** Each entity's label as runs of code and text, each measured in its font; code whole when absent. */
+  labelRuns?: ((entity: Entity) => readonly LabelRun[]) | undefined
   /** A card's icon before its kind line (`GraphCanvasProps.icon`), which the kind line makes room for. */
   icon?: ((entity: Entity) => string | undefined) | undefined
   /**
@@ -226,12 +229,12 @@ export function graphCardWidth(row: EntityChange<Entity>, text: GraphCardText = 
   const details = sides.map(side => text.detail?.(side)).filter((value): value is string => Boolean(value))
   const detail = Math.max(0, ...details.map(value => cardTextWidth(detailText(value), 'mono', scale)))
   const iconRoom = hasIcon(row, text.icon) ? cardIconRoom : 0
+  const runsOf = cardLabelRuns(text)
   let need = 0
   for (const entity of sides) {
-    const style = text.prose?.(entity) ? 'label' : 'mono'
     // A label that wraps needs only its widest line; one cut short, the widest card (the card label width rule).
-    const room = labelRoom(cardWidthRange.max, style === 'label', scale)
-    const label = cardLabelWidth(entity.label, style, room, entity.kind === 'file' ? 1 : text.labelLines, scale)
+    const room = cardWidthRange.max - 2 * m.inset
+    const label = labelRunsCardWidth(runsOf(entity), room, entity.kind === 'file' ? 1 : text.labelLines, scale)
     if (entity.kind === 'file') {
       need = Math.max(need, m.fileInset + label + m.inset)
       continue
@@ -255,4 +258,71 @@ export function graphCardWidth(row: EntityChange<Entity>, text: GraphCardText = 
 /** The one width a graph's cards share: the widest any of its rows' text needs (see `graphCardWidth`). */
 export function graphCardsWidth(rows: readonly EntityChange<Entity>[], text: GraphCardText = {}): number {
   return rows.reduce<number>((widest, row) => Math.max(widest, graphCardWidth(row, text)), cardWidthRange.min)
+}
+
+/** The runs a single run's lines make: each line one run of its format. */
+const asRuns = (lines: readonly string[], format: LabelRun['format']): LabelRun[][] => lines.map(text => (text ? [{text, format}] : []))
+
+/** Pieces a line of mixed runs may break between: each run's break opportunities (`textSegments`), and its ends. */
+function pieces(runs: readonly LabelRun[]): LabelRun[] {
+  return runs.flatMap(run => textSegments(run.text).map(text => ({text, format: run.format})))
+}
+
+/** The width of a line less the spaces it ends in, which don't count against its room. */
+function lineWidth(line: readonly LabelRun[], textScale: number): number {
+  const last = line.at(-1)
+  if (!last) return 0
+  return labelRunsWidth([...line.slice(0, -1), {text: last.text.trimEnd(), format: last.format}], textScale)
+}
+
+/**
+ * A label's runs on lines `room` card units wide, each run in its own font. Runs of one format are laid out as a card
+ * label of that font always was (`cardLabelLines`, by characters of its advance), so declaring a format never moves a
+ * line break. Mixed runs fill each line with whole pieces (`pieces`: between runs and at each run's break
+ * opportunities), and a label needing more than `max` lines, or a piece wider than a line, has its last line cut
+ * (`cutRuns`, at its `end` or `start`). An empty label is one empty line.
+ */
+export function labelRunLines(runs: readonly LabelRun[], room: number, max = 1, textScale = 1, cut: LabelCut = 'end'): LabelRun[][] {
+  const format = runsFormat(runs)
+  if (format !== 'mixed') {
+    const text = runs.map(run => run.text).join('')
+    const characters = Math.floor(room / runAdvance(format, textScale))
+    if (cut === 'start' && max <= 1) return [cutRuns(runs, room, textScale, 'start')]
+    return asRuns(cardLabelLines(text, characters, max), format)
+  }
+  if (max <= 1 || labelRunsWidth(runs, textScale) <= room) return [cutRuns(runs, room, textScale, cut)]
+  const lines: LabelRun[][] = []
+  let line: LabelRun[] = []
+  const all = pieces(runs)
+  for (const [index, piece] of all.entries()) {
+    if (lineWidth([...line, piece], textScale) <= room) {
+      line.push(piece)
+      continue
+    }
+    // The last line, or a piece wider than a whole line: what is left is cut to fit.
+    if (lines.length === max - 1 || !line.length) {
+      lines.push(cutRuns([...line, ...all.slice(index)], room, textScale, 'end'))
+      return lines.map(normalizedRuns)
+    }
+    lines.push(line)
+    line = [piece]
+  }
+  lines.push(line)
+  return lines.map(normalizedRuns)
+}
+
+/**
+ * The width a card's label needs, as `cardLabelWidth` measures one in a single font: runs of one format exactly as it
+ * does; mixed runs their widest line when they wrap onto at most `lines` lines in `room` card units (the widest
+ * card's label room), else their whole width.
+ */
+export function labelRunsCardWidth(runs: readonly LabelRun[], room: number, lines = 1, textScale = 1): number {
+  const format = runsFormat(runs)
+  if (format !== 'mixed') {
+    const characters = Math.floor(room / runAdvance(format, textScale))
+    return cardLabelWidth(runs.map(run => run.text).join(''), runStyle(format), characters, lines, textScale)
+  }
+  const whole = labelRunsWidth(runs, textScale)
+  if (whole <= room || lines <= 1) return whole
+  return Math.max(...labelRunLines(runs, room, lines, textScale).map(line => lineWidth(line, textScale)))
 }
