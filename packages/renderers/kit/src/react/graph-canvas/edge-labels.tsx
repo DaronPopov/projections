@@ -1,6 +1,6 @@
 // Edge labels as drawn (design study, #739): pills and fallback markers on their routes, and the key under a drawing.
-import type {EdgeLabel, EdgeLabelFallback, EdgeLabelKey, PlacedEdgeLabel} from '../../graph-canvas/edge-labels.js'
-import {labelText} from '../../graph-canvas/edge-labels.js'
+import {labelText, type EdgeLabel, type EdgeLabelFallback, type EdgeLabelKey} from '../../graph-canvas/edge-labels.js'
+import type {PlacedEdgeLabel} from '../../graph-canvas/edge-label-placement.js'
 import {edgeLabelMetrics} from '../../constants.js'
 
 /**
@@ -33,6 +33,8 @@ export function EdgeLabelLayer({placed, opacityOf}: {placed: readonly PlacedEdge
               <tspan className={`pk-edge-label-${label.tone}`}>{label.marker}</tspan>
             ) : (
               label.parts.map((part, index) => (
+                // A label's parts never reorder: each is the run of text at its place.
+                // eslint-disable-next-line @eslint-react/no-array-index-key
                 <tspan key={index} className={`pk-edge-label-${part.tone}${part.struck ? ' pk-edge-label-struck' : ''}`}>
                   {part.text}
                 </tspan>

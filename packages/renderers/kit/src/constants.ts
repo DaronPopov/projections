@@ -568,4 +568,6 @@ export const edgeLabelMetrics = {
   sampleSpacing: 4,
   /** The baseline of the pill's text below its centre. */
   baseline: 4,
+  /** How many points a cubic adds to a route's chain (`Spline`): two handles and its end. */
+  cubicStride: 3,
 } as const
