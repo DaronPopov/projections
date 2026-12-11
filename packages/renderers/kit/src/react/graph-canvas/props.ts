@@ -8,7 +8,7 @@ import type {RendererProps} from '../shell/props.js'
 import type {FieldLine} from '../../diff/lines.js'
 import {zoomControls} from '../../zoom.js'
 import type {CardAccent, CardBadge} from '../../graph-canvas/badges.js'
-import type {EdgeLabelStudy} from '../../graph-canvas/edge-labels.js'
+import type {EdgeLabelStudy, KindLabel} from '../../graph-canvas/edge-labels.js'
 export {graphCanvasPace, graphEntityLimit} from '../../constants.js'
 
 /**
@@ -153,6 +153,11 @@ export interface GraphCanvasProps extends RendererProps {
   edgeLabels?: EdgeLabelStudy | undefined
   /** A relationship kind in words, for edge labels (default `kindWords`: `waits-for` → `waits for`). */
   relationshipKindName?: ((kind: string) => string) | undefined
+  /**
+   * A relationship kind's declared label, from a vocabulary the extraction declares (`relationshipKindLabels`): edge
+   * labels name the kind with it, in monospace when it is code, before `relationshipKindName`.
+   */
+  relationshipKindLabel?: ((kind: string) => KindLabel | undefined) | undefined
   /** A relationship's paint while its change isn't emphasized, such as a color per relationship kind. */
   relationshipColor?: ((relationship: Relationship) => string | undefined) | undefined
   /**

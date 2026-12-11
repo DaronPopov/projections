@@ -512,6 +512,10 @@
 .pk-edge-label-struck {
   text-decoration: line-through;
 }
+/* A kind's declared label that names an API (`WithReference`), set as code. */
+.pk-edge-label-code {
+  font-family: var(--font-mono);
+}
 .pk-edge-label-marker .pk-edge-label-back {
   stroke: var(--border-strong);
   stroke-width: var(--stroke);

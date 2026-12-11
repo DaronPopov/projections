@@ -546,6 +546,8 @@ export const obstacleOpacity = 0.5
 export const edgeLabelMetrics = {
   /** Advance of a character of the pill's text. */
   advance: 6.6,
+  /** Advance of a character of the pill's code text (a declared label that names an API), in monospace. */
+  codeAdvance: 7.5,
   /** The pill's height: one line of text and its padding. */
   height: 18,
   /** Space between the pill's sides and its text. */
@@ -557,7 +559,7 @@ export const edgeLabelMetrics = {
   /** How far a pill slides along its run between the places tried, from the run's middle outward. */
   slide: 8,
   /** Most characters of a pill's text; longer text ends in an ellipsis (the relationship's tooltip has it whole). */
-  maxCharacters: 44,
+  maxCharacters: 48,
   /** The side of a fallback marker's square chip (`EdgeLabelStudy.fallback` `marker`). */
   marker: 16,
   /** How far a cubic's handles may stray from its chord, as a share of the stroke, for it to count as straight. */

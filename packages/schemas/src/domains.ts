@@ -115,6 +115,38 @@ export const vocabularies = {
   },
 } as const satisfies Record<Vocabulary, {schemas: readonly DomainSchema[]; document: string; description: string}>
 
+/** How a vocabulary names one of its relationship kinds where a renderer labels the relationship (edge labels). */
+export interface RelationshipKindLabel {
+  /** The label as drawn: the term the ecosystem's own developers write, such as the API that declares the relationship. */
+  label: string
+  /** `label` is code (an API's name), drawn in monospace; words when unset. */
+  code?: true
+  /** What the relationship means, for the label's tooltip and the vocabulary's documentation. */
+  description: string
+}
+
+/**
+ * Edge labels design study (#739): the display label each vocabulary declares for its relationship kinds, by
+ * vocabulary name, then kind. A renderer labels a relationship with its kind's declared label from a vocabulary its
+ * extraction declares (`vocabularies`), never with text derived from the kind's identifier. `aspire/v0` is the proposed
+ * vocabulary for .NET Aspire app models (not yet in `vocabularyNames`), whose relationships are the AppHost calls that
+ * declare them.
+ */
+export const relationshipKindLabels: Readonly<Record<string, Readonly<Record<string, RelationshipKindLabel>>>> = {
+  'aspire/v0': {
+    references: {
+      label: 'WithReference',
+      code: true,
+      description: 'The resource is wired to the other at run time: its connection string or service-discovery endpoint.',
+    },
+    'waits-for': {
+      label: 'WaitFor',
+      code: true,
+      description: 'The resource starts only once the other is running (and healthy, where it has a health check).',
+    },
+  },
+}
+
 /**
  * Every typed `data` rule of the domain schemas and vocabularies, the single source of the published JSON Schemas'
  * `data` types, of `DataOf` and of `fixtures/data-rules.json`, which the engine's own rule table must equal. They
