@@ -59,6 +59,7 @@ import {DependencyLine, DiLine, partsShown} from './diff-lines.js'
 import {LifetimePill, useTextAdvances} from './lifetime-pill.js'
 import {diffDrawn} from './drawn.js'
 import {keyed} from '@githubnext/projections-renderer-sdk/presentation'
+import {entityAliasesAttribute} from '@githubnext/projections-renderer-sdk/interactions'
 import {listingWords, type RegistrationRow} from './registrations.js'
 import {ListingDiffCard} from './listing-card.js'
 
@@ -146,6 +147,9 @@ function partPaths(card: DiDiffUnit, registered: boolean, inset = 0, footer = 0)
   }
 }
 
+/** A part that presents no entity besides its own. */
+const presentsNothing: readonly string[] = []
+
 /**
  * One selectable part: the entity element, a button tinted with its own
  * change under the card's text, clipped to the card's shape. Hover, focus
@@ -162,10 +166,13 @@ function Part({
   selected,
   onSelect,
   pill,
+  presents = presentsNothing,
 }: {
   id: string
   part: PartName
   d: string
+  /** The entities the part presents besides its own (`presentedParts`), so the host's selection, hover and filter find it. */
+  presents?: readonly string[]
   /** The lifetime's pill: the part's change fills `d`, its hover, focus and selection tint the pill instead. */
   pill?: ReturnType<typeof textPill> | undefined
   label: string
@@ -184,6 +191,7 @@ function Part({
       tabIndex={0}
       aria-label={label}
       {...selectControl(selected)}
+      {...(presents.length ? {[entityAliasesAttribute]: JSON.stringify(presents)} : {})}
       {...change}
       style={{'--emphasis': emphasis} as CSSProperties}
       onClick={event => {
@@ -321,6 +329,7 @@ function OneRegistrationDiffCard({
           selected={selectedPart(unit.registrationId)}
           onSelect={onSelect}
           pill={pill}
+          presents={card.presents.registration}
         />
       )}
       {unit.contract && unit.serviceId && (
@@ -349,6 +358,7 @@ function OneRegistrationDiffCard({
         emphasis={partEmphasis(unit.implementationId ?? unit.serviceId)}
         selected={selectedPart(unit.implementationId) || (!unit.contract && selectedPart(unit.serviceId))}
         onSelect={onSelect}
+        presents={card.presents.implementation}
       />
 
       {tone && (

@@ -144,8 +144,12 @@
 .di-card-fill[data-change] > .di-slice {
   fill: color-mix(in srgb, var(--pk-region-fill) calc(var(--emphasis, 1) * 100%), transparent);
 }
-/* A modified part of a card that shows its values gets a neutral tint to locate it: the values carry the change. */
-.pk-holds-changes > .di-part[data-change='modified'] > .di-part-change {
+/*
+ * A changed part of a card that shows its values gets a neutral tint to locate it: the values carry the change. That
+ * includes a part that arrived or left (a registration, a swapped .NET implementation), whose hue would hold
+ * the old value struck through in the removed hue and the new one in the added.
+ */
+.pk-holds-changes > .di-part[data-change] > .di-part-change {
   fill: color-mix(in srgb, var(--recessed) calc(var(--emphasis, 1) * 100%), transparent);
 }
 .di-dependencies {

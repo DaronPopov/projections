@@ -6,6 +6,7 @@ import {renderToStaticMarkup} from 'react-dom/server'
 import {rendererSummary, stepEmphasis} from '@githubnext/projections-renderer-kit'
 import {summarySentence} from '@githubnext/projections-renderer-sdk/presentation'
 // `npm test` compiles src/ (without the browser entry) to this cache directory first.
+import {createDiDiff} from '../node_modules/.cache/test/diff-model.js'
 import {diFacts} from '../node_modules/.cache/test/facts.js'
 import {buildDiModel} from '../node_modules/.cache/test/model.js'
 import {DependencyInjectionRenderer} from '../node_modules/.cache/test/renderer.js'
@@ -109,6 +110,22 @@ test('the summary states the lifetimes and implementations each comparison chang
   )
   assert.equal(summarySentence(summary.items, 'en-US'), '8 services · 10 registrations +2 · 10 implementations +2 · 10 dependencies +2')
   assert.deepEqual(await facts('large-shop'), {'implementation-changed': 1, 'lifetime-changed': 3})
+})
+
+test('a diff card presents what it folds but draws no part for: a swapped implementation', async () => {
+  const card = async (name, id) => createDiDiff(await scenario(name)).units.find(unit => unit.id === service(id))
+  const implementation = name => `implementation:Shop:Shop.${name}`
+  // .NET gives each implementation an entity: the one the registration named before is drawn by the one it names now.
+  assert.deepEqual((await card('captive-introduced', 'IEmailSender')).presents, {
+    registration: [],
+    implementation: [implementation('SmtpEmailSender')],
+  })
+  assert.deepEqual((await card('captive-fixed', 'IEmailSender')).presents, {
+    registration: [],
+    implementation: [implementation('SendGridEmailSender')],
+  })
+  // A listing card draws a row for each registration and its implementation, so it presents nothing besides.
+  assert.deepEqual((await card('several-registrations', 'IEventSink')).presents, {registration: [], implementation: []})
 })
 
 test('every scenario of a real extraction draws coherent frames all the way through, both ways', async () => {

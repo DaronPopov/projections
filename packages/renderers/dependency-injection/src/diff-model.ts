@@ -59,6 +59,14 @@ export interface DiDiffUnit {
   text: DiCardText
   /** A card that lists its registrations (`listsRegistrations`): its rows, matched across revisions, and their layout. */
   listing?: DiListing | undefined
+  /** What a one-registration card folds in that no part of its own draws, by the part that presents it (see `presentedParts`). */
+  presents: DiPresented
+}
+
+/** The entities a diff card's registration and implementation parts present besides their own (`data-entity-aliases`). */
+export interface DiPresented {
+  registration: string[]
+  implementation: string[]
 }
 
 /** The registrations a diff card lists, one row each (see `registrationRows`), laid out (`registrationsText`). */
@@ -147,6 +155,29 @@ export interface DiDiff {
   row: (id: string) => EntityChange<Entity> | undefined
 }
 
+/** What a card presents when its parts draw everything it folds in. */
+const presentsNothing: DiPresented = {registration: [], implementation: []}
+
+/**
+ * The entities either revision folds into a one-registration card that none of its parts draws, so the card still
+ * presents them: a .NET implementation the registration no longer names (each is an entity of its own there), or a
+ * registration only the other revision has. A registration is presented by the registration part, when the card has
+ * one, and the rest by the implementation part, which every card has.
+ */
+export function presentedParts(
+  card: {unit: DiUnit; before?: DiUnit | undefined; after?: DiUnit | undefined},
+  kindOf: (id: string) => string | undefined,
+): DiPresented {
+  const {unit} = card
+  const drawn = new Set([unit.id, unit.serviceId, unit.registrationId, unit.implementationId])
+  const presented: DiPresented = {registration: [], implementation: []}
+  for (const id of new Set([...(card.before?.parts ?? []), ...(card.after?.parts ?? [])])) {
+    if (drawn.has(id)) continue
+    presented[kindOf(id) === 'registration' && unit.registrationId ? 'registration' : 'implementation'].push(id)
+  }
+  return presented
+}
+
 /**
  * Diff mode: both revisions at once, in the transition's own composition
  * (the same union layout), every unit and link drawn once with its change.
@@ -207,6 +238,13 @@ export function createDiDiff(
       dependencies,
     })
     const listing = listsRegistrations(a, b) ? diListing(a, b, unit, dependencies, part => entityRows.get(part)) : undefined
+    // A listing card draws a row for each registration and its implementation, so it presents nothing else.
+    const presents = listing
+      ? presentsNothing
+      : presentedParts({unit, before: a, after: b}, part => {
+          const row = entityRows.get(part)
+          return (row?.after ?? row?.before)?.kind
+        })
     return {
       id,
       before: a,
@@ -218,6 +256,7 @@ export function createDiDiff(
       dependencies,
       text,
       listing,
+      presents,
       ...foldSize(union.folds.get(id), listing?.layout.height ?? text.height),
     }
   })
