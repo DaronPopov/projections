@@ -140,6 +140,14 @@ test('relationships of different kinds between the same two cards name their kin
     lines.get('db')?.map(line => line.key),
     ['← api conditional'],
   )
+  // A vocabulary the extractions declare names each kind in its words.
+  const declared = {vocabularies: ['aspire/v0']}
+  assert.deepEqual(
+    relationshipFieldLines({...model, before: declared, after: declared})
+      .get('api')
+      ?.map(line => line.key),
+    ['← web (references) conditional', '← web (waits for) conditional'],
+  )
 })
 
 test("a relationship's change that the card's detail already shows marks the detail rather than repeating it", () => {

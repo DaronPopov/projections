@@ -92,6 +92,7 @@ pub const VOCABULARIES: &[(&str, &[&str])] = &[
     ("infrastructure/v0", &["architecture/v0"]),
     ("runtime-policy/v0", &["architecture/v0"]),
     ("agentic-workflows/v0", &["architecture/v0"]),
+    ("aspire/v0", &["architecture/v0"]),
     ("scenarios/v0", &["graph/v0"]),
 ];
 

@@ -34,7 +34,7 @@ inline. A modified relationship's changes (a dependency's version requirement, a
 call's weight) are drawn on the card it points to, after the card's own, each
 led by the card it comes from (`← checkout version`, then `2.3.1 → 2.4.0`), and
 by its kind when relationships of more than one kind join the two cards
-(`← webfrontend (waits-for) conditional`, beside
+(`← webfrontend (waits for) conditional`, beside
 `← webfrontend (references) conditional`): by default every data field that
 changed (`relationshipLines`), or what `changedRelationshipFields(row)` returns
 (`false` draws none). A relationship change the card's detail already shows (a
@@ -48,34 +48,28 @@ or generic, never inside a word. Only a word longer than a whole line is cut
 with an ellipsis, and the card's tooltip has it whole. If a value exceeds six
 lines, the card notes that the full value is in the detail panel.
 
-**Edge labels (design study, #739).** Off by default. `edgeLabels`
-(`EdgeLabelStudy`, else the page-wide `globalThis.projectionsEdgeLabels` that
-`edgeLabelStudy` reads) draws a small sans pill on a relationship naming its
-kind or its change. `edgeLabels` decides which relationships carry one:
-`minimal` labels only two cards joined by more than one kind; `needed` adds
-every relationship in a drawing of more than one kind whose kind isn't otherwise
-clear (a color per kind with a legend is); `comparisons` adds every changed one,
-with what changed (`+ waits for`, `references → waits for`,
-`conditional: → true`). `parallel` `one` draws two kinds between the same cards
-as one route, midway between theirs, with one pill naming both
-(`references · waits for`, and a change both made alike said once after them);
-`each` keeps a route and a pill each. `placeEdgeLabels` puts each pill on its
-route's longest straight run (`straightRuns`), sliding along it and then trying
-shorter runs, or, on a route with no straight run long enough (an S-bend), along
-its curve from the middle out. A pill keeps `edgeLabelMetrics.gap` from every
-card and every other pill, covers no other relationship's line and never crosses
-a boundary's outline. Its text is measured as drawn (`canvasTextMeasure`).
-Labels are placed in rank order (parallel, then changed, then the rest). A pill
-is never shrunk: with no room it becomes a one-letter marker that a key under
-the drawing names (`fallback` `marker`), or is left out, with the key counting
-it and its relationship's tooltip naming it (`tooltip`). While animated, each
-label keeps its most compact shape at either end of the transition
-(`compactShapes`), so it doesn't flip as cards reflow; it can still give way
-where the room mid-reflow is tighter than at either end. The pill sits on the
-stage's color, so its line breaks around it. Its text is muted, or in its
-relationship's change hue, never on another strong color. Each pill fades with
-the relationship that carries it. Renderers that route their own relationships
-(dependency injection, GitHub Actions) use `labelRoutes` with the same rule.
+**Edge labels.** Relationships carry no labels by default: what one is is
+usually implied by the cards it joins, its color or the one kind the drawing
+has. The kit labels them by one rule, `kindsAmbiguous`: only where relationships
+of more than one kind join two cards one way, in either revision (an Aspire
+front end that both references and waits for its API), whose arrows alone would
+say nothing of which is which. Such a pair is drawn as one arrow, running midway
+between their routes, with one pill naming each kind once
+(`references · waits for`), each in its relationship's change hue in the diff
+(`edgeLabels`). The words are the kind's `label` in the `relationshipKinds` of a
+vocabulary the extraction declares (`declaredKindLabels`, from
+`@githubnext/projections-schemas`), never words made from the kind's identifier;
+a pair a kind of which no vocabulary names keeps an arrow each and no label.
+`placeEdgeLabels` puts the pill on its route's longest straight run
+(`straightRuns`), sliding along it and then trying shorter runs, or, on a route
+with no straight run long enough (an S-bend), along its curve from the middle
+out. A pill keeps `edgeLabelMetrics.gap` from every card and every other pill,
+covers no other relationship's line and never crosses a boundary's outline. Its
+text is measured as drawn. A pill is never shrunk: with no room it is left out,
+a note under the drawing counting it and its arrow's tooltip naming its kinds.
+While animated, a label with no room at either end of the transition is left out
+throughout, so it doesn't appear and vanish as cards reflow. The pill sits on
+the stage's color, so its line breaks around it, and fades with its arrow.
 Placement is in layout units, so a phone-width frame draws the same labels,
 scaled with the drawing.
 

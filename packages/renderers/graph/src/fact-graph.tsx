@@ -1,9 +1,9 @@
 // The graph, DAG and architecture presentations: the staged graph canvas with the card facts a definition asks for.
 import {useEffect, useMemo} from 'react'
 import {GraphCanvas, graphCanvasControls, useLegend, type GraphCanvasProps} from '@githubnext/projections-renderer-kit/react'
-import {edgeLabelStudy, type ComparisonModel, type KindLabel} from '@githubnext/projections-renderer-kit'
+import type {ComparisonModel} from '@githubnext/projections-renderer-kit'
 import type {RendererControl, SubjectIconName} from '@githubnext/projections-renderer-sdk/protocol'
-import {relationshipKindLabels, type Entity} from '@githubnext/projections-schemas'
+import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
 import {labelsInWords} from './label-font.js'
 import {cardChanges, cardFacts, drawnKinds, factControls, factFields, parallelKinds, pointerField, withRelationships} from './facts.js'
@@ -84,8 +84,6 @@ export function FactGraph(
     const words = labelsInWords(graph)
     return (entity: Entity) => presentationProse?.(entity) === true || words(entity)
   }, [graph, presentationProse])
-  // Edge labels (design study) name a kind by the label a declared vocabulary gives it, never by its identifier.
-  const relationshipKindLabel = useMemo(() => declaredKindLabel(model, edgeLabelStudy().vocabularies), [model])
   // A synthetic card (a collapsed boundary's summary) carries the facts its presentation gives it in its `data`.
   return (
     <GraphCanvas
@@ -99,24 +97,6 @@ export function FactGraph(
       prose={labelInWords}
       detail={facts.detail ?? canvas.detail}
       relationshipColor={facts.relationshipColor}
-      relationshipKindLabel={relationshipKindLabel}
     />
   )
-}
-
-/**
- * A relationship kind's label as the vocabularies the extractions declare give it (`relationshipKindLabels`), with the
- * study's page-wide ones (`EdgeLabelStudy.vocabularies`); none when no declared vocabulary names the kind.
- */
-function declaredKindLabel(model: ComparisonModel, studied: readonly string[] = []): ((kind: string) => KindLabel | undefined) | undefined {
-  const names = [...new Set([...(model.after.vocabularies ?? []), ...(model.before.vocabularies ?? []), ...studied])]
-  const tables = names.flatMap(name => {
-    const table = relationshipKindLabels[name]
-    return table ? [table] : []
-  })
-  if (!tables.length) return undefined
-  return kind => {
-    const declared = tables.map(table => table[kind]).find(label => label !== undefined)
-    return declared && {text: declared.label, ...(declared.code ? {code: true as const} : {})}
-  }
 }

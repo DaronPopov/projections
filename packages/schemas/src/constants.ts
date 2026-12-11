@@ -19,6 +19,7 @@ export const vocabularyNames = [
   'infrastructure/v0',
   'runtime-policy/v0',
   'agentic-workflows/v0',
+  'aspire/v0',
   'scenarios/v0',
 ] as const
 /** A vocabulary name, such as `dependency-injection/v0`, from `vocabularyNames`. */

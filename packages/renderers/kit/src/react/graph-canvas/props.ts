@@ -8,7 +8,6 @@ import type {RendererProps} from '../shell/props.js'
 import type {FieldLine} from '../../diff/lines.js'
 import {zoomControls} from '../../zoom.js'
 import type {CardAccent, CardBadge} from '../../graph-canvas/badges.js'
-import type {EdgeLabelStudy, KindLabel} from '../../graph-canvas/edge-labels.js'
 export {graphCanvasPace, graphEntityLimit} from '../../constants.js'
 
 /**
@@ -116,7 +115,7 @@ export interface GraphCanvasProps extends RendererProps {
   /**
    * Diff mode's field changes of a modified relationship (a dependency's version range, a call's weight), drawn on the
    * card it points to after that card's own, each led by the card it comes from (`← checkout version`), and by its
-   * kind when relationships of more than one kind join the two cards (`← web (waits-for) conditional`): by default
+   * kind when relationships of more than one kind join the two cards (`← web (waits for) conditional`): by default
    * every data field that changed (`relationshipLines`). A relationship whose ends changed is drawn as its old and new
    * routes instead. `false` draws none, for a renderer that shows them another way.
    */
@@ -146,18 +145,6 @@ export interface GraphCanvasProps extends RendererProps {
   icon?: ((entity: Entity) => string | undefined) | undefined
   /** A card's accent: a band in its paint along the card's leading edge, its meaning in the card's accessible name. */
   accent?: ((entity: Entity) => CardAccent | undefined) | undefined
-  /**
-   * Edge labels (design study, `EdgeLabelStudy`): which relationships carry a pill naming their kind or change, and how
-   * parallel ones are labelled. Unset reads the study's page-wide setting (`edgeLabelStudy`), which is none.
-   */
-  edgeLabels?: EdgeLabelStudy | undefined
-  /** A relationship kind in words, for edge labels (default `kindWords`: `waits-for` → `waits for`). */
-  relationshipKindName?: ((kind: string) => string) | undefined
-  /**
-   * A relationship kind's declared label, from a vocabulary the extraction declares (`relationshipKindLabels`): edge
-   * labels name the kind with it, in monospace when it is code, before `relationshipKindName`.
-   */
-  relationshipKindLabel?: ((kind: string) => KindLabel | undefined) | undefined
   /** A relationship's paint while its change isn't emphasized, such as a color per relationship kind. */
   relationshipColor?: ((relationship: Relationship) => string | undefined) | undefined
   /**

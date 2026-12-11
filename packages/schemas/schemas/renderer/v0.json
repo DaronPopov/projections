@@ -46,7 +46,14 @@
             "enum": ["graph/v0", "dag/v0", "treemap/v0", "metrics/v0", "api/v0", "database/v0", "architecture/v0"]
           },
           "vocabulary": {
-            "enum": ["dependency-injection/v0", "infrastructure/v0", "runtime-policy/v0", "agentic-workflows/v0", "scenarios/v0"]
+            "enum": [
+              "dependency-injection/v0",
+              "infrastructure/v0",
+              "runtime-policy/v0",
+              "agentic-workflows/v0",
+              "aspire/v0",
+              "scenarios/v0"
+            ]
           }
         }
       },

@@ -327,8 +327,11 @@ places shows each place by its path (`payload[5].type: string → number`), and 
 value too long for the card shows only the part that changed, with `…` for the
 rest. A modified relationship's changes are listed on the card it points to, led
 by the card it comes from, and by its kind when relationships of more than one
-kind join the same two cards (`← webfrontend (waits-for) conditional`), so an
-Aspire resource's reference and wait for another read apart.
+kind join the same two cards (`← webfrontend (waits for) conditional`), so an
+Aspire resource's reference and wait for another read apart. Relationships carry
+no labels, except where relationships of more than one kind join two cards: they
+are drawn as one arrow labelled with each kind (`references · waits for`), in
+the words the extraction's vocabulary declares.
 
 - **Color by** adds a colored accent stripe along each card's leading edge based
   on its kind or a field value (booleans show the field name or `not <field>`).

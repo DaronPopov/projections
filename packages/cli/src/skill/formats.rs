@@ -29,6 +29,10 @@ fn schema(id: &str) -> Option<(&'static str, &'static str)> {
             include_str!("../../../schemas/schemas/vocabularies/agentic-workflows/v0.json"),
             "vocabularies-agentic-workflows",
         ),
+        "aspire/v0" => (
+            include_str!("../../../schemas/schemas/vocabularies/aspire/v0.json"),
+            "vocabularies-aspire",
+        ),
         "scenarios/v0" => (
             include_str!("../../../schemas/schemas/vocabularies/scenarios/v0.json"),
             "vocabularies-scenarios",

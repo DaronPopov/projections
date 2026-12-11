@@ -4,10 +4,6 @@ import {
   changedEnds,
   classifyChange,
   crossedCards,
-  edgeLabelStudy,
-  labelRoutes,
-  relationshipLines,
-  type RoutedEdge,
   type GraphLayout,
   isChanged,
   isDrawn,
@@ -17,7 +13,6 @@ import {
 } from '@githubnext/projections-renderer-kit'
 import type {Relationship} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
-import {EdgeLabelLayer} from '@githubnext/projections-renderer-kit/react'
 import {revision, type Side} from './model.js'
 import type {Size, Style} from './stage.js'
 
@@ -53,32 +48,6 @@ export function changedLinkEnds(links: readonly Link[], comparing: boolean): Rea
       toId: link.to,
     })),
   )
-}
-
-/** A relationship kind in words, for edge labels, read along the arrow: a job `needed by` the next, a trigger that `starts` it. */
-const kindNames: Readonly<Record<string, string>> = {precedes: 'needed by', triggers: 'starts'}
-
-/** Edge labels (design study, the kit's `labelRoutes`) for the arrows as routed. */
-function arrowLabels(links: readonly Link[], layout: GraphLayout, cards: readonly RouteObstacle[], side: Side) {
-  const edges: RoutedEdge[] = links.flatMap(link => {
-    const route = layout.routes.get(link.key)
-    if (!route) return []
-    const change = linkChange(link) ?? 'unchanged'
-    return [
-      {
-        key: link.key,
-        fromId: link.from,
-        toId: link.to,
-        kind: revision(link.row, link.part ?? side).kind,
-        kinds: [link.row.before?.kind, link.row.after?.kind].filter((kind): kind is string => kind !== undefined),
-        change,
-        fields: change === 'modified' ? relationshipLines(link.row) : undefined,
-        route,
-      },
-    ]
-  })
-  const boxes = cards.map(card => ({x: card.x - card.width / 2, y: card.y - card.height / 2, width: card.width, height: card.height}))
-  return labelRoutes(edges, edgeLabelStudy(), boxes, {comparing: side === 'diff', nameOf: kind => kindNames[kind] ?? kind})
 }
 
 export function Arrows({
@@ -132,7 +101,6 @@ export function Arrows({
           </g>
         )
       })}
-      <EdgeLabelLayer placed={arrowLabels(links, layout, cards, side).placed} opacityOf={() => 1} />
     </svg>
   )
 }

@@ -98,6 +98,7 @@ fn vocabulary_summary(vocabulary: &str) -> &'static str {
         }
         "runtime-policy/v0" => "kernel runtime policies (such as Tetragon): `policy`, `hook`, `selector` and `subject` entities",
         "agentic-workflows/v0" => "agentic workflows (such as GitHub Agentic Workflows): `workflow` and `group` entities",
+        "aspire/v0" => "Aspire app models: names the `references`, `waits-for` and `parent` relationships between an AppHost's resources",
         "scenarios/v0" => {
             "renderer fixture scenarios: `scenarios` documents that `contains` `scenario` entities, each with its renderer and synthetic extraction or comparison"
         }

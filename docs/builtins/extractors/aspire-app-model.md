@@ -218,9 +218,12 @@ whose configuration changed (an endpoint, an image tag, replicas, a new
 `WithDataVolume`) is modified, with the fields that changed. A new or dropped
 `WithReference` or `WaitFor` shows as an added or removed arrow, so a change
 that makes a service wait for a migration to complete, or stop referencing a
-database, reads directly from the graph. The `architecture` presentation draws
-each AppHost as a boundary around its resources and, in a large app model,
-collapses unchanged parts of it.
+database, reads directly from the graph. Where a resource both references and
+waits for another, the two are drawn as one arrow labelled
+`references · waits for`, the words the
+[`aspire/v0` vocabulary](../../models/aspire-model.md) it declares gives each
+kind. The `architecture` presentation draws each AppHost as a boundary around
+its resources and, in a large app model, collapses unchanged parts of it.
 
 ## Start from this definition
 

@@ -98,6 +98,10 @@ for domain vocabularies:
 - Agentic workflows use the `workflow` and `group` vocabulary described in
   [one model for agentic workflows](../models/agentic-workflow-model.md),
   produced by the `github-agentic-workflows` extractor.
+- Aspire app models name the `references`, `waits-for` and `parent`
+  relationships between an AppHost's resources, with a label for each, in
+  [one model for Aspire app models](../models/aspire-model.md), produced by the
+  `aspire-app-model` extractor.
 - Renderer fixture scenarios use the `scenarios` and `scenario` vocabulary
   described in [one model for renderer scenarios](../models/scenarios-model.md),
   produced by the `renderer-scenarios` extractor and read by the `gallery`

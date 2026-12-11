@@ -107,44 +107,69 @@ export const vocabularies = {
     description:
       'Agentic workflows, such as GitHub Agentic Workflows: what starts each one, what its agent can reach and write, its budgets and imports, and groups of workflows that work together.',
   },
+  'aspire/v0': {
+    schemas: ['architecture/v0'],
+    document: 'docs/models/aspire-model.md',
+    description: 'Aspire app models: the resources an AppHost declares and the references, waits and parent links between them.',
+    relationshipKinds: {
+      references: {
+        label: 'references',
+        description:
+          "The resource is given the other's connection string or service-discovery endpoint at run time (`WithReference`, or a value of the other it is passed).",
+      },
+      'waits-for': {
+        label: 'waits for',
+        description:
+          'The resource starts only once the other is running, healthy or finished (`WaitFor`, `WaitForStart`, `WaitForCompletion`).',
+      },
+      parent: {
+        label: 'child of',
+        description:
+          'The resource belongs to the other: a database its server adds (`AddDatabase`), or one `WithParentRelationship` puts under it.',
+      },
+    },
+  },
   'scenarios/v0': {
     schemas: ['graph/v0'],
     document: 'docs/models/scenarios-model.md',
     description:
       'Renderer fixture scenarios (`projections.scenarios` documents) as data: each scenario with the renderer that draws it and its synthetic extraction, or before, after and their comparison.',
   },
-} as const satisfies Record<Vocabulary, {schemas: readonly DomainSchema[]; document: string; description: string}>
+} as const satisfies Record<Vocabulary, VocabularyDefinition>
 
-/** How a vocabulary names one of its relationship kinds where a renderer labels the relationship (edge labels). */
-export interface RelationshipKindLabel {
-  /** The label as drawn: the term the ecosystem's own developers write, such as the API that declares the relationship. */
+/** A relationship kind a vocabulary names, for renderers that label relationships (edge labels) and its documentation. */
+export interface RelationshipKind {
+  /**
+   * The kind in plain words, as drawn on a relationship where a renderer must tell kinds apart (`waits for`): read
+   * along the arrow, from the relationship's `from` to its `to`. Renderers use it as declared, never words made from
+   * the kind's identifier.
+   */
   label: string
-  /** `label` is code (an API's name), drawn in monospace; words when unset. */
-  code?: true
-  /** What the relationship means, for the label's tooltip and the vocabulary's documentation. */
+  /** What the relationship means. */
   description: string
 }
 
+/** What a vocabulary declares: the domain schemas it applies to, its design document, and the relationship kinds it names. */
+export interface VocabularyDefinition {
+  schemas: readonly DomainSchema[]
+  document: string
+  description: string
+  /** The relationship kinds it names, by kind, each with its label and meaning. */
+  relationshipKinds?: Readonly<Record<string, RelationshipKind>>
+}
+
 /**
- * Edge labels design study (#739): the display label each vocabulary declares for its relationship kinds, by
- * vocabulary name, then kind. A renderer labels a relationship with its kind's declared label from a vocabulary its
- * extraction declares (`vocabularies`), never with text derived from the kind's identifier. `aspire/v0` is the proposed
- * vocabulary for .NET Aspire app models (not yet in `vocabularyNames`), whose relationships are the AppHost calls that
- * declare them.
+ * A relationship kind's label as the vocabularies an extraction declares (`vocabularies`) name it
+ * (`VocabularyDefinition.relationshipKinds`), the first that names it; `undefined` when none does, or a vocabulary is
+ * unknown.
  */
-export const relationshipKindLabels: Readonly<Record<string, Readonly<Record<string, RelationshipKindLabel>>>> = {
-  'aspire/v0': {
-    references: {
-      label: 'WithReference',
-      code: true,
-      description: 'The resource is wired to the other at run time: its connection string or service-discovery endpoint.',
-    },
-    'waits-for': {
-      label: 'WaitFor',
-      code: true,
-      description: 'The resource starts only once the other is running (and healthy, where it has a health check).',
-    },
-  },
+export function relationshipKindLabel(declared: readonly string[], kind: string): string | undefined {
+  const definitions: Readonly<Record<string, VocabularyDefinition>> = vocabularies
+  for (const name of declared) {
+    const label = Object.hasOwn(definitions, name) ? definitions[name]?.relationshipKinds?.[kind]?.label : undefined
+    if (label !== undefined) return label
+  }
+  return undefined
 }
 
 /**

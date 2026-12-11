@@ -486,8 +486,8 @@
 }
 
 /*
- * Edge labels (design study, `EdgeLabelLayer`): a pill on the stage's color, so the line breaks around it, its text
- * muted, or in its relationship's change hue on that neutral backing (change hues never stack on another strong color).
+ * Edge labels (`EdgeLabelLayer`): a pill on the stage's color, so the line breaks around it, its text muted, or in its
+ * relationship's change hue on that neutral backing (change hues never stack on another strong color).
  */
 .pk-edge-label-back {
   fill: var(--graph-bg);
@@ -509,38 +509,8 @@
 .pk-edge-label-modified {
   fill: var(--amber);
 }
-.pk-edge-label-struck {
-  text-decoration: line-through;
-}
-/* A kind's declared label that names an API (`WithReference`), set as code. */
-.pk-edge-label-code {
-  font-family: var(--font-mono);
-}
-.pk-edge-label-marker .pk-edge-label-back {
-  stroke: var(--border-strong);
-  stroke-width: var(--stroke);
-}
-.pk-edge-label-marker .pk-edge-label-text {
-  font-weight: var(--projections-font-weight-semibold);
-}
-.pk-edge-label-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--projections-space-2);
+.pk-edge-label-note {
   padding: var(--projections-space-1) var(--projections-space-3);
   color: var(--muted);
   font-size: var(--projections-font-size-xs);
-}
-.pk-edge-label-key-item {
-  margin-inline-end: var(--projections-space-2);
-}
-.pk-edge-label-key-letter {
-  display: inline-block;
-  min-width: 1.4em;
-  padding: 0 var(--projections-space-1);
-  border: var(--stroke) solid var(--border-strong);
-  border-radius: var(--projections-radius-full);
-  color: var(--text);
-  font-weight: var(--projections-font-weight-semibold);
-  text-align: center;
 }

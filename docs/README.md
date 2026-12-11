@@ -96,6 +96,7 @@ single renderer and comparator can work for all of them:
   plans and Azure what-if results into a single resource graph.
 - [One model for runtime security policies](models/runtime-policy-model.md)
 - [One model for agentic workflows](models/agentic-workflow-model.md)
+- [One model for Aspire app models](models/aspire-model.md)
 - [One model for renderer scenarios](models/scenarios-model.md)
 - [API compatibility](models/api-compatibility.md)
 

@@ -107,7 +107,10 @@ the extractor reads the subset of C# AppHosts are written in, tolerantly:
 4. **`graph.rs`** writes one `app-host` entity per AppHost directory (labelled
    by its `.csproj`, or its directory for a file-based AppHost) with `contains`
    to each resource, and the `references`, `waits-for` and `parent`
-   relationships, each with the calls that make it in `data.via`.
+   relationships, each with the calls that make it in `data.via`. Every
+   extraction declares the `aspire/v0` vocabulary
+   ([model](../../../docs/models/aspire-model.md)), which names each
+   relationship kind in plain words for renderers that must tell kinds apart.
 
 An AppHost in a test project is skipped unless `includeTests` is set
 (`msbuild.rs`): a project file that sets `IsTestProject` or references a test

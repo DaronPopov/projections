@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.projections.githubnext.com/vocabularies/aspire/v0.json",
+  "title": "Projections vocabulary aspire/v0",
+  "description": "Aspire app models: the resources an AppHost declares and the references, waits and parent links between them. Defined in docs/models/aspire-model.md.",
+  "allOf": [
+    {"$ref": "https://schemas.projections.githubnext.com/extraction/v0.json"},
+    {
+      "type": "object",
+      "required": ["vocabularies"],
+      "properties": {"vocabularies": {"contains": {"const": "aspire/v0"}}}
+    },
+    {"$ref": "#/$defs/refinement"}
+  ],
+  "$defs": {
+    "refinement": {
+      "description": "What `aspire/v0` adds to an extraction that declares it.",
+      "type": "object",
+      "properties": {"schema": {"enum": ["architecture/v0"]}}
+    },
+    "relationshipKind": {
+      "description": "A relationship kind `aspire/v0` names: its label (`title`), as renderers draw it where two cards are joined by more than one kind, and its meaning.",
+      "anyOf": [
+        {
+          "title": "references",
+          "description": "The resource is given the other's connection string or service-discovery endpoint at run time (`WithReference`, or a value of the other it is passed).",
+          "const": "references"
+        },
+        {
+          "title": "waits for",
+          "description": "The resource starts only once the other is running, healthy or finished (`WaitFor`, `WaitForStart`, `WaitForCompletion`).",
+          "const": "waits-for"
+        },
+        {
+          "title": "child of",
+          "description": "The resource belongs to the other: a database its server adds (`AddDatabase`), or one `WithParentRelationship` puts under it.",
+          "const": "parent"
+        }
+      ]
+    }
+  }
+}

@@ -15,15 +15,12 @@ import {
   svgStatusWidth,
   contentStart,
   textPill,
-  edgeLabelStudy,
   type ChangeClassification,
   type StatusPart,
 } from '@githubnext/projections-renderer-kit'
 import {
   CardChangeMarks,
   cardCornerRadius,
-  EdgeLabelKeyNote,
-  EdgeLabelLayer,
   EdgeOrigins,
   useBorderWidths,
   useCoveredPadding,
@@ -61,7 +58,6 @@ import {
 import {DependencyLine, DiLine, partsShown} from './diff-lines.js'
 import {LifetimePill, useTextAdvances} from './lifetime-pill.js'
 import {diffDrawn} from './drawn.js'
-import {linkLabels} from './link-labels.js'
 import {keyed} from '@githubnext/projections-renderer-sdk/presentation'
 import {listingWords, type RegistrationRow} from './registrations.js'
 import {ListingDiffCard} from './listing-card.js'
@@ -487,8 +483,6 @@ export function DiffView({model, emphasis, selectedId, hoveredId, onSelect, repo
   const {zoom, scale} = useStageZoom(scroller, onAction, fit.scale, {floor, start, ...(modules.hold ? {hold: modules.hold} : {})})
   modules.usePlace(scale)
   if (drawnScale !== scale) setDrawnScale(scale)
-  // Edge labels (design study): placed on the routes, with the key for any that didn't fit.
-  const labels = linkLabels(links, routes, boxes, model)
 
   return (
     <div className="di-view" data-diff="">
@@ -550,10 +544,8 @@ export function DiffView({model, emphasis, selectedId, hoveredId, onSelect, repo
             diff
           />
           <EdgeOrigins edges={linkOrigins(links, routes, link => emphasis(link, link.id))} />
-          <EdgeLabelLayer placed={labels.placed} opacityOf={labels.opacityOf} />
         </svg>
       </div>
-      <EdgeLabelKeyNote placed={labels.placed} hidden={labels.hidden} keys={labels.key} fallback={edgeLabelStudy().fallback} />
     </div>
   )
 }

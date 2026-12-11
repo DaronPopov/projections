@@ -1,6 +1,15 @@
 import Type, {type TSchema} from 'typebox'
 import {domainSchemas, vocabularyNames, type DomainSchema, type Vocabulary} from '../constants.js'
-import {dataRules, domainDescriptions, vocabularies, type DataRule, type FieldRule, type PrimitiveType, type Shape} from '../domains.js'
+import {
+  dataRules,
+  domainDescriptions,
+  vocabularies,
+  type DataRule,
+  type FieldRule,
+  type PrimitiveType,
+  type Shape,
+  type VocabularyDefinition,
+} from '../domains.js'
 import {ExtractionSchema, Text} from './extraction.js'
 import {annotated, define} from './support.js'
 
@@ -135,6 +144,32 @@ export const vocabularyRefinements = Object.fromEntries(
     ]
   }),
 ) as unknown as Record<Vocabulary, TSchema>
+
+/**
+ * The relationship kinds each vocabulary names (`VocabularyDefinition.relationshipKinds`), as its document's
+ * `relationshipKind` definition: one `const` per kind, its `title` the label renderers draw where they must tell kinds
+ * apart, and its `description` what the kind means. An annotation: it restricts no extraction.
+ */
+export const vocabularyRelationshipKinds = Object.fromEntries(
+  vocabularyNames.flatMap(vocabulary => {
+    const definition: VocabularyDefinition = vocabularies[vocabulary]
+    const kinds = Object.entries(definition.relationshipKinds ?? {})
+    if (!kinds.length) return []
+    return [
+      [
+        vocabulary,
+        define(
+          vocabularyDocument(vocabulary),
+          'relationshipKind',
+          Type.Unsafe({
+            description: `A relationship kind \`${vocabulary}\` names: its label (\`title\`), as renderers draw it where two cards are joined by more than one kind, and its meaning.`,
+            anyOf: kinds.map(([kind, {label, description}]) => ({const: kind, title: label, description})),
+          }),
+        ),
+      ],
+    ]
+  }),
+) as Partial<Record<Vocabulary, TSchema>>
 
 /** Each domain schema's document: the extraction envelope with its schema's refinement. */
 export const domainSchemaDocuments = [

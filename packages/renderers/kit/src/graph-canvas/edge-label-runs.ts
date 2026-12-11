@@ -1,4 +1,4 @@
-// Edge labels (design study, #739): the places on a route a label may take, from the middle of its straight runs out.
+// Edge labels (#739): the places on a route a label may take, from the middle of its straight runs out.
 import type {Point} from '../edge-arrows.js'
 import {sampleSpline, type Spline} from '../splines.js'
 import {edgeLabelMetrics, layoutEpsilon} from '../constants.js'
@@ -88,20 +88,4 @@ function curveCentres(route: Spline, size: {width: number; height: number}): Poi
 export function centres(route: Spline, size: {width: number; height: number}): Point[] {
   const straight = straightRuns(route).flatMap(run => runCentres(run, size))
   return straight.length ? straight : curveCentres(route, size)
-}
-
-/**
- * A route back from its path data, for a renderer that keeps only the path (`BoxEdge.d`): the chain `splinePath`
- * writes (`M` then `C`s); `undefined` for any other path.
- */
-export function pathSpline(d: string): Spline | undefined {
-  if (!/^\s*M[\d\s,.eE+-]+(?:C[\d\s,.eE+-]+)*$/u.test(d)) return undefined
-  const numbers = (d.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/giu) ?? []).map(Number)
-  const points: Point[] = []
-  for (let index = 0; index + 1 < numbers.length; index += 2) {
-    const [x, y] = numbers.slice(index, index + 2)
-    if (x !== undefined && y !== undefined) points.push({x, y})
-  }
-  const {cubicStride} = edgeLabelMetrics
-  return points.length > cubicStride && (points.length - 1) % cubicStride === 0 ? points : undefined
 }

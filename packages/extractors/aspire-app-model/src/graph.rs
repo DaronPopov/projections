@@ -17,6 +17,9 @@ pub(crate) const LIMITATIONS: [&str; 7] = [
     "Parameter and connection-string values are never read, only whether a parameter is secret.",
 ];
 
+/// The vocabulary every extraction declares, defined in `docs/models/aspire-model.md`: it names the relationship kinds.
+pub(crate) const VOCABULARY: &str = "aspire/v0";
+
 pub(crate) fn app_host_id(app: &AppHost) -> String {
     format!("app-host:{}", app.directory)
 }
@@ -116,5 +119,7 @@ pub(crate) fn graph(apps: &[AppHost]) -> Value {
         "unresolved": unresolved,
         "limitations": LIMITATIONS,
     });
-    extraction("architecture/v0", entities, relationships, Some(metadata))
+    let mut extraction = extraction("architecture/v0", entities, relationships, Some(metadata));
+    extraction["vocabularies"] = json!([VOCABULARY]);
+    extraction
 }
