@@ -75,13 +75,14 @@ export type {
   ParallelLabels,
 } from './graph-canvas/edge-labels.js'
 export {pathSpline, straightRuns, type StraightRun} from './graph-canvas/edge-label-runs.js'
-export {canvasTextMeasure, labelRoutes, pillSize, placeEdgeLabels} from './graph-canvas/edge-label-placement.js'
+export {canvasTextMeasure, compactShapes, labelRoutes, pillSize, placeEdgeLabels} from './graph-canvas/edge-label-placement.js'
 export type {
   EdgeLabelObstacles,
   EdgeLabelRequest,
   LabelBox,
   PlacedEdgeLabel,
   RoutedEdge,
+  ShapeLimit,
   TextMeasure,
 } from './graph-canvas/edge-label-placement.js'
 export {badgeMetrics, badgeText, pillMetrics, placeBadges, textPill} from './graph-canvas/badges.js'

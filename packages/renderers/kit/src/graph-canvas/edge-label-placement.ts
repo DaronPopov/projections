@@ -99,6 +99,29 @@ export interface EdgeLabelObstacles {
   outlines?: readonly LabelBox[]
   /** Measures the pill's text (`canvasTextMeasure`); the kit's estimate by default. */
   measure?: TextMeasure
+  /**
+   * The most a label may be, by its key, through a transition (`compactShapes`): `marker` never draws its pill, and
+   * `hidden` draws nothing, so a label keeps one shape while cards reflow rather than flipping as room opens and closes.
+   */
+  limits?: ReadonlyMap<string, ShapeLimit>
+}
+
+/** The most a label may be through a transition: its marker, or nothing. */
+export type ShapeLimit = 'marker' | 'hidden'
+
+/**
+ * Each label's most compact shape over a transition's endpoint layouts (`placeEdgeLabels` at progress 0 and 1), as
+ * `EdgeLabelObstacles.limits`: hidden at either, hidden throughout; a marker at either, a marker throughout.
+ */
+export function compactShapes(
+  endpoints: readonly {placed: readonly PlacedEdgeLabel[]; hidden: readonly EdgeLabel[]}[],
+): Map<string, ShapeLimit> {
+  const limits = new Map<string, ShapeLimit>()
+  for (const {placed, hidden} of endpoints) {
+    for (const label of placed) if (label.shape === 'marker' && !limits.has(label.label.key)) limits.set(label.label.key, 'marker')
+    for (const label of hidden) limits.set(label.key, 'hidden')
+  }
+  return limits
 }
 
 /**
@@ -137,7 +160,12 @@ export function placeEdgeLabels(
       .find(candidate => fits(candidate.box, own))
   }
   for (const request of order) {
-    const pill = find(request, pillSize(request.label, measure))
+    const limit = obstacles.limits?.get(request.label.key)
+    if (limit === 'hidden') {
+      hidden.push(request.label)
+      continue
+    }
+    const pill = limit === 'marker' ? undefined : find(request, pillSize(request.label, measure))
     if (pill) {
       placed.push({label: request.label, shape: 'pill', ...pill})
       continue

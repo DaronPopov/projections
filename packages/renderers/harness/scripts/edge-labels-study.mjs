@@ -98,6 +98,7 @@ function frameCheck() {
     const back = box(label.querySelector('rect'))
     return {
       key,
+      shape: label.getAttribute('data-edge-label-shape'),
       labelOpacity: Number(label.getAttribute('opacity')),
       edgeOpacity: link ? Number(link.getAttribute('opacity')) : null,
       distance,
@@ -108,11 +109,13 @@ function frameCheck() {
   })
 }
 
-async function scrub(browser, inspector, out, {scenario, variant, width, theme}) {
+async function scrub(browser, inspector, out, {scenario, variant, width, theme, strip: window}) {
   const {context, stage} = await open(browser, inspector, {scenario, variant, width, theme, mode: 'animated', progress: 0})
   const steps = Array.from({length: 101}, (_, index) => index / 100)
   const frames = []
-  const strip = new Set([0, 0.1, 0.2, 0.3, 0.4, 0.45, 0.5, 0.55, 0.6, 0.7, 0.8, 0.9, 1])
+  // Every tenth, and every frame of the window `--strip` names (`0.3-0.5`), where structure changes.
+  const [from, to] = (window ?? '').split('-').map(Number)
+  const strip = new Set(steps.filter(progress => Math.round(progress * 100) % 10 === 0 || (progress >= from && progress <= to)))
   mkdirSync(join(out, 'scrub'), {recursive: true})
   try {
     for (const [direction, order] of [
@@ -149,14 +152,27 @@ async function scrub(browser, inspector, out, {scenario, variant, width, theme})
       }
     }
   }
+  // A label changes shape, or leaves and comes back while its relationship is drawn, between consecutive frames.
+  const flips = []
+  for (const direction of ['forward', 'backward']) {
+    const run = frames.filter(frame => frame.direction === direction)
+    const keys = new Set(run.flatMap(frame => frame.labels.map(label => label.key)))
+    for (const key of keys) {
+      const shapes = run.map(frame => frame.labels.find(label => label.key === key)?.shape ?? '-')
+      const changes = shapes.filter((shape, index) => index && shape !== shapes[index - 1]).length
+      if (changes) flips.push({direction, key, changes, shapes: shapes.join('').replaceAll('pill', 'P').replaceAll('marker', 'M')})
+    }
+  }
   // Both directions draw the same frame at each progress.
   const mismatched = steps.filter(progress => {
     const [a, b] = ['forward', 'backward'].map(direction => frames.find(f => f.direction === direction && f.progress === progress))
     return JSON.stringify(a.labels) !== JSON.stringify(b.labels)
   })
-  const summary = {scenario, variant, width, theme, frames: frames.length, failures, jumps, mismatched}
+  const summary = {scenario, variant, width, theme, frames: frames.length, failures, jumps, flips, mismatched}
   writeFileSync(join(out, 'scrub.json'), JSON.stringify({summary, frames}, null, 2))
-  process.stderr.write(`${frames.length} frames, ${failures.length} failures, ${jumps.length} jumps, ${mismatched.length} mismatched\n`)
+  process.stderr.write(
+    `${frames.length} frames, ${failures.length} failures, ${jumps.length} jumps, ${flips.length} flips, ${mismatched.length} mismatched\n`,
+  )
 }
 
 const {positionals, values} = parseArgs({
@@ -167,6 +183,7 @@ const {positionals, values} = parseArgs({
     variant: {type: 'string', default: 's3-p1'},
     width: {type: 'string', default: '1280'},
     theme: {type: 'string', default: 'light'},
+    strip: {type: 'string'},
   },
 })
 const {fixtures, bundles} = inspectorArguments()

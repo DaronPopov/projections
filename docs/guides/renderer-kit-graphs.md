@@ -58,19 +58,26 @@ clear (a color per kind with a legend is); `comparisons` adds every changed one,
 with what changed (`+ waits for`, `references → waits for`,
 `conditional: → true`). `parallel` `one` draws two kinds between the same cards
 as one route, midway between theirs, with one pill naming both
-(`references · waits for`); `each` keeps a route and a pill each.
-`placeEdgeLabels` puts each pill on its route's longest straight run
-(`straightRuns`), sliding along it and then trying shorter runs, where it keeps
-`edgeLabelMetrics.gap` from every card and every other pill and preferably
-covers no other line. Labels are placed in rank order (parallel, then changed,
-then the rest). A pill is never shrunk: with no room it becomes a one-letter
-marker that a key under the drawing names (`fallback` `marker`), or is left out,
-with the key counting it and its relationship's tooltip naming it (`tooltip`).
-The pill sits on the stage's color, so its line breaks around it. Its text is
-muted, or in its relationship's change hue, never on another strong color. Each
-pill fades with the relationship that carries it. Renderers that route their own
-relationships (dependency injection, GitHub Actions) use `labelRoutes` with the
-same rule.
+(`references · waits for`, and a change both made alike said once after them);
+`each` keeps a route and a pill each. `placeEdgeLabels` puts each pill on its
+route's longest straight run (`straightRuns`), sliding along it and then trying
+shorter runs, or, on a route with no straight run long enough (an S-bend), along
+its curve from the middle out. A pill keeps `edgeLabelMetrics.gap` from every
+card and every other pill, covers no other relationship's line and never crosses
+a boundary's outline. Its text is measured as drawn (`canvasTextMeasure`).
+Labels are placed in rank order (parallel, then changed, then the rest). A pill
+is never shrunk: with no room it becomes a one-letter marker that a key under
+the drawing names (`fallback` `marker`), or is left out, with the key counting
+it and its relationship's tooltip naming it (`tooltip`). While animated, each
+label keeps its most compact shape at either end of the transition
+(`compactShapes`), so it doesn't flip as cards reflow; it can still give way
+where the room mid-reflow is tighter than at either end. The pill sits on the
+stage's color, so its line breaks around it. Its text is muted, or in its
+relationship's change hue, never on another strong color. Each pill fades with
+the relationship that carries it. Renderers that route their own relationships
+(dependency injection, GitHub Actions) use `labelRoutes` with the same rule.
+Placement is in layout units, so a phone-width frame draws the same labels,
+scaled with the drawing.
 
 Several props tailor how cards look and behave:
 
