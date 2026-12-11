@@ -9,6 +9,7 @@ import {
   type StepWindows,
 } from '@githubnext/projections-renderer-kit'
 import {endSnap} from './constants.js'
+import {presenceOpacity} from '@githubnext/projections-renderer-kit/policy'
 import {diCardHeight, diMetrics} from './geometry.js'
 import {lifetimePattern, markSpan, morphPattern, type LifetimePattern} from './lifetime-mark.js'
 import type {DiUnit, Lifetime} from './model.js'
@@ -17,16 +18,6 @@ import type {RegistrationsText} from './registration-text.js'
 import {listingOffsets, rowFrames, transitionListing, type DiRowFrame} from './listing-transition.js'
 import {foldCard, foldCount} from './fold-card.js'
 import {crossfaded} from '@githubnext/projections-renderer-sdk/crossover'
-
-/**
- * How present something is at this local progress, from the revisions it is in: in both, wholly; only in the earlier,
- * fading out; only in the later (or neither), fading in.
- */
-export function presenceOpacity(inBefore: boolean, inAfter: boolean, local: number): number {
-  if (inBefore && inAfter) return 1
-  if (inBefore) return 1 - local
-  return local
-}
 
 /** A crossfade's progress, settled exactly at 0 or 1 when rounding leaves it within `endSnap` of that end. */
 export function snapToEnds(progress: number): number {

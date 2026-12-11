@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {onSide, presenceStatus, sideOf, statusOnSide} from '../dist/policy.js'
+import {onSide, presenceOpacity, presenceStatus, sideOf, statusOnSide} from '../dist/policy.js'
 
 test('an item in both revisions is unchanged, or modified when its content changed', () => {
   assert.equal(presenceStatus(true, true), 'unchanged')
@@ -41,4 +41,11 @@ test('Before draws all but additions, After all but removals, the diff everythin
   assert.ok(!statusOnSide('removed', 'after'))
   assert.ok(statusOnSide('removed', 'before'))
   assert.ok(statusOnSide('added', 'diff') && statusOnSide('removed', 'diff'))
+})
+
+test('something in both revisions is wholly present; one in a single revision fades out or in with progress', () => {
+  assert.equal(presenceOpacity(true, true, 0.3), 1)
+  assert.equal(presenceOpacity(true, false, 0.25), 0.75)
+  assert.equal(presenceOpacity(false, true, 0.25), 0.25)
+  assert.equal(presenceOpacity(false, false, 0.25), 0.25)
 })

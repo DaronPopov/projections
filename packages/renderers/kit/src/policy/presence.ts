@@ -15,3 +15,13 @@ export function presenceStatus(was: boolean, now: boolean, modified = false): Pr
   if (now) return 'added'
   return 'unchanged'
 }
+
+/**
+ * How present an item is at this local progress, from the revisions it is in: in both, wholly; only in the earlier,
+ * fading out; only in the later (or neither), fading in.
+ */
+export function presenceOpacity(inBefore: boolean, inAfter: boolean, local: number): number {
+  if (inBefore && inAfter) return 1
+  if (inBefore) return 1 - local
+  return local
+}

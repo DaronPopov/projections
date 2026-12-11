@@ -51,9 +51,14 @@ export function notePlacement(kind: KindNote, fits: (note: string, extra: number
   const restBeside = !kindCut && (detailBeside || fits(rest, 0))
   const allBeside = restBeside && fits(kind.noteText, detailBeside ? detail : 0)
   const described = !restBeside && rest !== ''
+  // What reads beside the kind: the whole note, else what follows its context, else nothing.
+  const besideSpans = () => {
+    if (allBeside) return noteSpans(kind.noteText, kind.context)
+    return restBeside ? noteSpans(rest, 0) : []
+  }
   return {
     detailBeside,
-    beside: allBeside ? noteSpans(kind.noteText, kind.context) : restBeside ? noteSpans(rest, 0) : [],
+    beside: besideSpans(),
     before: described ? kind.note : '',
     after: allBeside || described ? '' : kind.note.slice(0, kind.context),
   }

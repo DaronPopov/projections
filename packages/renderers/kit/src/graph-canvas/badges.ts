@@ -1,7 +1,7 @@
 // A card's badges: their geometry, and how they are laid out in rows under a card's text.
 import type {Entity} from '@githubnext/projections-schemas'
 import type {EntityChange} from '@githubnext/projections-renderer-sdk/presentation'
-import {cardTextMetrics, cardTextWidth, cardWidthRange, cutText} from '../card-text.js'
+import {cardTextMetrics, cardTextWidth, cardWidthRange, cutText, type CardTextStyle} from '../card-text.js'
 import {pillMetrics, badgeMetrics} from '../constants.js'
 export {pillMetrics, badgeMetrics} from '../constants.js'
 
@@ -50,8 +50,11 @@ export const badgeText = (badge: CardBadge): string => (typeof badge === 'string
 /** A badge's tone (see `CardBadge`). */
 const badgeTone = (badge: CardBadge) => (typeof badge === 'string' ? undefined : badge.tone)
 /** The style a badge's text is drawn in: highlights are semibold words, quiet tags code. */
-const badgeStyle = (badge: CardBadge) =>
-  typeof badge === 'string' || badge.tone === 'quiet' ? 'mono' : badge.tone === 'highlight' ? 'label' : badge.prose ? 'prose' : 'mono'
+function badgeStyle(badge: CardBadge): CardTextStyle {
+  if (typeof badge === 'string' || badge.tone === 'quiet') return 'mono'
+  if (badge.tone === 'highlight') return 'label'
+  return badge.prose ? 'prose' : 'mono'
+}
 /** The room a badge takes besides its text: a pill's insets, and a highlight's icon. */
 const badgeChrome = (badge: CardBadge) =>
   badgeTone(badge) === 'quiet'

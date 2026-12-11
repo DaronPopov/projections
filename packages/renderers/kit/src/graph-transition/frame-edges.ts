@@ -46,7 +46,11 @@ export function frameEdges(input: {
     if (direct) return direct
     if (a && b) return smoothJoins(morphRoute(a, b, mix))
     // A route only one layout has (a relationship arriving or leaving) moves with its cards.
-    const layout = a ? from : b ? to : stages.find(candidate => candidate.routes.has(key))
+    const layoutOf = () => {
+      if (a) return from
+      return b ? to : stages.find(candidate => candidate.routes.has(key))
+    }
+    const layout = layoutOf()
     if (layout) return held(layout)
     return faceToFace(points.get(edge.from)!, sizes.get(edge.from)!, points.get(edge.to)!, sizes.get(edge.to)!)
   }

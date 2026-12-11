@@ -101,7 +101,8 @@ function segmentEnds(points: Spline): number[] {
   let running = 0
   return lengths.map((length, index) => {
     running += length
-    return index === lengths.length - 1 ? 1 : total ? running / total : (index + 1) / lengths.length
+    if (index === lengths.length - 1) return 1
+    return total ? running / total : (index + 1) / lengths.length
   })
 }
 

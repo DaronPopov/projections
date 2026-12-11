@@ -128,7 +128,8 @@ export function placeCards(
     visit(result)
     return found
   }
-  return given ? place(given) : input.groups.size ? balanced(run, laidHints) : aligned(laidHints.size ? laidHints : undefined)
+  if (given) return place(given)
+  return input.groups.size ? balanced(run, laidHints) : aligned(laidHints.size ? laidHints : undefined)
 }
 
 async function balanced(run: ElkRun, laidHints: ReadonlyMap<string, Point>): Promise<Placement> {

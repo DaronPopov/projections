@@ -16,6 +16,15 @@ let engine: ReturnType<typeof createLayoutEngine> | undefined
 const boundaryPadding = '[top=52,left=24,bottom=24,right=24]'
 
 /**
+ * How a layer's cards line up: on the left of a left-to-right layer, else at the top, except under boundaries, whose
+ * hierarchical layering keeps its own.
+ */
+function layerAlignment(direction: string, grouped: boolean): LayoutOptions {
+  if (direction === 'RIGHT') return {'elk.alignment': 'LEFT'}
+  return grouped ? {} : {'elk.alignment': 'TOP'}
+}
+
+/**
  * One ELK run. `order` keeps a reference layout's layers and in-layer order. `ports` gives every card one port in
  * the middle of each face its relationships cross, so ELK lines cards up by their middles (a parent over its child)
  * rather than by wherever it spread their relationships along a face, and places them for straight relationships
@@ -81,7 +90,7 @@ export function elkRun(input: ElkInput, gap: number): ElkRun {
             layoutOptions: {
               // Cards in a layer line up on the side their relationships enter, the layer's left or top, so every layer has
               // one baseline. (ELK's hierarchical layering of boundaries, whose cards share one height, keeps its own.)
-              ...(direction === 'RIGHT' ? {'elk.alignment': 'LEFT'} : groups.size ? {} : {'elk.alignment': 'TOP'}),
+              ...layerAlignment(direction, groups.size > 0),
               ...(ports ? {'elk.portConstraints': 'FIXED_POS'} : {}),
               ...hint(node.id),
               ...pinned.get(node.id),

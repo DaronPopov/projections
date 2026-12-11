@@ -114,7 +114,12 @@ export interface DotGrid {
 export function dotGrid(scale: number, origin: {x: number; y: number}, spacing = dotGridSpacing): DotGrid {
   const step = spacing.units * scale
   const {from, to} = spacing.fade
-  const opacity = step >= from ? 1 : step <= to ? 0 : (step - to) / (from - to)
+  // Wholly drawn at `from` apart and wider, gone at `to` and closer, and fading linearly between.
+  const gridOpacity = () => {
+    if (step >= from) return 1
+    return step <= to ? 0 : (step - to) / (from - to)
+  }
+  const opacity = gridOpacity()
   const phase = (offset: number) => (step > 0 ? ((offset % step) + step) % step : 0)
   return {spacing: step, x: phase(origin.x), y: phase(origin.y), opacity: Math.round(opacity * 1000) / 1000}
 }

@@ -3669,18 +3669,10 @@
     },
     "constants/no-bare-numbers": {
       "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/kit/src/content-start.ts": {
     "constants/no-bare-numbers": {
-      "count": 1
-    }
-  },
-  "packages/renderers/kit/src/diff-card/kind-note.ts": {
-    "no-nested-ternary": {
       "count": 1
     }
   },
@@ -3690,9 +3682,6 @@
     },
     "constants/no-bare-numbers": {
       "count": 5
-    },
-    "no-nested-ternary": {
-      "count": 4
     }
   },
   "packages/renderers/kit/src/diff-card/metrics.ts": {
@@ -3723,11 +3712,6 @@
       "count": 1
     }
   },
-  "packages/renderers/kit/src/diff/relationship-lines.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "packages/renderers/kit/src/domain.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 5
@@ -3739,9 +3723,6 @@
     },
     "constants/no-bare-numbers": {
       "count": 13
-    },
-    "no-nested-ternary": {
-      "count": 2
     }
   },
   "packages/renderers/kit/src/edge-arrows/corridor.ts": {
@@ -3779,9 +3760,6 @@
     },
     "constants/no-bare-numbers": {
       "count": 4
-    },
-    "no-nested-ternary": {
-      "count": 4
     }
   },
   "packages/renderers/kit/src/engine/browser.ts": {
@@ -3803,9 +3781,6 @@
     },
     "constants/no-bare-numbers": {
       "count": 3
-    },
-    "no-nested-ternary": {
-      "count": 2
     }
   },
   "packages/renderers/kit/src/graph-canvas/edges.ts": {
@@ -3852,25 +3827,16 @@
   "packages/renderers/kit/src/graph-transition/frame-edges.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 8
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/kit/src/graph-transition/frame.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
-    },
-    "no-nested-ternary": {
-      "count": 2
     }
   },
   "packages/renderers/kit/src/graph-transition/layouts.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/kit/src/graph-transition/morph.ts": {
@@ -3894,9 +3860,6 @@
   },
   "packages/renderers/kit/src/graph-transition/timing.ts": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 4
-    },
-    "no-nested-ternary": {
       "count": 4
     }
   },
@@ -3938,17 +3901,11 @@
   "packages/renderers/kit/src/layout/elk-placement.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 9
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/kit/src/layout/elk-run.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 8
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/kit/src/layout/geometry.ts": {
@@ -4109,11 +4066,6 @@
       "count": 2
     }
   },
-  "packages/renderers/kit/src/mass-fold/links.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "packages/renderers/kit/src/motion.ts": {
     "constants/no-bare-numbers": {
       "count": 7
@@ -4125,9 +4077,6 @@
     },
     "constants/no-bare-numbers": {
       "count": 54
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/kit/src/react/absent.tsx": {
@@ -4425,11 +4374,6 @@
       "count": 1
     }
   },
-  "packages/renderers/kit/src/shared-scale.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "packages/renderers/kit/src/splines.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 38
@@ -4439,9 +4383,6 @@
     },
     "constants/no-bare-numbers": {
       "count": 49
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/kit/src/stages.ts": {
@@ -4458,9 +4399,6 @@
     },
     "constants/no-bare-numbers": {
       "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 2
     }
   },
   "packages/renderers/kit/src/surfaces.ts": {
@@ -4497,9 +4435,6 @@
   "packages/renderers/kit/src/zoom.ts": {
     "constants/no-bare-numbers": {
       "count": 4
-    },
-    "no-nested-ternary": {
-      "count": 1
     }
   },
   "packages/renderers/runtime-policy/browser/runtime-policy.spec.ts": {

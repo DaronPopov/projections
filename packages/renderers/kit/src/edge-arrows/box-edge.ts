@@ -212,8 +212,18 @@ function routeWithin(
       ? {x: Math.max(from.x + 20, Math.min(from.x + from.width - 20, centerFrom + spread)), y: from.y + from.height}
       : {x: sx, y: sy})
   const end = endPort ?? (downward ? {x: Math.max(to.x + 20, Math.min(to.x + to.width - 20, centerTo - spread)), y: to.y} : {x: ex, y: ey})
-  const [fromX, fromY] = ports.start ? outward(from, start.x, start.y) : downward ? [0, 1] : [sourceX, sourceY]
-  const [toX, toY] = endPort ? outward(to, end.x, end.y) : downward ? [0, -1] : [targetX, targetY]
+  // Each end's direction: out of its port's side, else straight down (into the target from above) when the route runs
+  // down, else toward the other card.
+  const startDirection = (): readonly [number, number] => {
+    if (ports.start) return outward(from, start.x, start.y)
+    return downward ? [0, 1] : [sourceX, sourceY]
+  }
+  const endDirection = (): readonly [number, number] => {
+    if (endPort) return outward(to, end.x, end.y)
+    return downward ? [0, -1] : [targetX, targetY]
+  }
+  const [fromX, fromY] = startDirection()
+  const [toX, toY] = endDirection()
   const handle = Math.min(64, Math.max(18, Math.hypot(end.x - start.x, end.y - start.y) * 0.35))
   const control1 = {x: start.x + fromX * handle, y: start.y + fromY * handle}
   const control2 = {x: end.x + toX * handle, y: end.y + toY * handle}

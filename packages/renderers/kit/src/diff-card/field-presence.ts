@@ -32,3 +32,6 @@ export function presenceLines(value: string, room: number): {parts: string[]; cu
   kept[limit - 1] = `${kept[limit - 1]?.slice(0, -1) ?? ''}…`
   return {parts: kept, cut: true}
 }
+
+/** The sign before a listed member: plus for one the change added, a minus sign for one it removed. */
+export const memberSign = (tone: string | undefined) => (tone === 'now' ? '+ ' : '− ')

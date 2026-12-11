@@ -50,10 +50,17 @@ export function cardFooterRoom(width: number): number {
 /** The style text is drawn in on a card: code in monospace, human text in sans, and a sans label in semibold. */
 export type CardTextStyle = 'mono' | 'prose' | 'label'
 
+/** How far one character of a card text style advances, in card units at the default size. */
+const styleAdvances: Record<CardTextStyle, keyof typeof cardTextMetrics> = {
+  mono: 'monoAdvance',
+  prose: 'proseAdvance',
+  label: 'labelAdvance',
+}
+const advanceOf = (style: CardTextStyle): number => cardTextMetrics[styleAdvances[style]]
+
 /** Width of `text` drawn in `style`, in card units, at `textScale` times the default size. */
 export function cardTextWidth(text: string, style: CardTextStyle, textScale = 1): number {
-  const m = cardTextMetrics
-  return text.length * (style === 'mono' ? m.monoAdvance : style === 'prose' ? m.proseAdvance : m.labelAdvance) * textScale
+  return text.length * advanceOf(style) * textScale
 }
 
 /** `text` cut to at most `room` characters: whole when it fits, else its start and an ellipsis. */

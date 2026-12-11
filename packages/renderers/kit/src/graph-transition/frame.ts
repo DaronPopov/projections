@@ -9,6 +9,7 @@ import {ramp, unitProgress} from '../motion.js'
 import {frameEdges} from './frame-edges.js'
 import {geometry, VISIBLE, type LayoutMove} from './geometry.js'
 import {interpolate} from './morph.js'
+import {presenceOpacity} from '../policy/presence.js'
 import type {Timing} from './timing.js'
 
 export function transitionFrame(input: {
@@ -40,11 +41,11 @@ export function transitionFrame(input: {
       const disappearance = leaving(row.id)
       // Cards fade evenly (smoothstep, its own mirror), so a leaving card is visibly translucent through its window
       // rather than holding nearly opaque and vanishing at the end.
-      const opacity = appearance
-        ? ramp(t, appearance.time, appearance.radius)
-        : disappearance
-          ? 1 - ramp(t, disappearance.time, disappearance.radius)
-          : 1
+      const cardOpacity = () => {
+        if (appearance) return ramp(t, appearance.time, appearance.radius)
+        return disappearance ? 1 - ramp(t, disappearance.time, disappearance.radius) : 1
+      }
+      const opacity = cardOpacity()
       const a = nodePoint(row.id, from, to)
       const b = nodePoint(row.id, to, from)
       const point = {x: interpolate(a.x, b.x, mix), y: interpolate(a.y, b.y, mix)}
@@ -80,7 +81,7 @@ export function frameBlocks(from: GraphLayout, to: GraphLayout, mix: number, nod
     const start = a ?? b,
       end = b ?? a
     if (!start || !end) continue
-    const presence = a && b ? 1 : a ? 1 - mix : mix
+    const presence = presenceOpacity(Boolean(a), Boolean(b), mix)
     const members = (showsAfter(mix) ? end : start).members
     const opacity = presence * Math.max(0, ...members.map(id => opacities.get(id) ?? 0))
     if (opacity <= VISIBLE) continue

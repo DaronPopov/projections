@@ -18,8 +18,10 @@ export function relationshipLines(
   if (!before || !after) return []
   const exclude = new Set(options.exclude ?? [])
   // Its own label and kind, then its data fields, a data field named like one of them told apart (`data.kind`).
-  const own = (name: string) => (relationship: Relationship) =>
-    name === 'label' ? relationship.label : name === 'kind' ? relationship.kind : relationship.data?.[name]
+  const own = (name: string) => (relationship: Relationship) => {
+    if (name === 'label') return relationship.label
+    return name === 'kind' ? relationship.kind : relationship.data?.[name]
+  }
   const data = (name: string) => (relationship: Relationship) => relationship.data?.[name]
   const named = (name: string) => name === 'label' || name === 'kind'
   const dataKeys = [...new Set([...Object.keys(before.data ?? {}), ...Object.keys(after.data ?? {})])].toSorted()

@@ -66,7 +66,9 @@ export function sharedOrder<T extends {id: string}>(
   return (a, b) => {
     const [x, y] = [placements.get(a.id) ?? {...none, key: a.id}, placements.get(b.id) ?? {...none, key: b.id}]
     if (x.rank !== y.rank) {
-      return x.rank === Number.NEGATIVE_INFINITY ? 1 : y.rank === Number.NEGATIVE_INFINITY ? -1 : sign * (x.rank - y.rank)
+      if (x.rank === Number.NEGATIVE_INFINITY) return 1
+      if (y.rank === Number.NEGATIVE_INFINITY) return -1
+      return sign * (x.rank - y.rank)
     }
     return compareIds(x.key, y.key)
   }

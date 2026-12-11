@@ -74,9 +74,16 @@ function withoutIds({ids: _ids, ...fact}: SummaryFactItem): SummaryFactItem {
 export function kindNoun(kind: string, kinds?: RendererProjection['kinds'], nouns?: SummaryNouns): SummaryNoun {
   const defined = kinds !== undefined && Object.hasOwn(kinds, kind) ? kinds[kind]?.noun : undefined
   if (defined !== undefined) return {singular: defined.singular, plural: defined.plural}
-  const entry =
-    typeof nouns === 'function' ? nouns(kind, 'entities') : nouns !== undefined && Object.hasOwn(nouns, kind) ? nouns[kind] : undefined
-  const words = typeof entry === 'object' ? ('distinct' in entry ? entry.noun : entry) : undefined
+  const rendererEntry = () => {
+    if (typeof nouns === 'function') return nouns(kind, 'entities')
+    return nouns !== undefined && Object.hasOwn(nouns, kind) ? nouns[kind] : undefined
+  }
+  const entry = rendererEntry()
+  const entryWords = () => {
+    if (typeof entry !== 'object') return undefined
+    return 'distinct' in entry ? entry.noun : entry
+  }
+  const words = entryWords()
   return words ? {singular: words.singular, plural: words.plural} : humanizeKind(kind)
 }
 

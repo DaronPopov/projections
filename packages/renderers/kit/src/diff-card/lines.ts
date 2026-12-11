@@ -1,5 +1,5 @@
 import {fieldLineValues, type FieldLine} from '../diff/lines.js'
-import {fieldValueLength, presenceLines, presenceTone} from './field-presence.js'
+import {fieldValueLength, memberSign, presenceLines, presenceTone} from './field-presence.js'
 import {notePlacement, noteSpans} from './kind-note.js'
 import {wrapCut, wrapText} from '../wrap.js'
 import {diffCardMetrics, type DiffCardLine, type DiffCardSpan} from './metrics.js'
@@ -134,7 +134,12 @@ export function writeDetail(card: CardLines, kind: KindLine, beside: boolean): v
   }
   const [before, after] = kind.details
   // A detail only one revision has is struck where it went away and marked new where it appeared.
-  const tone = !kind.changed ? undefined : before === undefined ? 'now' : after === undefined ? 'was' : undefined
+  const detailTone = () => {
+    if (!kind.changed) return undefined
+    if (before === undefined) return 'now' as const
+    return after === undefined ? ('was' as const) : undefined
+  }
+  const tone = detailTone()
   const span = (text: string): DiffCardSpan => (tone ? {text, tone} : {text})
   if (kind.changed && before !== undefined && after !== undefined) {
     // The transition rule: beside the kind, else whole on a line of its own wherever it fits one.
@@ -164,10 +169,12 @@ export function writeFields(card: CardLines, fields: readonly FieldLine[]): void
     }
     const {field} = entry
     const start = card.lines.length
+    // The space above a field: wider above the first, which starts the fields.
+    const fieldGap = index === 0 ? m.fieldsGap : m.fieldGap
     if (field.summary) {
       card.lines.push({
         x: card.left,
-        y: nextLine(card, index === 0 ? m.fieldsGap : m.fieldGap),
+        y: nextLine(card, fieldGap),
         className: 'node-field-key',
         identifier: false,
         spans: [{text: field.key, tone: 'note'}],
@@ -179,7 +186,7 @@ export function writeFields(card: CardLines, fields: readonly FieldLine[]): void
       card.lines.push({
         ...wrapKey(`field-${index}`, keyLines.length),
         x: card.left,
-        y: nextLine(card, line === 0 ? (index === 0 ? m.fieldsGap : m.fieldGap) : 0),
+        y: nextLine(card, line === 0 ? fieldGap : 0),
         className: 'node-field-key',
         identifier: !field.prose,
         spans: [{text: part}],
@@ -225,7 +232,7 @@ function writeMembers(card: CardLines, {added, removed}: NonNullable<FieldLine['
   const members = [...removed.map(text => ({text, tone: 'was' as const})), ...added.map(text => ({text, tone: 'now' as const}))]
   const lines = members.map(({text, tone}) =>
     wrapIn(card, text, Math.max(1, card.room - 2)).map((part, index): DiffCardSpan[] => [
-      {text: index ? '  ' : tone === 'now' ? '+ ' : '− ', tone: 'arrow'},
+      {text: index ? '  ' : memberSign(tone), tone: 'arrow'},
       {text: part, tone},
     ]),
   )

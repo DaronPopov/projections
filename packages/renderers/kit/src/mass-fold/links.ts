@@ -47,12 +47,12 @@ export function foldRelationships<X extends Extraction>(
       const from = hiddenEntities.get(fromRow)
       const to = hiddenEntities.get(model.entityRow[side].get(item.to) ?? '')
       const holder = to === undefined ? undefined : folding.holders.get(to)
-      const own =
-        from !== undefined && from === to
-          ? from
-          : holder && from === undefined && fromRow === holder.parent && containment[side](item)
-            ? holder.link
-            : undefined
+      // The fold's own link: a link inside one fold is that fold's; one from a fold's parent into it is the holder's.
+      const ownLink = () => {
+        if (from !== undefined && from === to) return from
+        return holder && from === undefined && fromRow === holder.parent && containment[side](item) ? holder.link : undefined
+      }
+      const own = ownLink()
       const id = own ?? `${massFoldPrefix}link:${item.kind}:${from ?? item.from}->${to ?? item.to}`
       // A row still drawn on its own is no alias of the fold.
       if (!untouched.length) {

@@ -53,7 +53,12 @@ export function fileCategory(path: string): Category {
   if (language) return {key: language.name, label: language.name, language}
   const base = path.slice(path.lastIndexOf('/') + 1).toLowerCase()
   const dot = base.lastIndexOf('.')
-  const extension = dot > 0 && dot < base.length - 1 ? base.slice(dot + 1) : dot === 0 && base.length > 1 ? base.slice(1) : ''
+  // The extension after the last dot; a dotfile's name (`.gitignore`) is its extension.
+  const extensionOf = () => {
+    if (dot > 0 && dot < base.length - 1) return base.slice(dot + 1)
+    return dot === 0 && base.length > 1 ? base.slice(1) : ''
+  }
+  const extension = extensionOf()
   return extension ? {key: `.${extension}`, label: `.${extension}`} : {key: 'none', label: 'No extension'}
 }
 

@@ -81,20 +81,19 @@ function edgeAlias(
   const included = (edge?: Ends) => !edge || (rows.has(edge.from) && rows.has(edge.to))
   if (!included(old) || !included(next)) return []
   const same = Boolean(old && old.from === next?.from && old.to === next.to)
-  const oldWindow = !old
-    ? undefined
-    : entry
-      ? change.after
-        ? entry.rewire
-        : entry.fadeOut
-      : (leaving(old.from) ?? leaving(old.to) ?? fallback)
-  const nextWindow = !next
-    ? undefined
-    : entry
-      ? change.before
-        ? entry.rewire
-        : entry.fadeIn
-      : (entering(next.from) ?? entering(next.to) ?? fallback)
+  // When the old route leaves and the new one arrives: by its own step (rewired, or faded out or in), else with its cards.
+  const oldWindowOf = () => {
+    if (!old) return undefined
+    if (!entry) return leaving(old.from) ?? leaving(old.to) ?? fallback
+    return change.after ? entry.rewire : entry.fadeOut
+  }
+  const nextWindowOf = () => {
+    if (!next) return undefined
+    if (!entry) return entering(next.from) ?? entering(next.to) ?? fallback
+    return change.before ? entry.rewire : entry.fadeIn
+  }
+  const oldWindow = oldWindowOf()
+  const nextWindow = nextWindowOf()
   return [
     {
       change,

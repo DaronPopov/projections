@@ -47,7 +47,11 @@ export function stageLayout(
       const own = classifyChange(change)
       // How the diff draws it, then the animation, when they differ, then how the renderer draws it (`drawn`).
       const bundle = (diff: string, relationship: Relationship) => {
-        const changed = diff === own ? (own === 'unchanged' ? undefined : own) : `${diff}/${own}`
+        const changedLook = () => {
+          if (diff !== own) return `${diff}/${own}`
+          return own === 'unchanged' ? undefined : own
+        }
+        const changed = changedLook()
         const look = options.drawn?.(relationship)
         const key = look === undefined ? changed : `${changed ?? 'unchanged'}|${look}`
         return key === undefined ? {} : {bundle: key}
